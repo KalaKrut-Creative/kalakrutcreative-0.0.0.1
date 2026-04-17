@@ -1,9 +1,7 @@
+const express = require('express');
+const { PrismaClient, UserRole } = require('../generated/client');
+const { z } = require('zod');
 
-import express from 'express';
-import pkg from '../generated/client/index.js';
-import { z } from 'zod';
-
-const { PrismaClient, UserRole } = pkg;
 const prisma = new PrismaClient();
 const router = express.Router();
 
@@ -263,4 +261,4 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

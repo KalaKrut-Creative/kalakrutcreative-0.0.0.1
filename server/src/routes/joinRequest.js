@@ -1,19 +1,14 @@
-import express from 'express';
-import pkg from '../generated/client/index.js'; const { PrismaClient } = pkg;
-import bcrypt from 'bcryptjs';
-import { sendEmail } from '../send-email.js';
+const express = require('express');
+const { PrismaClient } = require('../generated/client');
+const bcrypt = require('bcryptjs');
+const { sendEmail } = require('../send-email.js');
 
 const prisma = new PrismaClient();
 const router = express.Router();
 
 // Maps a frontend role label or enum-like role string to Prisma UserRole.
 const mapRoleToEnum = (roleString) => {
-    const normalizedRole = String(roleString || '')
-      .trim()
-      .replace(/[_-]+/g, ' ')
-      .replace(/\s+/g, ' ')
-      .toUpperCase();
-
+    const normalizedRole = String(roleString || '').trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
     const roleMap = {
       ARTIST: 'ARTIST',
       VENUE: 'VENUE',
@@ -146,7 +141,7 @@ router.post('/', async (req, res) => {
         return res.status(201).json(newRequest);
       }
     } catch (error) {
-      if (error.code === 'P2002') {
+      if (error.code === 'P2002') { 
         return res.status(409).json({ error: 'A join request with this email or wallet address already exists.' });
       }
       console.error('Failed to process join request:', error);
@@ -324,4 +319,4 @@ router.delete('/admin/:id', async (req, res) => {
 });
 
 
-export default router;
+module.exports = router;

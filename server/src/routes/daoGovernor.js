@@ -1,7 +1,6 @@
-import express from 'express';
-import pkg from '../generated/client/index.js';
+const express = require('express');
+const { PrismaClient } = require('../generated/client');
 
-const { PrismaClient } = pkg;
 const prisma = new PrismaClient();
 const router = express.Router();
 
@@ -19,4 +18,4 @@ router.get('/', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

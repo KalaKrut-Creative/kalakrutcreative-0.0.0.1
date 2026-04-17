@@ -1,6 +1,5 @@
-import express from 'express';
-import pkg from '../generated/client/index.js';
-const { PrismaClient, TransactionType } = pkg;
+const express = require('express');
+const { PrismaClient, TransactionType } = require('../generated/client');
 
 const prisma = new PrismaClient();
 const router = express.Router();
@@ -131,4 +130,4 @@ router.post('/', validateTransaction, async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

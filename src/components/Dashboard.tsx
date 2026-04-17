@@ -4,10 +4,11 @@ import { ArtistProfile, UserRole } from '@/types';
 import {
   DollarSign, Calendar, TrendingUp, Search, Tag, Upload, MessageSquare,
   CheckCircle, Rss, Wallet as WalletIcon, Bell, Table, Users, FileSignature,
-  Landmark, Ticket, MapPin, Store, UserPlus, ArrowLeft, CreditCard, Radio
+  Landmark, Ticket, MapPin, Store, UserPlus, ArrowLeft, CreditCard, Radio, AlertTriangle
 } from 'lucide-react';
 import WalletHistory from '@/components/WalletHistory';
 import JoinFormEditor from '@/components/JoinFormEditor';
+import UrgentBookingsRealDataTable from './tables/UrgentBookingsRealDataTable';
 
 interface DashboardProps {
   user: ArtistProfile;
@@ -50,6 +51,7 @@ const StatCard = ({ icon, title, value, sub, trend, primary = false }: any) => (
 const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
   const { isConnected, open, address, disconnect } = useWallet();
   const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [activeTableView, setActiveTableView] = useState<string | null>(null);
 
   const handleProfileUpdateComplete = () => {
     setIsEditingProfile(false);
@@ -58,6 +60,14 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
   const handleBlockUser = () => {
     console.error("User blocked due to content violation during profile update.");
     setIsEditingProfile(false);
+  };
+
+  const handleNavigation = (view: string) => {
+    if (allTableNavItems.some(item => item.view === view)) {
+      setActiveTableView(view);
+    } else {
+      onNavigate(view);
+    }
   };
 
   if (isEditingProfile) {
@@ -96,6 +106,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
     { view: 'contractfactory', label: 'Contracts & Agreements', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES },
     { view: 'proposals', label: 'Proposals', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES },
     { view: 'roster-bookings', label: 'Roster Bookings', icon: <Calendar size={28}/>, roles: ALL_USER_ROLES },
+    { view: 'urgent-bookings', label: 'Urgent Bookings', icon: <AlertTriangle size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR, UserRole.VENUE, UserRole.ORGANIZER, UserRole.REVELLER, UserRole.SPONSOR, UserRole.SERVICE_PROVIDER] },
     // Admin/DAO specific tables below
     { view: 'roster', label: 'Roster', icon: <Users size={28}/>, roles: [UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
     { view: 'onboarding', label: 'Onboarding', icon: <UserPlus size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
@@ -111,14 +122,25 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
 
   const normalizeRole = (role: string) => role.toLowerCase().replace(/_|-|\s/g, '');
 
-  const isUserAdmin = user && (user.role === UserRole.ADMIN || user.role === UserRole.SYSTEM_ADMIN_LIVE);
-  
   const navItemsForUser = user && user.role
     ? allTableNavItems.filter(item => 
         item.roles.map(r => normalizeRole(r)).includes(normalizeRole(user.role))
       )
     : [];
 
+  if (activeTableView) {
+    return (
+      <div>
+        <button 
+          onClick={() => setActiveTableView(null)} 
+          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-kala-700 hover:bg-kala-600 text-white font-semibold transition-colors mb-4">
+          <ArrowLeft className="w-5 h-5" />
+          Back to Dashboard
+        </button>
+        {activeTableView === 'urgent-bookings' && <UrgentBookingsRealDataTable currentUserRole={user.role} currentUserId={user.id} />}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 animate-in fade-in">
@@ -133,7 +155,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => onNavigate('announcements_internal')} className="p-2 rounded-full bg-kala-800 hover:bg-kala-700 text-kala-400 hover:text-white transition-colors">
+          <button onClick={() => handleNavigation('announcements_internal')} className="p-2 rounded-full bg-kala-800 hover:bg-kala-700 text-kala-400 hover:text-white transition-colors">
             <Bell className="w-5 h-5" />
           </button>
           {!isConnected ? (
@@ -162,7 +184,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
             </div>
           )}
           <div
-            onClick={() => onNavigate('profile')}
+            onClick={() => handleNavigation('profile')}
             className="w-10 h-10 rounded-full bg-gradient-to-br from-kala-secondary to-purple-600 p-0.5 cursor-pointer hover:scale-105 transition-transform ml-2"
             title="View My Profile"
           >
@@ -178,16 +200,16 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
       {/* Top Stats Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard primary icon={<DollarSign size={24} />} title="My Earnings (Fiat)" value="$28,500" sub="Stripe Balance (Available)" trend="+12.5% (30d)" />
-        <StatCard icon={<Calendar size={24} />} title="Active Gigs" value="3" sub={<a href="#" onClick={(e) => { e.preventDefault(); onNavigate('booking');}} className="text-cyan-400 hover:underline">View Details</a>} trend=" " />
+        <StatCard icon={<Calendar size={24} />} title="Active Gigs" value="3" sub={<a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('booking');}} className="text-cyan-400 hover:underline">View Details</a>} trend=" " />
         <StatCard icon={<TrendingUp size={24} />} title="Community Score" value="Lvl 42" sub="Top 5% of Artists" trend=" " />
       </div>
 
       {/* Quick Actions Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <ActionCard icon={<Search size={28} />} title="Book Now" subtitle="Find & Select Artists" onClick={() => onNavigate('booking')} />
-        <ActionCard icon={<Tag size={28} />} title="Sell / Auction" subtitle="List NFTs or Gear" onClick={() => onNavigate('marketplace')} />
-        <ActionCard icon={<Upload size={28} />} title="Studio" subtitle="Upload & Mint" onClick={() => onNavigate('studio')} />
-        <ActionCard icon={<MessageSquare size={28} />} title="Forum" subtitle="Community Chat" onClick={() => onNavigate('forum')} />
+        <ActionCard icon={<Search size={28} />} title="Book Now" subtitle="Find & Select Artists" onClick={() => handleNavigation('booking')} />
+        <ActionCard icon={<Tag size={28} />} title="Sell / Auction" subtitle="List NFTs or Gear" onClick={() => handleNavigation('marketplace')} />
+        <ActionCard icon={<Upload size={28} />} title="Studio" subtitle="Upload & Mint" onClick={() => handleNavigation('studio')} />
+        <ActionCard icon={<MessageSquare size={28} />} title="Forum" subtitle="Community Chat" onClick={() => handleNavigation('forum')} />
       </div>
 
       {/* Wallet History */}
@@ -205,7 +227,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
                   icon={item.icon}
                   title={item.label}
                   subtitle={`View ${item.label} Data`}
-                  onClick={() => onNavigate(item.view)}
+                  onClick={() => handleNavigation(item.view)}
               />
           ))}
         </div>
@@ -238,7 +260,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
         <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-6 flex flex-col">
           <h4 className="font-bold text-white">Platform News</h4>
           <p className="text-sm text-kala-400 mt-1 flex-grow">Stay updated with the latest features and community stories.</p>
-          <button onClick={() => onNavigate('announcements_internal')} className="mt-4 w-full px-4 py-2 bg-kala-700 hover:bg-kala-600 border border-kala-600 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2"><Rss size={16} /> Read Announcements</button>
+          <button onClick={() => handleNavigation('announcements_internal')} className="mt-4 w-full px-4 py-2 bg-kala-700 hover:bg-kala-600 border border-kala-600 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2"><Rss size={16} /> Read Announcements</button>
         </div>
       </div>
     </div>

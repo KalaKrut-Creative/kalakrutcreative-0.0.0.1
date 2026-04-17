@@ -1,8 +1,8 @@
 // This is the authoritative route for github authentication. The duplicate at src/routes/auth.js has been removed.
 
-import { Router } from 'express';
-import axios from 'axios';
-import { PrismaClient } from '../generated/client/index.js';
+const { Router } = require('express');
+const axios = require('axios');
+const { PrismaClient } = require('../generated/client/index.js');
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -119,4 +119,4 @@ router.get('/github/callback', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

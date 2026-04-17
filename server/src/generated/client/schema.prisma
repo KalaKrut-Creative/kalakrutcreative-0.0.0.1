@@ -157,6 +157,7 @@ model User {
   ownedFractions     FractionalTokenOwner[]
   escrowsAsParty     EscrowContract[]
   fiatTransactions   FiatTransaction[]
+  urgentBookings     UrgentBooking[]
 }
 
 model VerificationToken {
@@ -492,4 +493,17 @@ model Log {
   category  LogCategory
   message   String
   details   Json?
+}
+
+model UrgentBooking {
+  id         String   @id @default(cuid())
+  artistName String
+  eventType  String
+  eventDate  DateTime
+  venue      String
+  budget     Float
+  message    String   @db.Text
+  createdAt  DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
 }

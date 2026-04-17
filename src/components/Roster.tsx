@@ -53,85 +53,92 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
     }
   };
 
-  const handleUrgentBookingSubmit = (details: any) => {
-    console.log('Urgent Booking Submitted:', details);
-    // Here you would typically send the data to your backend
-    knowledgeGraph.addProposal({
-      ...details,
-      id: String(Date.now()),
-      proposerId: 'user-id', // Replace with actual user ID
-      artistId: selectedMember.id,
-      status: 'pending',
-      isUrgent: true,
-      milestones: [],
-      totalBudget: details.totalRate,
-      createdAt: new Date().toISOString(),
-    });
-    setShowUrgentBookingForm(false);
-    notify(`Urgent booking request sent to ${selectedMember.name}!`, 'success');
+  const handleUrgentBookingSubmit = async (details: any) => {
+    try {
+      const response = await fetch('/api/urgent-bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...details,
+          artistName: selectedMember.name,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit urgent booking');
+      }
+
+      setShowUrgentBookingForm(false);
+      notify(`Urgent booking request sent to ${selectedMember.name}!`, 'success');
+    } catch (error) {
+      console.error('Error submitting urgent booking:', error);
+      notify('Failed to send urgent booking request.', 'error');
+    }
   };
 
   return (
-    <div className="space-y-6">
+    <div class="space-y-6">
       {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-            <Briefcase className="text-kala-secondary" /> Community Roster
+          <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+            <Briefcase class="text-kala-secondary" /> Community Roster
           </h2>
-          <p className="text-kala-400 text-sm">
+          <p class="text-kala-400 text-sm">
             Discover talent, venues, and service providers with transparent
             asset inventories.
           </p>
         </div>
-        <div className="flex items-center space-x-2">
+        <div class="flex items-center space-x-2">
             <Button variant="outline" onClick={() => onNavigate('roster_analytics')}>
-                <BarChart2 className="w-4 h-4 mr-2"/>
+                <BarChart2 class="w-4 h-4 mr-2"/>
                 View Analytics
             </Button>
             {!isSubscribed && (
-              <div className="bg-gradient-to-r from-amber-500/20 to-yellow-600/20 border border-yellow-500/30 rounded-lg p-3 flex items-center gap-3">
-                <div className="p-2 bg-yellow-500/20 rounded-full text-yellow-400">
-                  <Lock className="w-4 h-4" />
+              <div class="bg-gradient-to-r from-amber-500/20 to-yellow-600/20 border border-yellow-500/30 rounded-lg p-3 flex items-center gap-3">
+                <div class="p-2 bg-yellow-500/20 rounded-full text-yellow-400">
+                  <Lock class="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-sm font-bold text-yellow-200">
+                  <div class="text-sm font-bold text-yellow-200">
                     Guest Access
                   </div>
-                  <div className="text-xs text-yellow-200/70">
+                  <div class="text-xs text-yellow-200/70">
                     Subscribe to view ratings & contact info
                   </div>
                 </div>
                 <button
                   onClick={() => setShowPayment(true)}
-                  className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-kala-900 text-xs font-bold rounded transition-colors ml-2"
+                  class="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-kala-900 text-xs font-bold rounded transition-colors ml-2"
                 >
                   Subscribe Now
                 </button>
               </div>
             )}
             {isSubscribed && (
-              <div className="bg-green-500/10 border border-green-500/30 rounded-lg px-4 py-2 flex items-center gap-2 text-green-400 text-sm font-bold">
-                <Unlock className="w-4 h-4" /> Premium Access Unlocked
+              <div class="bg-green-500/10 border border-green-500/30 rounded-lg px-4 py-2 flex items-center gap-2 text-green-400 text-sm font-bold">
+                <Unlock class="w-4 h-4" /> Premium Access Unlocked
               </div>
             )}
         </div>
       </div>
 
       {/* Search */}
-      <div className="relative">
-        <Search className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
+      <div class="relative">
+        <Search class="absolute left-3 top-3 w-4 h-4 text-kala-500" />
         <input
           type="text"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           placeholder="Search roster by name or role (e.g., 'Producer', 'Venue', 'Aria Blaze')"
-          className="w-full bg-kala-800/50 border border-kala-700 rounded-xl pl-10 pr-4 py-3 text-white focus:ring-2 focus:ring-kala-secondary focus:border-transparent outline-none"
+          class="w-full bg-kala-800/50 border border-kala-700 rounded-xl pl-10 pr-4 py-3 text-white focus:ring-2 focus:ring-kala-secondary focus:border-transparent outline-none"
         />
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
         {filteredRoster.map((member) => {
           const isProtected = member.protected;
           const rating = typeof member.rating === 'number' ? member.rating : 0;
@@ -139,70 +146,70 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
           return (
             <div
               key={member.id}
-              className={`relative bg-kala-800/50 border rounded-xl overflow-hidden group transition-all ${isProtected ? 'border-red-900/50' : 'border-kala-700 hover:border-kala-500'}`}
+              class={`relative bg-kala-800/50 border rounded-xl overflow-hidden group transition-all ${isProtected ? 'border-red-900/50' : 'border-kala-700 hover:border-kala-500'}`}
             >
               {isProtected && (
-                <div className="absolute inset-0 z-20 flex items-center justify-center bg-kala-900/20 pointer-events-none">
-                  <div className="transform -rotate-12 border-4 border-red-500/50 text-red-500/50 px-6 py-3 font-black text-2xl uppercase tracking-widest rounded-xl shadow-2xl backdrop-blur-sm select-none">
+                <div class="absolute inset-0 z-20 flex items-center justify-center bg-kala-900/20 pointer-events-none">
+                  <div class="transform -rotate-12 border-4 border-red-500/50 text-red-500/50 px-6 py-3 font-black text-2xl uppercase tracking-widest rounded-xl shadow-2xl backdrop-blur-sm select-none">
                     Protected Info
                   </div>
                 </div>
               )}
 
               <div
-                className={
+                class={
                   isProtected
                     ? 'filter blur-[3px] grayscale opacity-60 pointer-events-none select-none'
                     : ''
                 }
               >
                 {/* Card Header */}
-                <div className="p-6 flex items-start justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="relative">
+                <div class="p-6 flex items-start justify-between">
+                  <div class="flex items-center gap-4">
+                    <div class="relative">
                       <img
                         src={member.avatar}
                         alt={member.name}
-                        className="w-16 h-16 rounded-xl object-cover border-2 border-kala-700"
+                        class="w-16 h-16 rounded-xl object-cover border-2 border-kala-700"
                       />
                       {member.verified && (
-                        <div className="absolute -bottom-2 -right-2 bg-kala-900 p-1 rounded-full">
-                          <ShieldCheck className="w-4 h-4 text-blue-400 fill-blue-400/20" />
+                        <div class="absolute -bottom-2 -right-2 bg-kala-900 p-1 rounded-full">
+                          <ShieldCheck class="w-4 h-4 text-blue-400 fill-blue-400/20" />
                         </div>
                       )}
                     </div>
                     <div>
-                      <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                      <h3 class="text-lg font-bold text-white flex items-center gap-2">
                         {member.name}
                       </h3>
-                      <div className="flex items-center gap-2 text-sm text-kala-400 mt-1">
-                        <span className="px-2 py-0.5 bg-kala-700 rounded text-xs text-kala-300 border border-kala-600">
+                      <div class="flex items-center gap-2 text-sm text-kala-400 mt-1">
+                        <span class="px-2 py-0.5 bg-kala-700 rounded text-xs text-kala-300 border border-kala-600">
                           {member.role}
                         </span>
-                        <span className="flex items-center gap-1">
-                          <MapPin className="w-3 h-3" /> {member.location}
+                        <span class="flex items-center gap-1">
+                          <MapPin class="w-3 h-3" /> {member.location}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="text-right">
+                  <div class="text-right">
                     {isSubscribed && !isProtected ? (
-                      <div className="flex flex-col items-end">
-                        <div className="flex items-center gap-1 text-yellow-400 font-bold text-lg">
+                      <div class="flex flex-col items-end">
+                        <div class="flex items-center gap-1 text-yellow-400 font-bold text-lg">
                           {rating.toFixed(1)}{' '}
-                          <Star className="w-4 h-4 fill-current" />
+                          <Star class="w-4 h-4 fill-current" />
                         </div>
-                        <div className="text-xs text-kala-500">
+                        <div class="text-xs text-kala-500">
                           Community Rating
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-col items-end opacity-50 blur-[2px]">
-                        <div className="flex items-center gap-1 text-slate-400 font-bold text-lg">
-                          5.0 <Star className="w-4 h-4" />
+                      <div class="flex flex-col items-end opacity-50 blur-[2px]">
+                        <div class="flex items-center gap-1 text-slate-400 font-bold text-lg">
+                          5.0 <Star class="w-4 h-4" />
                         </div>
-                        <div className="text-xs text-kala-500">
+                        <div class="text-xs text-kala-500">
                           Community Rating
                         </div>
                       </div>
@@ -211,11 +218,11 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
                 </div>
 
                 {/* Assets Inventory */}
-                <div className="px-6 pb-4">
-                  <h4 className="text-xs font-bold text-kala-500 uppercase mb-3">
+                <div class="px-6 pb-4">
+                  <h4 class="text-xs font-bold text-kala-500 uppercase mb-3">
                     Verifiable Assets from Knowledge Graph
                   </h4>
-                  <div className="flex flex-wrap gap-2">
+                  <div class="flex flex-wrap gap-2">
                     {member.assets.ips > 0 && (
                       <Badge
                         icon={Layers}
@@ -255,7 +262,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
                       member.assets.events === 0 &&
                       member.assets.services === 0 &&
                       member.assets.productions === 0 && (
-                        <span className="text-xs text-kala-600 italic">
+                        <span class="text-xs text-kala-600 italic">
                           No public assets linked in the Knowledge Graph.
                         </span>
                       )}
@@ -263,37 +270,37 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
                 </div>
 
                 {/* Action Footer */}
-                <div className="p-4 bg-kala-900/30 border-t border-kala-700 flex justify-between items-center">
+                <div class="p-4 bg-kala-900/30 border-t border-kala-700 flex justify-between items-center">
                   <div
-                    className={`relative ${!isSubscribed || isProtected ? 'blur-sm select-none' : ''}`}
+                    class={`relative ${!isSubscribed || isProtected ? 'blur-sm select-none' : ''}`}
                   >
                     {isSubscribed && !isProtected ? (
-                      <div className="text-xs text-kala-300">
+                      <div class="text-xs text-kala-300">
                         {member.subscriberOnly.email}
                       </div>
                     ) : (
-                      <div className="text-xs text-kala-400">
+                      <div class="text-xs text-kala-400">
                         contact@hidden.com
                       </div>
                     )}
                     {!isSubscribed && !isProtected && (
-                      <div className="absolute inset-0 flex items-center">
-                        <Lock className="w-4 h-4 text-kala-400 opacity-80" />
+                      <div class="absolute inset-0 flex items-center">
+                        <Lock class="w-4 h-4 text-kala-400 opacity-80" />
                       </div>
                     )}
                   </div>
-                  <div className="flex gap-2">
+                  <div class="flex gap-2">
                     <button
                       onClick={() => onViewProfile(member.id)}
                       disabled={isProtected}
-                      className="px-4 py-2 rounded-lg text-sm font-bold text-kala-300 hover:text-white hover:bg-kala-800 transition-colors"
+                      class="px-4 py-2 rounded-lg text-sm font-bold text-kala-300 hover:text-white hover:bg-kala-800 transition-colors"
                     >
                       View Profile
                     </button>
                     <button
                       onClick={() => handleBookNow(member)}
                       disabled={isProtected && !isSubscribed}
-                      className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 ${
+                      class={`px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 ${
                         isSubscribed && !isProtected
                           ? 'bg-kala-secondary text-kala-900 hover:bg-cyan-400'
                           : isProtected
@@ -358,9 +365,9 @@ const Badge = ({
 
   return (
     <span
-      className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium border ${colors[color] || colors.blue}`}
+      class={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-medium border ${colors[color] || colors.blue}`}
     >
-      <Icon className="w-3 h-3" /> {label}
+      <Icon class="w-3 h-3" /> {label}
     </span>
   );
 };

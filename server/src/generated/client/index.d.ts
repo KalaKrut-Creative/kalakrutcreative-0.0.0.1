@@ -153,6 +153,11 @@ export type JoinRequest = $Result.DefaultSelection<Prisma.$JoinRequestPayload>
  * 
  */
 export type Log = $Result.DefaultSelection<Prisma.$LogPayload>
+/**
+ * Model UrgentBooking
+ * 
+ */
+export type UrgentBooking = $Result.DefaultSelection<Prisma.$UrgentBookingPayload>
 
 /**
  * Enums
@@ -692,6 +697,16 @@ export class PrismaClient<
     * ```
     */
   get log(): Prisma.LogDelegate<ExtArgs>;
+
+  /**
+   * `prisma.urgentBooking`: Exposes CRUD operations for the **UrgentBooking** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more UrgentBookings
+    * const urgentBookings = await prisma.urgentBooking.findMany()
+    * ```
+    */
+  get urgentBooking(): Prisma.UrgentBookingDelegate<ExtArgs>;
 }
 
 export namespace Prisma {
@@ -1160,7 +1175,8 @@ export namespace Prisma {
     Lead: 'Lead',
     FiatTransaction: 'FiatTransaction',
     JoinRequest: 'JoinRequest',
-    Log: 'Log'
+    Log: 'Log',
+    UrgentBooking: 'UrgentBooking'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1176,7 +1192,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "account" | "session" | "user" | "verificationToken" | "humanResources" | "onboardingRequest" | "artistProfile" | "venueProfile" | "sponsorProfile" | "organizerProfile" | "serviceProviderProfile" | "revellerProfile" | "daoMemberProfile" | "gig" | "contract" | "dAOProposal" | "collabProposal" | "vote" | "event" | "eventTicket" | "nFT" | "fractionalize" | "fractionalTokenOwner" | "escrowContract" | "lead" | "fiatTransaction" | "joinRequest" | "log"
+      modelProps: "account" | "session" | "user" | "verificationToken" | "humanResources" | "onboardingRequest" | "artistProfile" | "venueProfile" | "sponsorProfile" | "organizerProfile" | "serviceProviderProfile" | "revellerProfile" | "daoMemberProfile" | "gig" | "contract" | "dAOProposal" | "collabProposal" | "vote" | "event" | "eventTicket" | "nFT" | "fractionalize" | "fractionalTokenOwner" | "escrowContract" | "lead" | "fiatTransaction" | "joinRequest" | "log" | "urgentBooking"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -3140,6 +3156,76 @@ export namespace Prisma {
           }
         }
       }
+      UrgentBooking: {
+        payload: Prisma.$UrgentBookingPayload<ExtArgs>
+        fields: Prisma.UrgentBookingFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.UrgentBookingFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.UrgentBookingFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>
+          }
+          findFirst: {
+            args: Prisma.UrgentBookingFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.UrgentBookingFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>
+          }
+          findMany: {
+            args: Prisma.UrgentBookingFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>[]
+          }
+          create: {
+            args: Prisma.UrgentBookingCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>
+          }
+          createMany: {
+            args: Prisma.UrgentBookingCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.UrgentBookingCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>[]
+          }
+          delete: {
+            args: Prisma.UrgentBookingDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>
+          }
+          update: {
+            args: Prisma.UrgentBookingUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>
+          }
+          deleteMany: {
+            args: Prisma.UrgentBookingDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.UrgentBookingUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.UrgentBookingUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$UrgentBookingPayload>
+          }
+          aggregate: {
+            args: Prisma.UrgentBookingAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateUrgentBooking>
+          }
+          groupBy: {
+            args: Prisma.UrgentBookingGroupByArgs<ExtArgs>
+            result: $Utils.Optional<UrgentBookingGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.UrgentBookingCountArgs<ExtArgs>
+            result: $Utils.Optional<UrgentBookingCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -3315,6 +3401,7 @@ export namespace Prisma {
     ownedFractions: number
     escrowsAsParty: number
     fiatTransactions: number
+    urgentBookings: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3332,6 +3419,7 @@ export namespace Prisma {
     ownedFractions?: boolean | UserCountOutputTypeCountOwnedFractionsArgs
     escrowsAsParty?: boolean | UserCountOutputTypeCountEscrowsAsPartyArgs
     fiatTransactions?: boolean | UserCountOutputTypeCountFiatTransactionsArgs
+    urgentBookings?: boolean | UserCountOutputTypeCountUrgentBookingsArgs
   }
 
   // Custom InputTypes
@@ -3441,6 +3529,13 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountFiatTransactionsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: FiatTransactionWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountUrgentBookingsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UrgentBookingWhereInput
   }
 
 
@@ -5846,6 +5941,7 @@ export namespace Prisma {
     ownedFractions?: boolean | User$ownedFractionsArgs<ExtArgs>
     escrowsAsParty?: boolean | User$escrowsAsPartyArgs<ExtArgs>
     fiatTransactions?: boolean | User$fiatTransactionsArgs<ExtArgs>
+    urgentBookings?: boolean | User$urgentBookingsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -5904,6 +6000,7 @@ export namespace Prisma {
     ownedFractions?: boolean | User$ownedFractionsArgs<ExtArgs>
     escrowsAsParty?: boolean | User$escrowsAsPartyArgs<ExtArgs>
     fiatTransactions?: boolean | User$fiatTransactionsArgs<ExtArgs>
+    urgentBookings?: boolean | User$urgentBookingsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -5935,6 +6032,7 @@ export namespace Prisma {
       ownedFractions: Prisma.$FractionalTokenOwnerPayload<ExtArgs>[]
       escrowsAsParty: Prisma.$EscrowContractPayload<ExtArgs>[]
       fiatTransactions: Prisma.$FiatTransactionPayload<ExtArgs>[]
+      urgentBookings: Prisma.$UrgentBookingPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6337,6 +6435,7 @@ export namespace Prisma {
     ownedFractions<T extends User$ownedFractionsArgs<ExtArgs> = {}>(args?: Subset<T, User$ownedFractionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FractionalTokenOwnerPayload<ExtArgs>, T, "findMany"> | Null>
     escrowsAsParty<T extends User$escrowsAsPartyArgs<ExtArgs> = {}>(args?: Subset<T, User$escrowsAsPartyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EscrowContractPayload<ExtArgs>, T, "findMany"> | Null>
     fiatTransactions<T extends User$fiatTransactionsArgs<ExtArgs> = {}>(args?: Subset<T, User$fiatTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FiatTransactionPayload<ExtArgs>, T, "findMany"> | Null>
+    urgentBookings<T extends User$urgentBookingsArgs<ExtArgs> = {}>(args?: Subset<T, User$urgentBookingsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findMany"> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7119,6 +7218,26 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: FiatTransactionScalarFieldEnum | FiatTransactionScalarFieldEnum[]
+  }
+
+  /**
+   * User.urgentBookings
+   */
+  export type User$urgentBookingsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    where?: UrgentBookingWhereInput
+    orderBy?: UrgentBookingOrderByWithRelationInput | UrgentBookingOrderByWithRelationInput[]
+    cursor?: UrgentBookingWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: UrgentBookingScalarFieldEnum | UrgentBookingScalarFieldEnum[]
   }
 
   /**
@@ -31568,6 +31687,1021 @@ export namespace Prisma {
 
 
   /**
+   * Model UrgentBooking
+   */
+
+  export type AggregateUrgentBooking = {
+    _count: UrgentBookingCountAggregateOutputType | null
+    _avg: UrgentBookingAvgAggregateOutputType | null
+    _sum: UrgentBookingSumAggregateOutputType | null
+    _min: UrgentBookingMinAggregateOutputType | null
+    _max: UrgentBookingMaxAggregateOutputType | null
+  }
+
+  export type UrgentBookingAvgAggregateOutputType = {
+    budget: number | null
+  }
+
+  export type UrgentBookingSumAggregateOutputType = {
+    budget: number | null
+  }
+
+  export type UrgentBookingMinAggregateOutputType = {
+    id: string | null
+    artistName: string | null
+    eventType: string | null
+    eventDate: Date | null
+    venue: string | null
+    budget: number | null
+    message: string | null
+    createdAt: Date | null
+    userId: string | null
+  }
+
+  export type UrgentBookingMaxAggregateOutputType = {
+    id: string | null
+    artistName: string | null
+    eventType: string | null
+    eventDate: Date | null
+    venue: string | null
+    budget: number | null
+    message: string | null
+    createdAt: Date | null
+    userId: string | null
+  }
+
+  export type UrgentBookingCountAggregateOutputType = {
+    id: number
+    artistName: number
+    eventType: number
+    eventDate: number
+    venue: number
+    budget: number
+    message: number
+    createdAt: number
+    userId: number
+    _all: number
+  }
+
+
+  export type UrgentBookingAvgAggregateInputType = {
+    budget?: true
+  }
+
+  export type UrgentBookingSumAggregateInputType = {
+    budget?: true
+  }
+
+  export type UrgentBookingMinAggregateInputType = {
+    id?: true
+    artistName?: true
+    eventType?: true
+    eventDate?: true
+    venue?: true
+    budget?: true
+    message?: true
+    createdAt?: true
+    userId?: true
+  }
+
+  export type UrgentBookingMaxAggregateInputType = {
+    id?: true
+    artistName?: true
+    eventType?: true
+    eventDate?: true
+    venue?: true
+    budget?: true
+    message?: true
+    createdAt?: true
+    userId?: true
+  }
+
+  export type UrgentBookingCountAggregateInputType = {
+    id?: true
+    artistName?: true
+    eventType?: true
+    eventDate?: true
+    venue?: true
+    budget?: true
+    message?: true
+    createdAt?: true
+    userId?: true
+    _all?: true
+  }
+
+  export type UrgentBookingAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UrgentBooking to aggregate.
+     */
+    where?: UrgentBookingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UrgentBookings to fetch.
+     */
+    orderBy?: UrgentBookingOrderByWithRelationInput | UrgentBookingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: UrgentBookingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UrgentBookings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UrgentBookings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned UrgentBookings
+    **/
+    _count?: true | UrgentBookingCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: UrgentBookingAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: UrgentBookingSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: UrgentBookingMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: UrgentBookingMaxAggregateInputType
+  }
+
+  export type GetUrgentBookingAggregateType<T extends UrgentBookingAggregateArgs> = {
+        [P in keyof T & keyof AggregateUrgentBooking]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateUrgentBooking[P]>
+      : GetScalarType<T[P], AggregateUrgentBooking[P]>
+  }
+
+
+
+
+  export type UrgentBookingGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: UrgentBookingWhereInput
+    orderBy?: UrgentBookingOrderByWithAggregationInput | UrgentBookingOrderByWithAggregationInput[]
+    by: UrgentBookingScalarFieldEnum[] | UrgentBookingScalarFieldEnum
+    having?: UrgentBookingScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: UrgentBookingCountAggregateInputType | true
+    _avg?: UrgentBookingAvgAggregateInputType
+    _sum?: UrgentBookingSumAggregateInputType
+    _min?: UrgentBookingMinAggregateInputType
+    _max?: UrgentBookingMaxAggregateInputType
+  }
+
+  export type UrgentBookingGroupByOutputType = {
+    id: string
+    artistName: string
+    eventType: string
+    eventDate: Date
+    venue: string
+    budget: number
+    message: string
+    createdAt: Date
+    userId: string
+    _count: UrgentBookingCountAggregateOutputType | null
+    _avg: UrgentBookingAvgAggregateOutputType | null
+    _sum: UrgentBookingSumAggregateOutputType | null
+    _min: UrgentBookingMinAggregateOutputType | null
+    _max: UrgentBookingMaxAggregateOutputType | null
+  }
+
+  type GetUrgentBookingGroupByPayload<T extends UrgentBookingGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<UrgentBookingGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof UrgentBookingGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], UrgentBookingGroupByOutputType[P]>
+            : GetScalarType<T[P], UrgentBookingGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type UrgentBookingSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    artistName?: boolean
+    eventType?: boolean
+    eventDate?: boolean
+    venue?: boolean
+    budget?: boolean
+    message?: boolean
+    createdAt?: boolean
+    userId?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["urgentBooking"]>
+
+  export type UrgentBookingSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    artistName?: boolean
+    eventType?: boolean
+    eventDate?: boolean
+    venue?: boolean
+    budget?: boolean
+    message?: boolean
+    createdAt?: boolean
+    userId?: boolean
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["urgentBooking"]>
+
+  export type UrgentBookingSelectScalar = {
+    id?: boolean
+    artistName?: boolean
+    eventType?: boolean
+    eventDate?: boolean
+    venue?: boolean
+    budget?: boolean
+    message?: boolean
+    createdAt?: boolean
+    userId?: boolean
+  }
+
+  export type UrgentBookingInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type UrgentBookingIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    user?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $UrgentBookingPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "UrgentBooking"
+    objects: {
+      user: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      artistName: string
+      eventType: string
+      eventDate: Date
+      venue: string
+      budget: number
+      message: string
+      createdAt: Date
+      userId: string
+    }, ExtArgs["result"]["urgentBooking"]>
+    composites: {}
+  }
+
+  type UrgentBookingGetPayload<S extends boolean | null | undefined | UrgentBookingDefaultArgs> = $Result.GetResult<Prisma.$UrgentBookingPayload, S>
+
+  type UrgentBookingCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<UrgentBookingFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: UrgentBookingCountAggregateInputType | true
+    }
+
+  export interface UrgentBookingDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['UrgentBooking'], meta: { name: 'UrgentBooking' } }
+    /**
+     * Find zero or one UrgentBooking that matches the filter.
+     * @param {UrgentBookingFindUniqueArgs} args - Arguments to find a UrgentBooking
+     * @example
+     * // Get one UrgentBooking
+     * const urgentBooking = await prisma.urgentBooking.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends UrgentBookingFindUniqueArgs>(args: SelectSubset<T, UrgentBookingFindUniqueArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one UrgentBooking that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {UrgentBookingFindUniqueOrThrowArgs} args - Arguments to find a UrgentBooking
+     * @example
+     * // Get one UrgentBooking
+     * const urgentBooking = await prisma.urgentBooking.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends UrgentBookingFindUniqueOrThrowArgs>(args: SelectSubset<T, UrgentBookingFindUniqueOrThrowArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first UrgentBooking that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingFindFirstArgs} args - Arguments to find a UrgentBooking
+     * @example
+     * // Get one UrgentBooking
+     * const urgentBooking = await prisma.urgentBooking.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends UrgentBookingFindFirstArgs>(args?: SelectSubset<T, UrgentBookingFindFirstArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first UrgentBooking that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingFindFirstOrThrowArgs} args - Arguments to find a UrgentBooking
+     * @example
+     * // Get one UrgentBooking
+     * const urgentBooking = await prisma.urgentBooking.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends UrgentBookingFindFirstOrThrowArgs>(args?: SelectSubset<T, UrgentBookingFindFirstOrThrowArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more UrgentBookings that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all UrgentBookings
+     * const urgentBookings = await prisma.urgentBooking.findMany()
+     * 
+     * // Get first 10 UrgentBookings
+     * const urgentBookings = await prisma.urgentBooking.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const urgentBookingWithIdOnly = await prisma.urgentBooking.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends UrgentBookingFindManyArgs>(args?: SelectSubset<T, UrgentBookingFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a UrgentBooking.
+     * @param {UrgentBookingCreateArgs} args - Arguments to create a UrgentBooking.
+     * @example
+     * // Create one UrgentBooking
+     * const UrgentBooking = await prisma.urgentBooking.create({
+     *   data: {
+     *     // ... data to create a UrgentBooking
+     *   }
+     * })
+     * 
+     */
+    create<T extends UrgentBookingCreateArgs>(args: SelectSubset<T, UrgentBookingCreateArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many UrgentBookings.
+     * @param {UrgentBookingCreateManyArgs} args - Arguments to create many UrgentBookings.
+     * @example
+     * // Create many UrgentBookings
+     * const urgentBooking = await prisma.urgentBooking.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends UrgentBookingCreateManyArgs>(args?: SelectSubset<T, UrgentBookingCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many UrgentBookings and returns the data saved in the database.
+     * @param {UrgentBookingCreateManyAndReturnArgs} args - Arguments to create many UrgentBookings.
+     * @example
+     * // Create many UrgentBookings
+     * const urgentBooking = await prisma.urgentBooking.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many UrgentBookings and only return the `id`
+     * const urgentBookingWithIdOnly = await prisma.urgentBooking.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends UrgentBookingCreateManyAndReturnArgs>(args?: SelectSubset<T, UrgentBookingCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a UrgentBooking.
+     * @param {UrgentBookingDeleteArgs} args - Arguments to delete one UrgentBooking.
+     * @example
+     * // Delete one UrgentBooking
+     * const UrgentBooking = await prisma.urgentBooking.delete({
+     *   where: {
+     *     // ... filter to delete one UrgentBooking
+     *   }
+     * })
+     * 
+     */
+    delete<T extends UrgentBookingDeleteArgs>(args: SelectSubset<T, UrgentBookingDeleteArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one UrgentBooking.
+     * @param {UrgentBookingUpdateArgs} args - Arguments to update one UrgentBooking.
+     * @example
+     * // Update one UrgentBooking
+     * const urgentBooking = await prisma.urgentBooking.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends UrgentBookingUpdateArgs>(args: SelectSubset<T, UrgentBookingUpdateArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more UrgentBookings.
+     * @param {UrgentBookingDeleteManyArgs} args - Arguments to filter UrgentBookings to delete.
+     * @example
+     * // Delete a few UrgentBookings
+     * const { count } = await prisma.urgentBooking.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends UrgentBookingDeleteManyArgs>(args?: SelectSubset<T, UrgentBookingDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more UrgentBookings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many UrgentBookings
+     * const urgentBooking = await prisma.urgentBooking.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends UrgentBookingUpdateManyArgs>(args: SelectSubset<T, UrgentBookingUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one UrgentBooking.
+     * @param {UrgentBookingUpsertArgs} args - Arguments to update or create a UrgentBooking.
+     * @example
+     * // Update or create a UrgentBooking
+     * const urgentBooking = await prisma.urgentBooking.upsert({
+     *   create: {
+     *     // ... data to create a UrgentBooking
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the UrgentBooking we want to update
+     *   }
+     * })
+     */
+    upsert<T extends UrgentBookingUpsertArgs>(args: SelectSubset<T, UrgentBookingUpsertArgs<ExtArgs>>): Prisma__UrgentBookingClient<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of UrgentBookings.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingCountArgs} args - Arguments to filter UrgentBookings to count.
+     * @example
+     * // Count the number of UrgentBookings
+     * const count = await prisma.urgentBooking.count({
+     *   where: {
+     *     // ... the filter for the UrgentBookings we want to count
+     *   }
+     * })
+    **/
+    count<T extends UrgentBookingCountArgs>(
+      args?: Subset<T, UrgentBookingCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], UrgentBookingCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a UrgentBooking.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends UrgentBookingAggregateArgs>(args: Subset<T, UrgentBookingAggregateArgs>): Prisma.PrismaPromise<GetUrgentBookingAggregateType<T>>
+
+    /**
+     * Group by UrgentBooking.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {UrgentBookingGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends UrgentBookingGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: UrgentBookingGroupByArgs['orderBy'] }
+        : { orderBy?: UrgentBookingGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, UrgentBookingGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetUrgentBookingGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the UrgentBooking model
+   */
+  readonly fields: UrgentBookingFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for UrgentBooking.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__UrgentBookingClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    user<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the UrgentBooking model
+   */ 
+  interface UrgentBookingFieldRefs {
+    readonly id: FieldRef<"UrgentBooking", 'String'>
+    readonly artistName: FieldRef<"UrgentBooking", 'String'>
+    readonly eventType: FieldRef<"UrgentBooking", 'String'>
+    readonly eventDate: FieldRef<"UrgentBooking", 'DateTime'>
+    readonly venue: FieldRef<"UrgentBooking", 'String'>
+    readonly budget: FieldRef<"UrgentBooking", 'Float'>
+    readonly message: FieldRef<"UrgentBooking", 'String'>
+    readonly createdAt: FieldRef<"UrgentBooking", 'DateTime'>
+    readonly userId: FieldRef<"UrgentBooking", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * UrgentBooking findUnique
+   */
+  export type UrgentBookingFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * Filter, which UrgentBooking to fetch.
+     */
+    where: UrgentBookingWhereUniqueInput
+  }
+
+  /**
+   * UrgentBooking findUniqueOrThrow
+   */
+  export type UrgentBookingFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * Filter, which UrgentBooking to fetch.
+     */
+    where: UrgentBookingWhereUniqueInput
+  }
+
+  /**
+   * UrgentBooking findFirst
+   */
+  export type UrgentBookingFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * Filter, which UrgentBooking to fetch.
+     */
+    where?: UrgentBookingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UrgentBookings to fetch.
+     */
+    orderBy?: UrgentBookingOrderByWithRelationInput | UrgentBookingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UrgentBookings.
+     */
+    cursor?: UrgentBookingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UrgentBookings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UrgentBookings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UrgentBookings.
+     */
+    distinct?: UrgentBookingScalarFieldEnum | UrgentBookingScalarFieldEnum[]
+  }
+
+  /**
+   * UrgentBooking findFirstOrThrow
+   */
+  export type UrgentBookingFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * Filter, which UrgentBooking to fetch.
+     */
+    where?: UrgentBookingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UrgentBookings to fetch.
+     */
+    orderBy?: UrgentBookingOrderByWithRelationInput | UrgentBookingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for UrgentBookings.
+     */
+    cursor?: UrgentBookingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UrgentBookings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UrgentBookings.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of UrgentBookings.
+     */
+    distinct?: UrgentBookingScalarFieldEnum | UrgentBookingScalarFieldEnum[]
+  }
+
+  /**
+   * UrgentBooking findMany
+   */
+  export type UrgentBookingFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * Filter, which UrgentBookings to fetch.
+     */
+    where?: UrgentBookingWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of UrgentBookings to fetch.
+     */
+    orderBy?: UrgentBookingOrderByWithRelationInput | UrgentBookingOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing UrgentBookings.
+     */
+    cursor?: UrgentBookingWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` UrgentBookings from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` UrgentBookings.
+     */
+    skip?: number
+    distinct?: UrgentBookingScalarFieldEnum | UrgentBookingScalarFieldEnum[]
+  }
+
+  /**
+   * UrgentBooking create
+   */
+  export type UrgentBookingCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * The data needed to create a UrgentBooking.
+     */
+    data: XOR<UrgentBookingCreateInput, UrgentBookingUncheckedCreateInput>
+  }
+
+  /**
+   * UrgentBooking createMany
+   */
+  export type UrgentBookingCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many UrgentBookings.
+     */
+    data: UrgentBookingCreateManyInput | UrgentBookingCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * UrgentBooking createManyAndReturn
+   */
+  export type UrgentBookingCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many UrgentBookings.
+     */
+    data: UrgentBookingCreateManyInput | UrgentBookingCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * UrgentBooking update
+   */
+  export type UrgentBookingUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * The data needed to update a UrgentBooking.
+     */
+    data: XOR<UrgentBookingUpdateInput, UrgentBookingUncheckedUpdateInput>
+    /**
+     * Choose, which UrgentBooking to update.
+     */
+    where: UrgentBookingWhereUniqueInput
+  }
+
+  /**
+   * UrgentBooking updateMany
+   */
+  export type UrgentBookingUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update UrgentBookings.
+     */
+    data: XOR<UrgentBookingUpdateManyMutationInput, UrgentBookingUncheckedUpdateManyInput>
+    /**
+     * Filter which UrgentBookings to update
+     */
+    where?: UrgentBookingWhereInput
+  }
+
+  /**
+   * UrgentBooking upsert
+   */
+  export type UrgentBookingUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * The filter to search for the UrgentBooking to update in case it exists.
+     */
+    where: UrgentBookingWhereUniqueInput
+    /**
+     * In case the UrgentBooking found by the `where` argument doesn't exist, create a new UrgentBooking with this data.
+     */
+    create: XOR<UrgentBookingCreateInput, UrgentBookingUncheckedCreateInput>
+    /**
+     * In case the UrgentBooking was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<UrgentBookingUpdateInput, UrgentBookingUncheckedUpdateInput>
+  }
+
+  /**
+   * UrgentBooking delete
+   */
+  export type UrgentBookingDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+    /**
+     * Filter which UrgentBooking to delete.
+     */
+    where: UrgentBookingWhereUniqueInput
+  }
+
+  /**
+   * UrgentBooking deleteMany
+   */
+  export type UrgentBookingDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which UrgentBookings to delete
+     */
+    where?: UrgentBookingWhereInput
+  }
+
+  /**
+   * UrgentBooking without action
+   */
+  export type UrgentBookingDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the UrgentBooking
+     */
+    select?: UrgentBookingSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: UrgentBookingInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -31950,6 +33084,21 @@ export namespace Prisma {
   };
 
   export type LogScalarFieldEnum = (typeof LogScalarFieldEnum)[keyof typeof LogScalarFieldEnum]
+
+
+  export const UrgentBookingScalarFieldEnum: {
+    id: 'id',
+    artistName: 'artistName',
+    eventType: 'eventType',
+    eventDate: 'eventDate',
+    venue: 'venue',
+    budget: 'budget',
+    message: 'message',
+    createdAt: 'createdAt',
+    userId: 'userId'
+  };
+
+  export type UrgentBookingScalarFieldEnum = (typeof UrgentBookingScalarFieldEnum)[keyof typeof UrgentBookingScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -32408,6 +33557,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerListRelationFilter
     escrowsAsParty?: EscrowContractListRelationFilter
     fiatTransactions?: FiatTransactionListRelationFilter
+    urgentBookings?: UrgentBookingListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -32447,6 +33597,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerOrderByRelationAggregateInput
     escrowsAsParty?: EscrowContractOrderByRelationAggregateInput
     fiatTransactions?: FiatTransactionOrderByRelationAggregateInput
+    urgentBookings?: UrgentBookingOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -32489,6 +33640,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerListRelationFilter
     escrowsAsParty?: EscrowContractListRelationFilter
     fiatTransactions?: FiatTransactionListRelationFilter
+    urgentBookings?: UrgentBookingListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -34215,6 +35367,83 @@ export namespace Prisma {
     details?: JsonNullableWithAggregatesFilter<"Log">
   }
 
+  export type UrgentBookingWhereInput = {
+    AND?: UrgentBookingWhereInput | UrgentBookingWhereInput[]
+    OR?: UrgentBookingWhereInput[]
+    NOT?: UrgentBookingWhereInput | UrgentBookingWhereInput[]
+    id?: StringFilter<"UrgentBooking"> | string
+    artistName?: StringFilter<"UrgentBooking"> | string
+    eventType?: StringFilter<"UrgentBooking"> | string
+    eventDate?: DateTimeFilter<"UrgentBooking"> | Date | string
+    venue?: StringFilter<"UrgentBooking"> | string
+    budget?: FloatFilter<"UrgentBooking"> | number
+    message?: StringFilter<"UrgentBooking"> | string
+    createdAt?: DateTimeFilter<"UrgentBooking"> | Date | string
+    userId?: StringFilter<"UrgentBooking"> | string
+    user?: XOR<UserRelationFilter, UserWhereInput>
+  }
+
+  export type UrgentBookingOrderByWithRelationInput = {
+    id?: SortOrder
+    artistName?: SortOrder
+    eventType?: SortOrder
+    eventDate?: SortOrder
+    venue?: SortOrder
+    budget?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+    userId?: SortOrder
+    user?: UserOrderByWithRelationInput
+  }
+
+  export type UrgentBookingWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: UrgentBookingWhereInput | UrgentBookingWhereInput[]
+    OR?: UrgentBookingWhereInput[]
+    NOT?: UrgentBookingWhereInput | UrgentBookingWhereInput[]
+    artistName?: StringFilter<"UrgentBooking"> | string
+    eventType?: StringFilter<"UrgentBooking"> | string
+    eventDate?: DateTimeFilter<"UrgentBooking"> | Date | string
+    venue?: StringFilter<"UrgentBooking"> | string
+    budget?: FloatFilter<"UrgentBooking"> | number
+    message?: StringFilter<"UrgentBooking"> | string
+    createdAt?: DateTimeFilter<"UrgentBooking"> | Date | string
+    userId?: StringFilter<"UrgentBooking"> | string
+    user?: XOR<UserRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type UrgentBookingOrderByWithAggregationInput = {
+    id?: SortOrder
+    artistName?: SortOrder
+    eventType?: SortOrder
+    eventDate?: SortOrder
+    venue?: SortOrder
+    budget?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+    userId?: SortOrder
+    _count?: UrgentBookingCountOrderByAggregateInput
+    _avg?: UrgentBookingAvgOrderByAggregateInput
+    _max?: UrgentBookingMaxOrderByAggregateInput
+    _min?: UrgentBookingMinOrderByAggregateInput
+    _sum?: UrgentBookingSumOrderByAggregateInput
+  }
+
+  export type UrgentBookingScalarWhereWithAggregatesInput = {
+    AND?: UrgentBookingScalarWhereWithAggregatesInput | UrgentBookingScalarWhereWithAggregatesInput[]
+    OR?: UrgentBookingScalarWhereWithAggregatesInput[]
+    NOT?: UrgentBookingScalarWhereWithAggregatesInput | UrgentBookingScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"UrgentBooking"> | string
+    artistName?: StringWithAggregatesFilter<"UrgentBooking"> | string
+    eventType?: StringWithAggregatesFilter<"UrgentBooking"> | string
+    eventDate?: DateTimeWithAggregatesFilter<"UrgentBooking"> | Date | string
+    venue?: StringWithAggregatesFilter<"UrgentBooking"> | string
+    budget?: FloatWithAggregatesFilter<"UrgentBooking"> | number
+    message?: StringWithAggregatesFilter<"UrgentBooking"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"UrgentBooking"> | Date | string
+    userId?: StringWithAggregatesFilter<"UrgentBooking"> | string
+  }
+
   export type AccountCreateInput = {
     id?: string
     type: string
@@ -34404,6 +35633,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -34443,6 +35673,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserUpdateInput = {
@@ -34482,6 +35713,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -34521,6 +35753,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -36330,6 +37563,89 @@ export namespace Prisma {
     details?: NullableJsonNullValueInput | InputJsonValue
   }
 
+  export type UrgentBookingCreateInput = {
+    id?: string
+    artistName: string
+    eventType: string
+    eventDate: Date | string
+    venue: string
+    budget: number
+    message: string
+    createdAt?: Date | string
+    user: UserCreateNestedOneWithoutUrgentBookingsInput
+  }
+
+  export type UrgentBookingUncheckedCreateInput = {
+    id?: string
+    artistName: string
+    eventType: string
+    eventDate: Date | string
+    venue: string
+    budget: number
+    message: string
+    createdAt?: Date | string
+    userId: string
+  }
+
+  export type UrgentBookingUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    user?: UserUpdateOneRequiredWithoutUrgentBookingsNestedInput
+  }
+
+  export type UrgentBookingUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type UrgentBookingCreateManyInput = {
+    id?: string
+    artistName: string
+    eventType: string
+    eventDate: Date | string
+    venue: string
+    budget: number
+    message: string
+    createdAt?: Date | string
+    userId: string
+  }
+
+  export type UrgentBookingUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UrgentBookingUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    userId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -36685,6 +38001,12 @@ export namespace Prisma {
     none?: FiatTransactionWhereInput
   }
 
+  export type UrgentBookingListRelationFilter = {
+    every?: UrgentBookingWhereInput
+    some?: UrgentBookingWhereInput
+    none?: UrgentBookingWhereInput
+  }
+
   export type AccountOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -36730,6 +38052,10 @@ export namespace Prisma {
   }
 
   export type FiatTransactionOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type UrgentBookingOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -38018,6 +39344,50 @@ export namespace Prisma {
     _max?: NestedEnumLogCategoryFilter<$PrismaModel>
   }
 
+  export type UrgentBookingCountOrderByAggregateInput = {
+    id?: SortOrder
+    artistName?: SortOrder
+    eventType?: SortOrder
+    eventDate?: SortOrder
+    venue?: SortOrder
+    budget?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+    userId?: SortOrder
+  }
+
+  export type UrgentBookingAvgOrderByAggregateInput = {
+    budget?: SortOrder
+  }
+
+  export type UrgentBookingMaxOrderByAggregateInput = {
+    id?: SortOrder
+    artistName?: SortOrder
+    eventType?: SortOrder
+    eventDate?: SortOrder
+    venue?: SortOrder
+    budget?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+    userId?: SortOrder
+  }
+
+  export type UrgentBookingMinOrderByAggregateInput = {
+    id?: SortOrder
+    artistName?: SortOrder
+    eventType?: SortOrder
+    eventDate?: SortOrder
+    venue?: SortOrder
+    budget?: SortOrder
+    message?: SortOrder
+    createdAt?: SortOrder
+    userId?: SortOrder
+  }
+
+  export type UrgentBookingSumOrderByAggregateInput = {
+    budget?: SortOrder
+  }
+
   export type UserCreateNestedOneWithoutAccountsInput = {
     create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
     connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
@@ -38226,6 +39596,13 @@ export namespace Prisma {
     connect?: FiatTransactionWhereUniqueInput | FiatTransactionWhereUniqueInput[]
   }
 
+  export type UrgentBookingCreateNestedManyWithoutUserInput = {
+    create?: XOR<UrgentBookingCreateWithoutUserInput, UrgentBookingUncheckedCreateWithoutUserInput> | UrgentBookingCreateWithoutUserInput[] | UrgentBookingUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UrgentBookingCreateOrConnectWithoutUserInput | UrgentBookingCreateOrConnectWithoutUserInput[]
+    createMany?: UrgentBookingCreateManyUserInputEnvelope
+    connect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+  }
+
   export type AccountUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -38380,6 +39757,13 @@ export namespace Prisma {
     connectOrCreate?: FiatTransactionCreateOrConnectWithoutUserInput | FiatTransactionCreateOrConnectWithoutUserInput[]
     createMany?: FiatTransactionCreateManyUserInputEnvelope
     connect?: FiatTransactionWhereUniqueInput | FiatTransactionWhereUniqueInput[]
+  }
+
+  export type UrgentBookingUncheckedCreateNestedManyWithoutUserInput = {
+    create?: XOR<UrgentBookingCreateWithoutUserInput, UrgentBookingUncheckedCreateWithoutUserInput> | UrgentBookingCreateWithoutUserInput[] | UrgentBookingUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UrgentBookingCreateOrConnectWithoutUserInput | UrgentBookingCreateOrConnectWithoutUserInput[]
+    createMany?: UrgentBookingCreateManyUserInputEnvelope
+    connect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -38689,6 +40073,20 @@ export namespace Prisma {
     deleteMany?: FiatTransactionScalarWhereInput | FiatTransactionScalarWhereInput[]
   }
 
+  export type UrgentBookingUpdateManyWithoutUserNestedInput = {
+    create?: XOR<UrgentBookingCreateWithoutUserInput, UrgentBookingUncheckedCreateWithoutUserInput> | UrgentBookingCreateWithoutUserInput[] | UrgentBookingUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UrgentBookingCreateOrConnectWithoutUserInput | UrgentBookingCreateOrConnectWithoutUserInput[]
+    upsert?: UrgentBookingUpsertWithWhereUniqueWithoutUserInput | UrgentBookingUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: UrgentBookingCreateManyUserInputEnvelope
+    set?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    disconnect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    delete?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    connect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    update?: UrgentBookingUpdateWithWhereUniqueWithoutUserInput | UrgentBookingUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: UrgentBookingUpdateManyWithWhereWithoutUserInput | UrgentBookingUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: UrgentBookingScalarWhereInput | UrgentBookingScalarWhereInput[]
+  }
+
   export type AccountUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -38981,6 +40379,20 @@ export namespace Prisma {
     update?: FiatTransactionUpdateWithWhereUniqueWithoutUserInput | FiatTransactionUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: FiatTransactionUpdateManyWithWhereWithoutUserInput | FiatTransactionUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: FiatTransactionScalarWhereInput | FiatTransactionScalarWhereInput[]
+  }
+
+  export type UrgentBookingUncheckedUpdateManyWithoutUserNestedInput = {
+    create?: XOR<UrgentBookingCreateWithoutUserInput, UrgentBookingUncheckedCreateWithoutUserInput> | UrgentBookingCreateWithoutUserInput[] | UrgentBookingUncheckedCreateWithoutUserInput[]
+    connectOrCreate?: UrgentBookingCreateOrConnectWithoutUserInput | UrgentBookingCreateOrConnectWithoutUserInput[]
+    upsert?: UrgentBookingUpsertWithWhereUniqueWithoutUserInput | UrgentBookingUpsertWithWhereUniqueWithoutUserInput[]
+    createMany?: UrgentBookingCreateManyUserInputEnvelope
+    set?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    disconnect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    delete?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    connect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+    update?: UrgentBookingUpdateWithWhereUniqueWithoutUserInput | UrgentBookingUpdateWithWhereUniqueWithoutUserInput[]
+    updateMany?: UrgentBookingUpdateManyWithWhereWithoutUserInput | UrgentBookingUpdateManyWithWhereWithoutUserInput[]
+    deleteMany?: UrgentBookingScalarWhereInput | UrgentBookingScalarWhereInput[]
   }
 
   export type HumanResourcesCreatedutiesInput = {
@@ -39888,6 +41300,20 @@ export namespace Prisma {
     set?: $Enums.LogCategory
   }
 
+  export type UserCreateNestedOneWithoutUrgentBookingsInput = {
+    create?: XOR<UserCreateWithoutUrgentBookingsInput, UserUncheckedCreateWithoutUrgentBookingsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutUrgentBookingsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutUrgentBookingsNestedInput = {
+    create?: XOR<UserCreateWithoutUrgentBookingsInput, UserUncheckedCreateWithoutUrgentBookingsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutUrgentBookingsInput
+    upsert?: UserUpsertWithoutUrgentBookingsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutUrgentBookingsInput, UserUpdateWithoutUrgentBookingsInput>, UserUncheckedUpdateWithoutUrgentBookingsInput>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -40370,6 +41796,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -40408,6 +41835,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -40462,6 +41890,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -40500,6 +41929,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -40538,6 +41968,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -40576,6 +42007,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -40630,6 +42062,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -40668,6 +42101,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type AccountCreateWithoutUserInput = {
@@ -41325,6 +42759,38 @@ export namespace Prisma {
 
   export type FiatTransactionCreateManyUserInputEnvelope = {
     data: FiatTransactionCreateManyUserInput | FiatTransactionCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type UrgentBookingCreateWithoutUserInput = {
+    id?: string
+    artistName: string
+    eventType: string
+    eventDate: Date | string
+    venue: string
+    budget: number
+    message: string
+    createdAt?: Date | string
+  }
+
+  export type UrgentBookingUncheckedCreateWithoutUserInput = {
+    id?: string
+    artistName: string
+    eventType: string
+    eventDate: Date | string
+    venue: string
+    budget: number
+    message: string
+    createdAt?: Date | string
+  }
+
+  export type UrgentBookingCreateOrConnectWithoutUserInput = {
+    where: UrgentBookingWhereUniqueInput
+    create: XOR<UrgentBookingCreateWithoutUserInput, UrgentBookingUncheckedCreateWithoutUserInput>
+  }
+
+  export type UrgentBookingCreateManyUserInputEnvelope = {
+    data: UrgentBookingCreateManyUserInput | UrgentBookingCreateManyUserInput[]
     skipDuplicates?: boolean
   }
 
@@ -42013,6 +43479,37 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"FiatTransaction"> | Date | string
   }
 
+  export type UrgentBookingUpsertWithWhereUniqueWithoutUserInput = {
+    where: UrgentBookingWhereUniqueInput
+    update: XOR<UrgentBookingUpdateWithoutUserInput, UrgentBookingUncheckedUpdateWithoutUserInput>
+    create: XOR<UrgentBookingCreateWithoutUserInput, UrgentBookingUncheckedCreateWithoutUserInput>
+  }
+
+  export type UrgentBookingUpdateWithWhereUniqueWithoutUserInput = {
+    where: UrgentBookingWhereUniqueInput
+    data: XOR<UrgentBookingUpdateWithoutUserInput, UrgentBookingUncheckedUpdateWithoutUserInput>
+  }
+
+  export type UrgentBookingUpdateManyWithWhereWithoutUserInput = {
+    where: UrgentBookingScalarWhereInput
+    data: XOR<UrgentBookingUpdateManyMutationInput, UrgentBookingUncheckedUpdateManyWithoutUserInput>
+  }
+
+  export type UrgentBookingScalarWhereInput = {
+    AND?: UrgentBookingScalarWhereInput | UrgentBookingScalarWhereInput[]
+    OR?: UrgentBookingScalarWhereInput[]
+    NOT?: UrgentBookingScalarWhereInput | UrgentBookingScalarWhereInput[]
+    id?: StringFilter<"UrgentBooking"> | string
+    artistName?: StringFilter<"UrgentBooking"> | string
+    eventType?: StringFilter<"UrgentBooking"> | string
+    eventDate?: DateTimeFilter<"UrgentBooking"> | Date | string
+    venue?: StringFilter<"UrgentBooking"> | string
+    budget?: FloatFilter<"UrgentBooking"> | number
+    message?: StringFilter<"UrgentBooking"> | string
+    createdAt?: DateTimeFilter<"UrgentBooking"> | Date | string
+    userId?: StringFilter<"UrgentBooking"> | string
+  }
+
   export type UserCreateWithoutHrProfileInput = {
     id?: string
     name?: string | null
@@ -42049,6 +43546,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutHrProfileInput = {
@@ -42087,6 +43585,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutHrProfileInput = {
@@ -42141,6 +43640,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutHrProfileInput = {
@@ -42179,6 +43679,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutOnboardingRequestInput = {
@@ -42217,6 +43718,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOnboardingRequestInput = {
@@ -42255,6 +43757,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOnboardingRequestInput = {
@@ -42309,6 +43812,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOnboardingRequestInput = {
@@ -42347,6 +43851,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutArtistProfileInput = {
@@ -42385,6 +43890,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutArtistProfileInput = {
@@ -42423,6 +43929,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutArtistProfileInput = {
@@ -42477,6 +43984,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutArtistProfileInput = {
@@ -42515,6 +44023,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutVenueProfileInput = {
@@ -42553,6 +44062,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutVenueProfileInput = {
@@ -42591,6 +44101,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutVenueProfileInput = {
@@ -42645,6 +44156,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutVenueProfileInput = {
@@ -42683,6 +44195,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutSponsorProfileInput = {
@@ -42721,6 +44234,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSponsorProfileInput = {
@@ -42759,6 +44273,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSponsorProfileInput = {
@@ -42813,6 +44328,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSponsorProfileInput = {
@@ -42851,6 +44367,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutOrganizerProfileInput = {
@@ -42889,6 +44406,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOrganizerProfileInput = {
@@ -42927,6 +44445,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOrganizerProfileInput = {
@@ -42981,6 +44500,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOrganizerProfileInput = {
@@ -43019,6 +44539,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutServiceProviderProfileInput = {
@@ -43057,6 +44578,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutServiceProviderProfileInput = {
@@ -43095,6 +44617,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutServiceProviderProfileInput = {
@@ -43149,6 +44672,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutServiceProviderProfileInput = {
@@ -43187,6 +44711,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutRevellerProfileInput = {
@@ -43225,6 +44750,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutRevellerProfileInput = {
@@ -43263,6 +44789,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutRevellerProfileInput = {
@@ -43317,6 +44844,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutRevellerProfileInput = {
@@ -43355,6 +44883,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutDaoMemberProfileInput = {
@@ -43393,6 +44922,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutDaoMemberProfileInput = {
@@ -43431,6 +44961,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutDaoMemberProfileInput = {
@@ -43485,6 +45016,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutDaoMemberProfileInput = {
@@ -43523,6 +45055,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutGigsAsArtistInput = {
@@ -43561,6 +45094,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutGigsAsArtistInput = {
@@ -43599,6 +45133,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutGigsAsArtistInput = {
@@ -43642,6 +45177,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutGigsAsVenueInput = {
@@ -43680,6 +45216,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutGigsAsVenueInput = {
@@ -43787,6 +45324,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutGigsAsArtistInput = {
@@ -43825,6 +45363,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUpsertWithoutGigsAsVenueInput = {
@@ -43874,6 +45413,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutGigsAsVenueInput = {
@@ -43912,6 +45452,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type ContractUpsertWithWhereUniqueWithoutGigInput = {
@@ -44018,6 +45559,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutInitiatedContractsInput = {
@@ -44056,6 +45598,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutInitiatedContractsInput = {
@@ -44099,6 +45642,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutSignedContractsInput = {
@@ -44137,6 +45681,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutSignedContractsInput = {
@@ -44247,6 +45792,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutInitiatedContractsInput = {
@@ -44285,6 +45831,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUpsertWithWhereUniqueWithoutSignedContractsInput = {
@@ -44386,6 +45933,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutProposalsInput = {
@@ -44424,6 +45972,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutProposalsInput = {
@@ -44504,6 +46053,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutProposalsInput = {
@@ -44542,6 +46092,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type VoteUpsertWithWhereUniqueWithoutProposalInput = {
@@ -44596,6 +46147,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutCollabProposalsInput = {
@@ -44634,6 +46186,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutCollabProposalsInput = {
@@ -44711,6 +46264,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCollabProposalsInput = {
@@ -44749,6 +46303,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type EscrowContractUpsertWithoutCollabProposalInput = {
@@ -44841,6 +46396,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutVotesInput = {
@@ -44879,6 +46435,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutVotesInput = {
@@ -44964,6 +46521,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutVotesInput = {
@@ -45002,6 +46560,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type GigCreateWithoutEventInput = {
@@ -45159,6 +46718,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOwnedTicketsInput = {
@@ -45197,6 +46757,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOwnedTicketsInput = {
@@ -45276,6 +46837,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOwnedTicketsInput = {
@@ -45314,6 +46876,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutOwnedNFTsInput = {
@@ -45352,6 +46915,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOwnedNFTsInput = {
@@ -45390,6 +46954,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOwnedNFTsInput = {
@@ -45463,6 +47028,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOwnedNFTsInput = {
@@ -45501,6 +47067,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type FractionalizeUpsertWithoutNftInput = {
@@ -45669,6 +47236,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutOwnedFractionsInput = {
@@ -45707,6 +47275,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutOwnedFractionsInput = {
@@ -45786,6 +47355,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOwnedFractionsInput = {
@@ -45824,6 +47394,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type ContractCreateWithoutEscrowInput = {
@@ -45930,6 +47501,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketCreateNestedManyWithoutOwnerInput
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutEscrowsAsPartyInput = {
@@ -45968,6 +47540,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUncheckedCreateNestedManyWithoutOwnerInput
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutEscrowsAsPartyInput = {
@@ -46107,6 +47680,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutLeadInput = {
@@ -46145,6 +47719,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutLeadInput = {
@@ -46199,6 +47774,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutLeadInput = {
@@ -46237,6 +47813,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserCreateWithoutFiatTransactionsInput = {
@@ -46275,6 +47852,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketCreateNestedManyWithoutOwnerInput
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
   }
 
   export type UserUncheckedCreateWithoutFiatTransactionsInput = {
@@ -46313,6 +47891,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUncheckedCreateNestedManyWithoutOwnerInput
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
   }
 
   export type UserCreateOrConnectWithoutFiatTransactionsInput = {
@@ -46367,6 +47946,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUpdateManyWithoutOwnerNestedInput
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutFiatTransactionsInput = {
@@ -46405,6 +47985,179 @@ export namespace Prisma {
     ownedTickets?: EventTicketUncheckedUpdateManyWithoutOwnerNestedInput
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserCreateWithoutUrgentBookingsInput = {
+    id?: string
+    name?: string | null
+    email?: string | null
+    emailVerified?: Date | string | null
+    avatar?: string | null
+    role?: $Enums.UserRole
+    walletAddress?: string | null
+    location?: string | null
+    website?: string | null
+    tags?: UserCreatetagsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lead?: LeadCreateNestedOneWithoutUserInput
+    onboardingRequest?: OnboardingRequestCreateNestedOneWithoutUserInput
+    artistProfile?: ArtistProfileCreateNestedOneWithoutUserInput
+    venueProfile?: VenueProfileCreateNestedOneWithoutUserInput
+    sponsorProfile?: SponsorProfileCreateNestedOneWithoutUserInput
+    organizerProfile?: OrganizerProfileCreateNestedOneWithoutUserInput
+    serviceProviderProfile?: ServiceProviderProfileCreateNestedOneWithoutUserInput
+    revellerProfile?: RevellerProfileCreateNestedOneWithoutUserInput
+    daoMemberProfile?: DaoMemberProfileCreateNestedOneWithoutUserInput
+    hrProfile?: HumanResourcesCreateNestedOneWithoutUserInput
+    gigsAsArtist?: GigCreateNestedManyWithoutArtistInput
+    gigsAsVenue?: GigCreateNestedManyWithoutVenueInput
+    initiatedContracts?: ContractCreateNestedManyWithoutInitiatorInput
+    signedContracts?: ContractCreateNestedManyWithoutPartiesInput
+    proposals?: DAOProposalCreateNestedManyWithoutProposerInput
+    collabProposals?: CollabProposalCreateNestedManyWithoutProposerInput
+    votes?: VoteCreateNestedManyWithoutVoterInput
+    ownedNFTs?: NFTCreateNestedManyWithoutOwnerInput
+    ownedTickets?: EventTicketCreateNestedManyWithoutOwnerInput
+    ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
+    escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
+    fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+  }
+
+  export type UserUncheckedCreateWithoutUrgentBookingsInput = {
+    id?: string
+    name?: string | null
+    email?: string | null
+    emailVerified?: Date | string | null
+    avatar?: string | null
+    role?: $Enums.UserRole
+    walletAddress?: string | null
+    location?: string | null
+    website?: string | null
+    tags?: UserCreatetagsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lead?: LeadUncheckedCreateNestedOneWithoutUserInput
+    onboardingRequest?: OnboardingRequestUncheckedCreateNestedOneWithoutUserInput
+    artistProfile?: ArtistProfileUncheckedCreateNestedOneWithoutUserInput
+    venueProfile?: VenueProfileUncheckedCreateNestedOneWithoutUserInput
+    sponsorProfile?: SponsorProfileUncheckedCreateNestedOneWithoutUserInput
+    organizerProfile?: OrganizerProfileUncheckedCreateNestedOneWithoutUserInput
+    serviceProviderProfile?: ServiceProviderProfileUncheckedCreateNestedOneWithoutUserInput
+    revellerProfile?: RevellerProfileUncheckedCreateNestedOneWithoutUserInput
+    daoMemberProfile?: DaoMemberProfileUncheckedCreateNestedOneWithoutUserInput
+    hrProfile?: HumanResourcesUncheckedCreateNestedOneWithoutUserInput
+    gigsAsArtist?: GigUncheckedCreateNestedManyWithoutArtistInput
+    gigsAsVenue?: GigUncheckedCreateNestedManyWithoutVenueInput
+    initiatedContracts?: ContractUncheckedCreateNestedManyWithoutInitiatorInput
+    signedContracts?: ContractUncheckedCreateNestedManyWithoutPartiesInput
+    proposals?: DAOProposalUncheckedCreateNestedManyWithoutProposerInput
+    collabProposals?: CollabProposalUncheckedCreateNestedManyWithoutProposerInput
+    votes?: VoteUncheckedCreateNestedManyWithoutVoterInput
+    ownedNFTs?: NFTUncheckedCreateNestedManyWithoutOwnerInput
+    ownedTickets?: EventTicketUncheckedCreateNestedManyWithoutOwnerInput
+    ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
+    escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
+    fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+  }
+
+  export type UserCreateOrConnectWithoutUrgentBookingsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutUrgentBookingsInput, UserUncheckedCreateWithoutUrgentBookingsInput>
+  }
+
+  export type UserUpsertWithoutUrgentBookingsInput = {
+    update: XOR<UserUpdateWithoutUrgentBookingsInput, UserUncheckedUpdateWithoutUrgentBookingsInput>
+    create: XOR<UserCreateWithoutUrgentBookingsInput, UserUncheckedCreateWithoutUrgentBookingsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutUrgentBookingsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutUrgentBookingsInput, UserUncheckedUpdateWithoutUrgentBookingsInput>
+  }
+
+  export type UserUpdateWithoutUrgentBookingsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    avatar?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    location?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    tags?: UserUpdatetagsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lead?: LeadUpdateOneWithoutUserNestedInput
+    onboardingRequest?: OnboardingRequestUpdateOneWithoutUserNestedInput
+    artistProfile?: ArtistProfileUpdateOneWithoutUserNestedInput
+    venueProfile?: VenueProfileUpdateOneWithoutUserNestedInput
+    sponsorProfile?: SponsorProfileUpdateOneWithoutUserNestedInput
+    organizerProfile?: OrganizerProfileUpdateOneWithoutUserNestedInput
+    serviceProviderProfile?: ServiceProviderProfileUpdateOneWithoutUserNestedInput
+    revellerProfile?: RevellerProfileUpdateOneWithoutUserNestedInput
+    daoMemberProfile?: DaoMemberProfileUpdateOneWithoutUserNestedInput
+    hrProfile?: HumanResourcesUpdateOneWithoutUserNestedInput
+    gigsAsArtist?: GigUpdateManyWithoutArtistNestedInput
+    gigsAsVenue?: GigUpdateManyWithoutVenueNestedInput
+    initiatedContracts?: ContractUpdateManyWithoutInitiatorNestedInput
+    signedContracts?: ContractUpdateManyWithoutPartiesNestedInput
+    proposals?: DAOProposalUpdateManyWithoutProposerNestedInput
+    collabProposals?: CollabProposalUpdateManyWithoutProposerNestedInput
+    votes?: VoteUpdateManyWithoutVoterNestedInput
+    ownedNFTs?: NFTUpdateManyWithoutOwnerNestedInput
+    ownedTickets?: EventTicketUpdateManyWithoutOwnerNestedInput
+    ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
+    escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
+    fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutUrgentBookingsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    avatar?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    location?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    tags?: UserUpdatetagsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lead?: LeadUncheckedUpdateOneWithoutUserNestedInput
+    onboardingRequest?: OnboardingRequestUncheckedUpdateOneWithoutUserNestedInput
+    artistProfile?: ArtistProfileUncheckedUpdateOneWithoutUserNestedInput
+    venueProfile?: VenueProfileUncheckedUpdateOneWithoutUserNestedInput
+    sponsorProfile?: SponsorProfileUncheckedUpdateOneWithoutUserNestedInput
+    organizerProfile?: OrganizerProfileUncheckedUpdateOneWithoutUserNestedInput
+    serviceProviderProfile?: ServiceProviderProfileUncheckedUpdateOneWithoutUserNestedInput
+    revellerProfile?: RevellerProfileUncheckedUpdateOneWithoutUserNestedInput
+    daoMemberProfile?: DaoMemberProfileUncheckedUpdateOneWithoutUserNestedInput
+    hrProfile?: HumanResourcesUncheckedUpdateOneWithoutUserNestedInput
+    gigsAsArtist?: GigUncheckedUpdateManyWithoutArtistNestedInput
+    gigsAsVenue?: GigUncheckedUpdateManyWithoutVenueNestedInput
+    initiatedContracts?: ContractUncheckedUpdateManyWithoutInitiatorNestedInput
+    signedContracts?: ContractUncheckedUpdateManyWithoutPartiesNestedInput
+    proposals?: DAOProposalUncheckedUpdateManyWithoutProposerNestedInput
+    collabProposals?: CollabProposalUncheckedUpdateManyWithoutProposerNestedInput
+    votes?: VoteUncheckedUpdateManyWithoutVoterNestedInput
+    ownedNFTs?: NFTUncheckedUpdateManyWithoutOwnerNestedInput
+    ownedTickets?: EventTicketUncheckedUpdateManyWithoutOwnerNestedInput
+    ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
+    escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
+    fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type AccountCreateManyUserInput = {
@@ -46520,6 +48273,17 @@ export namespace Prisma {
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
+  }
+
+  export type UrgentBookingCreateManyUserInput = {
+    id?: string
+    artistName: string
+    eventType: string
+    eventDate: Date | string
+    venue: string
+    budget: number
+    message: string
+    createdAt?: Date | string
   }
 
   export type AccountUpdateWithoutUserInput = {
@@ -46944,6 +48708,39 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type UrgentBookingUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UrgentBookingUncheckedUpdateWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type UrgentBookingUncheckedUpdateManyWithoutUserInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    artistName?: StringFieldUpdateOperationsInput | string
+    eventType?: StringFieldUpdateOperationsInput | string
+    eventDate?: DateTimeFieldUpdateOperationsInput | Date | string
+    venue?: StringFieldUpdateOperationsInput | string
+    budget?: FloatFieldUpdateOperationsInput | number
+    message?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ContractCreateManyGigInput = {
     id?: string
     title: string
@@ -47024,6 +48821,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSignedContractsInput = {
@@ -47062,6 +48860,7 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutSignedContractsInput = {
@@ -47199,6 +48998,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUpdateManyWithoutOwnerNestedInput
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateWithoutEscrowsAsPartyInput = {
@@ -47237,6 +49037,7 @@ export namespace Prisma {
     ownedTickets?: EventTicketUncheckedUpdateManyWithoutOwnerNestedInput
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutEscrowsAsPartyInput = {
@@ -47399,6 +49200,10 @@ export namespace Prisma {
      * @deprecated Use LogDefaultArgs instead
      */
     export type LogArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = LogDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use UrgentBookingDefaultArgs instead
+     */
+    export type UrgentBookingArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = UrgentBookingDefaultArgs<ExtArgs>
 
   /**
    * Batch Payload for updateMany & deleteMany & createMany

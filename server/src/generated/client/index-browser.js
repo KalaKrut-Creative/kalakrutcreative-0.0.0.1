@@ -409,6 +409,18 @@ exports.Prisma.LogScalarFieldEnum = {
   details: 'details'
 };
 
+exports.Prisma.UrgentBookingScalarFieldEnum = {
+  id: 'id',
+  artistName: 'artistName',
+  eventType: 'eventType',
+  eventDate: 'eventDate',
+  venue: 'venue',
+  budget: 'budget',
+  message: 'message',
+  createdAt: 'createdAt',
+  userId: 'userId'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -530,7 +542,8 @@ exports.Prisma.ModelName = {
   Lead: 'Lead',
   FiatTransaction: 'FiatTransaction',
   JoinRequest: 'JoinRequest',
-  Log: 'Log'
+  Log: 'Log',
+  UrgentBooking: 'UrgentBooking'
 };
 
 /**

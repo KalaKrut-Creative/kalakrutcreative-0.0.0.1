@@ -1,6 +1,6 @@
 // This is the authoritative route for managing contracts. The duplicate at src/routes/contract.js has been removed.
-import express from 'express';
-import pkg from '../generated/client/index.js'; const { PrismaClient } = pkg;
+const express = require('express');
+const { PrismaClient } = require('../generated/client');
 
 const prisma = new PrismaClient();
 const router = express.Router();
@@ -94,4 +94,4 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;

@@ -1,36 +1,31 @@
-import 'dotenv/config';
-import express from 'express';
-import cors from 'cors';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import pkg from './generated/client/index.js'; // Corrected path
+require('dotenv/config');
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const { PrismaClient } = require('./generated/client'); 
 
-import leadsRouter from './routes/leads.js';
-import smartContractsRouter from './routes/smartContracts.js';
-import joinRequestRouter from './routes/joinRequest.js';
-import gigRouter from './routes/gig.js';
-import contractRouter from './routes/contract.js';
-import proposalRouter from './routes/proposal.js';
-import voteRouter from './routes/vote.js';
-import eventRouter from './routes/event.js';
-import eventTicketRouter from './routes/eventTicket.js';
-import nftRouter from './routes/nft.js';
-import escrowRouter from './routes/escrow.js';
-import userRouter from './routes/user.js';
-import transactionsRouter from './routes/transactions.js';
-import emailRouter from './routes/email.js';
-import authRouter from './routes/auth.js';
-import daoGovernorRouter from './routes/daoGovernor.js';
+const leadsRouter = require('./routes/leads.js');
+const smartContractsRouter = require('./routes/smartContracts.js');
+const joinRequestRouter = require('./routes/joinRequest.js');
+const gigRouter = require('./routes/gig.js');
+const contractRouter = require('./routes/contract.js');
+const proposalRouter = require('./routes/proposal.js');
+const voteRouter = require('./routes/vote.js');
+const eventRouter = require('./routes/event.js');
+const eventTicketRouter = require('./routes/eventTicket.js');
+const nftRouter = require('./routes/nft.js');
+const escrowRouter = require('./routes/escrow.js');
+const userRouter = require('./routes/user.js');
+const transactionsRouter = require('./routes/transactions.js');
+const emailRouter = require('./routes/email.js');
+const authRouter = require('./routes/auth.js');
+const daoGovernorRouter = require('./routes/daoGovernor.js');
+const urgentBookingRouter = require('./routes/urgent-bookings.js');
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const { PrismaClient } = pkg;
 const prisma = new PrismaClient({datasources: {db: {url: process.env.DATABASE_URL}}});
 const app = express();
 
-// Correctly serve static files from 'dist' and 'api' directories
-const projectRoot = path.join(__dirname, '..', '..'); // Get to the project root from server/src
+const projectRoot = path.join(__dirname, '..', '..');
 app.use(express.static(path.join(projectRoot, 'dist')));
 app.use('/api', express.static(path.join(projectRoot, 'api')));
 
@@ -55,10 +50,11 @@ app.use('/api/event-tickets', eventTicketRouter);
 app.use('/api/nfts', nftRouter);
 app.use('/api/escrows', escrowRouter);
 app.use('/api/users', userRouter);
-app.use('/api/fiat-transactions', transactionsRouter); // Corrected route
+app.use('/api/fiat-transactions', transactionsRouter); 
 app.use('/api/emails', emailRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/dao-governors', daoGovernorRouter);
+app.use('/api/urgent-bookings', urgentBookingRouter);
 
 app.post('/api/login', async (req, res) => {
   const { walletAddress } = req.body;
@@ -110,4 +106,4 @@ app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
 });
 
-export default app;
+module.exports = app;

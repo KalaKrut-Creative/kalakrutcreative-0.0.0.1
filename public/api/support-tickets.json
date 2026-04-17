@@ -1,0 +1,68 @@
+
+[
+  {
+    "id": "1",
+    "ticketId": "TICK-001",
+    "subject": "Login Issue",
+    "user": {
+      "name": "John Doe",
+      "email": "john.doe@example.com"
+    },
+    "status": "Open",
+    "priority": "High",
+    "createdAt": "2024-07-29T10:00:00Z",
+    "updatedAt": "2024-07-29T10:00:00Z"
+  },
+  {
+    "id": "2",
+    "ticketId": "TICK-002",
+    "subject": "Payment Failed",
+    "user": {
+      "name": "Jane Smith",
+      "email": "jane.smith@example.com"
+    },
+    "status": "In Progress",
+    "priority": "Medium",
+    "createdAt": "2024-07-28T15:30:00Z",
+    "updatedAt": "2024-07-29T11:00:00Z"
+  },
+  {
+    "id": "3",
+    "ticketId": "TICK-003",
+    "subject": "Cannot access dashboard",
+    "user": {
+      "name": "Peter Jones",
+      "email": "peter.jones@example.com"
+    },
+    "status": "Closed",
+    "priority": "Low",
+    "createdAt": "2024-07-27T09:00:00Z",
+    "updatedAt": "2024-07-28T18:00:00Z"
+  },
+  {
+    "id": "4",
+    "ticketId": "TICK-004",
+    "subject": "Feature Request: Dark Mode",
+    "user": {
+      "name": "Alice Williams",
+      "email": "alice.williams@example.com"
+    },
+    "status": "Open",
+    "priority": "Medium",
+    "createdAt": "2024-07-29T12:00:00Z",
+    "updatedAt": "2024-07-29T12:00:00Z"
+  },
+  {
+    "id": "5",
+    "ticketId": "TICK-005",
+    "subject": "Website is slow",
+    "user": {
+      "name": "Tom Brown",
+      "email": "tom.brown@example.com"
+    },
+    "status": "Open",
+    "priority": "High",
+    "createdAt": "2024-07-29T14:00:00Z",
+    "updatedAt": "2024-07-29T14:00:00Z"
+  }
+]

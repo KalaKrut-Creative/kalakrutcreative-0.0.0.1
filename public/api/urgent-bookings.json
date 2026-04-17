@@ -1,0 +1,32 @@
+[
+  {
+    "id": "1",
+    "artistName": "DJ Spinmaster",
+    "eventType": "Corporate Event",
+    "eventDate": "2024-08-15T18:00:00Z",
+    "venue": "The Grand Ballroom",
+    "budget": 2500,
+    "message": "Looking for a DJ for our annual company gala.",
+    "createdAt": "2024-07-30T10:00:00Z"
+  },
+  {
+    "id": "2",
+    "artistName": "Acoustic Harmony",
+    "eventType": "Wedding Reception",
+    "eventDate": "2024-09-05T16:00:00Z",
+    "venue": "Lakeside Manor",
+    "budget": 1500,
+    "message": "Need a duo for our wedding cocktail hour.",
+    "createdAt": "2024-07-29T14:30:00Z"
+  },
+  {
+    "id": "3",
+    "artistName": "Rocksteady Crew",
+    "eventType": "Music Festival",
+    "eventDate": "2024-08-20T20:00:00Z",
+    "venue": "City Park Amphitheater",
+    "budget": 5000,
+    "message": "Urgent need for a rock band to fill a last-minute cancellation.",
+    "createdAt": "2024-07-30T11:00:00Z"
+  }
+]

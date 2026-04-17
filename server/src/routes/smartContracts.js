@@ -1,5 +1,5 @@
-import { Router } from 'express';
-import pkg from '../generated/client/index.js'; const { PrismaClient } = pkg;
+const { Router } = require('express');
+const { PrismaClient } = require('../generated/client');
 
 const prisma = new PrismaClient();
 const router = Router();
@@ -186,4 +186,4 @@ router.delete('/smart-contracts/:id', async (req, res) => {
   }
 });
 
-export default router;
+module.exports = router;
