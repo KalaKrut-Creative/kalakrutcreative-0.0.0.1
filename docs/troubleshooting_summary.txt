@@ -1,0 +1,48 @@
+## Troubleshooting Summary
+
+This document summarizes the recent attempts to run the development environment, the errors encountered, and the changes made to the codebase.
+
+### High-Level Issues
+
+The core `npm run dev` command fails to bring the application to a fully functional state. The frontend loads, but is impacted by two primary errors:
+1.  A backend error originating from `KnowledgeGraphService.ts`.
+2.  A frontend error, "Invalid App Configuration," which is thrown by the Coinbase Wallet modal.
+
+There were also several initial environment-level errors related to port conflicts and the Firebase emulator configuration.
+
+### Detailed Errors Encountered
+
+1.  **Coinbase Wallet: "Invalid App Configuration"**: This error appears in the UI, specifically when the Coinbase Wallet modal attempts to load. This points to a misconfiguration in how the wallet SDK is initialized. It's likely missing required configuration parameters, API keys, or is being instantiated in an incorrect context.
+
+2.  **`KnowledgeGraphService.ts` Error**: The server-side logs show a `TypeError` originating from `src/services/KnowledgeGraphService.ts` during startup. The error message was `TypeError: this.generativeAI.generateContent is not a function`. This indicates a critical issue with the initialization of the Google Generative AI SDK. The `generativeAI` object is being created, but it does not have the expected methods, suggesting a version mismatch or an instantiation problem.
+
+3.  **Emulator Startup Error (`EADDRNOTAVAIL`)**: When attempting to start the Firebase emulators, the command failed with a `listen EADDRNOTAVAIL: address not available ::1:4000` error. This indicated the emulators were trying to bind to an unavailable IPv6 address (`::1`) in the development environment.
+
+4.  **Initial Port Conflicts**: The initial `npm run dev` command failed due to what appeared to be port conflicts on ports 8080, 4000, and 3001. The process on 3001 was manually killed by the user.
+
+### Files and Code Modified
+
+1.  **`functions/package.json`**
+    *   **Action:** The `firebase-functions` dependency was identified as outdated in the error logs. It was updated to the latest version by running `npm install --save firebase-functions@latest` within the `functions` directory.
+    *   **Action:** `npm audit fix --force` was also run in an attempt to resolve security vulnerabilities reported by npm.
+
+2.  **`firebase.json`**
+    *   **Change:** To resolve the `EADDRNOTAVAIL` error, the `"host": "127.0.0.1"` property was added to the `functions`, `hosting`, and `ui` emulator configurations. This forces the emulators to use the IPv4 loopback address.
+    *   **Resulting `emulators` configuration:**
+        ```json
+        "emulators": {
+          "functions": {
+            "port": 3001,
+            "host": "127.0.0.1"
+          },
+          "hosting": {
+            "port": 5000,
+            "host": "127.0.0.1"
+          },
+          "ui": {
+            "enabled": true,
+            "port": 4000,
+            "host": "127.0.0.1"
+          }
+        }
+        ```

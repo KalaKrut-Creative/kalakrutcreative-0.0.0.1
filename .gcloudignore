@@ -1,0 +1,18 @@
+# This file specifies files to not be uploaded to Google Cloud.
+# See https://cloud.google.com/sdk/gcloud/reference/topic/gcloudignore for more information.
+
+# Ignore the node_modules directories, as they will be installed by Cloud Build.
+/node_modules/
+/server/node_modules/
+
+# Ignore local development artifacts and logs.
+.vite/
+dist/
+build/
+npm-debug.log
+
+# Ignore system files.
+.DS_Store
+
+# Ignore Git directory.
+.git/

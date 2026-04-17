@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main, V0.0.2]
+  pull_request:
+    branches: [main, V0.0.2]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        [span_1](start_span)uses: actions/checkout@v2[span_1](end_span)
+
+      - name: Use Node.js
+        [span_2](start_span)uses: actions/setup-node@v2[span_2](end_span)
+        with:
+          [span_3](start_span)node-version: '20'[span_3](end_span)
+
+      - name: Clean Install Dependencies
+        # Using --foreground-scripts ensures that ESM linking for Vite 
+        # happens in the main process to prevent 'Module Not Found' errors.
+        [span_4](start_span)run: npm ci --legacy-peer-deps --foreground-scripts[span_4](end_span)
+
+      - name: Stabilize ESM Modules
+        # Explicitly re-installing these ensures internal chunks (like dep-D4NMHUTW.js)
+        # are properly extracted and available for the build step.
+        run: npm install vite tailwindcss @tailwindcss/vite @vitejs/plugin-react chalk --no-save --foreground-scripts
+
+      - name: Sync ABIs and Compile
+        # Triggers your custom script to compile Hardhat contracts and sync ABIs.
+        [span_5](start_span)run: node scripts/sync-abis.mjs[span_5](end_span)
+
+      - name: Build Frontend
+        # Runs the Vite build process once the environment is stable.
+        [span_6](start_span)run: npm run build[span_6](end_span)
+

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "gov-001",
+    "user": {
+      "id": "user-22",
+      "name": "Eleanor Vance"
+    },
+    "proposals_created": 12,
+    "votes_cast": 85,
+    "verified": true
+  },
+  {
+    "id": "gov-002",
+    "user": {
+      "id": "user-23",
+      "name": "Marcus Thorne"
+    },
+    "proposals_created": 8,
+    "votes_cast": 62,
+    "verified": true
+  },
+  {
+    "id": "gov-003",
+    "user": {
+      "id": "user-24",
+      "name": "Isabella Rossi"
+    },
+    "proposals_created": 21,
+    "votes_cast": 112,
+    "verified": true
+  },
+  {
+    "id": "gov-004",
+    "user": {
+      "id": "user-25",
+      "name": "Julian Croft"
+    },
+    "proposals_created": 5,
+    "votes_cast": 45,
+    "verified": false
+  }
+]

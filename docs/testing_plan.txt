@@ -1,0 +1,300 @@
+
+KalaKrut Creative Portal: User Acceptance Testing (UAT) Plan
+
+Thank you for helping us test the new KalaKrut Creative portal! Your feedback is crucial for us to build a platform that truly serves the creative community. Our goal is to create a live, collaborative ecosystem for artists, venues, sponsors, and fans.
+
+Please follow the steps below, keeping in mind the "persona" you are testing as. Don't be afraid to click around and explore!
+
+---
+
+### **Part 1: Core Functionality (For All Testers)**
+
+These are the fundamental features that every user will interact with.
+
+**1. Registration and Authentication:**
+   - Go to the Sign-Up page.
+   - Register for a new account using your email. **Please try different roles (Artist, Venue, Sponsor, Reveller/Fan).**
+   - After signing up, check if you receive a confirmation or are logged in directly.
+   - Log out of your account.
+   - Try to log back in with the credentials you just created.
+   - (If available) Test the "Forgot Password" functionality.
+
+**2. Profile Creation and Management:**
+   - After logging in, navigate to your profile page.
+   - Fill out all available fields (e.g., name, bio, location, website).
+   - Upload a profile picture.
+   - Save your changes and reload the page to ensure they persist.
+   - Try to edit your profile again to see if updating works as expected.
+
+**3. General Website Usability:**
+   - Is the navigation intuitive? Can you easily find different pages?
+   - Is the design clean and the text easy to read?
+   - Do all the links work? Report any broken links (404 errors).
+   - Check the website on both your computer and your mobile phone to see if it adapts well.
+   - Report any typos or confusing sentences.
+
+---
+
+### **Part 2: Role-Specific Scenarios**
+
+Please focus on the scenario that best fits the user role you signed up with.
+
+**Scenario A: The Artist**
+   - **Goal:** Find opportunities and grow your career.
+   - Create your **Artist Profile**. Fill it with details about your music genre, past work, etc.
+   - Navigate to the **Services Hub**. Review the "Premium" offering for AI-powered lead generation. Does the description make sense?
+   - Browse the portal to find potential **Gigs**, **Venues**, or **Sponsors**.
+   - If you find a gig, try to apply for it.
+   - If you can connect with other users, try sending a message or initiating a contract.
+
+**Scenario B: The Venue Owner**
+   - **Goal:** Manage your venue and book talented artists.
+   - Create a **Venue Profile**. Include details like capacity, location, and available equipment.
+   - List an open date by creating a new **Gig**.
+   - Search the platform for **Artists** who might be a good fit for your venue.
+   - If you find an artist you like, try to initiate a **Contract** with them.
+
+**Scenario C: The Admin**
+   - **Goal:** Oversee the platform's health and manage user onboarding.
+   - Log in with admin credentials.
+   - Navigate to the **Admin Dashboard**.
+   - Find the section for **Onboarding Requests** or **Join Requests**.
+   - You should see a list of new users waiting for approval.
+   - **Approve** one request and **Deny** another to test both workflows.
+   - Navigate to the **Treasury** page.
+   - Check if the **Treasury Ledger** loads with transaction data.
+   - Switch to the **Management Dashboard** view and see if it displays financial overviews.
+
+**Scenario D: The Music Fan (Reveller)**
+   - **Goal:** Discover new music and find local shows.
+   - Create a **Reveller Profile**.
+   - Browse the platform for upcoming **Gigs** or events in your area.
+   - Explore **Artist Profiles** of performers you don't know.
+   - Is the information useful for deciding whether to attend a show?
+
+---
+
+### **How to Report Feedback**
+
+When you find an issue, please be as detailed as possible! This helps us fix it faster. Please provide:
+
+1.  **Your User Role:** (e.g., "I was testing as an Artist").
+2.  **What you were doing:** (e.g., "I was trying to upload a profile picture").
+3.  **What you expected to happen:** (e.g., "I expected the picture to appear on my profile").
+4.  **What actually happened:** (e.g., "I got an error message that said 'Upload Failed', or the page just reloaded and the picture was gone").
+5.  **Screenshots are a HUGE help!**
+
+Thank you for your valuable contribution to the KalaKrut Creative portal!
+
+KalaKrut Creative Portal: User Acceptance Testing (UAT) Plan
+
+Thank you for helping us test the new KalaKrut Creative portal! Your feedback is crucial for us to build a platform that truly serves the creative community. Our goal is to create a live, collaborative ecosystem for artists, venues, sponsors, and fans.
+
+Please follow the steps below, keeping in mind the "persona" you are testing as. Don't be afraid to click around and explore!
+
+---
+
+### **Part 1: Core Functionality (For All Testers)**
+
+These are the fundamental features that every user will interact with.
+
+**1. Registration and Authentication:**
+   - Go to the Sign-Up page.
+      - Register for a new account using your email. **Please try different roles (Artist, Venue, Sponsor, Reveller/Fan).**
+         - After signing up, check if you receive a confirmation or are logged in directly.
+            - Log out of your account.
+               - Try to log back in with the credentials you just created.
+                  - (If available) Test the "Forgot Password" functionality.
+
+                  **2. Profile Creation and Management:**
+                     - After logging in, navigate to your profile page.
+                        - Fill out all available fields (e.g., name, bio, location, website).
+                           - Upload a profile picture.
+                              - Save your changes and reload the page to ensure they persist.
+                                 - Try to edit your profile again to see if updating works as expected.
+
+                                 **3. General Website Usability:**
+                                    - Is the navigation intuitive? Can you easily find different pages?
+                                       - Is the design clean and the text easy to read?
+                                          - Do all the links work? Report any broken links (404 errors).
+                                             - Check the website on both your computer and your mobile phone to see if it adapts well.
+                                                - Report any typos or confusing sentences.
+
+                                                ---
+
+                                                ### **Part 2: Role-Specific Scenarios**
+
+                                                Please focus on the scenario that best fits the user role you signed up with.
+
+                                                **Scenario A: The Artist**
+                                                   - **Goal:** Find opportunities and grow your career.
+                                                      - Create your **Artist Profile**. Fill it with details about your music genre, past work, etc.
+                                                         - Navigate to the **Services Hub**. Review the "Premium" offering for AI-powered lead generation. Does the description make sense?
+                                                            - Browse the portal to find potential **Gigs**, **Venues**, or **Sponsors**.
+                                                               - If you find a gig, try to apply for it.
+                                                                  - If you can connect with other users, try sending a message or initiating a contract.
+
+                                                                  **Scenario B: The Venue Owner**
+                                                                     - **Goal:** Manage your venue and book talented artists.
+                                                                        - Create a **Venue Profile**. Include details like capacity, location, and available equipment.
+                                                                           - List an open date by creating a new **Gig**.
+                                                                              - Search the platform for **Artists** who might be a good fit for your venue.
+                                                                                 - If you find an artist you like, try to initiate a **Contract** with them.
+
+                                                                                 **Scenario C: The Admin**
+                                                                                    - **Goal:** Oversee the platform's health and manage user onboarding.
+                                                                                       - Log in with admin credentials.
+                                                                                          - Navigate to the **Admin Dashboard**.
+                                                                                             - Find the section for **Onboarding Requests** or **Join Requests**.
+                                                                                                - You should see a list of new users waiting for approval.
+                                                                                                   - **Approve** one request and **Deny** another to test both workflows.
+                                                                                                      - Navigate to the **Treasury** page.
+                                                                                                         - Check if the **Treasury Ledger** loads with transaction data.
+                                                                                                            - Switch to the **Management Dashboard** view and see if it displays financial overviews.
+
+                                                                                                            **Scenario D: The Music Fan (Reveller)**
+                                                                                                               - **Goal:** Discover new music and find local shows.
+                                                                                                                  - Create a **Reveller Profile**.
+                                                                                                                     - Browse the platform for upcoming **Gigs** or events in your area.
+                                                                                                                        - Explore **Artist Profiles** of performers you don't know.
+                                                                                                                           - Is the information useful for deciding whether to attend a show?
+
+                                                                                                                           ---
+
+                                                                                                                           ### **Part 3: Web3 Functionality (For All Testers)**
+
+                                                                                                                           This section covers the integrated blockchain features of the portal. You will need a crypto wallet browser extension (like MetaMask) for this part.
+
+                                                                                                                           **1. Wallet Connection:**
+                                                                                                                              - Look for a "Connect Wallet" button, usually in the top right corner of the application.
+                                                                                                                                 - Click it. Your wallet extension should pop up and ask for permission to connect.
+                                                                                                                                    - Approve the connection request.
+                                                                                                                                       - Once connected, your wallet address should be displayed on the site, indicating a successful connection.
+
+                                                                                                                                       **2. Network Verification:**
+                                                                                                                                          - The platform is connected to the **Sepolia Test Network**.
+                                                                                                                                             - Open your wallet and ensure it is set to "Sepolia". Most wallets have a network switcher at the top.
+                                                                                                                                                - If you are on a different network (like Ethereum Mainnet), the application might show a warning or not display Web3 data correctly.
+
+                                                                                                                                                **3. Treasury Ledger On-Chain Data:**
+                                                                                                                                                   - This is the most important Web3 testing step.
+                                                                                                                                                      - Log in as an **Admin** user.
+                                                                                                                                                         - Navigate to the **Treasury** page and click on the **"Treasury Ledger"** view.
+                                                                                                                                                            - With your wallet connected (on the Sepolia network), the ledger should display a mix of transactions.
+                                                                                                                                                               - **Your Goal:** Identify transactions marked with the "ETH" currency.
+                                                                                                                                                                  - **How to Verify:** These are on-chain transactions pulled directly from the blockchain. The "Transaction ID" for these will be a real transaction hash. You should be able to click on it and see the transaction on the Sepolia Etherscan website.
+                                                                                                                                                                     - Report if you see only Fiat/USD transactions or if you get an error while your wallet is connected.
+
+                                                                                                                                                                     ---
+
+                                                                                                                                                                     ### **How to Report Feedback**
+
+                                                                                                                                                                     When you find an issue, please be as detailed as possible! This helps us fix it faster. Please provide:
+
+                                                                                                                                                                     1.  **Your User Role:** (e.g., "I was testing as an Artist").
+                                                                                                                                                                     2.  **What you were doing:** (e.g., "I was trying to connect my MetaMask wallet").
+                                                                                                                                                                     3.  **What you expected to happen:** (e.g., "I expected my wallet address to show up").
+                                                                                                                                                                     4.  **What actually happened:** (e.g., "Nothing happened after I approved the connection in my wallet").
+                                                                                                                                                                     5.  **Screenshots are a HUGE help!**
+
+                                                                                                                                                                     Thank you for your valuable contribution to the KalaKrut Creative portal!
+                                                                                                                          # KalaKrut Creative - Comprehensive Testing Plan
+
+                                                                                                                          ## 1. Objective
+                                                                                                                          This document outlines the testing strategy for the KalaKrut Creative platform. The goal is to ensure a high-quality, secure, and reliable application by systematically testing all features, with a strong focus on Web3 integration, smart contract interactions, and future payment systems.
+
+                                                                                                                          ## 2. Testing Phases
+                                                                                                                          - **Unit Testing:** Developers test individual components and functions in isolation.
+                                                                                                                          - **Integration Testing:** Test the interaction between different components (e.g., frontend UI and smart contracts).
+                                                                                                                          - **System Testing:** Test the complete, integrated application to verify it meets all requirements.
+                                                                                                                          - **User Acceptance Testing (UAT):** Real users test the application to ensure it meets their needs and expectations before launch.
+
+                                                                                                                          ---
+
+                                                                                                                          ## 3. Core Functionality Testing
+                                                                                                                          - [ ] **User Account & Profile:**
+                                                                                                                            - [ ] Create and edit user profile.
+                                                                                                                              - [ ] Upload profile picture and bio.
+                                                                                                                              - [ ] **UI/UX:**
+                                                                                                                                - [ ] Verify all pages load without errors.
+                                                                                                                                  - [ ] Check for broken links and missing images.
+                                                                                                                                    - [ ] Ensure the user interface is intuitive and easy to navigate.
+                                                                                                                                      - [ ] Test all forms for proper validation and error handling.
+
+                                                                                                                                      ---
+
+                                                                                                                                      ## 4. Web3 & Wallet Integration Testing
+
+                                                                                                                                      - [ ] **Wallet Connection:**
+                                                                                                                                        - [ ] **Metamask:** Successfully connect and disconnect.
+                                                                                                                                          - [ ] **Coinbase Wallet:** Successfully connect and disconnect (verify recent RPC fix).
+                                                                                                                                            - [ ] **Email Wallet (Web3Modal):** Successfully connect and disconnect.
+                                                                                                                                              - [ ] **Reject Connection:** Verify the application handles a user's rejection of a wallet connection request gracefully.
+                                                                                                                                                - [ ] **Persistence:** Verify that the wallet connection state is remembered across page reloads.
+
+                                                                                                                                                - [ ] **Wallet State Display:**
+                                                                                                                                                  - [ ] **Address:** Verify the connected user's wallet address is displayed correctly.
+                                                                                                                                                    - [ ] **Network:** Verify the current network (e.g., Sepolia, Amoy) is displayed correctly.
+                                                                                                                                                      - [ ] **Balance:** Verify the user's native token balance (ETH, MATIC) is displayed correctly.
+
+                                                                                                                                                      - [ ] **Network Switching:**
+                                                                                                                                                        - [ ] **UI Prompt:** Verify the user is prompted to switch networks if they are connected to an unsupported network.
+                                                                                                                                                          - [ ] **Successful Switch:** Test the functionality to switch between supported chains (e.g., from Sepolia to Amoy) from within the app.
+
+                                                                                                                                                          ---
+
+                                                                                                                                                          ## 5. Smart Contract & NFT Interaction Testing
+
+                                                                                                                                                          - [ ] **NFT Minting:**
+                                                                                                                                                            - [ ] **Initiate Minting:** User can select/create an artwork and initiate the minting process.
+                                                                                                                                                              - [ ] **Sign Transaction:** User is prompted to sign the minting transaction with their connected wallet.
+                                                                                                                                                                - [ ] **Transaction States:** The UI correctly displays "pending," "success," and "failed" states for the transaction.
+                                                                                                                                                                  - [ ] **Gas Fees:** Test the flow when the user has insufficient funds for gas fees.
+                                                                                                                                                                    - [ ] **Reject Transaction:** Verify the application handles the user rejecting the minting transaction.
+                                                                                                                                                                      - [ ] **Verify Ownership:** On success, verify the newly minted NFT appears in the user's profile and the contract's state reflects the new owner.
+
+                                                                                                                                                                      - [ ] **NFT Viewing:**
+                                                                                                                                                                        - [ ] **Owned NFTs:** User can view all NFTs they own in their profile/gallery.
+                                                                                                                                                                          - [ ] **NFT Details:** Clicking an NFT displays its metadata correctly (Name, Description, Image, Properties).
+                                                                                                                                                                            - [ ] **View Others' NFTs:** User can view NFTs owned by other users.
+
+                                                                                                                                                                            - [ ] **NFT Transfer:**
+                                                                                                                                                                              - [ ] **Initiate Transfer:** User can initiate a transfer of an NFT they own to another valid wallet address.
+                                                                                                                                                                                - [ ] **Sign Transaction:** User is prompted to sign the transfer transaction.
+                                                                                                                                                                                  - [ ] **Verify Ownership Change:** On success, verify the NFT is removed from the sender's gallery and the new owner is correctly recorded on-chain.
+                                                                                                                                                                                    - [ ] **Invalid Address:** Test the application's response to an invalid or malformed destination address.
+
+                                                                                                                                                                                    ---
+
+                                                                                                                                                                                    ## 6. Payment Methods & Gateway Testing (Future Implementation)
+
+                                                                                                                                                                                    - [ ] **Fiat On-Ramp (e.g., via Onramp):**
+                                                                                                                                                                                      - [ ] Test the process of purchasing cryptocurrency directly within the app.
+                                                                                                                                                                                        - [ ] Verify various payment methods (credit card, bank transfer).
+                                                                                                                                                                                          - [ ] Test successful and failed purchase flows.
+                                                                                                                                                                                          - [ ] **Direct Fiat Payments (e.g., Stripe for purchasing platform services/NFTs):**
+                                                                                                                                                                                            - [ ] Test successful payment with a credit card.
+                                                                                                                                                                                              - [ ] Test failed/declined payment scenarios.
+                                                                                                                                                                                                - [ ] Verify receipt or confirmation is issued upon successful payment.
+
+                                                                                                                                                                                                ---
+
+                                                                                                                                                                                                ## 7. Cross-Browser & Responsive Design Testing
+                                                                                                                                                                                                - [ ] **Browsers:**
+                                                                                                                                                                                                  - [ ] Google Chrome
+                                                                                                                                                                                                    - [ ] Mozilla Firefox
+                                                                                                                                                                                                      - [ ] Safari
+                                                                                                                                                                                                        - [ ] Microsoft Edge
+                                                                                                                                                                                                        - [ ] **Devices:**
+                                                                                                                                                                                                          - [ ] Desktop (various resolutions)
+                                                                                                                                                                                                            - [ ] Tablet (portrait and landscape)
+                                                                                                                                                                                                              - [ ] Mobile (various popular models)
+
+                                                                                                                                                                                                              ## 8. Performance & Security Testing
+                                                                                                                                                                                                              - [ ] **Performance:**
+                                                                                                                                                                                                                - [ ] **Load Time:** Measure initial page load time.
+                                                                                                                                                                                                                  - [ ] **Responsiveness:** Ensure the UI remains responsive during on-chain operations (e.g., display loading indicators).
+                                                                                                                                                                                                                  - [ ] **Security:**
+                                                                                                                                                                                                                    - [ ] **Input Sanitization:** Ensure no malicious data can be injected into forms or contract interactions.
+                                                                                                                                                                                                                      - [ ] **Private Key Security:** Confirm that no private keys or sensitive user data are ever exposed to the frontend or stored insecurely.
+                                                                                                                                                                                                                                                                 

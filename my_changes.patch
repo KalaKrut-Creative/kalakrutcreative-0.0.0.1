@@ -1,0 +1,386 @@
+--- a/src/components/ArtistForm.tsx
++++ b/src/components/ArtistForm.tsx
+@@ -10,6 +10,7 @@
+     name: '',
+     email: '',
+     portfolio: '',
++    walletAddress: '',
+     message: '',
+   });
+ 
+@@ -51,6 +52,15 @@
+             className="w-full p-2 border rounded"
+           />
+         </div>
++        <div className="mb-4">
++          <label htmlFor="walletAddress" className="block text-gray-700">Wallet Address (Optional)</label>
++          <input
++            type="text"
++            name="walletAddress"
++            id="walletAddress"
++            value={formData.walletAddress}
++            onChange={handleChange}
++            className="w-full p-2 border rounded"
++          />
++        </div>
+         <div className="mb-4">
+           <label htmlFor="message" className="block text-gray-700">Message</label>
+           <textarea
+--- a/src/components/Dashboard.tsx
++++ b/src/components/Dashboard.tsx
+@@ -1,5 +1,5 @@
+ import React from 'react';
+-import { Link } from 'react-router-dom';
++import { Link, useNavigate } from 'react-router-dom';
+ import { FaArrowLeft } from 'react-icons/fa';
+ 
+ const Dashboard: React.FC = () => {
+@@ -7,21 +7,20 @@
+ 
+   const stats = [
+     { label: 'Total Members', value: '1,234' },
+-    { label: 'Active Proposals', value: '56' },
+-    { label: 'Treasury Balance', value: '$1,234,567' },
+-    { label: 'Pending Reviews', value: '8' },
++    { label: 'Active Proposals', value: '56' },    { label: 'Treasury Balance', value: '$1,234,567' },
++    { label: 'Pending Reviews', value: '8' },    
+   ];
+ 
++  const navigate = useNavigate();
++
+   return (
+     <div className="p-6 bg-gray-100 min-h-screen">
+       <div className="flex justify-between items-center mb-6">
+-        <h1 className="text-3xl font-bold">Welcome Back, Luna Eclipse</h1>
+         <Link to="/" className="text-blue-500 hover:underline flex items-center">
+           <FaArrowLeft className="mr-2" /> Back to Home
+         </Link>
+       </div>
+-
+-      <h1 className="text-3xl font-bold mb-6">Welcome Back, Luna Eclipse</h1>
++      <h1 className="text-3xl font-bold mb-6">Welcome Back, Luna Eclipse</h1>      
+ 
+       {/* Quick Stats */}
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+@@ -38,10 +37,10 @@
+       {/* Action Buttons */}
+       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+         <div className="bg-white p-6 rounded-lg shadow-md flex flex-col items-center justify-center">
+-          <button className="bg-blue-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-blue-600">Book Now</button>
++          <button onClick={() => navigate('/roster-booking')} className="bg-blue-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-blue-600">Book Now</button>
+           <p className="text-gray-600 mt-2 text-center">Find and book talent for your next event.</p>
+         </div>
+         <div className="bg-white p-6 rounded-lg shadow-md flex flex-col items-center justify-center">
+-          <button className="bg-green-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-green-600">Sell / Auction</button>
++          <button onClick={() => navigate('/marketplace')} className="bg-green-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-green-600">Sell / Auction</button>
+           <p className="text-gray-600 mt-2 text-center">Sell your art, tickets, and merchandise.</p>
+         </div>
+         <div className="bg-white p-6 rounded-lg shadow-md flex flex-col items-center justify-center">
+@@ -53,28 +52,28 @@
+ 
+       {/* Data Management */}
+       <div className="bg-white p-6 rounded-lg shadow-md mb-6">
+-        <h2 className="text-2xl font-bold mb-4">Data Management</h2>
++        <h2 className="text-2xl font-bold mb-4">Data Management</h2>        
+         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+           <div>
+-            <h3 className="text-lg font-semibold mb-2">Join Requests</h3>
++            <h3 className="text-lg font-semibold mb-2">Join Requests</h3>            
+             <ul className="space-y-2">
+-              <li><Link to="/artists" className="text-blue-500 hover:underline">Artists</Link></li>
+-              <li><Link to="/venues" className="text-blue-500 hover:underline">Venues</Link></li>
+-              <li><Link to="/organizers" className="text-blue-500 hover:underline">Organizers</Link></li>
+-              <li><Link to="/sponsors" className="text-blue-500 hover:underline">Sponsors</Link></li>
+-              <li><Link to="/revellers" className="text-blue-500 hover:underline">Revellers</Link></li>
+-              <li><Link to="/service-providers" className="text-blue-500 hover:underline">Service Providers</Link></li>
++              <li><Link to="/onboarding" className="text-blue-500 hover:underline">Artists</Link></li>
++              <li><Link to="/onboarding" className="text-blue-500 hover:underline">Venues</Link></li>
++              <li><Link to="/onboarding" className="text-blue-500 hover:underline">Organizers</Link></li>
++              <li><Link to="/onboarding" className="text-blue-500 hover:underline">Sponsors</Link></li>
++              <li><Link to="/onboarding" className="text-blue-500 hover:underline">Revellers</Link></li>
++              <li><Link to="/onboarding" className="text-blue-500 hover:underline">Service Providers</Link></li>
+             </ul>
+           </div>
+           <div>
+-            <h3 className="text-lg font-semibold mb-2">DAO</h3>
++            <h3 className="text-lg font-semibold mb-2">DAO</h3>            
+             <ul className="space-y-2">
+-              <li><Link to="/dao-members" className="text-blue-500 hover:underline">Members</Link></li>
+-              <li><Link to="/dao-governors" className="text-blue-500 hover:underline">Governors</Link></li>
+-              <li><Link to="/proposals" className="text-blue-500 hover:underline">Proposals</Link></li>
++              <li><Link to="/dao-members" className="text-blue-500 hover:underline">Members</Link></li>
++              <li><Link to="/dao-governors" className="text-blue-500 hover:underline">Governors</Link></li>
++              <li><Link to="/proposals" className="text-blue-500 hover:underline">Proposals</Link></li>              
+             </ul>
+           </div>
+           <div>
+             <h3 className="text-lg font-semibold mb-2">Operations</h3>
+             <ul className="space-y-2">
+@@ -87,13 +86,13 @@
+ 
+       {/* Announcements & News */}
+       <div className="bg-white p-6 rounded-lg shadow-md mb-6">
+-        <h2 className="text-2xl font-bold mb-4">Announcements & News</h2>
+-        <p className="text-gray-600 mb-4">Stay up-to-date with the latest news and announcements from the KalaKrut platform.</p>
+-        <Link to="/announcements" className="text-blue-500 font-semibold hover:underline">Read Announcements</Link>
++        <h2 className="text-2xl font-bold mb-4">Announcements & News</h2>        
++        <p className="text-gray-600 mb-4">Stay up-to-date with the latest news and announcements from the KalaKrut platform.</p>        
++        <Link to="/announcements" className="text-blue-500 font-semibold hover:underline">Read Announcements</Link>      
+       </div>
+ 
+       <div className="flex justify-end">
+-        <Link to="/sitemap" className="text-gray-500 hover:underline">Sitemap</Link>
++        <Link to="/sitemap" className="text-gray-500 hover:underline">Sitemap</Link>      
+       </div>
+     </div>
+   );
+--- a/src/components/Layout.tsx
++++ b/src/components/Layout.tsx
+@@ -98,7 +98,7 @@
+                   </button>
+                 </>
+               ) : (
+-                <Link to="/" className="text-white hover:text-gray-300">Login</Link>
++                <Link to="/login" className="text-white hover:text-gray-300">Login</Link>
+               )}
+             </div>
+           </div>
+--- a/src/components/Marketplace.tsx
++++ b/src/components/Marketplace.tsx
+@@ -1,6 +1,6 @@
+ import React, { useState, useEffect } from 'react';
+ import { Link } from 'react-router-dom';
+-import { FaPlus, FaShoppingCart, FaStore, FaTag, FaUser } from 'react-icons/fa';
++import { FaPlus, FaShoppingCart, FaStore, FaTag, FaUser, FaArrowLeft } from 'react-icons/fa';
+ 
+ enum ItemStatus {
+   AVAILABLE = 'Available',
+@@ -48,22 +48,47 @@
+   },
+ ];
+ 
++
+ const Marketplace: React.FC = () => {
+-  const [marketItems, setMarketItems] = useState<MarketItem[]>([]);
++  const [marketItems, setMarketItems] = useState<MarketItem[]>(mockMarketItems);
+   const [filteredItems, setFilteredItems] = useState<MarketItem[]>([]);
+-  const [searchTerm, setSearchTerm] = useState('');
+-  const [category, setCategory] = useState('All');
++  const [searchTerm, setSearchTerm] = useState('');  const [category, setCategory] = useState('All');
+   const [priceRange, setPriceRange] = useState<number | null>(null);
+   const [showCreateForm, setShowCreateForm] = useState(false);
+   const [newItem, setNewItem] = useState({
+     name: '',
+     description: '',
+-    price: 0,
++    price: 0,    
+     category: 'Art',
+     seller: 'Anonymous',
+   });
+ 
+   useEffect(() => {
++    // In a real app, you'd fetch this data from an API
++    // For now, we'll use the mock data
++    setMarketItems(mockMarketItems);
++    setFilteredItems(mockMarketItems);
++  }, []);
++
++  useEffect(() => {
++    let items = marketItems;
++
++    if (searchTerm) {
++      items = items.filter(item => item.name.toLowerCase().includes(searchTerm.toLowerCase()));
++    }
++
++    if (category !== 'All') {
++      items = items.filter(item => item.category === category);
++    }
++
++    if (priceRange) {
++      items = items.filter(item => item.price <= priceRange);
++    }
++
++    setFilteredItems(items);
++  }, [searchTerm, category, priceRange, marketItems]);
++
++  /*useEffect(() => {
+     // Fetch market items from the API
+     const fetchItems = async () => {
+       try {
+@@ -75,7 +100,7 @@
+     };
+ 
+     fetchItems();
+-  }, []);
++  }, []);*/
+ 
+   const handleCreateItem = (e: React.FormEvent) => {
+     e.preventDefault();
+@@ -87,14 +112,14 @@
+       category: newItem.category,
+       seller: newItem.seller,
+       status: ItemStatus.AVAILABLE,
+-      imageUrl: 'https://via.placeholder.com/150',
++      imageUrl: 'https://via.placeholder.com/150',      
+     };
+     setMarketItems([...marketItems, item]);
+     setNewItem({
+       name: '',
+       description: '',
+-      price: 0,
++      price: 0,      
+       category: 'Art',
+       seller: 'Anonymous',
+     });
+@@ -103,6 +128,11 @@
+ 
+   return (
+     <div className="p-6 bg-gray-100 min-h-screen">
++      <div className="flex justify-between items-center mb-6">
++        <Link to="/dashboard" className="text-blue-500 hover:underline flex items-center">
++          <FaArrowLeft className="mr-2" /> Back to Dashboard
++        </Link>
++      </div>
+       <div className="flex justify-between items-center mb-6">
+         <h1 className="text-3xl font-bold">Marketplace</h1>
+         <div className="flex items-center space-x-4">
+--- a/src/components/OrganizerForm.tsx
++++ b/src/components/OrganizerForm.tsx
+@@ -9,6 +9,7 @@
+   const [formData, setFormData] = useState({
+     name: '',
+     email: '',
++    walletAddress: '',
+     organization: '',
+     message: '',
+   });
+@@ -51,6 +52,15 @@
+             className="w-full p-2 border rounded"
+           />
+         </div>
++        <div className="mb-4">
++          <label htmlFor="walletAddress" className="block text-gray-700">Wallet Address (Optional)</label>
++          <input
++            type="text"
++            name="walletAddress"
++            id="walletAddress"
++            value={formData.walletAddress}
++            onChange={handleChange}
++            className="w-full p-2 border rounded"
++          />
++        </div>
+         <div className="mb-4">
+           <label htmlFor="organization" className="block text-gray-700">Organization</label>
+           <input
+--- a/src/components/RevellerForm.tsx
++++ b/src/components/RevellerForm.tsx
+@@ -9,6 +9,7 @@
+   const [formData, setFormData] = useState({
+     name: '',
+     email: '',
++    walletAddress: '',
+     interests: '',
+     message: '',
+   });
+@@ -51,6 +52,15 @@
+             className="w-full p-2 border rounded"
+           />
+         </div>
++        <div className="mb-4">
++          <label htmlFor="walletAddress" className="block text-gray-700">Wallet Address (Optional)</label>
++          <input
++            type="text"
++            name="walletAddress"
++            id="walletAddress"
++            value={formData.walletAddress}
++            onChange={handleChange}
++            className="w-full p-2 border rounded"
++          />
++        </div>
+         <div className="mb-4">
+           <label htmlFor="interests" className="block text-gray-700">Interests</label>
+           <input
+--- a/src/components/ServiceProviderForm.tsx
++++ b/src/components/ServiceProviderForm.tsx
+@@ -9,6 +9,7 @@
+   const [formData, setFormData] = useState({
+     name: '',
+     email: '',
++    walletAddress: '',
+     service: '',
+     message: '',
+   });
+@@ -51,6 +52,15 @@
+             className="w-full p-2 border rounded"
+           />
+         </div>
++        <div className="mb-4">
++          <label htmlFor="walletAddress" className="block text-gray-700">Wallet Address (Optional)</label>
++          <input
++            type="text"
++            name="walletAddress"
++            id="walletAddress"
++            value={formData.walletAddress}
++            onChange={handleChange}
++            className="w-full p-2 border rounded"
++          />
++        </div>
+         <div className="mb-4">
+           <label htmlFor="service" className="block text-gray-700">Service</label>
+           <input
+--- a/src/components/SponsorForm.tsx
++++ b/src/components/SponsorForm.tsx
+@@ -9,6 +9,7 @@
+   const [formData, setFormData] = useState({
+     name: '',
+     email: '',
++    walletAddress: '',
+     company: '',
+     message: '',
+   });
+@@ -51,6 +52,15 @@
+             className="w-full p-2 border rounded"
+           />
+         </div>
++        <div className="mb-4">
++          <label htmlFor="walletAddress" className="block text-gray-700">Wallet Address (Optional)</label>
++          <input
++            type="text"
++            name="walletAddress"
++            id="walletAddress"
++            value={formData.walletAddress}
++            onChange={handleChange}
++            className="w-full p-2 border rounded"
++          />
++        </div>
+         <div className="mb-4">
+           <label htmlFor="company" className="block text-gray-700">Company</label>
+           <input
+--- a/src/components/VenueForm.tsx
++++ b/src/components/VenueForm.tsx
+@@ -9,6 +9,7 @@
+   const [formData, setFormData] = useState({
+     name: '',
+     email: '',
++    walletAddress: '',
+     location: '',
+     capacity: '',
+     message: '',
+@@ -52,6 +53,15 @@
+             className="w-full p-2 border rounded"
+           />
+         </div>
++        <div className="mb-4">
++          <label htmlFor="walletAddress" className="block text-gray-700">Wallet Address (Optional)</label>
++          <input
++            type="text"
++            name="walletAddress"
++            id="walletAddress"
++            value={formData.walletAddress}
++            onChange={handleChange}
++            className="w-full p-2 border rounded"
++          />
++        </div>
+         <div className="mb-4">
+           <label htmlFor="location" className="block text-gray-700">Location</label>
+           <input

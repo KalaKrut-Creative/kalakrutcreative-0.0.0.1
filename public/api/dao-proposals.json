@@ -1,0 +1,59 @@
+[
+  {
+    "id": "prop-001",
+    "title": "Community Grant for Mural Project",
+    "description": "A proposal to fund a public mural in the city center to be painted by local artists.",
+    "status": "ACTIVE",
+    "proposer": {
+      "name": "Alice"
+    },
+    "createdAt": "2023-10-26T10:00:00Z",
+    "votes": [
+      { "voterId": "user-1", "choice": true },
+      { "voterId": "user-2", "choice": true },
+      { "voterId": "user-3", "choice": false }
+    ]
+  },
+  {
+    "id": "prop-002",
+    "title": "New Website Development",
+    "description": "Proposal to allocate funds for a complete redesign and development of the DAO's website.",
+    "status": "PENDING",
+    "proposer": {
+      "name": "Bob"
+    },
+    "createdAt": "2023-10-25T14:30:00Z",
+    "votes": []
+  },
+  {
+    "id": "prop-003",
+    "title": "Sponsor a Local Hackathon",
+    "description": "This proposal is to sponsor the upcoming 'Devs for Good' hackathon.",
+    "status": "PASSED",
+    "proposer": {
+      "name": "Charlie"
+    },
+    "createdAt": "2023-09-15T09:00:00Z",
+    "votes": [
+        { "voterId": "user-1", "choice": true },
+        { "voterId": "user-2", "choice": true },
+        { "voterId": "user-3", "choice": true },
+        { "voterId": "user-4", "choice": true }
+    ]
+  },
+    {
+    "id": "prop-004",
+    "title": "Fund a Music Festival",
+    "description": "Proposal to organize and fund a community music festival.",
+    "status": "FAILED",
+    "proposer": {
+      "name": "David"
+    },
+    "createdAt": "2023-08-01T11:00:00Z",
+    "votes": [
+        { "voterId": "user-1", "choice": false },
+        { "voterId": "user-2", "choice": false },
+        { "voterId": "user-3", "choice": true }
+    ]
+  }
+]

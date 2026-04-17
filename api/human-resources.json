@@ -1,0 +1,57 @@
+
+[
+  {
+    "id": "hr-001",
+    "name": "Alex Chen",
+    "role": "Lead Developer",
+    "status": "ACTIVE",
+    "joinDate": "2022-08-15T00:00:00.000Z",
+    "salary": 120000,
+    "tasksAssigned": ["Frontend Overhaul", "Smart Contract Integration"]
+  },
+  {
+    "id": "hr-002",
+    "name": "Brenda Smith",
+    "role": "UI/UX Designer",
+    "status": "ACTIVE",
+    "joinDate": "2023-01-20T00:00:00.000Z",
+    "salary": 95000,
+    "tasksAssigned": ["Component Library Design", "User Flow Mapping"]
+  },
+  {
+    "id": "hr-003",
+    "name": "Charles Green",
+    "role": "Community Manager",
+    "status": "ON_LEAVE",
+    "joinDate": "2022-11-01T00:00:00.000Z",
+    "salary": 75000,
+    "tasksAssigned": ["Discord Moderation", "Event Planning"]
+  },
+  {
+    "id": "hr-004",
+    "name": "Diana Prince",
+    "role": "Solidity Engineer",
+    "status": "ACTIVE",
+    "joinDate": "2023-03-10T00:00:00.000Z",
+    "salary": 135000,
+    "tasksAssigned": ["Gas Optimization", "Security Audits", "New Contract Features"]
+  },
+  {
+    "id": "hr-005",
+    "name": "Edward Nygma",
+    "role": "Marketing Lead",
+    "status": "INACTIVE",
+    "joinDate": "2021-09-01T00:00:00.000Z",
+    "salary": 110000,
+    "tasksAssigned": ["Social Media Campaigns", "Partnership Outreach"]
+  },
+  {
+    "id": "hr-006",
+    "name": "Fiona Glenanne",
+    "role": "Project Manager",
+    "status": "ACTIVE",
+    "joinDate": "2022-05-12T00:00:00.000Z",
+    "salary": 105000,
+    "tasksAssigned": ["Roadmap Planning", "Sprint Coordination"]
+  }
+]

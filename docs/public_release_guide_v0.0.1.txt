@@ -1,0 +1,107 @@
+---------------------------------------------------
+Public Release Guide: KalaKrut Creative v0.0.1
+---------------------------------------------------
+
+Objective: This guide provides the steps to build and deploy the initial public version of the KalaKrut Creative application. It also outlines the roadmap for activating all portal-wide features in future updates.
+
+Pre-requisites for v0.0.1 Deployment:
+* All development work for the v0.0.1 release is complete, tested, and merged into the primary `gcloud` branch.
+* You have a valid Project ID for WalletConnect from https://cloud.walletconnect.com/.
+* You have the Firebase CLI installed (`npm install -g firebase-tools`) and you are logged in (`firebase login`).
+
+
+--- Section 1: v0.0.1 Release Steps ---
+
+Step 1.1: Finalize Application Configuration
+
+Before deploying, it's crucial to ensure your application is configured for a live environment.
+
+1.  **Set Project ID for Wallet Connections:**
+    *   Open the file: `src/wallet/web3modal.ts`
+    *   Locate the line: `const projectId = 'YOUR_PROJECT_ID';`
+    *   Replace `'YOUR_PROJECT_ID'` with your actual Project ID from the WalletConnect dashboard. This is essential for all Web3 wallet login functionality.
+
+Step 1.2: Code Versioning with Git
+
+Properly versioning your code makes it easy to manage releases and track changes.
+
+1.  **Commit Final Changes:** After updating the configuration, commit your changes using a clear message.
+    ```bash
+    git add .
+    git commit -m "chore: Finalize configuration for v0.0.1 release"
+    ```
+
+2.  **Create a Git Tag:** Tag the release commit. This creates a permanent reference point for version v0.0.1.
+    ```bash
+    git tag -a v0.0.1 -m "Public Release v0.0.1"
+    ```
+
+3.  **Push to GitHub:** Push your commits and the new tag to your remote repository.
+    ```bash
+    git push https://github.com/conceptminers1/KalaKrutCreativeProduction gcloud --tags
+    ```
+
+Step 1.3: Build and Deploy Frontend to Firebase Hosting
+
+This process builds your frontend application and deploys it, making it live on the web.
+
+1.  **Build the Application:**
+    This command compiles your React/Vite application into a static `dist` folder, optimized for production.
+    ```bash
+    npm run build
+    ```
+
+2.  **Deploy the Site:**
+    This command will upload the contents of your `dist` folder to Firebase Hosting.
+    ```bash
+    firebase deploy --only hosting
+    ```
+    After completion, the Firebase CLI will provide you with the URL where your live site is deployed (e.g., `https://[your-project-id].web.app`).
+
+
+--- Section 2: Future Development Roadmap ---
+
+The v0.0.1 release is a stable, foundational version. The following steps outline the necessary backend and service integrations to activate the full suite of dynamic, portal-wide features.
+
+Feature Area 1: AI-Powered Creative Studio
+
+*   **Goal:** Enable users to generate images from text prompts within the `CreativeStudio` component.
+*   **Required Work:**
+    1.  **Select & Integrate AI Service:** Choose a generative AI provider (e.g., Stability AI, Midjourney API, or a self-hosted model). Obtain API credentials.
+    2.  **Create Backend Endpoint:** Build a new API route in the `/server` directory (e.g., `/api/generate-image`). This route will securely handle requests, call the AI service with the user's prompt, and manage the API key (stored as a server environment variable, NOT in the frontend).
+    3.  **Update Frontend:** Modify `src/components/CreativeStudio.tsx` to call this new backend endpoint and display the generated images.
+
+Feature Area 2: Transactional and Support Email System
+
+*   **Goal:** Send automated emails for notifications and allow users to interact with support tickets via email.
+*   **Required Work:**
+    1.  **Integrate Email Service:** Set up a transactional email service like **SendGrid** or **Amazon SES**.
+    2.  **Implement Email Sending:** In `server/routes/email.js`, use the chosen service's SDK to send emails. Trigger these sends from other API routes (e.g., send a welcome email upon user registration).
+    3.  **Implement Email Receiving (for Support):** Configure your email service's "Inbound Parse" webhook to forward incoming support replies to a dedicated backend endpoint (e.g., `/api/support-webhook`). This endpoint will parse the email content and add it as a new message to the correct support ticket in the database.
+
+Feature Area 3: Full-Stack Database Integration
+
+*   **Goal:** Replace all mock data with a live, production-grade database to power all portal features.
+*   **Required Work:**
+    1.  **Provision Production Database:** Set up a hosted PostgreSQL or MySQL database (e.g., via Google Cloud SQL, Supabase, or another provider).
+    2.  **Update Server Configuration:** Change the `DATABASE_URL` in your server's environment variables to point to the new production database.
+    3.  **Build Out Backend APIs:** Systematically replace all mock data logic in the frontend with API calls to the backend server. The `/server` application must be expanded with full CRUD (Create, Read, Update, Delete) endpoints for all modules, including: Roster Management, Onboarding, Treasury, Contracts, Marketplace, and Forums.
+    4.  **Implement Robust Authentication:** Enhance the existing authentication to ensure every API endpoint is protected and that users can only access data they are authorized to view and modify.
+
+Feature Area 4: AI-Powered Lead Generation
+
+*   **Goal:** Automate the discovery of new artist leads for the `LeadsAndAi` component.
+*   **Required Work:**
+    1.  **Develop a Scraper/Scout Service:** This will be a separate, long-running service (e.g., a scheduled Cloud Function or a dedicated virtual machine). 
+    2.  **Integrate LLM:** This service will use an LLM (like a GPT model) to browse the web, social media, or music platforms based on predefined criteria for what makes a good lead.
+    3.  **Database Integration:** When a potential lead is identified, the service will add their information to the `Lead` table in the database, making them available for review within the admin portal.
+
+Feature Area 5: Live Treasury and Financials
+
+*   **Goal:** Provide a real-time, accurate view of the organization's finances in the `TreasuryPage`.
+*   **Required Work:**
+    1.  **On-Chain Data Service:** Create a backend service to monitor the treasury's blockchain wallets. Use a provider like **Alchemy** or **Infura** to read balances and transaction histories, and sync this data to your database.
+    2.  **Off-Chain Data API:** Build out the API endpoints for the `FiatTransaction` model so administrators can log and manage traditional financial records.
+    3.  **Refactor Frontend:** Update the `TreasuryLedger.tsx` and related components to fetch all data from your live backend API endpoints instead of the local JSON files.
+
+---------------------------------------------------

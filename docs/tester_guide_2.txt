@@ -1,0 +1,91 @@
+
+KalaKrut Creative Portal: User Acceptance Testing (UAT) Plan
+
+Welcome, Tester 2! Thank you for helping us test the KalaKrut Creative portal. Your feedback is crucial.
+
+---
+
+### **Your Unique Login Credentials**
+
+Please use the following credentials for your testing.
+
+*   **Your Email:** Please use your own, real email address to sign up.
+*   **Suggested Password:** `KalaKrutTester2!`
+*   **Assigned Role:** Venue Owner
+
+**IMPORTANT FIRST STEP:** Please go to the registration or sign-up page of the website and create a new account using **your own email** and the suggested password above. Once registered, you can log in and begin the tests.
+
+---
+
+### **Part 1: Core Functionality (For All Testers)**
+
+These are the fundamental features that every user will interact with.
+
+**1. Registration and Authentication:**
+   - Go to the Sign-Up page.
+   - Register for a new account using your assigned credentials above.
+   - After signing up, check if you receive a confirmation or are logged in directly.
+   - Log out of your account.
+   - Try to log back in.
+   - (If available) Test the "Forgot Password" functionality.
+
+**2. Profile Creation and Management:**
+   - After logging in, navigate to your profile page.
+   - Fill out all available fields (e.g., name, bio, location, website).
+   - Upload a profile picture.
+   - Save your changes and reload the page to ensure they persist.
+   - Try to edit your profile again to see if updating works as expected.
+
+**3. General Website Usability:**
+   - Is the navigation intuitive? Can you easily find different pages?
+   - Is the design clean and the text easy to read?
+   - Do all the links work? Report any broken links (404 errors).
+   - Check the website on both your computer and your mobile phone to see if it adapts well.
+   - Report any typos or confusing sentences.
+
+---
+
+### **Part 2: Role-Specific Scenarios**
+
+Please focus on the scenario that best fits your assigned user role: **Venue Owner**.
+
+**Scenario B: The Venue Owner**
+   - **Goal:** Book talent and manage your venue's calendar.
+   - Create a **Venue Profile**. Add photos, a description of your space, and technical specifications.
+   - List an available **Gig** slot for a future date.
+   - Browse **Artist Profiles** and invite one to apply for your gig.
+   - If an artist applies, can you review their application and accept or decline it?
+
+---
+
+### **Part 3: Web3 Functionality (For All Testers)**
+
+This section covers the integrated blockchain features of the portal. You will need a crypto wallet browser extension (like MetaMask) for this part.
+
+**1. Wallet Connection:**
+   - Look for a "Connect Wallet" button, usually in the top right corner of the application.
+   - Click it. Your wallet extension should pop up and ask for permission to connect.
+   - Approve the connection request.
+   - Once connected, your wallet address should be displayed on the site, indicating a successful connection.
+
+**2. Network Verification:**
+   - The platform is connected to the **Sepolia Test Network**.
+   - Open your wallet and ensure it is set to "Sepolia". Most wallets have a network switcher at the top.
+   - If you are on a different network (like Ethereum Mainnet), the application might show a warning or not display Web3 data correctly.
+
+**3. Treasury Ledger On-Chain Data:**
+   - This test requires Admin access. Please skip this step.
+
+---
+
+### **How to Report Feedback**
+
+When you find an issue, please be as detailed as possible! This helps us fix it faster. Please provide:
+
+1.  **Your User Role:** (e.g., "I was testing as a Venue Owner").
+2.  **What you were doing:** (e.g., "I was trying to upload a profile picture").
+3.  **What you expected to happen:** (e.g., "I expected the picture to appear on my profile").
+4.  **What actually happened:** (e.g., "I got an error message that said 'Upload Failed'").
+5.  **Screenshots are a HUGE help!**
+
+Thank you for your valuable contribution to the KalaKrut Creative portal!

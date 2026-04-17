@@ -1,0 +1,86 @@
+# Guide to Recent Changes and New Development Workflow
+
+This document outlines the critical changes made to the application to fix the production crash and explains the new, standard workflow for development and testing.
+
+## 1. The Problem: Production Crash and "Fetch Errors"
+
+The application was crashing when deployed to production (as seen in incognito mode) because it was built to depend directly on a local file, `mockData.ts`. This file provided all the initial data for users, dashboards, and pages.
+
+While this is excellent for initial, rapid development, it creates a fatal flaw in a real-world environment:
+
+- **Production Doesn't Have Mock Data:** When the app is deployed to a web server, the `mockData.ts` file doesn't exist in a way the live application can access.
+- **API Dependency:** The app was trying to fetch *real* data from the API but was also expecting the mock data to be present. This conflict caused the "fetch errors" and ultimately crashed the application on load.
+- **Incognito Mode:** Incognito mode revealed the bug because it has no cached data. Your normal browser session likely had old, cached information that allowed parts of the site to load before breaking.
+
+## 2. The Solution: Decoupling UI from Mock Data
+
+The core of the fix was to change the application from a "mock-data-first" to an "API-first" approach. This is the standard for all production web applications.
+
+**Key Changes in `src/App.tsx`:**
+
+- **Removed Mock Data Imports:** All direct imports and usage of `mockUsers`, `mockRoster`, `mockOnboardingRequests`, etc., from `mockData.ts` within the main application logic have been removed.
+- **Empty Initial State:** The application now starts with a "clean slate." The `currentUser` is `null`, and data arrays (like `onboardingRequests`) are initialized as empty `[]`.
+- **API-Driven Data:** The application is now entirely dependent on the backend API for its data. For example:
+    - When you log in, a `fetch` request is sent to the `/api/login` endpoint.
+    - If successful, the API returns the user's data.
+    - The frontend receives this live data and updates its state, rendering the `Dashboard` and other components with real information.
+
+This ensures the application behaves the same way in development as it does in production.
+
+## 3. The New, Vital Role of `mockData.ts`
+
+**Your mock data is not gone. Its role has become more powerful and aligned with professional development practices.**
+
+Instead of driving the *entire application*, we will now use the mock data to develop and test individual components in isolation. This is a much faster and more robust way to build UIs.
+
+The primary tool for this is a "component explorer" like Storybook, but you can also create simple preview files.
+
+### Example: Developing the `TreasuryPage` with Mock Data
+
+Here is the new, recommended workflow for working on a complex component like the `TreasuryPage`:
+
+**Step 1: Create a "Story" or "Preview" File**
+
+Create a new file alongside your component, for example: `src/pages/TreasuryPage.stories.tsx`. This file is only for development and will not be included in the final production build.
+
+**Step 2: Write the Story/Preview**
+
+Inside this new file, you will write code that renders your `TreasuryPage` and passes in the mock data you already designed.
+
+'''javascript
+// Example: src/pages/TreasuryPage.stories.tsx
+
+import React from 'react';
+import TreasuryPage from './TreasuryPage'; // Import the component
+import { mockTreasuryAssets } from '@/data/mockData'; // Import YOUR mock data
+
+// This is a "story" that displays the TreasuryPage with mock assets
+export const DefaultView = () => <TreasuryPage initialAssets={mockTreasuryAssets} />;
+
+// You can create more stories for different states
+export const EmptyState = () => <TreasuryPage initialAssets={[]} />;
+
+export const LoadingState = () => <TreasuryPage isLoading={true} />;
+'''
+
+**Step 3: View the Isolated Component**
+
+You would use a tool like Storybook or a simple standalone dev server to view this file. It would render your `TreasuryPage` filled with `mockTreasuryAssets` instantly, without you needing to start your backend or log in to the main app.
+
+**Benefits of this approach:**
+- **Speed:** See UI changes instantly.
+- **Isolation:** Test all data variations (empty, loading, full, error) without complex setup.
+- **Robustness:** Build components that are guaranteed to work before integrating them into the main application.
+
+## 4. The New End-to-End Testing Workflow
+
+When you need to test a full user journey (e.g., from login to booking an event), you will follow these steps:
+
+1.  **Run the Backend:** Start your API server (e.g., `npm run dev` in your `server` directory). This is now a mandatory step.
+2.  **Run the Frontend:** Start your React development server (`npm run dev` in the root).
+3.  **Test Real Scenarios:**
+    - Open the app in your browser.
+    - Use a **real user account** from your database to log in.
+    - Navigate through the app and test the features. The data you see and interact with will be the live data from your backend.
+
+This workflow ensures that what you test in development is exactly what will happen in production.

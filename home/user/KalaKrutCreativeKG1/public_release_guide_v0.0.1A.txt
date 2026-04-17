@@ -1,0 +1,90 @@
+This guide outlines the critical development tasks required to transition the Kala Krut platform from its current state (v0.0.1) to a production-ready, public-facing application. The focus is on replacing mock data, integrating core services, and ensuring the platform is secure, scalable, and reliable.
+
+---------------------------------------------------
+## Public Release Readiness: Core Feature Roadmap
+---------------------------------------------------
+
+This roadmap is divided into six key feature areas that must be completed before public launch.
+
+### Feature Area 1: Smart Contract Deployment & Mainnet Configuration
+
+*   **Goal:** Deploy all smart contracts to the mainnet and configure the application to interact with them.
+*   **Required Work:**
+    1.  **Finalize and Audit Contracts:** Complete a thorough audit of all contracts in `artifacts/contracts/` to identify and fix any potential security vulnerabilities.
+    2.  **Deploy to Mainnet:** Use a deployment script (e.g., Hardhat scripts) to deploy the finalized contracts to the Ethereum mainnet. This includes `KalaKrutGovernor`, `KalaKrutNFT`, `KalaKrutToken`, `Treasury`, `ServiceAgreement`, and all others.
+    3.  **Update Contract Addresses:** Replace the placeholder addresses in `src/data/contractAddresses.ts` with the new, live mainnet addresses for each deployed contract.
+    4.  **Configure Web3Modal:** Ensure that `src/wallet/web3modal.ts` is configured to connect to the mainnet (e.g., via Infura or Alchemy) and supports common wallets like MetaMask, WalletConnect, etc.
+
+### Feature Area 2: Email Integration for Notifications & Support
+
+*   **Goal:** Send automated emails for notifications and allow users to interact with support tickets via email.
+*   **Required Work:**
+    1.  **Integrate Email Service:** Set up a transactional email service like **SendGrid** or **Amazon SES**.
+    2.  **Implement Email Sending:** In `server/routes/email.js`, use the chosen service's SDK to send emails. Trigger these sends from other API routes (e.g., send a welcome email upon user registration).
+    3.  **Implement Email Receiving (for Support):** Configure your email service's "Inbound Parse" webhook to forward incoming support replies to a dedicated backend endpoint (e.g., `/api/support-webhook`). This endpoint will parse the email content and add it as a new message to the correct support ticket in the database.
+
+### Feature Area 3: Full-Stack Database Integration
+
+*   **Goal:** Replace all mock data with a live, production-grade database to power all portal features.
+*   **Required Work:**
+    1.  **Provision Production Database:** Set up a hosted PostgreSQL or MySQL database (e.g., via Google Cloud SQL, Supabase, or another provider).
+    2.  **Update Server Configuration:** Change the `DATABASE_URL` in your server's environment variables to point to the new production database.
+    3.  **Build Out Backend APIs:** Systematically replace all mock data logic in the frontend with API calls to the backend server. The `/server` application must be expanded with full CRUD (Create, Read, Update, Delete) endpoints for all modules, including: Roster Management, Onboarding, Treasury, Contracts, Marketplace, and Forums.
+    4.  **Implement Robust Authentication:** Enhance the existing authentication to ensure every API endpoint is protected and that users can only access data they are authorized to view and modify.
+
+### Feature Area 4: AI-Powered Lead Generation
+
+*   **Goal:** Automate the discovery of new artist leads for the `LeadsAndAi` component.
+*   **Required Work:**
+    1.  **Develop a Scraper/Scout Service:** This will be a separate, long-running service (e.g., a scheduled Cloud Function or a dedicated virtual machine). 
+    2.  **Integrate LLM:** This service will use an LLM (like a GPT model) to browse the web, social media, or music platforms based on predefined criteria for what makes a good lead.
+    3.  **Database Integration:** When a potential lead is identified, the service will add their information to the `Lead` table in the database, making them available for review within the admin portal.
+
+### Feature Area 5: Live Treasury and Financials
+
+*   **Goal:** Provide a real-time, accurate view of the organization's finances in the `TreasuryPage`.
+*   **Required Work:**
+        1.  **On-Chain Data Service:** Create a backend service to monitor the treasury's blockchain wallets. Use a provider like **Alchemy** or **Infura** to read balances and transaction histories, and sync this data to your database.
+        2.  **Off-Chain Data API:** Build out the API endpoints for the `FiatTransaction` model so administrators can log and manage traditional financial records.
+        3.  **Refactor Frontend:** Update the `TreasuryLedger.tsx` and related components to fetch all data from your live backend API endpoints instead of the local JSON files.
+
+### Feature Area 6: Secure Onboarding and Data Integrity
+
+*   **Goal:** Prevent duplicate join requests, fix form submission errors, and ensure the integrity of the onboarding process. This also includes guidance on managing test data.
+*   **Required Work:**
+    1.  **Fix Form Submission Logic:** The `formData` field in the `JoinRequest` model was previously required, causing form submissions to fail. This has been corrected by making the field optional.
+        *   **Action:** The `JoinRequest` model in `server/prisma/schema.prisma` has been updated.
+        *   **Code Change:**
+            ```prisma
+            model JoinRequest {
+              // ... existing fields
+              formData      Json?
+            }
+            ```
+    2.  **Enforce Wallet Uniqueness:** To prevent a single user from submitting multiple join requests, the `walletAddress` field must be unique. 
+        *   **Action:** Modify the `JoinRequest` model in `server/prisma/schema.prisma` to enforce this constraint.
+        *   **Code Change:**
+            ```prisma
+            model JoinRequest {
+              // ... existing fields
+              walletAddress String? @unique // Add @unique
+              // ... existing fields
+            }
+            ```
+    3.  **Apply the Database Change:** After updating the schema, create and apply a new database migration.
+        *   **Action:** Run the following command from your project's root directory.
+        *   **Command:**
+            ```bash
+            npx prisma migrate dev --name add-unique-wallet-to-join-request --schema=server/prisma/schema.prisma
+            ```
+
+*   **Data Management: Deleting Test Requests**
+    *   **Problem:** Your database may contain old test requests that are causing issues or cluttering your views.
+    *   **Solution:** You can manually delete these records by connecting to your database and running a SQL command. This is the safest way to ensure you are only deleting the data you intend to.
+    *   **Action:** Use a database client (like `psql` or a GUI tool) to connect to your PostgreSQL database and execute the following SQL query. This command will delete all join requests with emails that contain the word "test".
+    *   **SQL Command:**
+        ```sql
+        DELETE FROM "JoinRequest" WHERE email LIKE '%test%';
+        ```
+
+---------------------------------------------------

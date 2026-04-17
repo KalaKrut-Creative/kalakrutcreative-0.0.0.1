@@ -1,0 +1,7 @@
+{
+  "firebase_hosting": {
+    "deploymentHostingUrl": "https://kalakrutcreativekg1-3047-4bbf8.web.app"
+  },
+  "cloud_run_deploy": {},
+  "secrets_manager": {}
+}

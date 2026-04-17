@@ -1,0 +1,545 @@
+
+> kalakrutcreative@0.1.0 build
+> tsc && vite build
+
+mockData.ts(18,3): error TS2305: Module '"./types"' has no exported member 'Gig'.
+mockData.ts(19,3): error TS2305: Module '"./types"' has no exported member 'OnboardingRequest'.
+mockData.ts(115,14): error TS2741: Property 'status' is missing in type '{ id: string; name: string; avatar: string; role: UserRole.ARTIST; xp: number; level: number; password: string; coverImage: string; bio: string; location: string; genres: string[]; verified: true; followers: CircleMember[]; ... 7 more ...; leadQueries: undefined[]; }' but required in type 'ArtistProfile'.
+mockData.ts(626,5): error TS2353: Object literal may only specify known properties, and 'name' does not exist in type 'MarketplaceItem'.
+mockData.ts(642,5): error TS2353: Object literal may only specify known properties, and 'name' does not exist in type 'MarketplaceItem'.
+mockData.ts(659,3): error TS2739: Type '{ id: string; title: string; category: "General"; authorId: string; replies: number; views: number; lastActive: string; isPinned: true; }' is missing the following properties from type 'ForumThread': author, authorAvatar
+mockData.ts(771,9): error TS2322: Type '"KalaKrutToken"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(775,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(780,9): error TS2322: Type '"TimelockController"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(784,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(789,9): error TS2322: Type '"KalaKrutGovernor"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(793,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(798,9): error TS2322: Type '"Treasury"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(802,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(807,9): error TS2322: Type '"KalaKrutNFT"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(811,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(816,9): error TS2322: Type '"EventTicket"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(820,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(825,9): error TS2322: Type '"Fractionalizer"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(829,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(834,9): error TS2322: Type '"Escrow"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'.
+mockData.ts(838,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(843,9): error TS2820: Type '"ServiceAgreement"' is not assignable to type '"IERC-20" | "IERC-721" | "Service Agreement"'. Did you mean '"Service Agreement"'?
+mockData.ts(847,9): error TS2322: Type '"Published"' is not assignable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active"'.
+mockData.ts(857,5): error TS2322: Type 'number' is not assignable to type 'string'.
+mockData.ts(858,5): error TS2820: Type '"USD"' is not assignable to type '"ETH" | "KALA" | "USDC"'. Did you mean '"USDC"'?
+mockData.ts(865,5): error TS2322: Type 'number' is not assignable to type 'string'.
+mockData.ts(866,5): error TS2820: Type '"USD"' is not assignable to type '"ETH" | "KALA" | "USDC"'. Did you mean '"USDC"'?
+mockData.ts(873,5): error TS2322: Type 'number' is not assignable to type 'string'.
+mockData.ts(874,5): error TS2820: Type '"USD"' is not assignable to type '"ETH" | "KALA" | "USDC"'. Did you mean '"USDC"'?
+mockData.ts(881,5): error TS2322: Type 'number' is not assignable to type 'string'.
+mockData.ts(882,5): error TS2820: Type '"USD"' is not assignable to type '"ETH" | "KALA" | "USDC"'. Did you mean '"USDC"'?
+mockData.ts(889,5): error TS2322: Type 'number' is not assignable to type 'string'.
+mockData.ts(890,5): error TS2820: Type '"USD"' is not assignable to type '"ETH" | "KALA" | "USDC"'. Did you mean '"USDC"'?
+src/App.tsx(137,64): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(229,43): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(244,74): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(292,57): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(317,80): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(321,77): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(327,72): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(332,56): error TS2345: Argument of type 'LogLevel.ERROR' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(357,63): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(360,74): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(370,55): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(373,50): error TS2345: Argument of type 'LogLevel.ERROR' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(380,63): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(383,58): error TS2345: Argument of type 'LogLevel.ERROR' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(415,64): error TS2345: Argument of type 'LogLevel.ERROR' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(430,61): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(432,39): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(450,9): error TS2367: This comparison appears to be unintentional because the types '"web2"' and '"web3"' have no overlap.
+src/App.tsx(452,67): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(465,63): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(467,23): error TS2352: Conversion of type 'ArtistProfile' to type 'RosterMember' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  Type 'ArtistProfile' is missing the following properties from type 'RosterMember': assets, rating, subscriberOnly
+src/App.tsx(478,78): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(485,54): error TS2345: Argument of type 'LogLevel.ERROR' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(494,46): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(494,101): error TS2367: This comparison appears to be unintentional because the types '"web2"' and '"web3"' have no overlap.
+src/App.tsx(495,11): error TS2367: This comparison appears to be unintentional because the types '"web2"' and '"web3"' have no overlap.
+src/App.tsx(513,32): error TS2345: Argument of type 'LogLevel.SUCCESS' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(531,54): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(546,34): error TS2345: Argument of type 'LogLevel.SUCCESS' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(573,76): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(603,74): error TS2345: Argument of type 'LogLevel.SUCCESS' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(610,52): error TS2345: Argument of type 'LogLevel.ERROR' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(619,52): error TS2345: Argument of type 'LogLevel.CRITICAL' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(638,37): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(652,41): error TS2345: Argument of type 'LogLevel.WARN' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(673,35): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(680,32): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(687,32): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(698,38): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(708,37): error TS2345: Argument of type 'LogLevel.INFO' is not assignable to parameter of type 'LogLevel'.
+src/App.tsx(907,62): error TS2322: Type '(id: string, newStatus: ApprovalStatus) => Promise<void>' is not assignable to type '(id: string, newStatus: "Approved" | "Denied") => void'.
+  Types of parameters 'newStatus' and 'newStatus' are incompatible.
+    Type '"Approved" | "Denied"' is not assignable to type 'ApprovalStatus'.
+      Type '"Approved"' is not assignable to type 'ApprovalStatus'.
+src/App.tsx(921,21): error TS2322: Type '(id: string, newStatus: ApprovalStatus) => Promise<void>' is not assignable to type '(id: string, newStatus: "Approved" | "Denied") => void'.
+  Types of parameters 'newStatus' and 'newStatus' are incompatible.
+    Type '"Approved" | "Denied"' is not assignable to type 'ApprovalStatus'.
+      Type '"Approved"' is not assignable to type 'ApprovalStatus'.
+src/App.tsx(950,32): error TS2322: Type '{ onNavigate: NavigateFunction; }' is not assignable to type 'IntrinsicAttributes'.
+  Property 'onNavigate' does not exist on type 'IntrinsicAttributes'.
+src/App.tsx(1089,9): error TS2322: Type '{ onLogin: (role: UserRole, method: "web3" | "web2", credentials?: any) => Promise<void>; onViewNews: () => void; onJoin: () => void; isLoggingIn: boolean; }' is not assignable to type 'IntrinsicAttributes & HomeProps'.
+  Property 'isLoggingIn' does not exist on type 'IntrinsicAttributes & HomeProps'.
+src/components/AdminContracts.tsx(78,22): error TS2352: Conversion of type 'UserRole' to type '"ADMIN" | "DAO_GOVERNOR" | "DAO_MEMBER" | "SYSTEM_ADMIN_LIVE"' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+src/components/AdminContracts.tsx(78,69): error TS2352: Conversion of type 'UserRole' to type '"ADMIN" | "DAO_GOVERNOR" | "DAO_MEMBER" | "SYSTEM_ADMIN_LIVE"' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+src/components/AdminContracts.tsx(163,77): error TS2322: Type '{ currentUserRole: UserRole; }' is not assignable to type 'IntrinsicAttributes'.
+  Property 'currentUserRole' does not exist on type 'IntrinsicAttributes'.
+src/components/AdminLeads.tsx(181,29): error TS2339: Property 'name' does not exist on type 'Lead'.
+src/components/AdminLeads.tsx(196,67): error TS2339: Property 'bio' does not exist on type 'Lead'.
+src/components/AdminReview.tsx(15,39): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/components/AdminReview.tsx(16,46): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/components/AdminReview.tsx(47,92): error TS2339: Property 'name' does not exist on type 'OnboardingRequest'.
+src/components/AdminReview.tsx(48,65): error TS2339: Property 'email' does not exist on type 'OnboardingRequest'.
+src/components/AdminReview.tsx(49,74): error TS2339: Property 'date' does not exist on type 'OnboardingRequest'.
+src/components/ArtistForm.tsx(29,25): error TS2749: 'users' refers to a value, but is being used as a type here. Did you mean 'typeof users'?
+src/components/ArtistForm.tsx(86,82): error TS2345: Argument of type '"warning"' is not assignable to parameter of type '"success" | "info" | "error" | "warn"'.
+src/components/ArtistForm.tsx(97,22): error TS2339: Property 'genres' does not exist on type 'Artist'.
+src/components/ContractEditor.tsx(73,12): error TS2678: Type '"Approved"' is not comparable to type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active" | "Published"'.
+src/components/ContractEditor.tsx(170,49): error TS2345: Argument of type '"Approved"' is not assignable to parameter of type '"Rejected" | "Draft" | "Pending Review" | "Negotiation" | "Active" | "Published"'.
+src/components/ContractFactory.tsx(14,13): error TS2339: Property 'signer' does not exist on type 'WalletContextType'.
+src/components/ContractsDashboard.tsx(6,32): error TS2307: Cannot find module '../../artifacts/contracts/ContractFactory.sol/ContractFactory.json' or its corresponding type declarations.
+src/components/CreativeStudio.tsx(321,58): error TS2345: Argument of type '"warning"' is not assignable to parameter of type '"success" | "info" | "error" | "warn"'.
+src/components/DaoGovernance.tsx(35,24): error TS2339: Property 'connect' does not exist on type 'WalletContextType'.
+src/components/DaoGovernance.tsx(60,8): error TS2339: Property 'getAllNodes' does not exist on type 'KnowledgeGraph'.
+src/components/Dashboard.tsx(140,35): error TS2554: Expected 0 arguments, but got 1.
+src/components/Forum.tsx(93,11): error TS2739: Type '{ id: string; authorId: string; title: string; category: any; replies: number; views: number; lastActive: string; }' is missing the following properties from type 'ForumThread': author, authorAvatar
+src/components/Home.tsx(191,52): error TS2345: Argument of type '"warning"' is not assignable to parameter of type '"success" | "info" | "error" | "warn"'.
+src/components/JoinFormEditor.tsx(9,10): error TS2724: '"../data/users"' has no exported member named 'IUser'. Did you mean 'users'?
+src/components/Layout.tsx(66,9): error TS2345: Argument of type '"warning"' is not assignable to parameter of type '"success" | "info" | "error" | "warn"'.
+src/components/Layout.tsx(89,49): error TS2345: Argument of type '"warning"' is not assignable to parameter of type '"success" | "info" | "error" | "warn"'.
+src/components/LeadsAndAi.tsx(21,56): error TS2345: Argument of type '"warning"' is not assignable to parameter of type '"success" | "info" | "error" | "warn"'.
+src/components/LeadsAndAi.tsx(146,29): error TS2339: Property 'name' does not exist on type 'Lead'.
+src/components/LeadsAndAi.tsx(161,67): error TS2339: Property 'bio' does not exist on type 'Lead'.
+src/components/Marketplace.tsx(92,7): error TS2353: Object literal may only specify known properties, and 'className' does not exist in type 'MarketplaceItem'.
+src/components/OrganizerForm.tsx(11,25): error TS2749: 'users' refers to a value, but is being used as a type here. Did you mean 'typeof users'?
+src/components/RevellerForm.tsx(11,25): error TS2749: 'users' refers to a value, but is being used as a type here. Did you mean 'typeof users'?
+src/components/Roster.tsx(59,20): error TS2339: Property 'addProposal' does not exist on type 'KnowledgeGraph'.
+src/components/Roster.tsx(88,21): error TS2322: Type '{ children: (string | Element)[]; variant: string; onClick: () => void; }' is not assignable to type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+  Property 'variant' does not exist on type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+src/components/Roster.tsx(219,22): error TS2365: Operator '>' cannot be applied to types 'any[]' and 'number'.
+src/components/Roster.tsx(226,22): error TS2365: Operator '>' cannot be applied to types 'any[]' and 'number'.
+src/components/Roster.tsx(233,22): error TS2365: Operator '>' cannot be applied to types 'any[]' and 'number'.
+src/components/Roster.tsx(240,22): error TS2365: Operator '>' cannot be applied to types 'any[]' and 'number'.
+src/components/Roster.tsx(247,22): error TS2365: Operator '>' cannot be applied to types 'any[]' and 'number'.
+src/components/Roster.tsx(254,22): error TS2367: This comparison appears to be unintentional because the types 'any[]' and 'number' have no overlap.
+src/components/Roster.tsx(255,23): error TS2367: This comparison appears to be unintentional because the types 'any[]' and 'number' have no overlap.
+src/components/Roster.tsx(256,23): error TS2367: This comparison appears to be unintentional because the types 'any[]' and 'number' have no overlap.
+src/components/Roster.tsx(257,23): error TS2367: This comparison appears to be unintentional because the types 'any[]' and 'number' have no overlap.
+src/components/ServiceContracts.tsx(2,62): error TS2307: Cannot find module '../types/types' or its corresponding type declarations.
+src/components/ServiceContracts.tsx(41,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: any; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(42,10): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(43,10): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(44,10): error TS2741: Property 'className' is missing in type '{ children: any[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(55,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(73,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(74,12): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(75,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(76,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(77,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(78,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(79,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(82,12): error TS2741: Property 'className' is missing in type '{ children: Element | Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(86,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(87,28): error TS2322: Type '{ children: string; colSpan: number; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'colSpan' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/ServiceContracts.tsx(96,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(97,12): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(98,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(99,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(100,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(101,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(102,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(105,12): error TS2741: Property 'className' is missing in type '{ children: Element | Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(109,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/ServiceContracts.tsx(110,28): error TS2322: Type '{ children: string; colSpan: number; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'colSpan' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/ServiceProviderForm.tsx(11,25): error TS2749: 'users' refers to a value, but is being used as a type here. Did you mean 'typeof users'?
+src/components/SponsorForm.tsx(11,25): error TS2749: 'users' refers to a value, but is being used as a type here. Did you mean 'typeof users'?
+src/components/VenueForm.tsx(11,25): error TS2749: 'users' refers to a value, but is being used as a type here. Did you mean 'typeof users'?
+src/components/tables/ArtistRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(93,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(94,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(95,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(96,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(97,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(101,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(103,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(104,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ArtistRealDataTable.tsx(105,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(63,46): error TS2339: Property 'userId' does not exist on type 'Contract'.
+src/components/tables/ContractFactoryRealDataTable.tsx(86,6): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(87,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(88,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(89,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(90,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(91,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(92,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(93,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(96,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(98,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(99,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(100,14): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ContractFactoryRealDataTable.tsx(100,34): error TS2339: Property 'contractStatus' does not exist on type 'Contract'.
+src/components/tables/ContractFactoryRealDataTable.tsx(101,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(59,45): error TS2339: Property 'role' does not exist on type 'DaoMemberProfile'.
+src/components/tables/DAOMemberRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: number; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOMemberRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(114,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(115,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(116,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(117,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(118,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(119,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(120,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(121,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(122,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(126,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(130,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(131,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(132,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(133,16): error TS2741: Property 'className' is missing in type '{ children: number; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(134,16): error TS2741: Property 'className' is missing in type '{ children: number; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(135,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DAOProposalRealDataTable.tsx(136,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: number; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/DaoGovernorRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: number; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(33,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(34,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(35,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(36,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(37,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(38,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(39,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(42,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(44,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(45,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(46,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(47,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(48,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventRealDataTable.tsx(49,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(77,20): error TS2345: Argument of type '(currentTickets: EventTicket[]) => (EventTicket | { status: "INVALIDATED"; id: string; event: Event; eventId: string; owner: User; ownerId: string; tokenId: number; contractAddress: string; })[]' is not assignable to parameter of type 'SetStateAction<EventTicket[]>'.
+  Type '(currentTickets: EventTicket[]) => (EventTicket | { status: "INVALIDATED"; id: string; event: Event; eventId: string; owner: User; ownerId: string; tokenId: number; contractAddress: string; })[]' is not assignable to type '(prevState: EventTicket[]) => EventTicket[]'.
+    Type '(EventTicket | { status: "INVALIDATED"; id: string; event: Event; eventId: string; owner: User; ownerId: string; tokenId: number; contractAddress: string; })[]' is not assignable to type 'EventTicket[]'.
+      Type 'EventTicket | { status: "INVALIDATED"; id: string; event: Event; eventId: string; owner: User; ownerId: string; tokenId: number; contractAddress: string; }' is not assignable to type 'EventTicket'.
+        Type '{ status: "INVALIDATED"; id: string; event: Event; eventId: string; owner: User; ownerId: string; tokenId: number; contractAddress: string; }' is not assignable to type 'EventTicket'.
+          Types of property 'status' are incompatible.
+            Type '"INVALIDATED"' is not assignable to type 'TicketStatus'.
+src/components/tables/EventTicketRealDataTable.tsx(87,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(88,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(89,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(90,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(91,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(92,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(96,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(98,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(99,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(100,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/EventTicketRealDataTable.tsx(101,14): error TS2741: Property 'className' is missing in type '{ children: TicketStatus; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(33,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(34,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(35,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(36,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(37,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(38,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(41,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(43,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(44,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(45,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(46,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/HRDRealDataTable.tsx(47,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(42,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(43,10): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(44,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(45,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(46,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(47,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(48,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(49,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(50,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(53,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(59,16): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(60,18): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(61,18): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(62,18): error TS2741: Property 'className' is missing in type '{ children: string[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(63,18): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(64,18): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/MarketplaceRealDataTable.tsx(70,45): error TS2322: Type '{ children: Element; variant: string; className: string; }' is not assignable to type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+  Property 'variant' does not exist on type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+src/components/tables/OnboardingRealDataTable.tsx(50,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(51,12): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(53,16): error TS2741: Property 'children' is missing in type '{ className: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(61,12): error TS2741: Property 'className' is missing in type '{ children: Element | Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(67,31): error TS2322: Type '{ children: Element[]; onClick: () => void; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'onClick' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(72,64): error TS2339: Property 'name' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(73,75): error TS2339: Property 'email' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(75,24): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(76,67): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(77,40): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(80,69): error TS2339: Property 'requestedRole' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(81,24): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(81,47): error TS2322: Type 'OnboardingStatus' is not assignable to type '"Pending" | "Approved" | "Denied"'.
+src/components/tables/OnboardingRealDataTable.tsx(82,57): error TS2322: Type '{ children: Element; className: string; onClick: (e: any) => any; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'onClick' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(83,26): error TS2367: This comparison appears to be unintentional because the types 'OnboardingStatus' and '"Pending"' have no overlap.
+src/components/tables/OnboardingRealDataTable.tsx(95,36): error TS2322: Type '{ children: Element; colSpan: number; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'colSpan' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/tables/OnboardingRealDataTable.tsx(99,86): error TS2339: Property 'date' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(103,84): error TS2339: Property 'notes' does not exist on type 'OnboardingRequest'.
+src/components/tables/OnboardingRealDataTable.tsx(114,28): error TS2322: Type '{ children: Element; colSpan: number; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'colSpan' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(59,48): error TS2339: Property 'role' does not exist on type 'OrganizerProfile'.
+src/components/tables/OrganizerRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(96,35): error TS2339: Property 'events_managed' does not exist on type 'OrganizerProfile'.
+src/components/tables/OrganizerRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/OrganizerRealDataTable.tsx(97,35): error TS2339: Property 'verified_organizer' does not exist on type 'OrganizerProfile'.
+src/components/tables/ProposalRealDataTable.tsx(17,39): error TS2339: Property 'ACCEPTED' does not exist on type 'typeof ProposalStatus'.
+src/components/tables/ProposalRealDataTable.tsx(19,45): error TS2339: Property 'REJECTED' does not exist on type 'typeof ProposalStatus'.
+src/components/tables/ProposalRealDataTable.tsx(33,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(34,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(35,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(36,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(37,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(38,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(39,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(42,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(44,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(45,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(46,16): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(46,36): error TS2339: Property 'from' does not exist on type 'Proposal'.
+src/components/tables/ProposalRealDataTable.tsx(47,16): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(47,36): error TS2339: Property 'to' does not exist on type 'Proposal'.
+src/components/tables/ProposalRealDataTable.tsx(48,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ProposalRealDataTable.tsx(49,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(59,47): error TS2339: Property 'role' does not exist on type 'RevellerProfile'.
+src/components/tables/RevellerRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: number; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RevellerRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(63,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(64,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(65,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(66,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(69,10): error TS2741: Property 'className' is missing in type '{ children: Element | Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(71,14): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(72,26): error TS2322: Type '{ children: string; colSpan: number; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'colSpan' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(76,16): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(77,18): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(78,18): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(82,14): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterAnalyticsRealDataTable.tsx(83,26): error TS2322: Type '{ children: string; colSpan: number; className: string; }' is not assignable to type 'IntrinsicAttributes & { children: any; className: any; }'.
+  Property 'colSpan' does not exist on type 'IntrinsicAttributes & { children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(34,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(35,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(36,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(37,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(38,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(39,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(40,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(43,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(45,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(46,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(47,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(48,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(49,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterBookingRealDataTable.tsx(50,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterExamplesTable.tsx(2,79): error TS2307: Cannot find module '@/components/tables' or its corresponding type declarations.
+src/components/tables/RosterRealDataTable.tsx(19,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(20,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(21,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(22,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(23,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(24,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(27,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(29,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(30,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(31,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(32,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/RosterRealDataTable.tsx(33,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(59,54): error TS2339: Property 'role' does not exist on type 'ServiceProviderProfile'.
+src/components/tables/ServiceProviderRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(96,41): error TS2339: Property 'service' does not exist on type 'ServiceProviderProfile'.
+src/components/tables/ServiceProviderRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/ServiceProviderRealDataTable.tsx(97,41): error TS2339: Property 'rating' does not exist on type 'ServiceProviderProfile'.
+src/components/tables/SponsorRealDataTable.tsx(59,46): error TS2339: Property 'role' does not exist on type 'SponsorProfile'.
+src/components/tables/SponsorRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: any; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SponsorRealDataTable.tsx(96,33): error TS2339: Property 'sponsorship_level' does not exist on type 'SponsorProfile'.
+src/components/tables/SponsorRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(39,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(40,10): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(41,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(42,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(43,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(44,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(45,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(46,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(50,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(52,14): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(55,16): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(56,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(67,16): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/SupportRequestsRealDataTable.tsx(82,37): error TS2322: Type '{ children: string; variant: string; size: string; onClick: () => void; }' is not assignable to type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+  Property 'variant' does not exist on type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+src/components/tables/SupportRequestsRealDataTable.tsx(85,37): error TS2322: Type '{ children: string; variant: string; size: string; onClick: () => void; }' is not assignable to type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+  Property 'variant' does not exist on type 'IntrinsicAttributes & ButtonProps & RefAttributes<HTMLButtonElement>'.
+src/components/tables/TransactionRealDataTable.tsx(80,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(81,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(82,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(83,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(84,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(85,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(98,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(99,14): error TS2741: Property 'className' is missing in type '{ children: "ETH" | "KALA" | "USDC"; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/TransactionRealDataTable.tsx(100,14): error TS2741: Property 'className' is missing in type '{ children: "Completed" | "Pending" | "Failed"; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(59,44): error TS2339: Property 'role' does not exist on type 'VenueProfile'.
+src/components/tables/VenueRealDataTable.tsx(83,8): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(84,8): error TS2741: Property 'className' is missing in type '{ children: Element; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(85,10): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(86,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(87,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(88,12): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(92,8): error TS2741: Property 'className' is missing in type '{ children: Element[]; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(94,12): error TS2741: Property 'className' is missing in type '{ children: Element[]; key: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(95,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(96,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/components/tables/VenueRealDataTable.tsx(97,14): error TS2741: Property 'className' is missing in type '{ children: string; }' but required in type '{ children: any; className: any; }'.
+src/config.ts(1,42): error TS2339: Property 'env' does not exist on type 'ImportMeta'.
+src/configs/roles.ts(77,14): error TS2739: Type '{ Guest: undefined[]; Reveller: { label: string; view: string; icon: string; }[]; Artist: { label: string; view: string; icon: string; }[]; "DAO Member": { label: string; view: string; icon: string; }[]; "DAO Governor": { ...; }[]; Admin: { ...; }[]; "System Admin (Live)": { ...; }[]; }' is missing the following properties from type 'Record<UserRole, NavItem[]>': Venue, Sponsor, Organizer, "Service Provider"
+src/contexts/AuthContext.tsx(73,73): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(83,63): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(95,63): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(108,69): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(116,62): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(141,72): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(146,67): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(150,75): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(154,17): error TS2740: Type '{ id: string; name: any; email: any; password: any; role: UserRole; onboardingComplete: false; }' is missing the following properties from type 'ArtistProfile': avatar, xp, level, coverImage, and 6 more.
+src/contexts/AuthContext.tsx(168,75): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(171,75): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(185,74): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(194,74): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(197,71): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/AuthContext.tsx(204,58): error TS2339: Property 'AUTH' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(90,5): error TS2322: Type '"Converted"' is not assignable to type '"New" | "Contacted" | "Closed"'.
+src/contexts/DataContext.tsx(178,66): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(182,75): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(184,66): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(188,75): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(190,73): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(194,82): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(196,70): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(200,79): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(203,81): error TS2339: Property 'DATA' does not exist on type 'typeof LogCategory'.
+src/contexts/DataContext.tsx(363,48): error TS2367: This comparison appears to be unintentional because the types 'ProposalStatus' and '"Active"' have no overlap.
+src/contexts/LogContext.tsx(17,7): error TS2353: Object literal may only specify known properties, and 'id' does not exist in type 'Log'.
+src/contexts/WalletContext.tsx(58,21): error TS2322: Type '{ children: Element; config: AppKit; }' is not assignable to type 'IntrinsicAttributes & CreateAppKit & { children: ReactNode; }'.
+  Property 'config' does not exist on type 'IntrinsicAttributes & CreateAppKit & { children: ReactNode; }'.
+src/contexts/WalletContext.tsx(67,13): error TS2339: Property 'address' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
+src/contexts/WalletContext.tsx(67,22): error TS2339: Property 'networkId' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
+src/contexts/WalletContext.tsx(67,33): error TS2339: Property 'isConnected' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
+src/contexts/WalletContext.tsx(67,46): error TS2339: Property 'provider' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
+src/hooks/usePermissions.ts(3,26): error TS2307: Cannot find module '@/types/types' or its corresponding type declarations.
+src/mockData/supportTickets.ts(1,31): error TS2307: Cannot find module './types' or its corresponding type declarations.
+src/pages/AdminSupportPage.tsx(10,10): error TS2304: Cannot find name 'SupportRequestsExamplesTable'.
+src/pages/DAOMemberPage.tsx(21,10): error TS2741: Property 'currentUserRole' is missing in type '{}' but required in type '{ currentUserRole: UserRole; }'.
+src/pages/DaoGovernorPage.tsx(21,10): error TS2741: Property 'currentUserRole' is missing in type '{}' but required in type '{ currentUserRole: UserRole; }'.
+src/pages/DashboardPage.tsx(2,8): error TS2613: Module '"/home/user/KalaKrutCreativeKG1/src/hooks/useAuth"' has no default export. Did you mean to use 'import { useAuth } from "/home/user/KalaKrutCreativeKG1/src/hooks/useAuth"' instead?
+src/pages/DashboardPage.tsx(52,14): error TS2741: Property 'currentUserId' is missing in type '{ currentUserRole: any; }' but required in type '{ currentUserRole: UserRole; currentUserId: string; }'.
+src/pages/EventPage.tsx(21,10): error TS2741: Property 'data' is missing in type '{}' but required in type '{ data: Event[]; }'.
+src/pages/EventTicketPage.tsx(21,10): error TS2741: Property 'currentUserRole' is missing in type '{}' but required in type '{ currentUserRole: UserRole; }'.
+src/pages/OnboardingPage.tsx(17,39): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/pages/OnboardingPage.tsx(69,69): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/pages/OnboardingPage.tsx(70,26): error TS2339: Property 'name' does not exist on type 'OnboardingRequest'.
+src/pages/OnboardingPage.tsx(72,95): error TS2339: Property 'email' does not exist on type 'OnboardingRequest'.
+src/pages/OnboardingPage.tsx(74,55): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/pages/OnboardingPage.tsx(75,30): error TS2339: Property 'type' does not exist on type 'OnboardingRequest'.
+src/pages/OnboardingPage.tsx(78,105): error TS2339: Property 'date' does not exist on type 'OnboardingRequest'.
+src/pages/RevellerPage.tsx(41,32): error TS2322: Type '{ data: { id: string; name: string; email: string; role: UserRole; ownedTickets: any[]; ownedNFTs: any[]; ownedFractions: any[]; }[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+src/pages/RosterPage.tsx(36,32): error TS2322: Type '{ data: RosterMember[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; currentUserId: string; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; currentUserId: string; }'.
+src/pages/RosterPage.tsx(40,33): error TS2322: Type '{ data: RosterMember[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+src/pages/RosterPage.tsx(44,34): error TS2322: Type '{ data: RosterMember[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+src/pages/RosterPage.tsx(48,35): error TS2322: Type '{ data: RosterMember[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+src/pages/RosterPage.tsx(52,35): error TS2322: Type '{ data: RosterMember[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+src/pages/RosterPage.tsx(56,37): error TS2322: Type '{ data: Proposal[]; }' is not assignable to type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+  Property 'data' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'.
+src/pages/SponsorPage.tsx(21,10): error TS2741: Property 'currentUserRole' is missing in type '{}' but required in type '{ currentUserRole: UserRole; }'.
+src/pages/TablesPage.tsx(110,15): error TS2559: Type '{ onNavigate: (view: string) => void; currentUserRole: UserRole; currentUserId: string; }' has no properties in common with type 'IntrinsicAttributes'.
+src/pages/TablesPage.tsx(124,17): error TS2741: Property 'data' is missing in type '{ onNavigate: (view: string) => void; currentUserRole: UserRole; currentUserId: string; }' but required in type '{ data: ArtistProfile[]; }'.
+src/pages/TreasuryPage.tsx(9,11): error TS2339: Property 'user' does not exist on type 'AuthContextType'.
+src/services/geminiService.ts(8,31): error TS2339: Property 'env' does not exist on type 'ImportMeta'.

@@ -1,0 +1,494 @@
+Duplicate file: index-browser.js
+./server/src/generated/client/index-browser.js
+./server/src/generated/client/runtime/index-browser.js
+./src/generated/client/index-browser.js
+./src/generated/client/runtime/index-browser.js
+
+Duplicate file: App.tsx
+./src/App.tsx
+./App.tsx
+
+Duplicate file: library.d.ts
+./server/src/generated/client/runtime/library.d.ts
+./src/generated/client/runtime/library.d.ts
+
+Duplicate file: API Reference
+./documents/API Reference
+./API Reference
+
+Duplicate file: email.js
+./server/src/routes/email.js
+./src/routes/email.js
+
+Duplicate file: auth.js
+./server/src/routes/auth.js
+./src/routes/auth.js
+
+Duplicate file: index.d.ts
+./server/src/generated/client/index.d.ts
+./src/generated/client/index.d.ts
+
+Duplicate file: package.json
+./server/package.json
+./server/src/generated/client/package.json
+./package.json
+./src/generated/client/package.json
+./functions/package.json
+
+Duplicate file: postmaster.pid
+./.idx/.data/postgres/postmaster.pid
+./.data/postgres/postmaster.pid
+
+Duplicate file: KalaKrutToken.json
+./artifacts/contracts/KalaKrutToken.sol/KalaKrutToken.json
+./src/abis/KalaKrutToken.json
+
+Duplicate file: h
+./.husky/_/h
+./_/h
+
+Duplicate file: dao-governors.json
+./api/dao-governors.json
+./public/api/dao-governors.json
+
+Duplicate file: index-browser.d.ts
+./server/src/generated/client/runtime/index-browser.d.ts
+./src/generated/client/runtime/index-browser.d.ts
+
+Duplicate file: client.d.ts
+./server/src/generated/client/client.d.ts
+./src/generated/client/client.d.ts
+
+Duplicate file: generate-data.mjs
+./scripts/generate-data.mjs
+./generate-data.mjs
+
+Duplicate file: production
+./.git/logs/refs/heads/production
+./.git/logs/refs/remotes/origin/production
+
+Duplicate file: Treasury.json
+./artifacts/contracts/Treasury.sol/Treasury.json
+./src/abis/Treasury.json
+
+Duplicate file: types.ts
+./src/types/types.ts
+./src/types.ts
+./types.ts
+
+Duplicate file: client.js
+./server/src/generated/client/client.js
+./src/generated/client/client.js
+
+Duplicate file: user.js
+./server/src/routes/user.js
+./src/routes/user.js
+
+Duplicate file: pre-applypatch
+./.husky/_/pre-applypatch
+./_/pre-applypatch
+
+Duplicate file: wasm-worker-loader.mjs
+./server/src/generated/client/wasm-worker-loader.mjs
+./src/generated/client/wasm-worker-loader.mjs
+
+Duplicate file: contract.js
+./server/src/routes/contract.js
+./src/routes/contract.js
+
+Duplicate file: vote.js
+./server/src/routes/vote.js
+./src/routes/vote.js
+
+Duplicate file: integrations.json
+./.idx/integrations.json
+./integrations.json
+
+Duplicate file: wasm-edge-light-loader.mjs
+./server/src/generated/client/wasm-edge-light-loader.mjs
+./src/generated/client/wasm-edge-light-loader.mjs
+
+Duplicate file: dev.nix
+./.idx/dev.nix
+./dev.nix
+
+Duplicate file: treasury_dashboard.json
+./api/treasury_dashboard.json
+./public/api/treasury_dashboard.json
+
+Duplicate file: default.js
+./server/src/generated/client/default.js
+./src/generated/client/default.js
+
+Duplicate file: prepare-commit-msg
+./.husky/_/prepare-commit-msg
+./_/prepare-commit-msg
+
+Duplicate file: EventTicket.json
+./artifacts/contracts/EventTicket.sol/EventTicket.json
+./src/abis/EventTicket.json
+
+Duplicate file: config.ts
+./config.ts
+./src/config.ts
+
+Duplicate file: commit-msg
+./.husky/_/commit-msg
+./_/commit-msg
+
+Duplicate file: pre-auto-gc
+./.husky/_/pre-auto-gc
+./_/pre-auto-gc
+
+Duplicate file: event.js
+./server/src/routes/event.js
+./src/routes/event.js
+
+Duplicate file: nft.js
+./server/src/routes/nft.js
+./src/routes/nft.js
+
+Duplicate file: gradient.css
+./styles/gradient.css
+./src/styles/gradient.css
+
+Duplicate file: download.html
+./public/download.html
+./download.html
+
+Duplicate file: index.tsx
+./index.tsx
+./src/index.tsx
+
+Duplicate file: migration_lock.toml
+./server/prisma/migrations/migration_lock.toml
+./prisma/migrations/migration_lock.toml
+
+Duplicate file: wasm.d.ts
+./server/src/generated/client/wasm.d.ts
+./src/generated/client/wasm.d.ts
+
+Duplicate file: index.js
+./server/src/index.js
+./server/src/generated/client/index.js
+./src/index.js
+./src/generated/client/index.js
+
+Duplicate file: pre-commit
+./.husky/_/pre-commit
+./_/pre-commit
+
+Duplicate file: leads.js
+./server/src/routes/leads.js
+./src/routes/leads.js
+
+Duplicate file: pre-merge-commit
+./.husky/_/pre-merge-commit
+./_/pre-merge-commit
+
+Duplicate file: send-email.js
+./server/src/send-email.js
+./send-email.js
+./functions/send-email.js
+
+Duplicate file: project_structure.md
+./project_structure.md
+./docs/project_structure.md
+
+Duplicate file: edge.js
+./server/src/generated/client/edge.js
+./server/src/generated/client/runtime/edge.js
+./src/generated/client/edge.js
+./src/generated/client/runtime/edge.js
+
+Duplicate file: debug_prisma.js
+./server/debug_prisma.js
+./debug_prisma.js
+
+Duplicate file: disk_usage.txt
+./disk_usage.txt
+./docs/disk_usage.txt
+
+Duplicate file: KalaKrutNFT.json
+./artifacts/contracts/KalaKrutNFT.sol/KalaKrutNFT.json
+./src/abis/KalaKrutNFT.json
+
+Duplicate file: index.css
+./src/index.css
+./index.css
+
+Duplicate file: libquery_engine-debian-openssl-3.0.x.so.node
+./server/src/generated/client/libquery_engine-debian-openssl-3.0.x.so.node
+./src/generated/client/libquery_engine-debian-openssl-3.0.x.so.node
+
+Duplicate file: mount_status.txt
+./mount_status.txt
+./docs/mount_status.txt
+
+Duplicate file: proposal.js
+./server/src/routes/proposal.js
+./src/routes/proposal.js
+
+Duplicate file: local-gradient-and-syntax-backup
+./.git/logs/refs/heads/fix/local-gradient-and-syntax-backup
+./.git/logs/refs/remotes/origin/fix/local-gradient-and-syntax-backup
+
+Duplicate file: query_engine_bg.wasm
+./server/src/generated/client/query_engine_bg.wasm
+./src/generated/client/query_engine_bg.wasm
+
+Duplicate file: joinRequest.js
+./server/src/routes/joinRequest.js
+./src/routes/joinRequest.js
+
+Duplicate file: testing_materials.tar.gz
+./public/testing_materials.tar.gz
+./docs/testing_materials.tar.gz
+
+Duplicate file: migration.sql
+./server/prisma/migrations/20260227180050_add_fiat_transaction_model/migration.sql
+./server/prisma/migrations/20260227165949_revert_fiat_transaction_model/migration.sql
+./server/prisma/migrations/20260222174402_added_lead_model/migration.sql
+./server/prisma/migrations/20260218060048_/migration.sql
+./server/prisma/migrations/20260227181325_add_fiat_transaction_fields/migration.sql
+./server/prisma/migrations/20260222162724_init/migration.sql
+./server/prisma/migrations/20260218074036_leads_users_relation/migration.sql
+./server/prisma/migrations/20260227184838_add_join_request_model/migration.sql
+./server/prisma/migrations/20260227162527_added_fiat_transaction_model/migration.sql
+./server/prisma/migrations/20260227180737_add_fiat_transaction_model/migration.sql
+./server/prisma/migrations/20260225165329_add_user_profiles/migration.sql
+./server/prisma/migrations/20260219152941_add_join_request_model/migration.sql
+./prisma/migrations/20260227180050_add_fiat_transaction_model/migration.sql
+./prisma/migrations/20260227165949_revert_fiat_transaction_model/migration.sql
+./prisma/migrations/20260222174402_added_lead_model/migration.sql
+./prisma/migrations/20260218060048_/migration.sql
+./prisma/migrations/20260227181325_add_fiat_transaction_fields/migration.sql
+./prisma/migrations/20260222162724_init/migration.sql
+./prisma/migrations/20260218074036_leads_users_relation/migration.sql
+./prisma/migrations/20260227184838_add_join_request_model/migration.sql
+./prisma/migrations/20260227162527_added_fiat_transaction_model/migration.sql
+./prisma/migrations/20260227180737_add_fiat_transaction_model/migration.sql
+./prisma/migrations/20260225165329_add_user_profiles/migration.sql
+./prisma/migrations/20260219152941_add_join_request_model/migration.sql
+
+Duplicate file: smartContracts.js
+./server/src/routes/smartContracts.js
+./src/routes/smartContracts.js
+
+Duplicate file: husky.sh
+./.husky/_/husky.sh
+./_/husky.sh
+
+Duplicate file: global.d.ts
+./src/global.d.ts
+./global.d.ts
+
+Duplicate file: edge-esm.js
+./server/src/generated/client/runtime/edge-esm.js
+./src/generated/client/runtime/edge-esm.js
+
+Duplicate file: .gitignore
+./server/.gitignore
+./.husky/_/.gitignore
+./.gitignore
+
+Duplicate file: eventTicket.js
+./server/src/routes/eventTicket.js
+./src/routes/eventTicket.js
+
+Duplicate file: gcloud
+./.git/refs/heads/gcloud
+./.git/refs/remotes/origin/gcloud
+./.git/logs/refs/heads/gcloud
+./.git/logs/refs/remotes/origin/gcloud
+
+Duplicate file: query-engine-debian-openssl-3.0.x
+./server/src/generated/client/query-engine-debian-openssl-3.0.x
+./src/generated/client/query-engine-debian-openssl-3.0.x
+
+Duplicate file: binary.d.ts
+./server/src/generated/client/runtime/binary.d.ts
+./src/generated/client/runtime/binary.d.ts
+
+Duplicate file: development
+./.git/logs/refs/heads/development
+./.git/logs/refs/remotes/origin/development
+
+Duplicate file: Escrow.json
+./artifacts/contracts/Escrow.sol/Escrow.json
+./src/abis/Escrow.json
+
+Duplicate file: binary.js
+./server/src/generated/client/runtime/binary.js
+./src/generated/client/runtime/binary.js
+
+Duplicate file: hosting.ZGlzdA.cache
+./.firebase/hosting.ZGlzdA.cache
+./hosting.ZGlzdA.cache
+
+Duplicate file: main
+./.git/logs/refs/heads/main
+./.git/logs/refs/remotes/new-origin/main
+./.git/logs/refs/remotes/origin/main
+
+Duplicate file: default.d.ts
+./server/src/generated/client/default.d.ts
+./src/generated/client/default.d.ts
+
+Duplicate file: wasm-compiler-edge.js
+./server/src/generated/client/runtime/wasm-compiler-edge.js
+./src/generated/client/runtime/wasm-compiler-edge.js
+
+Duplicate file: escrow.js
+./server/src/routes/escrow.js
+./src/routes/escrow.js
+
+Duplicate file: seed_fiat.js
+./server/seed_fiat.js
+./seed_fiat.js
+
+Duplicate file: dev.db-journal
+./server/prisma/tmp/dev.db-journal
+./prisma/tmp/dev.db-journal
+
+Duplicate file: query_engine_bg.js
+./server/src/generated/client/query_engine_bg.js
+./src/generated/client/query_engine_bg.js
+
+Duplicate file: edge.d.ts
+./server/src/generated/client/edge.d.ts
+./src/generated/client/edge.d.ts
+
+Duplicate file: Amoy
+./.git/logs/refs/heads/Amoy
+./.git/logs/refs/remotes/origin/Amoy
+
+Duplicate file: KalaKrutGovernor.json
+./artifacts/contracts/KalaKrutGovernor.sol/KalaKrutGovernor.json
+./src/abis/KalaKrutGovernor.json
+
+Duplicate file: ci.yml
+./.github/workflows/ci.yml
+./workflows/ci.yml
+
+Duplicate file: dev.db
+./server/prisma/dev.db
+./server/prisma/tmp/dev.db
+./prisma/dev.db
+./prisma/tmp/dev.db
+
+Duplicate file: .env
+./server/.env
+./prisma-test/.env
+./.env
+
+Duplicate file: manifest.json
+./manifest.json
+./public/manifest.json
+
+Duplicate file: deploy.cjs
+./deploy.cjs
+./scripts/deploy.cjs
+
+Duplicate file: package-lock.json
+./server/package-lock.json
+./package-lock.json
+./functions/package-lock.json
+
+Duplicate file: post-commit
+./.husky/_/post-commit
+./_/post-commit
+
+Duplicate file: sw.js
+./sw.js
+./public/sw.js
+
+Duplicate file: post-rewrite
+./.husky/_/post-rewrite
+./_/post-rewrite
+
+Duplicate file: post-applypatch
+./.husky/_/post-applypatch
+./_/post-applypatch
+
+Duplicate file: ServiceAgreement.json
+./artifacts/contracts/ServiceAgreement.sol/ServiceAgreement.json
+./src/abis/ServiceAgreement.json
+
+Duplicate file: wasm-engine-edge.js
+./server/src/generated/client/runtime/wasm-engine-edge.js
+./src/generated/client/runtime/wasm-engine-edge.js
+
+Duplicate file: gig.js
+./server/src/routes/gig.js
+./src/routes/gig.js
+
+Duplicate file: pre-push
+./.husky/_/pre-push
+./_/pre-push
+
+Duplicate file: pre-rebase
+./.husky/_/pre-rebase
+./_/pre-rebase
+
+Duplicate file: post-merge
+./.husky/_/post-merge
+./_/post-merge
+
+Duplicate file: settings.json
+./settings.json
+./.vscode/settings.json
+
+Duplicate file: applypatch-msg
+./.husky/_/applypatch-msg
+./_/applypatch-msg
+
+Duplicate file: config
+./server/.git/config
+./.git/config
+
+Duplicate file: mockData.ts
+./src/mockData.ts
+./mockData.ts
+
+Duplicate file: post-checkout
+./.husky/_/post-checkout
+./_/post-checkout
+
+Duplicate file: transactions.js
+./server/src/routes/transactions.js
+./src/routes/transactions.js
+
+Duplicate file: Fractionalizer.json
+./artifacts/contracts/Fractionalizer.sol/Fractionalizer.json
+./src/abis/Fractionalizer.json
+
+Duplicate file: deployment.test.cjs
+./deployment.test.cjs
+./test/deployment.test.cjs
+
+Duplicate file: wasm.js
+./server/src/generated/client/wasm.js
+./server/src/generated/client/runtime/wasm.js
+./src/generated/client/wasm.js
+./src/generated/client/runtime/wasm.js
+
+Duplicate file: schema.prisma
+./server/prisma/schema.prisma
+./server/src/generated/client/schema.prisma
+./prisma/schema.prisma
+./src/generated/client/schema.prisma
+
+Duplicate file: HEAD
+./server/.git/HEAD
+./.git/HEAD
+./.git/logs/HEAD
+
+Duplicate file: library.js
+./server/src/generated/client/runtime/library.js
+./src/generated/client/runtime/library.js
+
+Duplicate file: react-native.js
+./server/src/generated/client/runtime/react-native.js
+./src/generated/client/runtime/react-native.js
+

@@ -1,0 +1,840 @@
+
+// ========= ENUMS =========
+
+export enum UserRole {
+  ADMIN = 'Admin',
+  SYSTEM_ADMIN_LIVE = 'System Admin (Live)',
+  ARTIST = 'Artist',
+  VENUE = 'Venue',
+  SPONSOR = 'Sponsor',
+  REVELLER = 'Reveller',
+  ORGANIZER = 'Organizer',
+  DAO_MEMBER = 'DAO Member',
+  SERVICE_PROVIDER = 'Service Provider',
+  DAO_GOVERNOR = 'DAO Governor',
+  GUEST = 'Guest',
+}
+
+export enum ContractStatus {
+  PENDING = "PENDING",
+  SIGNED = "SIGNED",
+  ACTIVE = "ACTIVE",
+  FULFILLED = "FULFILLED",
+  DISPUTED = "DISPUTED",
+  CANCELED = "CANCELED",
+}
+
+export enum ContractType {
+  GIG = "GIG",
+  SERVICE = "SERVICE",
+}
+
+export enum OnboardingStatus {
+  PENDING = "PENDING",
+  APPROVED = "APPROVED",
+  REJECTED = "REJECTED",
+}
+
+export enum ProposalStatus {
+  PENDING = "PENDING",
+  ACTIVE = "ACTIVE",
+  PASSED = "PASSED",
+  FAILED = "FAILED",
+  EXECUTED = "EXECUTED",
+  Vetoed = 'Vetoed',
+  Admin_Passed = 'Admin_Passed',
+}
+
+export enum EscrowStatus {
+  CREATED = "CREATED",
+  FUNDED = "FUNDED",
+  RELEASED = "RELEASED",
+  REFUNDED = "REFUNDED",
+  DISPUTED = "DISPUTED",
+}
+
+export enum EventTicketStatus {
+  VALID = "VALID",
+  INVALIDATED = "INVALIDATED",
+  CHECKED_IN = "CHECKED_IN",
+}
+
+export enum ItemStatus {
+  AVAILABLE = "AVAILABLE",
+  SOLD = "SOLD",
+  REMOVED = "REMOVED",
+}
+
+export enum EventStatus {
+  SCHEDULED = "SCHEDULED",
+  CANCELLED = "CANCELLED",
+  PENDING = "PENDING",
+}
+
+export enum HRStatus {
+  ACTIVE = "ACTIVE",
+  ON_LEAVE = "ON_LEAVE",
+  INACTIVE = "INACTIVE",
+}
+
+export enum ApprovalStatus {
+  PENDING = 'Pending',
+  APPROVED = 'Approved',
+  REJECTED = 'Rejected',
+}
+
+
+// ========= AUTH & CORE USER MODELS =========
+
+export interface Account {
+  id: string;
+  userId: string;
+  type: string;
+  provider: string;
+  providerAccountId: string;
+  refresh_token?: string | null;
+  access_token?: string | null;
+  expires_at?: number | null;
+  token_type?: string | null;
+  scope?: string | null;
+  id_token?: string | null;
+  session_state?: string | null;
+  user: User;
+}
+
+export interface Session {
+  id: string;
+  sessionToken: string;
+  userId: string;
+  expires: Date;
+  user: User;
+}
+
+export interface User {
+  id: string;
+  name?: string | null;
+  email?: string | null;
+  emailVerified?: Date | null;
+  image?: string | null;
+  role: UserRole;
+  accounts?: Account[];
+  sessions?: Session[];
+  lead?: Lead | null;
+  onboardingRequest?: OnboardingRequest | null;
+  artistProfile?: ArtistProfile | null;
+  venueProfile?: VenueProfile | null;
+  sponsorProfile?: SponsorProfile | null;
+  organizerProfile?: OrganizerProfile | null;
+  serviceProviderProfile?: ServiceProviderProfile | null;
+  daoMemberProfile?: DaoMemberProfile | null;
+  daoGovernorProfile?: DaoGovernorProfile | null; 
+  revellerProfile?: RevellerProfile | null; 
+  gigsAsArtist?: Gig[];
+  gigsAsVenue?: Gig[];
+  initiatedContracts?: Contract[];
+  signedContracts?: Contract[];
+  proposals?: Proposal[];
+  votes?: Vote[];
+  ownedNFTs?: NFT[];
+  ownedTickets?: EventTicket[];
+  ownedFractions?: FractionalTokenOwner[];
+  escrowsAsParty?: EscrowContract[];
+  treasury?: TreasuryTransaction[];
+  avatar?: string;
+  xp?: number;
+  level?: number;
+  password?: string;
+  walletAddress?: string;
+}
+
+export interface VerificationToken {
+  identifier: string;
+  token: string;
+  expires: Date;
+}
+
+// ========= USER ONBOARDING =========
+
+export interface OnboardingRequest {
+    id: string;
+    name: string;
+    email: string;
+    type: 'Lead' | 'Join Request';
+    date: Date;
+    status: 'Pending' | 'Approved' | 'Denied';
+    requestedRole: UserRole;
+    location?: string;
+    notes?: string;
+  }
+
+// ========= USER PROFILES =========
+
+export interface ArtistProfile extends User {
+  name: string;
+  avatar: string;
+  role: UserRole;
+  xp: number;
+  level: number;
+  password?: string;
+  coverImage: string;
+  bio: string;
+  location: string;
+  genres: string[];
+  verified: boolean;
+  followers?: CircleMember[];
+  businessAssociates?: CircleMember[];
+  pressKit: {
+    photos: string[];
+    topTracks: { title: string; duration: string; plays: string }[];
+    techRiderUrl: string;
+    socials: { platform: string; followers: string }[];
+  };
+  stats: {
+    gigsCompleted: number;
+    activeGigs: number;
+    rating: number;
+    responseTime: string;
+  };
+  equityOpportunities?: EquityOpportunity[];
+  subscription?: {
+    planName: string;
+    status: 'Active' | 'Expired' | 'Grace Period';
+    expiryDate: string;
+    supportTier: 'Standard' | 'Priority' | 'Elite';
+    autoRenew: boolean;
+    hasLeadGeniusSync?: boolean;
+  };
+  savedPaymentMethods?: {
+    crypto: {
+      id: string;
+      network: string;
+      address: string;
+      label: string;
+      isDefault?: boolean;
+    }[];
+    fiat: {
+      id: string;
+      type: 'Card' | 'Bank';
+      last4: string;
+      label: string;
+      expiry?: string;
+      isDefault?: boolean;
+    }[];
+  };
+  revenue?: RevenueStats;
+  leadQueries?: any[];
+  status?: ApprovalStatus;
+  musicBrainzId?: string;
+  source?: string;
+  generatedDate?: string;
+  notes?: string;
+  leadStatus?: 'New' | 'Contacted' | 'Closed';
+  genre?: string | null;
+  techRiderUrl?: string | null;
+  portfolioUrl?: string | null;
+  user?: User;
+  userId?: string;
+  onboardingComplete?: boolean;
+  isMock?: boolean;
+}
+
+export interface VenueProfile {
+  id: string;
+  user: User;
+  userId: string;
+  location?: string | null;
+  capacity?: number | null;
+  amenities: string[];
+  verified: boolean;
+}
+
+export interface SponsorProfile {
+  id: string;
+  user: User;
+  userId: string;
+  companyName?: string | null;
+  website?: string | null;
+  focusAreas: string[];
+  verified: boolean;
+}
+
+export interface OrganizerProfile {
+  id: string;
+  user: User;
+  userId: string;
+  organization?: string | null;
+  pastEvents: string[];
+  verified: boolean;
+}
+
+export interface ServiceProviderProfile {
+  id: string;
+  user: User;
+  userId: string;
+  serviceType: string;
+  rate?: string | null;
+  availability?: string | null;
+  verified: boolean;
+}
+
+export interface DaoMemberProfile {
+  id: string;
+  user: User;
+  userId: string;
+  votingPower: number;
+  joinedAt: Date;
+  verified: boolean;
+}
+
+export interface DaoGovernorProfile {
+    id: string;
+    user: User;
+    userId: string;
+    proposals_created: number;
+    votes_cast: number;
+    verified: boolean;
+}
+
+export interface RevellerProfile {
+    id: string;
+    user: User;
+    userId: string;
+    tickets_purchased: number;
+    verified: boolean;
+}
+
+
+// ========= CORE BUSINESS LOGIC =========
+
+export interface Gig {
+  id: string;
+  title: string;
+  description?: string | null;
+  date: Date;
+  status: string;
+  artist: User | ArtistProfile;
+  artistId: string;
+  venue: User | VenueProfile | ArtistProfile;
+  venueId: string;
+  contracts: Contract[];
+  event?: Event | null;
+}
+
+export interface Contract {
+  id: string;
+  title: string;
+  terms: string;
+  status: ContractStatus;
+  contractType: ContractType;
+  completionNote?: string | null;
+  gig?: Gig | null;
+  gigId?: string | null;
+  initiator: User;
+  initiatorId: string;
+  parties: User[];
+  escrow?: EscrowContract | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+// ========= DAO & GOVERNANCE =========
+
+export interface Proposal {
+  id: string;
+  title: string;
+  description: string;
+  status: ProposalStatus;
+  proposer?: User;
+  proposerId?: string;
+  votes?: Vote[];
+  createdAt?: Date;
+  updatedAt?: Date;
+  votesFor?: number;
+  votesAgainst?: number;
+  deadline?: string;
+  creator?: string;
+  quorumRequired?: number;
+  currentParticipation?: number;
+  isCritical?: boolean;
+  contractData?: SmartContractDraft;
+  isMock?: boolean;
+}
+
+export interface Vote {
+  id: string;
+  proposal: Proposal;
+  proposalId: string;
+  voter: User;
+  voterId: string;
+  choice: boolean;
+  votingPower: number;
+  createdAt: Date;
+}
+
+export interface TreasuryTransaction {
+  id: string;
+  type: string;
+  amount: number;
+  timestamp: string;
+}
+
+
+// ========= SMART CONTRACT & WEB3 MODELS =========
+
+export interface Event {
+  id: string;
+  name: string;
+  gig?: Gig;
+  gigId?: string;
+  tickets?: EventTicket[];
+  status: EventStatus;
+  startTime: Date;
+  endTime: Date;
+  contractAddress?: string | null;
+}
+
+export interface EventTicket {
+  id: string; 
+  event?: Event;
+  eventId: string;
+  tokenId: string;
+  owner?: User;
+  ownerId: string;
+  quantity: number; 
+  status: EventTicketStatus;
+  contractAddress?: string;
+  onChain?: boolean;
+}
+
+export interface NFT {
+  id: string;
+  owner: User;
+  ownerId: string;
+  tokenId: number;
+  contractAddress: string;
+  metadataUrl: string;
+  fractionalization?: Fractionalize | null;
+}
+
+export interface Fractionalize {
+  id: string;
+  nft: NFT;
+  nftId: string;
+  tokenAddress: string;
+  totalSupply: bigint;
+  tokenOwners: FractionalTokenOwner[];
+}
+
+export interface FractionalTokenOwner {
+  id: string;
+  fractionalize: Fractionalize;
+  fractionalizeId: string;
+  owner: User;
+  ownerId: string;
+  balance: bigint;
+}
+
+export interface EscrowContract {
+  id: string;
+  contract: Contract;
+  contractId: string;
+  escrowAddress: string;
+  status: EscrowStatus;
+  amount: number; 
+  parties: User[];
+}
+
+export interface Lead {
+  id: string;
+  user: User | null;
+  userId: string;
+  status: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface MarketplaceItem {
+  id: string;
+  sellerId: string;
+  title: string;
+  type: 'NFT' | 'Physical Art' | 'Ticket' | 'Instrument' | 'Equipment';
+  price: number;
+  currency: 'ETH' | 'USD' | 'KALA' | 'USDC';
+  image: string;
+  seller: {
+    name: string;
+    avatar: string;
+    verified: boolean;
+  };
+  isAuction: boolean;
+  endTime?: string;
+  description?: string;
+  condition?: 'New' | 'Like New' | 'Good' | 'Fair' | 'Digital';
+  name?: string; 
+  status?: ItemStatus;
+  createdAt?: Date;
+  updatedAt?: Date;
+  category?: string;
+  isMock?: boolean;
+}
+
+export interface HumanResources {
+    id: string;
+    name: string;
+    role: string;
+    status: HRStatus;
+    joinDate: Date;
+    salary: number;
+    tasksAssigned: string[];
+}
+
+export interface ForumThread {
+  id: string;
+  authorId: string;
+  title: string;
+  category: 'Collaboration' | 'Gear Swap' | 'General' | 'Showcase';
+  author: string;
+  authorAvatar: string;
+  replies: number;
+  views: number;
+  lastActive: string;
+  isPinned?: boolean;
+}
+
+export interface Notification {
+  id: string;
+  userId: string;
+  message: string;
+  type: 'success' | 'error' | 'info' | 'warn';
+  read: boolean;
+  timestamp: string;
+}
+
+export interface SmartContractDraft {
+  id: string;
+  contractType: 'IERC-20' | 'IERC-721' | 'Service Agreement' | 'KalaKrutToken' | 'TimelockController' | 'KalaKrutGovernor' | 'Treasury' | 'KalaKrutNFT' | 'EventTicket' | 'Fractionalizer' | 'Escrow' | 'ServiceAgreement';
+  content: string;
+  lastEditedBy: 'User' | 'Admin';
+  version: number;
+  status: 'Draft' | 'Pending Review' | 'Negotiation' | 'Active' | 'Rejected' | 'Published';
+  adminNotes?: string;
+  parameters?: string[];
+}
+
+export interface RevenueStats {
+  totalLifetime: number;
+  pendingPayout: number;
+  lastMonth: number;
+  breakdown: {
+    gigs: number;
+    merch: number;
+    royalties: number;
+    licensing: number;
+  };
+  recentPayouts: {
+    date: string;
+    amount: number;
+    method: string;
+    status: 'Completed' | 'Processing';
+  }[];
+}
+
+export interface EquityOpportunity {
+  id: string;
+  title: string;
+  type: 'Project Equity' | 'Career Equity' | 'Asset Fractionalization';
+  description: string;
+  totalValuation: number;
+  currency: 'USD' | 'ETH';
+  equityAvailablePercentage: number;
+  minInvestment: number;
+  tokenSymbol?: string;
+  technology: 'ERC-20' | 'ERC-1155' | 'Legal DAO Wrapper';
+  termsSummary: string;
+  riskLevel: 'Low' | 'Medium' | 'High';
+  backersCount: number;
+}
+
+export interface LeadQuery {
+  id: string;
+  date: string;
+  query: string;
+  responseSummary: string;
+  method: 'Auto-Sync' | 'Manual Entry';
+  isPaidService: boolean;
+}
+
+export interface CircleMember {
+  id: string;
+  name: string;
+  avatar: string;
+  role: string;
+}
+
+export interface RosterMember {
+  id: string;
+  name: string;
+  role: UserRole;
+  avatar: string;
+  location: string;
+  verified: boolean;
+  walletAddress?: string;
+  assets: {
+    ips: any[];
+    contents: any[];
+    events: any[];
+    products: any[];
+    services: any[];
+    equipment: any[];
+    instruments: any[];
+    tickets: any[];
+    productions?: any[];
+    nfts?: any[];
+  };
+  rating: number;
+  subscriberOnly: {
+    email: string;
+    phone: string;
+    agentContact: string;
+  };
+  isMock?: boolean;
+  password?: string;
+  protected?: boolean;
+  status?: string;
+}
+
+export interface Message {
+  id: string;
+  sender: 'me' | 'them' | 'system';
+  text: string;
+  timestamp: string;
+  isWarning?: boolean;
+}
+
+export interface LeaderboardEntry {
+  rank: number;
+  user: User;
+  badges: string[];
+  change: number;
+}
+
+export interface Milestone {
+  id: string;
+  title: string;
+  percentage: number;
+  status: 'Pending' | 'Submitted' | 'Released';
+  proof?: string;
+  totalRate?: number;
+}
+
+export interface CollabProposal {
+  id: string;
+  eventName: string;
+  artistName: string;
+  status: 'Pending' | 'Accepted' | 'Rejected' | 'Funded' | 'Negotiation';
+  budget: string;
+  currency: 'USD' | 'ETH' | 'KALA';
+  receiverNote?: string;
+  sentDate: string;
+  paymentType: 'Lump Sum' | 'Milestone Based';
+  milestones?: Milestone[];
+  isUrgent?: boolean;
+  contractData?: SmartContractDraft;
+}
+
+export interface Booking {
+  id: string;
+  artistName: string;
+  venueName: string;
+  date: string;
+  status: 'Pending' | 'Confirmed' | 'Completed';
+  payoutAmount: string;
+}
+
+export interface ServiceListing {
+  id: string;
+  title: string;
+  provider: string;
+  category:
+    | 'Consultancy'
+    | 'Grant Writing'
+    | 'Legal'
+    | 'Marketing'
+    | 'Production';
+  rate: string;
+  rating: number;
+  reviews: number;
+  isPlatformService?: boolean;
+  externalLink?: string;
+}
+
+export interface Article {
+  id: string;
+  title: string;
+  excerpt: string;
+  content: string;
+  date: string;
+  author: string;
+  image: string;
+  category: 'Announcement' | 'Press Release' | 'Community' | 'Feature';
+}
+
+export interface Transaction {
+  id: string;
+  type: 'Incoming' | 'Outgoing' | 'Mint' | 'Gas' | 'Swap';
+  description: string;
+  amount: string;
+  currency: 'ETH' | 'KALA' | 'USDC';
+  date: string;
+  status: 'Completed' | 'Pending' | 'Failed';
+  hash: string;
+  contractId?: string;
+  contract?: Contract;
+  nftId?: string;
+  nft?: NFT;
+  fractionalizationId?: string;
+  fractionalization?: Fractionalize;
+  eventId?: string;
+  event?: Event;
+}
+
+export interface IPFSAsset {
+  id: string;
+  name: string;
+  type: 'Image' | 'Audio' | 'Video' | 'Document';
+  size: string;
+  cid: string;
+  url: string;
+  status: 'Uploading' | 'Pinned' | 'Minted';
+  timestamp: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  userId: string;
+  userName: string;
+  user: {
+    id: string;
+    name: string;
+  }
+  subject: string;
+  category: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
+  status: 'Open' | 'In Progress' | 'Resolved' | 'Closed';
+  tier: 'Tier 1' | 'Tier 2' | 'Tier 3';
+  createdAt: string;
+  lastUpdate: string;
+  description?: string;
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  price: string;
+  period: string;
+  features: string[];
+  isRecommended?: boolean;
+  supportTier: 'Standard' | 'Priority' | 'Elite';
+}
+
+export interface TreasuryAsset {
+  symbol: string;
+  name: string;
+  balance: number;
+  valueUsd: number;
+  allocation: number;
+  trend: 'up' | 'down' | 'neutral';
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: 'Admin' | 'Moderator' | 'Support' | 'Developer' | 'Community Manager';
+  department: 'Operations' | 'Tech' | 'Community' | 'Legal';
+  status: 'Active' | 'On Leave' | 'Terminated';
+  avatar: string;
+  email: string;
+  lastActive: string;
+  designation: string;
+  employmentDate: string;
+  salary: number;
+  currency: string;
+  taxDeductions: number;
+  normalHours: number;
+  hoursWorked: number;
+  overtimeHours: number;
+  overtimePaid: number;
+  leavesAccrued: number;
+  leavesUsed: number;
+  duties: string[];
+  monthlyTasks: string[];
+}
+
+export interface ModerationCase {
+  id: string;
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  violationType: string;
+  contentSnippet: string;
+  status:
+    | 'Blocked'
+    | 'Appeal Pending'
+    | 'Resolved - Unblocked'
+    | 'Resolved - Ban Upheld';
+  timestamp: string;
+  appealReason?: string;
+}
+
+export interface NavItem {
+    label: string;
+    view: string;
+    icon: any; 
+}
+
+export interface Artist {
+  id: string;
+  name: string;
+  bio: string;
+}
+
+export interface JoinRequest {
+  id: string;
+  user: ArtistProfile;
+  date: string;
+  status: ApprovalStatus;
+  location?: string;
+}
+
+export enum LogLevel {
+  INFO = 'info',
+  WARN = 'warn',
+  ERROR = 'error',
+  SUCCESS = 'success',
+  CRITICAL = 'critical',
+}
+
+export enum LogCategory {
+  AUTH = 'AUTH',
+  API = 'API',
+  DATA = 'DATA',
+  GENERAL = 'GENERAL',
+  NAVIGATION = 'NAVIGATION',
+  LEAD_MANAGEMENT = 'LEAD_MANAGEMENT',
+  ONBOARDING = 'ONBOARDING',
+  SECURITY = 'SECURITY',
+  PROFILE = 'PROFILE',
+  SYSTEM = 'SYSTEM',
+  EVENT = 'EVENT',
+  EVENT_TICKET = 'EVENT_TICKET',
+}
+
+export interface Log {
+  id: string;
+  timestamp: string;
+  level: LogLevel;
+  category: LogCategory;
+  message: string;
+  userId?: string;
+  data?: any;
+}
