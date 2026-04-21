@@ -98,6 +98,8 @@ const VenueForm: React.FC<VenueFormProps> = ({
       const payload = {
         name: formData.venueName,
         email: formData.email,
+        location: formData.location,
+        walletAddress: formData.walletAddress,
         role,
         formData: {
           ...formData,

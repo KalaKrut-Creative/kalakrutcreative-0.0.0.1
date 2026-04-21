@@ -26,9 +26,10 @@ import { ItemStatus } from '@/types';
 interface RosterProps {
   onNavigate: (view: string) => void;
   onViewProfile: (id: string) => void;
+  currentUserId?: string;
 }
 
-const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
+const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserId }) => {
   const { notify } = useToast();
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -54,15 +55,27 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile }) => {
   };
 
   const handleUrgentBookingSubmit = async (details: any) => {
+    if (!currentUserId) {
+      notify('Please login to submit urgent bookings.', 'error');
+      return;
+    }
     try {
+      const eventDate = new Date();
+      eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
+
       const response = await fetch('/api/urgent-bookings', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          ...details,
           artistName: selectedMember.name,
+          eventType: details.eventName,
+          eventDate: eventDate.toISOString(),
+          venue: selectedMember?.location || 'TBD',
+          budget: details.totalRate,
+          message: details.message || '',
+          userId: currentUserId,
         }),
       });
 

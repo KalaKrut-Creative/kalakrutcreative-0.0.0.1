@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ForumThread, UserRole } from '../types';
 import {
   MessageSquare,
@@ -20,6 +20,7 @@ import {
 import { useToast } from '../contexts/ToastContext';
 import { useCanManage } from '@/hooks/usePermissions';
 import { useData } from '@/contexts/DataContext';
+import { API_BASE_URL } from '@/config';
 
 // CORRECTED: Mock data now aligns with the updated ForumThread type
 const getMockThreads = (currentUserId: string): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
@@ -81,7 +82,27 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
 
   const filters = ['All', 'Collaboration', 'Gear Swap', 'General', 'Showcase'];
 
-  const handleCreateTopic = () => {
+  useEffect(() => {
+    const fetchThreads = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/forum-threads`, { credentials: 'include' });
+        if (!response.ok) throw new Error('Could not fetch forum threads.');
+        const apiThreads = await response.json();
+        if (Array.isArray(apiThreads) && apiThreads.length > 0) {
+          const normalized = apiThreads.map((thread: any) => ({
+            ...thread,
+            lastActive: thread.lastActive ? new Date(thread.lastActive).toLocaleString() : 'Just now',
+          }));
+          setThreads(normalized);
+        }
+      } catch (_error) {
+        // Keep mock/default threads as fallback.
+      }
+    };
+    fetchThreads();
+  }, []);
+
+  const handleCreateTopic = async () => {
     if (checkContentForViolation(`${newTitle} ${newContent}`)) {
       onBlockUser();
       setIsModalOpen(false);
@@ -100,14 +121,43 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
       lastActive: 'Just now',
     };
 
-    setThreads([newThread, ...threads]);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/forum-threads`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: newTitle,
+          category: newCategory,
+          content: newContent,
+          authorId: currentUserId,
+        }),
+      });
+      if (!response.ok) throw new Error('Failed to persist forum thread.');
+      const created = await response.json();
+      setThreads([{
+        ...created,
+        lastActive: created.lastActive ? new Date(created.lastActive).toLocaleString() : 'Just now',
+      }, ...threads]);
+    } catch (_error) {
+      setThreads([newThread, ...threads]);
+    }
     setIsModalOpen(false);
     setNewTitle('');
     setNewContent('');
     notify('Topic posted successfully!', 'success');
   };
 
-  const handleDeleteThread = (threadId: string) => {
+  const handleDeleteThread = async (threadId: string) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/forum-threads/${threadId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to delete thread.');
+    } catch (_error) {
+      // Fallback to local delete.
+    }
     setThreads(threads.filter(t => t.id !== threadId));
     notify(`Thread ${threadId} deleted.`, 'success');
     setActiveDropdown(null);

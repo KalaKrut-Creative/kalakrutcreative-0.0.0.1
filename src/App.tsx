@@ -848,6 +848,7 @@ const AppContent: React.FC = () => {
                   <BookingHub
                     onBlockUser={handleBlockUser}
                     onOpenExchange={() => setShowTokenExchange(true)}
+                    currentUserId={currentUser?.id}
                   />
                 );
               case 'governance':
@@ -855,6 +856,7 @@ const AppContent: React.FC = () => {
                   <DaoGovernance
                     currentUserRole={currentUser?.role || UserRole.GUEST}
                     onOpenExchange={() => setShowTokenExchange(true)}
+                    currentUserId={currentUser?.id}
                   />
                 );
               case 'marketplace':
@@ -888,7 +890,7 @@ const AppContent: React.FC = () => {
                   />
                 );
                 case 'roster':
-                  return <Roster onNavigate={navigate} onViewProfile={handleViewProfile} />;
+                  return <Roster onNavigate={navigate} onViewProfile={handleViewProfile} currentUserId={currentUser?.id} />;
               case 'roster_analytics':
                 return <RosterAnalyticsPage onNavigate={navigate} />;
               case 'forum':

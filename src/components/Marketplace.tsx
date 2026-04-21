@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MarketplaceItem, UserRole } from '../types';
 import { useData } from '../contexts/DataContext';
 import { MOCK_MARKETPLACE_ITEMS } from '../mockData'; // Import mock data
@@ -25,6 +25,7 @@ import {
   MODERATION_WARNING_TEXT,
 } from '../services/moderationService';
 import { useToast } from '../contexts/ToastContext';
+import { API_BASE_URL } from '@/config';
 
 interface MarketplaceProps {
   onBlockUser: () => void;
@@ -67,7 +68,23 @@ const Marketplace: React.FC<MarketplaceProps> = ({
       ? marketItems
       : marketItems.filter((i) => i.type === filter);
 
-  const handleListItem = () => {
+  useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/marketplace-items`, { credentials: 'include' });
+        if (!response.ok) throw new Error('Could not fetch marketplace items.');
+        const apiItems = await response.json();
+        if (Array.isArray(apiItems) && apiItems.length > 0) {
+          setMarketItems(apiItems);
+        }
+      } catch (_error) {
+        // Keep mock/default data as fallback.
+      }
+    };
+    fetchItems();
+  }, []);
+
+  const handleListItem = async () => {
     // Content Moderation
     if (checkContentForViolation(newItemTitle)) {
       onBlockUser();
@@ -95,9 +112,31 @@ const Marketplace: React.FC<MarketplaceProps> = ({
       className: '',
     };
 
-    // Add to local state and context
-    setMarketItems([newItem, ...marketItems]);
-    addMarketItemToContext(newItem);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/marketplace-items`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: newItem.title,
+          description: newItem.description,
+          price: newItem.price,
+          currency: newItem.currency,
+          type: newItem.type,
+          image: newItem.image,
+          sellerId: currentUserId,
+        }),
+      });
+
+      if (!response.ok) throw new Error('Failed to persist marketplace item.');
+      const created = await response.json();
+      setMarketItems([created, ...marketItems]);
+      addMarketItemToContext(created);
+    } catch (_error) {
+      // Fallback to local behavior if API persistence fails.
+      setMarketItems([newItem, ...marketItems]);
+      addMarketItemToContext(newItem);
+    }
     
     notify('Item listed successfully!', 'success');
     setIsListModalOpen(false);

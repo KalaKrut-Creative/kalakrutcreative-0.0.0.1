@@ -27,11 +27,13 @@ import { API_BASE_URL } from '@/config'; // Import API_BASE_URL
 interface DaoGovernanceProps {
   currentUserRole?: UserRole;
   onOpenExchange?: () => void;
+  currentUserId?: string;
 }
 
 const DaoGovernance: React.FC<DaoGovernanceProps> = ({
   currentUserRole,
   onOpenExchange,
+  currentUserId,
 }) => {
   const { isConnected, connect } = useWallet();
   const { notify } = useToast();
@@ -59,7 +61,7 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
   // Function to fetch proposals from the backend
   const fetchProposals = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/proposal`); // UPDATED
+      const response = await fetch(`${API_BASE_URL}/api/proposals`);
       if (!response.ok) {
         throw new Error('Could not fetch proposals from server.');
       }
@@ -117,9 +119,11 @@ Bio: ${artist.bio}
   const handleSubmitProposal = async () => {
     if (!newTitle || !newDesc) return;
 
-    // For now, we'll use a placeholder for the proposerId.
-    // In a real app, you would get this from the logged-in user's context.
-    const proposerId = "placeholder-user-id";
+    const proposerId = currentUserId;
+    if (!proposerId) {
+      notify('You must be logged in to create proposals.', 'error');
+      return;
+    }
 
     if (editingProposal) {
         // Logic to update an existing proposal would go here.
@@ -134,7 +138,7 @@ Bio: ${artist.bio}
         };
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/proposal`, { // UPDATED
+            const response = await fetch(`${API_BASE_URL}/api/proposals`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

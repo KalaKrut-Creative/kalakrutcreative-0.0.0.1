@@ -22,6 +22,8 @@ const emailRouter = require('./routes/email.js');
 const authRouter = require('./routes/auth.js');
 const daoGovernorRouter = require('./routes/daoGovernor.js');
 const urgentBookingRouter = require('./routes/urgent-bookings.js');
+const marketplaceRouter = require('./routes/marketplace.js');
+const forumRouter = require('./routes/forum.js');
 
 const app = express();
 
@@ -61,6 +63,8 @@ app.use('/api/emails', emailRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/dao-governors', daoGovernorRouter);
 app.use('/api/urgent-bookings', urgentBookingRouter);
+app.use('/api/marketplace-items', marketplaceRouter);
+app.use('/api/forum-threads', forumRouter);
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });

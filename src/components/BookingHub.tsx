@@ -44,6 +44,7 @@ import { API_BASE_URL } from '../config';
 interface BookingHubProps {
   onBlockUser: () => void;
   onOpenExchange?: () => void;
+  currentUserId?: string;
 }
 
 // MOCK_PROPOSALS for fallback
@@ -70,7 +71,7 @@ const MOCK_PROPOSALS: CollabProposal[] = [
     },
 ];
 
-const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) => {
+const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, currentUserId }) => {
   const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<'create' | 'manage'>('manage');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -100,7 +101,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
 
   const fetchProposals = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/collab-proposals`, { credentials: 'include' });
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, { credentials: 'include' });
       if (!response.ok) throw new Error('Failed to fetch proposals.');
       const data = await response.json();
       setMyProposals(data);
@@ -149,6 +150,10 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
       notify('Total milestone percentage must equal 100%.', 'warn');
       return;
     }
+    if (!currentUserId) {
+      notify('You must be logged in to submit a proposal.', 'error');
+      return;
+    }
 
     const artistName = artists.find((a) => a.id === selectedArtist)?.name || 'Unknown Artist';
 
@@ -160,13 +165,14 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         artistName: artistName,
         budget: rate,
         currency: currency,
-        paymentType: paymentType,
+        paymentType: paymentType === 'Lump Sum' ? 'Lump Sum Escrow' : 'Milestone Based',
         milestones: paymentType === 'Milestone Based' ? milestones : [],
-        contractContent: contractContent
+        contractContent: contractContent,
+        proposerId: currentUserId,
     };
 
     try {
-        const response = await fetch(`${API_BASE_URL}/api/collab-proposals`, {
+        const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(proposalPayload),

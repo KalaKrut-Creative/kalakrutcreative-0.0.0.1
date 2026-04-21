@@ -88,8 +88,8 @@ router.post('/', async (req, res) => {
       const normalizedWalletAddress = walletAddress?.toLowerCase();
 
       // Basic validation
-      if (!email || !name || !walletAddress || !role || !roleEnum) {
-        return res.status(400).json({ error: 'Missing or invalid required fields: email, name, walletAddress, role.', receivedRole: role });
+      if (!email || !name || !role || !roleEnum) {
+        return res.status(400).json({ error: 'Missing or invalid required fields: email, name, role.', receivedRole: role });
       }
   
       // Check for an existing user account
