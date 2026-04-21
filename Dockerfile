@@ -20,6 +20,9 @@ RUN cd server && npx prisma generate
 # Copy the rest of the application
 COPY . .
 
+# Build frontend assets for environments where server also serves the client.
+RUN npm run build
+
 # Set environment to production
 ENV NODE_ENV=production
 

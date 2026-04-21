@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import WalletHistory from '@/components/WalletHistory';
 import JoinFormEditor from '@/components/JoinFormEditor';
-import UrgentBookingsRealDataTable from './tables/UrgentBookingsRealDataTable';
 
 interface DashboardProps {
   user: ArtistProfile;
@@ -51,7 +50,6 @@ const StatCard = ({ icon, title, value, sub, trend, primary = false }: any) => (
 const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
   const { isConnected, open, address, disconnect } = useWallet();
   const [isEditingProfile, setIsEditingProfile] = useState(false);
-  const [activeTableView, setActiveTableView] = useState<string | null>(null);
 
   const handleProfileUpdateComplete = () => {
     setIsEditingProfile(false);
@@ -63,11 +61,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
   };
 
   const handleNavigation = (view: string) => {
-    if (allTableNavItems.some(item => item.view === view)) {
-      setActiveTableView(view);
-    } else {
-      onNavigate(view);
-    }
+    onNavigate(view);
   };
 
   if (isEditingProfile) {
@@ -127,20 +121,6 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
         item.roles.map(r => normalizeRole(r)).includes(normalizeRole(user.role))
       )
     : [];
-
-  if (activeTableView) {
-    return (
-      <div>
-        <button 
-          onClick={() => setActiveTableView(null)} 
-          className="flex items-center gap-2 px-4 py-2 rounded-lg bg-kala-700 hover:bg-kala-600 text-white font-semibold transition-colors mb-4">
-          <ArrowLeft className="w-5 h-5" />
-          Back to Dashboard
-        </button>
-        {activeTableView === 'urgent-bookings' && <UrgentBookingsRealDataTable currentUserRole={user.role} currentUserId={user.id} />}
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-8 animate-in fade-in">

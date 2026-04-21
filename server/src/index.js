@@ -2,6 +2,7 @@ require('dotenv/config');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
 const { getPrisma } = require('./db.js');
 
 const leadsRouter = require('./routes/leads.js');
@@ -25,7 +26,13 @@ const urgentBookingRouter = require('./routes/urgent-bookings.js');
 const app = express();
 
 const projectRoot = path.join(__dirname, '..', '..');
-app.use(express.static(path.join(projectRoot, 'dist')));
+const distDir = path.join(projectRoot, 'dist');
+const distIndex = path.join(distDir, 'index.html');
+const hasClientBuild = fs.existsSync(distIndex);
+
+if (hasClientBuild) {
+  app.use(express.static(distDir));
+}
 app.use('/api', express.static(path.join(projectRoot, 'api')));
 
 app.use((req, res, next) => {
@@ -54,6 +61,10 @@ app.use('/api/emails', emailRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/dao-governors', daoGovernorRouter);
 app.use('/api/urgent-bookings', urgentBookingRouter);
+
+app.get('/healthz', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
 
 app.post('/api/login', async (req, res) => {
   const { walletAddress } = req.body;
@@ -98,7 +109,10 @@ app.post('/api/login', async (req, res) => {
 });
 
 app.get('*', (req, res) => {
-  res.sendFile(path.join(projectRoot, 'dist', 'index.html'));
+  if (hasClientBuild) {
+    return res.sendFile(distIndex);
+  }
+  return res.status(404).json({ error: 'Client build not available in this runtime.' });
 });
 
 const PORT = process.env.PORT || 8080;
