@@ -1,7 +1,6 @@
 const express = require('express');
-const { PrismaClient, TransactionType } = require('../generated/client');
+const { TransactionType } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Middleware for basic validation
@@ -41,7 +40,9 @@ const validateTransaction = (req, res, next) => {
  */
 router.get('/', async (req, res) => {
   try {
-    const transactions = await prisma.fiatTransaction.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const transactions = await prismaClient.fiatTransaction.findMany({
       orderBy: {
         createdAt: 'desc',
       },
@@ -109,9 +110,11 @@ router.get('/', async (req, res) => {
  */
 router.post('/', validateTransaction, async (req, res) => {
   try {
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
     const { amount, currency, description, type, status, referenceId, notes, userId } = req.body;
 
-    const newTransaction = await prisma.fiatTransaction.create({
+    const newTransaction = await prismaClient.fiatTransaction.create({
       data: {
         amount: parseFloat(amount),
         currency,

@@ -1,13 +1,13 @@
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Get all proposals
 router.get('/', async (req, res) => {
   try {
-    const proposals = await prisma.dAOProposal.findMany({ // UPDATED
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const proposals = await prismaClient.dAOProposal.findMany({ // UPDATED
       include: { proposer: true },
     });
     res.json(proposals);
@@ -20,7 +20,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const proposal = await prisma.dAOProposal.findUnique({ // UPDATED
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const proposal = await prismaClient.dAOProposal.findUnique({ // UPDATED
       where: { id },
       include: { proposer: true },
     });
@@ -38,7 +40,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { title, description, status, proposerId } = req.body;
   try {
-    const newProposal = await prisma.dAOProposal.create({ // UPDATED
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newProposal = await prismaClient.dAOProposal.create({ // UPDATED
       data: {
         title,
         description,
@@ -58,7 +62,9 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { title, description, status } = req.body;
   try {
-    const updatedProposal = await prisma.dAOProposal.update({ // UPDATED
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedProposal = await prismaClient.dAOProposal.update({ // UPDATED
       where: { id },
       data: {
         title,
@@ -80,7 +86,9 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.dAOProposal.delete({ // UPDATED
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.dAOProposal.delete({ // UPDATED
       where: { id },
     });
     res.status(204).send();
@@ -95,7 +103,9 @@ router.delete('/:id', async (req, res) => {
 // Get all collab proposals
 router.get('/collab', async (req, res) => {
     try {
-        const collabProposals = await prisma.collabProposal.findMany({
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        const collabProposals = await prismaClient.collabProposal.findMany({
             include: { proposer: true, escrow: true },
         });
         res.json(collabProposals);
@@ -126,8 +136,10 @@ router.post('/collab', async (req, res) => {
     }
 
     try {
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
         if (paymentType === 'Lump Sum Escrow') {
-            const newProposalWithEscrow = await prisma.$transaction(async (tx) => {
+            const newProposalWithEscrow = await prismaClient.$transaction(async (tx) => {
                 
                 const newEscrow = await tx.escrowContract.create({
                     data: {
@@ -162,7 +174,7 @@ router.post('/collab', async (req, res) => {
             res.status(201).json(newProposalWithEscrow);
 
         } else {
-            const newCollabProposal = await prisma.collabProposal.create({
+            const newCollabProposal = await prismaClient.collabProposal.create({
                 data: {
                     eventName,
                     artistId,

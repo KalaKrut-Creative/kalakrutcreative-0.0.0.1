@@ -1,14 +1,14 @@
 // This is the authoritative route for managing contracts. The duplicate at src/routes/contract.js has been removed.
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Get all contracts
 router.get('/', async (req, res) => {
   try {
-    const contracts = await prisma.contract.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const contracts = await prismaClient.contract.findMany({
       include: { gig: true, initiator: true },
     });
     res.json(contracts);
@@ -21,7 +21,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const contract = await prisma.contract.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const contract = await prismaClient.contract.findUnique({
       where: { id },
       include: { gig: true, initiator: true },
     });
@@ -39,7 +41,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { title, terms, status, gigId, initiatorId } = req.body;
   try {
-    const newContract = await prisma.contract.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newContract = await prismaClient.contract.create({
       data: {
         title,
         terms,
@@ -60,7 +64,9 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { title, terms, status } = req.body;
   try {
-    const updatedContract = await prisma.contract.update({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedContract = await prismaClient.contract.update({
       where: { id },
       data: {
         title,
@@ -82,7 +88,9 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.contract.delete({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.contract.delete({
       where: { id },
     });
     res.status(204).send();

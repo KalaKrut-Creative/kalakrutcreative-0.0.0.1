@@ -1,12 +1,12 @@
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 router.get('/', async (req, res) => {
   try {
-    const governors = await prisma.kalaKrutGovernor.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const governors = await prismaClient.kalaKrutGovernor.findMany({
       include: {
         user: true,
       },

@@ -1,13 +1,13 @@
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Get all events
 router.get('/', async (req, res) => {
   try {
-    const events = await prisma.event.findMany();
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const events = await prismaClient.event.findMany();
     res.json(events);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch events' });
@@ -18,7 +18,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const event = await prisma.event.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const event = await prismaClient.event.findUnique({
       where: { id },
     });
     if (event) {
@@ -35,7 +37,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { name, gigId, contractAddress } = req.body;
   try {
-    const newEvent = await prisma.event.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newEvent = await prismaClient.event.create({
       data: {
         name,
         gigId,
@@ -53,7 +57,9 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { name, gigId, contractAddress } = req.body;
   try {
-    const updatedEvent = await prisma.event.update({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedEvent = await prismaClient.event.update({
       where: { id },
       data: {
         name,
@@ -74,7 +80,9 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.event.delete({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.event.delete({
       where: { id },
     });
     res.status(204).send();

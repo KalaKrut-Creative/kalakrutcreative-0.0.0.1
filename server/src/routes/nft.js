@@ -1,13 +1,13 @@
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Get all NFTs
 router.get('/', async (req, res) => {
   try {
-    const nfts = await prisma.nFT.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const nfts = await prismaClient.nFT.findMany({
       include: { owner: true },
     });
     res.json(nfts);
@@ -20,7 +20,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const nft = await prisma.nFT.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const nft = await prismaClient.nFT.findUnique({
       where: { id },
       include: { owner: true },
     });
@@ -38,7 +40,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { ownerId, tokenId, contractAddress, metadataUrl } = req.body;
   try {
-    const newNFT = await prisma.nFT.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newNFT = await prismaClient.nFT.create({
       data: {
         ownerId,
         tokenId,
@@ -58,7 +62,9 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { ownerId, metadataUrl } = req.body; // Only allow updating owner and metadata
   try {
-    const updatedNFT = await prisma.nFT.update({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedNFT = await prismaClient.nFT.update({
       where: { id },
       data: {
         ownerId,
@@ -79,7 +85,9 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.nFT.delete({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.nFT.delete({
       where: { id },
     });
     res.status(204).send();

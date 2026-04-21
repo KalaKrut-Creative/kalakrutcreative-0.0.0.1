@@ -1,7 +1,5 @@
 const { Router } = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = Router();
 
 // --- ContractFactory Routes ---
@@ -9,7 +7,9 @@ const router = Router();
 // Get all contract factories
 router.get('/contract-factories', async (req, res) => {
   try {
-    const factories = await prisma.contractFactory.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const factories = await prismaClient.contractFactory.findMany({
       include: { deployedContracts: true },
     });
     res.json(factories.map(f => ({...f, abi: JSON.parse(f.abi)})));
@@ -23,7 +23,9 @@ router.get('/contract-factories', async (req, res) => {
 router.get('/contract-factories/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const factory = await prisma.contractFactory.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const factory = await prismaClient.contractFactory.findUnique({
       where: { id },
       include: { deployedContracts: true },
     });
@@ -47,7 +49,9 @@ router.post('/contract-factories', async (req, res) => {
   }
 
   try {
-    const newFactory = await prisma.contractFactory.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newFactory = await prismaClient.contractFactory.create({
       data: {
         name,
         description,
@@ -67,7 +71,9 @@ router.put('/contract-factories/:id', async (req, res) => {
   const { id } = req.params;
   const { name, description } = req.body; // Only name and description can be updated
   try {
-    const updatedFactory = await prisma.contractFactory.update({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedFactory = await prismaClient.contractFactory.update({
       where: { id },
       data: { name, description },
     });
@@ -85,7 +91,9 @@ router.put('/contract-factories/:id', async (req, res) => {
 router.delete('/contract-factories/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.contractFactory.delete({ where: { id } });
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.contractFactory.delete({ where: { id } });
     res.status(204).send();
   } catch (error) {
     if (error.code === 'P2025') {
@@ -102,7 +110,9 @@ router.delete('/contract-factories/:id', async (req, res) => {
 // Get all smart contracts
 router.get('/smart-contracts', async (req, res) => {
   try {
-    const contracts = await prisma.smartContract.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const contracts = await prismaClient.smartContract.findMany({
       include: { factory: true },
     });
     res.json(contracts);
@@ -116,7 +126,9 @@ router.get('/smart-contracts', async (req, res) => {
 router.get('/smart-contracts/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const contract = await prisma.smartContract.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const contract = await prismaClient.smartContract.findUnique({
       where: { id },
       include: { factory: true },
     });
@@ -140,7 +152,9 @@ router.post('/smart-contracts', async (req, res) => {
   }
 
   try {
-    const newContract = await prisma.smartContract.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newContract = await prismaClient.smartContract.create({
       data: { name, address, version, factoryId },
       include: { factory: true },
     });
@@ -156,7 +170,9 @@ router.put('/smart-contracts/:id', async (req, res) => {
   const { id } = req.params;
   const { name, version } = req.body; // Only name and version can be updated
   try {
-    const updatedContract = await prisma.smartContract.update({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedContract = await prismaClient.smartContract.update({
       where: { id },
       data: { name, version },
       include: { factory: true },
@@ -175,7 +191,9 @@ router.put('/smart-contracts/:id', async (req, res) => {
 router.delete('/smart-contracts/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.smartContract.delete({ where: { id } });
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.smartContract.delete({ where: { id } });
     res.status(204).send();
   } catch (error) {
     if (error.code === 'P2025') {

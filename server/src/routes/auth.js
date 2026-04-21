@@ -2,9 +2,7 @@
 
 const { Router } = require('express');
 const axios = require('axios');
-const { PrismaClient } = require('../generated/client/index.js');
 
-const prisma = new PrismaClient();
 const router = Router();
 
 // Add the missing /api/auth/github route
@@ -92,9 +90,12 @@ router.get('/github/callback', async (req, res) => {
     });
 
     const primaryEmail = emailData.find(email => email.primary).email;
-
+    
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    
     // Check if the user exists in our database.
-    let user = await prisma.user.findFirst({
+    let user = await prismaClient.user.findFirst({
         where: {
             OR: [
                 { email: primaryEmail },
@@ -106,7 +107,7 @@ router.get('/github/callback', async (req, res) => {
     // If the user doesn't exist, create a new one.
     if (!user) {
         const defaultUserData = createDefaultUser(primaryEmail, userData.name, userData.id, userData.avatar_url);
-        user = await prisma.user.create({ data: defaultUserData });
+        user = await prismaClient.user.create({ data: defaultUserData });
     }
 
     // Redirect the user's browser back to the frontend application.

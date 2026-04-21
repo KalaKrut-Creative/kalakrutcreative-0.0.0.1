@@ -1,13 +1,13 @@
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Get all event tickets
 router.get('/', async (req, res) => {
   try {
-    const eventTickets = await prisma.eventTicket.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const eventTickets = await prismaClient.eventTicket.findMany({
       include: { event: true, owner: true },
     });
     res.json(eventTickets);
@@ -20,7 +20,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const eventTicket = await prisma.eventTicket.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const eventTicket = await prismaClient.eventTicket.findUnique({
       where: { id },
       include: { event: true, owner: true },
     });
@@ -38,7 +40,9 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { eventId, ownerId, tokenId, contractAddress } = req.body;
   try {
-    const newEventTicket = await prisma.eventTicket.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newEventTicket = await prismaClient.eventTicket.create({
       data: {
         eventId,
         ownerId,
@@ -59,7 +63,9 @@ router.post('/', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.eventTicket.delete({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.eventTicket.delete({
       where: { id },
     });
     res.status(204).send();

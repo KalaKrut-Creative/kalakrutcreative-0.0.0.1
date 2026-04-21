@@ -2,7 +2,7 @@ require('dotenv/config');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
-const { PrismaClient } = require('./generated/client'); 
+const { getPrisma } = require('./db.js');
 
 const leadsRouter = require('./routes/leads.js');
 const smartContractsRouter = require('./routes/smartContracts.js');
@@ -22,7 +22,6 @@ const authRouter = require('./routes/auth.js');
 const daoGovernorRouter = require('./routes/daoGovernor.js');
 const urgentBookingRouter = require('./routes/urgent-bookings.js');
 
-const prisma = new PrismaClient({datasources: {db: {url: process.env.DATABASE_URL}}});
 const app = express();
 
 const projectRoot = path.join(__dirname, '..', '..');
@@ -64,7 +63,8 @@ app.post('/api/login', async (req, res) => {
   }
 
   try {
-    const account = await prisma.account.findUnique({
+    const prismaClient = getPrisma();
+    const account = await prismaClient.account.findUnique({
       where: {
         provider_providerAccountId: {
           provider: 'ethereum',
@@ -102,7 +102,7 @@ app.get('*', (req, res) => {
 });
 
 const PORT = process.env.PORT || 8080;
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running on port ${PORT}`);
 });
 

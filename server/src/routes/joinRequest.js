@@ -1,9 +1,7 @@
 const express = require('express');
-const { PrismaClient } = require('../generated/client');
 const bcrypt = require('bcryptjs');
 const { sendEmail } = require('../send-email.js');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Maps a frontend role label or enum-like role string to Prisma UserRole.
@@ -34,7 +32,9 @@ const mapRoleToEnum = (roleString) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const request = await prisma.joinRequest.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const request = await prismaClient.joinRequest.findUnique({
       where: { id },
     });
     if (request) {
@@ -52,7 +52,9 @@ router.get('/:id', async (req, res) => {
 router.get('/status/:walletAddress', async (req, res) => {
   const { walletAddress } = req.params;
   try {
-    const request = await prisma.joinRequest.findFirst({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const request = await prismaClient.joinRequest.findFirst({
       where: {
         walletAddress: {
           equals: walletAddress,
@@ -79,6 +81,8 @@ router.get('/status/:walletAddress', async (req, res) => {
 // Create a new join request or update a denied one
 router.post('/', async (req, res) => {
     try {
+      const { getPrisma } = require('../db.js');
+      const prismaClient = getPrisma();
       const { email, name, walletAddress, role, formData } = req.body;
       const roleEnum = mapRoleToEnum(role);
       const normalizedWalletAddress = walletAddress?.toLowerCase();
@@ -89,12 +93,12 @@ router.post('/', async (req, res) => {
       }
   
       // Check for an existing user account
-      const existingUser = await prisma.user.findUnique({ where: { email } });
+      const existingUser = await prismaClient.user.findUnique({ where: { email } });
       if (existingUser) {
         return res.status(409).json({ error: 'A user with this email already exists.' });
       }
   
-      const existingRequest = await prisma.joinRequest.findUnique({ where: { email } });
+      const existingRequest = await prismaClient.joinRequest.findUnique({ where: { email } });
   
       const requestData = {
         name,
@@ -116,7 +120,7 @@ router.post('/', async (req, res) => {
   
         if (existingRequest.status === 'DENIED') {
           // Case 2: User is re-applying after being denied. Update the existing request.
-          const updatedRequest = await prisma.joinRequest.update({
+          const updatedRequest = await prismaClient.joinRequest.update({
             where: { email },
             data: {
               ...requestData, // This will reset the status to PENDING
@@ -132,7 +136,7 @@ router.post('/', async (req, res) => {
       } else {
         // Case 3: No request exists. Create a new one.
         // This path is taken by new applicants AND by users whose request was deleted by an admin.
-        const newRequest = await prisma.joinRequest.create({
+        const newRequest = await prismaClient.joinRequest.create({
           data: {
             email,
             ...requestData,
@@ -157,7 +161,9 @@ router.post('/', async (req, res) => {
 // Get all join requests
 router.get('/admin/all', async (req, res) => {
     try {
-        const requests = await prisma.joinRequest.findMany({
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        const requests = await prismaClient.joinRequest.findMany({
             orderBy: {
                 createdAt: 'desc',
             },
@@ -173,7 +179,9 @@ router.get('/admin/all', async (req, res) => {
 router.post('/admin/approve/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const joinRequest = await prisma.joinRequest.findUnique({
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        const joinRequest = await prismaClient.joinRequest.findUnique({
             where: { id },
         });
 
@@ -187,7 +195,7 @@ router.post('/admin/approve/:id', async (req, res) => {
         // Gracefully handle if formData is null or not an object
         const formData = typeof joinRequest.formData === 'object' && joinRequest.formData !== null ? joinRequest.formData : {};
 
-        const newUser = await prisma.user.create({
+        const newUser = await prismaClient.user.create({
             data: {
                 email: joinRequest.email,
                 name: joinRequest.name,
@@ -210,7 +218,7 @@ router.post('/admin/approve/:id', async (req, res) => {
         });
 
         if (joinRequest.walletAddress) {
-          await prisma.account.upsert({
+          await prismaClient.account.upsert({
             where: {
               provider_providerAccountId: {
                 provider: 'ethereum',
@@ -230,7 +238,7 @@ router.post('/admin/approve/:id', async (req, res) => {
           });
         }
 
-        await prisma.joinRequest.update({
+        await prismaClient.joinRequest.update({
             where: { id },
             data: { status: 'APPROVED' },
         });
@@ -278,7 +286,9 @@ router.post('/admin/approve/:id', async (req, res) => {
 router.post('/admin/deny/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const joinRequest = await prisma.joinRequest.findUnique({
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        const joinRequest = await prismaClient.joinRequest.findUnique({
             where: { id },
         });
 
@@ -286,7 +296,7 @@ router.post('/admin/deny/:id', async (req, res) => {
             return res.status(404).json({ error: 'Join request not found or has already been processed.' });
         }
 
-        await prisma.joinRequest.update({
+        await prismaClient.joinRequest.update({
             where: { id },
             data: { status: 'DENIED' },
         });
@@ -305,7 +315,9 @@ router.post('/admin/deny/:id', async (req, res) => {
 router.delete('/admin/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        await prisma.joinRequest.delete({
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        await prismaClient.joinRequest.delete({
             where: { id },
         });
         res.status(204).send();

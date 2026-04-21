@@ -1,13 +1,20 @@
 const express = require('express');
 const router = express.Router();
 const { PrismaClient } = require('../generated/client');
-const prisma = new PrismaClient();
+let prisma;
+const getPrisma = () => {
+  if (!prisma) {
+    prisma = new PrismaClient();
+  }
+  return prisma;
+};
 
 router.get('/', async (req, res) => {
   const { userId } = req.query;
   try {
+    const prismaClient = getPrisma();
     const where = userId ? { userId } : {};
-    const bookings = await prisma.urgentBooking.findMany({ where });
+    const bookings = await prismaClient.urgentBooking.findMany({ where });
     res.status(200).json(bookings);
   } catch (error) {
     console.error('Error fetching urgent bookings:', error);
@@ -23,7 +30,8 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const newBooking = await prisma.urgentBooking.create({
+    const prismaClient = getPrisma();
+    const newBooking = await prismaClient.urgentBooking.create({
       data: {
         artistName,
         eventType,
@@ -44,7 +52,8 @@ router.post('/', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.urgentBooking.delete({
+    const prismaClient = getPrisma();
+    await prismaClient.urgentBooking.delete({
       where: { id },
     });
     res.status(204).send();

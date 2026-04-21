@@ -1,8 +1,7 @@
 const express = require('express');
-const { PrismaClient, UserRole } = require('../generated/client');
+const { UserRole } = require('../generated/client');
 const { z } = require('zod');
 
-const prisma = new PrismaClient();
 const router = express.Router();
 
 // Validation schema for profile updates, adapted from the original file
@@ -60,7 +59,9 @@ router.get('/', async (req, res) => {
   }
 
   try {
-    const users = await prisma.user.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const users = await prismaClient.user.findMany({
       where,
       include: {
         artistProfile: true,
@@ -83,7 +84,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const user = await prisma.user.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const user = await prismaClient.user.findUnique({
       where: { id },
       include: {
         artistProfile: true,
@@ -116,7 +119,9 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const newUser = await prisma.user.create({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const newUser = await prismaClient.user.create({
       data: {
         email,
         name,
@@ -150,7 +155,9 @@ router.put('/:id', async (req, res) => {
 
     try {
         // 2. Find the user to ensure they exist and to get their role
-        const user = await prisma.user.findUnique({
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        const user = await prismaClient.user.findUnique({
             where: { id },
         });
 
@@ -217,7 +224,7 @@ router.put('/:id', async (req, res) => {
         };
 
         // 4. Execute the update
-        const updatedUser = await prisma.user.update({
+        const updatedUser = await prismaClient.user.update({
             where: { id },
             data: updatePayload,
             include: { // Include all profiles to return the full, updated user object
@@ -248,7 +255,9 @@ router.delete('/:id', async (req, res) => {
   try {
     // Note: Deleting a user might require deleting related profile entries first
     // depending on the database schema's cascade rules.
-    await prisma.user.delete({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.user.delete({
       where: { id },
     });
     res.status(204).send();

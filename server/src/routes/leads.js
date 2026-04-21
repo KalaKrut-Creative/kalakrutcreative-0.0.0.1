@@ -1,13 +1,13 @@
 const { Router } = require('express');
-const { PrismaClient } = require('../generated/client');
 
-const prisma = new PrismaClient();
 const router = Router();
 
 // GET /api/leads - Fetch all leads
 router.get('/', async (req, res) => {
   try {
-    const leads = await prisma.lead.findMany({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const leads = await prismaClient.lead.findMany({
       include: {
         user: true, // Include the full user object
       },
@@ -23,7 +23,9 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const lead = await prisma.lead.findUnique({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const lead = await prismaClient.lead.findUnique({
       where: { id },
       include: {
         user: true,
@@ -49,8 +51,10 @@ router.post('/', async (req, res) => {
   }
 
   try {
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
     // Check if a lead already exists for this user
-    const existingLead = await prisma.lead.findUnique({
+    const existingLead = await prismaClient.lead.findUnique({
       where: { userId },
     });
 
@@ -59,7 +63,7 @@ router.post('/', async (req, res) => {
     }
 
     // Create the new lead
-    const newLead = await prisma.lead.create({
+    const newLead = await prismaClient.lead.create({
       data: {
         userId: userId,
         status: 'New', // Default status
@@ -91,7 +95,9 @@ router.put('/:id', async (req, res) => {
   }
 
   try {
-    const updatedLead = await prisma.lead.update({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const updatedLead = await prismaClient.lead.update({
       where: { id },
       data: { status },
       include: {
@@ -109,7 +115,9 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    await prisma.lead.delete({
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    await prismaClient.lead.delete({
       where: { id },
     });
     res.status(204).send(); // No content
