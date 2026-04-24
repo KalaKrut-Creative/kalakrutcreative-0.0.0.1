@@ -43,7 +43,7 @@ const TableActions: React.FC<{
         </div>
       );
   }
-  return null;
+  return <></>;
 };
 
 const ArtistRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {

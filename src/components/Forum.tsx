@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { ForumThread, UserRole } from '../types';
 import {
   MessageSquare,
@@ -69,15 +69,124 @@ interface ForumProps {
   currentUserId: string;
 }
 
+const ForumThreadRow: React.FC<{
+  thread: ForumThread;
+  currentUserId: string;
+  currentUserRole: UserRole;
+  onEdit: (thread: ForumThread) => void;
+  onDelete: (threadId: string) => void;
+  activeDropdown: string | null;
+  setActiveDropdown: (id: string | null) => void;
+}> = ({
+  thread,
+  currentUserId,
+  currentUserRole,
+  onEdit,
+  onDelete,
+  activeDropdown,
+  setActiveDropdown,
+}) => {
+  const { getUserById } = useData();
+  const canManage = useCanManage(thread.authorId, currentUserId, currentUserRole);
+  const author = useMemo(() => getUserById(thread.authorId), [thread.authorId, getUserById]);
+
+  return (
+    <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-4 hover:border-kala-500 transition-colors group relative">
+      <div className="flex justify-between items-start gap-4">
+        <div className="flex gap-4">
+          <div className="flex flex-col items-center gap-1 min-w-[40px]">
+            <MessageSquare className="w-5 h-5 text-kala-500 group-hover:text-kala-secondary transition-colors" />
+            <span className="text-xs text-kala-400 font-mono">
+              {thread.replies}
+            </span>
+          </div>
+          <div className="cursor-pointer">
+            <h3 className="text-lg font-bold text-white group-hover:text-kala-secondary transition-colors mb-1">
+              {thread.isPinned && (
+                <span className="text-yellow-400 mr-2 text-xs border border-yellow-500/30 bg-yellow-500/10 px-1.5 rounded">
+                  PINNED
+                </span>
+              )}
+              {thread.title}
+            </h3>
+            <div className="flex items-center gap-3 text-xs text-kala-400">
+              <span
+                className={`px-2 py-0.5 rounded border ${
+                  thread.category === 'Collaboration'
+                    ? 'bg-purple-500/10 border-purple-500/20 text-purple-400'
+                    : thread.category === 'Gear Swap'
+                      ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                      : 'bg-kala-700 border-kala-600'
+                }`}
+              >
+                {thread.category}
+              </span>
+              <span className="flex items-center gap-1">
+                <img
+                  src={author?.avatar || 'https://picsum.photos/seed/placeholder/50'}
+                  className="w-4 h-4 rounded-full"
+                />
+                {author?.name || 'Unknown User'}
+              </span>
+              <span className="flex items-center gap-1">
+                <Clock className="w-3 h-3" /> {thread.lastActive}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="hidden md:flex flex-col items-end text-xs text-kala-500">
+          <div className="flex items-center gap-1">
+            <Eye className="w-3 h-3" /> {thread.views}
+          </div>
+        </div>
+
+        {canManage && (
+          <div className="absolute top-2 right-2">
+            <div className="relative">
+              <button
+                onClick={() =>
+                  setActiveDropdown(
+                    activeDropdown === thread.id ? null : thread.id
+                  )
+                }
+                className="p-1.5 bg-kala-900/50 rounded-full text-kala-400 hover:bg-kala-700 transition-colors"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+              {activeDropdown === thread.id && (
+                <div className="absolute right-0 mt-2 w-36 bg-kala-800 border border-kala-700 rounded-md shadow-lg z-10 py-1">
+                  <button
+                    onClick={() => onEdit(thread as ForumThread)}
+                    className="w-full text-left px-3 py-1.5 text-sm text-kala-300 hover:bg-kala-700 flex items-center gap-2"
+                  >
+                    <Edit className="w-3 h-3" /> Edit
+                  </button>
+                  <button
+                    onClick={() => onDelete(thread.id)}
+                    className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 flex items-center gap-2"
+                  >
+                    <Trash2 className="w-3 h-3" /> Delete
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+      </div>
+    </div>
+  )
+}
+
 const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUserId }) => {
   const { notify } = useToast();
-  const { getUserById } = useData();
   const [filter, setFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newCategory, setNewCategory] = useState('General');
   const [newContent, setNewContent] = useState('');
-  const [threads, setThreads] = useState(getMockThreads(currentUserId));
+  const [threads, setThreads] = useState<ForumThread[]>([]);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
   const filters = ['All', 'Collaboration', 'Gear Swap', 'General', 'Showcase'];
@@ -94,13 +203,15 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
             lastActive: thread.lastActive ? new Date(thread.lastActive).toLocaleString() : 'Just now',
           }));
           setThreads(normalized);
+        } else {
+          setThreads(getMockThreads(currentUserId) as ForumThread[]);
         }
       } catch (_error) {
-        // Keep mock/default threads as fallback.
+        setThreads(getMockThreads(currentUserId) as ForumThread[]);
       }
     };
     fetchThreads();
-  }, []);
+  }, [currentUserId]);
 
   const handleCreateTopic = async () => {
     if (checkContentForViolation(`${newTitle} ${newContent}`)) {
@@ -168,6 +279,10 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
     setActiveDropdown(null);
   };
 
+  const filteredThreads = useMemo(() => {
+    return threads.filter((t) => filter === 'All' || t.category === filter);
+  }, [threads, filter]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -214,103 +329,18 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
       </div>
 
       <div className="space-y-3">
-        {threads
-          .filter((t) => filter === 'All' || t.category === filter)
-          .map((thread) => {
-            const canManage = useCanManage(thread.authorId, currentUserId, currentUserRole);
-            const author = getUserById(thread.authorId);
-
-            return (
-              <div
-                key={thread.id}
-                className="bg-kala-800/50 border border-kala-700 rounded-xl p-4 hover:border-kala-500 transition-colors group relative"
-              >
-                <div className="flex justify-between items-start gap-4">
-                  <div className="flex gap-4">
-                    <div className="flex flex-col items-center gap-1 min-w-[40px]">
-                      <MessageSquare className="w-5 h-5 text-kala-500 group-hover:text-kala-secondary transition-colors" />
-                      <span className="text-xs text-kala-400 font-mono">
-                        {thread.replies}
-                      </span>
-                    </div>
-                    <div className="cursor-pointer">
-                      <h3 className="text-lg font-bold text-white group-hover:text-kala-secondary transition-colors mb-1">
-                        {thread.isPinned && (
-                          <span className="text-yellow-400 mr-2 text-xs border border-yellow-500/30 bg-yellow-500/10 px-1.5 rounded">
-                            PINNED
-                          </span>
-                        )}
-                        {thread.title}
-                      </h3>
-                      <div className="flex items-center gap-3 text-xs text-kala-400">
-                        <span
-                          className={`px-2 py-0.5 rounded border ${
-                            thread.category === 'Collaboration'
-                              ? 'bg-purple-500/10 border-purple-500/20 text-purple-400'
-                              : thread.category === 'Gear Swap'
-                                ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
-                                : 'bg-kala-700 border-kala-600'
-                          }`}
-                        >
-                          {thread.category}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <img
-                            src={author?.avatar || 'https://picsum.photos/seed/placeholder/50'}
-                            className="w-4 h-4 rounded-full"
-                          />
-                          {author?.name || 'Unknown User'}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" /> {thread.lastActive}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="hidden md:flex flex-col items-end text-xs text-kala-500">
-                    <div className="flex items-center gap-1">
-                      <Eye className="w-3 h-3" /> {thread.views}
-                    </div>
-                  </div>
-
-                  {canManage && (
-                    <div className="absolute top-2 right-2">
-                      <div className="relative">
-                        <button
-                          onClick={() =>
-                            setActiveDropdown(
-                              activeDropdown === thread.id ? null : thread.id
-                            )
-                          }
-                          className="p-1.5 bg-kala-900/50 rounded-full text-kala-400 hover:bg-kala-700 transition-colors"
-                        >
-                          <MoreVertical className="w-4 h-4" />
-                        </button>
-                        {activeDropdown === thread.id && (
-                          <div className="absolute right-0 mt-2 w-36 bg-kala-800 border border-kala-700 rounded-md shadow-lg z-10 py-1">
-                            <button
-                              onClick={() => handleEditThread(thread as ForumThread)}
-                              className="w-full text-left px-3 py-1.5 text-sm text-kala-300 hover:bg-kala-700 flex items-center gap-2"
-                            >
-                              <Edit className="w-3 h-3" /> Edit
-                            </button>
-                            <button
-                              onClick={() => handleDeleteThread(thread.id)}
-                              className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 flex items-center gap-2"
-                            >
-                              <Trash2 className="w-3 h-3" /> Delete
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                </div>
-              </div>
-            )}
-          )}
+        {filteredThreads.map((thread) => (
+            <ForumThreadRow
+              key={thread.id}
+              thread={thread}
+              currentUserId={currentUserId}
+              currentUserRole={currentUserRole}
+              onEdit={handleEditThread}
+              onDelete={handleDeleteThread}
+              activeDropdown={activeDropdown}
+              setActiveDropdown={setActiveDropdown}
+            />
+          ))}
       </div>
 
       {isModalOpen && (

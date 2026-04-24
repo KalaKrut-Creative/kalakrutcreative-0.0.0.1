@@ -175,36 +175,55 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
     } else {
       addLog('Operating in Live Mode', LogLevel.INFO, LogCategory.SYSTEM);
-      // Fetch data from server when not in demo mode
       const fetchData = async () => {
+        // Fetch Users
         try {
           addLog('Fetching users...', LogLevel.INFO, LogCategory.DATA);
           const usersResponse = await fetch('/api/users');
+          if (!usersResponse.ok) throw new Error(`Server responded with ${usersResponse.status}`);
           const usersData = await usersResponse.json();
           setAllUsers(usersData);
           addLog('Users fetched successfully', LogLevel.INFO, LogCategory.DATA, { userCount: usersData.length });
-
+        } catch (error) {
+          addLog('Error fetching users from server', LogLevel.ERROR, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
+        }
+        
+        // Fetch Leads
+        try {
           addLog('Fetching leads...', LogLevel.INFO, LogCategory.DATA);
           const leadsResponse = await fetch('/api/leads');
+          if (!leadsResponse.ok) throw new Error(`Server responded with ${leadsResponse.status}`);
           const leadsData = await leadsResponse.json();
           setAllLeads(leadsData);
           addLog('Leads fetched successfully', LogLevel.INFO, LogCategory.DATA, { leadCount: leadsData.length });
+        } catch (error) {
+          addLog('Error fetching leads from server', LogLevel.ERROR, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
+        }
 
+        // Fetch Market Items
+        try {
           addLog('Fetching market items...', LogLevel.INFO, LogCategory.DATA);
           const marketResponse = await fetch('/api/market');
+          if (!marketResponse.ok) throw new Error(`Server responded with ${marketResponse.status}`);
           const marketData = await marketResponse.json();
           setAllMarketItems(marketData);
           addLog('Market items fetched successfully', LogLevel.INFO, LogCategory.DATA, { itemCount: marketData.length });
+        } catch (error) {
+          addLog('Error fetching market items. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
+          setAllMarketItems(tagMocks(MOCK_MARKETPLACE_ITEMS));
+        }
 
+        // Fetch Proposals
+        try {
           addLog('Fetching proposals...', LogLevel.INFO, LogCategory.DATA);
           const proposalsResponse = await fetch('/api/proposals');
+          if (!proposalsResponse.ok) throw new Error(`Server responded with ${proposalsResponse.status}`);
           const proposalsData = await proposalsResponse.json();
           setAllProposals(proposalsData);
           addLog('Proposals fetched successfully', LogLevel.INFO, LogCategory.DATA, { proposalCount: proposalsData.length });
-
         } catch (error) {
-          addLog('Error fetching data from server', LogLevel.ERROR, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
-          console.error("Error fetching data from server", error);
+          addLog('Error fetching proposals. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
+          setAllProposals(tagMocks(MOCK_PROPOSALS));
         }
       };
       fetchData();

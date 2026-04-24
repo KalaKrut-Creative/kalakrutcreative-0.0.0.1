@@ -10,12 +10,14 @@ import {
 } from "@/components/tables/Table";
 import { ServiceProviderProfile, UserRole } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
+import { useTableState } from '@/hooks/useTableState';
+import { DataTablePagination } from '@/components/tables/DataTablePagination';
+import { MOCK_USERS_BY_ROLE } from '@/mockData'; // Import mock data
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
     onClick={onClick}
-    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>
-    {children}
+    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>{children}
   </button>
 );
 
@@ -38,14 +40,21 @@ const TableActions: React.FC<{
       );
   }
   
-  return null;
+  return <></>;
 };
 
 const ServiceProviderRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
   const [serviceProviders, setServiceProviders] = useState<ServiceProviderProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const { notify } = useToast();
+
+  const {
+    pageIndex,
+    pageSize,
+    setPageIndex,
+    setPageSize,
+    getPaginatedData,
+  } = useTableState<ServiceProviderProfile>(serviceProviders, 10);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -57,9 +66,15 @@ const ServiceProviderRealDataTable = ({ currentUserRole }: { currentUserRole: Us
         }
         const data: ServiceProviderProfile[] = await response.json();
         setServiceProviders(data.filter(user => user.role === UserRole.SERVICE_PROVIDER));
+        notify('Successfully loaded real-time service provider data.', 'success');
       } catch (e: any) {
-        setError(e.message);
-        notify(e.message, 'error');
+        console.error("API Error:", e.message);
+        // Fallback to mock data
+        notify('Could not load real-time data. Displaying mock data instead.', 'warning');
+        const mockServiceProviders = Object.values(MOCK_USERS_BY_ROLE).filter(
+          (user) => user.role === UserRole.SERVICE_PROVIDER
+        ) as ServiceProviderProfile[];
+        setServiceProviders(mockServiceProviders);
       } finally {
         setIsLoading(false);
       }
@@ -76,32 +91,43 @@ const ServiceProviderRealDataTable = ({ currentUserRole }: { currentUserRole: Us
   };
 
   if (isLoading) return <div className="text-center p-8 text-kala-400">Loading service provider data...</div>;
-  if (error) return <div className="text-center p-8 text-red-500 bg-red-500/10 rounded-lg">Error: {error}</div>;
+
+  const paginatedServiceProviders = getPaginatedData();
+  const pageCount = Math.ceil(serviceProviders.length / pageSize);
 
   return (
-    <Table className="bg-kala-900 text-white rounded-lg p-6">
-      <TableCaption>Real-time service provider data.</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Service</TableHead>
-          <TableHead>Rating</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {serviceProviders.map((serviceProvider) => (
-          <TableRow key={serviceProvider.id}>
-            <TableCell>{serviceProvider.user?.name || 'N/A'}</TableCell>
-            <TableCell>{serviceProvider.service}</TableCell>
-            <TableCell>{serviceProvider.rating}</TableCell>
-            <TableCell className="text-right">
-                <TableActions serviceProvider={serviceProvider} role={currentUserRole} onAction={handleAction} />
-            </TableCell>
+    <div>
+      <Table className="bg-kala-900 text-white rounded-lg p-6">
+        <TableCaption>Real-time service provider data. {pageCount > 1 && `(Page ${pageIndex + 1} of ${pageCount})`}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Service</TableHead>
+            <TableHead>Rating</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {paginatedServiceProviders.map((serviceProvider) => (
+            <TableRow key={serviceProvider.id}>
+              <TableCell>{serviceProvider.user?.name || 'N/A'}</TableCell>
+              <TableCell>{serviceProvider.service}</TableCell>
+              <TableCell>{serviceProvider.rating}</TableCell>
+              <TableCell className="text-right">
+                  <TableActions serviceProvider={serviceProvider} role={currentUserRole} onAction={handleAction} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <DataTablePagination
+        pageIndex={pageIndex}
+        pageCount={pageCount}
+        pageSize={pageSize}
+        setPageIndex={setPageIndex}
+        setPageSize={setPageSize}
+        />
+    </div>
   );
 };
 

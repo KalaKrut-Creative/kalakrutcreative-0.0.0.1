@@ -81,6 +81,7 @@ import RosterAnalyticsPage from '@/pages/RosterAnalyticsPage';
 import MySupportTickets from '@/components/MySupportTickets';
 import HRDPage from '@/pages/HRDPage';
 import PendingPage from '@/pages/Pending';
+import UrgentBookingsPage from '@/pages/UrgentBookingsPage';
 
 const PageLoader = () => (
   <div className="h-[60vh] w-full flex flex-col items-center justify-center text-kala-400">
@@ -223,6 +224,8 @@ const AppContent: React.FC = () => {
       } else if (view === 'join_requests') {
         setOnboardingFilter('Join Request');
         setCurrentView('onboarding');
+       } else if (view === 'urgent-bookings') {
+        setCurrentView('urgent_bookings');
       } else if (tableViews.includes(view) || view === 'tables') {
         setActiveTableView(view);
         setCurrentView('tables');
@@ -969,10 +972,12 @@ const AppContent: React.FC = () => {
                     );
                   }
                 return <TablesPage activeView={activeTableView} onNavigate={navigate} currentUserRole={currentUser.role} currentUserId={currentUser.id} />;
+              case 'urgent_bookings':
+                return <UrgentBookingsPage onNavigate={navigate} />;
               case 'profile':
                 return (
                   <ArtistProfile
-                    artist={selectedProfile as IHost}
+                    artist={selectedProfile as IArtistProfile}
                     onChat={handleOpenChat}
                     onBook={() => navigate('booking')}
                     isOwnProfile={selectedProfile.id === currentUser.id}

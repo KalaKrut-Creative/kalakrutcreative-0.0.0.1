@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
+import { DataTablePagination } from './DataTablePagination';
 
 interface UrgentBookingsRealDataTableProps {
   currentUserRole: string;
@@ -11,10 +12,12 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   const [bookings, setBookings] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
   const [filter, setFilter] = useState('');
   const [useMockData, setUseMockData] = useState(false);
-  const bookingsPerPage = 5;
+  
+  // State for pagination
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageSize, setPageSize] = useState(5);
 
   const isAdmin = currentUserRole === 'ADMIN' || currentUserRole === 'SYSTEM_ADMIN_LIVE';
 
@@ -34,6 +37,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
         }
         const data = await response.json();
         setBookings(data);
+        setPageIndex(0); // Reset to first page on new data
       } catch (err: any) {
         setError(err.message);
       }
@@ -46,18 +50,38 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   const handleDelete = async (id: string) => {
     if (!isAdmin) return;
 
+    // Optimistically remove the booking from the UI
+    const originalBookings = [...bookings];
+    setBookings(bookings.filter((booking) => booking.id !== id));
+
     try {
       const response = await fetch(`/api/urgent-bookings/${id}`, {
         method: 'DELETE',
       });
       if (!response.ok) {
+        // If the delete fails, revert the change
+        setBookings(originalBookings);
         throw new Error('Failed to delete booking');
       }
-      setBookings(bookings.filter((booking) => booking.id !== id));
     } catch (err: any) {
       setError(err.message);
+      // Revert if there's an error
+      setBookings(originalBookings);
     }
   };
+
+  const filteredBookings = bookings.filter((booking) =>
+    Object.values(booking).some((value) =>
+      String(value).toLowerCase().includes(filter.toLowerCase())
+    )
+  );
+
+  const pageCount = Math.ceil(filteredBookings.length / pageSize);
+  
+  const paginatedBookings = filteredBookings.slice(
+    pageIndex * pageSize,
+    (pageIndex + 1) * pageSize
+  );
 
   const downloadAsCSV = () => {
     if (paginatedBookings.length === 0) return;
@@ -81,17 +105,6 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     document.body.removeChild(link);
   };
 
-  const filteredBookings = bookings.filter((booking) =>
-    Object.values(booking).some((value) =>
-      String(value).toLowerCase().includes(filter.toLowerCase())
-    )
-  );
-
-  const paginatedBookings = filteredBookings.slice(
-    (page - 1) * bookingsPerPage,
-    page * bookingsPerPage
-  );
-
   return (
     <div className="bg-gray-800 p-4 rounded-lg">
       <div className="flex justify-between mb-4">
@@ -99,7 +112,10 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
           type="text"
           placeholder="Filter bookings..."
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
+          onChange={(e) => {
+            setFilter(e.target.value)
+            setPageIndex(0) // Reset to first page on filter change
+          }}
           className="bg-gray-700 text-white p-2 rounded"
         />
         <div>
@@ -156,23 +172,13 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
           </tbody>
         </table>
       )}
-      <div className="flex justify-between mt-4">
-        <button
-          onClick={() => setPage(page - 1)}
-          disabled={page === 1}
-          className="bg-gray-600 p-2 rounded disabled:opacity-50"
-        >
-          Previous
-        </button>
-        <span>Page {page}</span>
-        <button
-          onClick={() => setPage(page + 1)}
-          disabled={paginatedBookings.length < bookingsPerPage}
-          className="bg-gray-600 p-2 rounded disabled:opacity-50"
-        >
-          Next
-        </button>
-      </div>
+      <DataTablePagination 
+        pageIndex={pageIndex}
+        pageCount={pageCount}
+        pageSize={pageSize}
+        setPageIndex={setPageIndex}
+        setPageSize={setPageSize}
+      />
     </div>
   );
 };

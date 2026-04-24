@@ -158,6 +158,16 @@ export type Log = $Result.DefaultSelection<Prisma.$LogPayload>
  * 
  */
 export type UrgentBooking = $Result.DefaultSelection<Prisma.$UrgentBookingPayload>
+/**
+ * Model MarketplaceItem
+ * 
+ */
+export type MarketplaceItem = $Result.DefaultSelection<Prisma.$MarketplaceItemPayload>
+/**
+ * Model ForumThread
+ * 
+ */
+export type ForumThread = $Result.DefaultSelection<Prisma.$ForumThreadPayload>
 
 /**
  * Enums
@@ -707,6 +717,26 @@ export class PrismaClient<
     * ```
     */
   get urgentBooking(): Prisma.UrgentBookingDelegate<ExtArgs>;
+
+  /**
+   * `prisma.marketplaceItem`: Exposes CRUD operations for the **MarketplaceItem** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more MarketplaceItems
+    * const marketplaceItems = await prisma.marketplaceItem.findMany()
+    * ```
+    */
+  get marketplaceItem(): Prisma.MarketplaceItemDelegate<ExtArgs>;
+
+  /**
+   * `prisma.forumThread`: Exposes CRUD operations for the **ForumThread** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more ForumThreads
+    * const forumThreads = await prisma.forumThread.findMany()
+    * ```
+    */
+  get forumThread(): Prisma.ForumThreadDelegate<ExtArgs>;
 }
 
 export namespace Prisma {
@@ -1176,7 +1206,9 @@ export namespace Prisma {
     FiatTransaction: 'FiatTransaction',
     JoinRequest: 'JoinRequest',
     Log: 'Log',
-    UrgentBooking: 'UrgentBooking'
+    UrgentBooking: 'UrgentBooking',
+    MarketplaceItem: 'MarketplaceItem',
+    ForumThread: 'ForumThread'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1192,7 +1224,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "account" | "session" | "user" | "verificationToken" | "humanResources" | "onboardingRequest" | "artistProfile" | "venueProfile" | "sponsorProfile" | "organizerProfile" | "serviceProviderProfile" | "revellerProfile" | "daoMemberProfile" | "gig" | "contract" | "dAOProposal" | "collabProposal" | "vote" | "event" | "eventTicket" | "nFT" | "fractionalize" | "fractionalTokenOwner" | "escrowContract" | "lead" | "fiatTransaction" | "joinRequest" | "log" | "urgentBooking"
+      modelProps: "account" | "session" | "user" | "verificationToken" | "humanResources" | "onboardingRequest" | "artistProfile" | "venueProfile" | "sponsorProfile" | "organizerProfile" | "serviceProviderProfile" | "revellerProfile" | "daoMemberProfile" | "gig" | "contract" | "dAOProposal" | "collabProposal" | "vote" | "event" | "eventTicket" | "nFT" | "fractionalize" | "fractionalTokenOwner" | "escrowContract" | "lead" | "fiatTransaction" | "joinRequest" | "log" | "urgentBooking" | "marketplaceItem" | "forumThread"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -3226,6 +3258,146 @@ export namespace Prisma {
           }
         }
       }
+      MarketplaceItem: {
+        payload: Prisma.$MarketplaceItemPayload<ExtArgs>
+        fields: Prisma.MarketplaceItemFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.MarketplaceItemFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.MarketplaceItemFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>
+          }
+          findFirst: {
+            args: Prisma.MarketplaceItemFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.MarketplaceItemFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>
+          }
+          findMany: {
+            args: Prisma.MarketplaceItemFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>[]
+          }
+          create: {
+            args: Prisma.MarketplaceItemCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>
+          }
+          createMany: {
+            args: Prisma.MarketplaceItemCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.MarketplaceItemCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>[]
+          }
+          delete: {
+            args: Prisma.MarketplaceItemDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>
+          }
+          update: {
+            args: Prisma.MarketplaceItemUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>
+          }
+          deleteMany: {
+            args: Prisma.MarketplaceItemDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.MarketplaceItemUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.MarketplaceItemUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$MarketplaceItemPayload>
+          }
+          aggregate: {
+            args: Prisma.MarketplaceItemAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateMarketplaceItem>
+          }
+          groupBy: {
+            args: Prisma.MarketplaceItemGroupByArgs<ExtArgs>
+            result: $Utils.Optional<MarketplaceItemGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.MarketplaceItemCountArgs<ExtArgs>
+            result: $Utils.Optional<MarketplaceItemCountAggregateOutputType> | number
+          }
+        }
+      }
+      ForumThread: {
+        payload: Prisma.$ForumThreadPayload<ExtArgs>
+        fields: Prisma.ForumThreadFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.ForumThreadFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.ForumThreadFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>
+          }
+          findFirst: {
+            args: Prisma.ForumThreadFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.ForumThreadFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>
+          }
+          findMany: {
+            args: Prisma.ForumThreadFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>[]
+          }
+          create: {
+            args: Prisma.ForumThreadCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>
+          }
+          createMany: {
+            args: Prisma.ForumThreadCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.ForumThreadCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>[]
+          }
+          delete: {
+            args: Prisma.ForumThreadDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>
+          }
+          update: {
+            args: Prisma.ForumThreadUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>
+          }
+          deleteMany: {
+            args: Prisma.ForumThreadDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.ForumThreadUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.ForumThreadUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$ForumThreadPayload>
+          }
+          aggregate: {
+            args: Prisma.ForumThreadAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateForumThread>
+          }
+          groupBy: {
+            args: Prisma.ForumThreadGroupByArgs<ExtArgs>
+            result: $Utils.Optional<ForumThreadGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.ForumThreadCountArgs<ExtArgs>
+            result: $Utils.Optional<ForumThreadCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -3402,6 +3574,8 @@ export namespace Prisma {
     escrowsAsParty: number
     fiatTransactions: number
     urgentBookings: number
+    marketplaceItems: number
+    forumThreads: number
   }
 
   export type UserCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -3420,6 +3594,8 @@ export namespace Prisma {
     escrowsAsParty?: boolean | UserCountOutputTypeCountEscrowsAsPartyArgs
     fiatTransactions?: boolean | UserCountOutputTypeCountFiatTransactionsArgs
     urgentBookings?: boolean | UserCountOutputTypeCountUrgentBookingsArgs
+    marketplaceItems?: boolean | UserCountOutputTypeCountMarketplaceItemsArgs
+    forumThreads?: boolean | UserCountOutputTypeCountForumThreadsArgs
   }
 
   // Custom InputTypes
@@ -3536,6 +3712,20 @@ export namespace Prisma {
    */
   export type UserCountOutputTypeCountUrgentBookingsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: UrgentBookingWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountMarketplaceItemsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MarketplaceItemWhereInput
+  }
+
+  /**
+   * UserCountOutputType without action
+   */
+  export type UserCountOutputTypeCountForumThreadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ForumThreadWhereInput
   }
 
 
@@ -5942,6 +6132,8 @@ export namespace Prisma {
     escrowsAsParty?: boolean | User$escrowsAsPartyArgs<ExtArgs>
     fiatTransactions?: boolean | User$fiatTransactionsArgs<ExtArgs>
     urgentBookings?: boolean | User$urgentBookingsArgs<ExtArgs>
+    marketplaceItems?: boolean | User$marketplaceItemsArgs<ExtArgs>
+    forumThreads?: boolean | User$forumThreadsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
 
@@ -6001,6 +6193,8 @@ export namespace Prisma {
     escrowsAsParty?: boolean | User$escrowsAsPartyArgs<ExtArgs>
     fiatTransactions?: boolean | User$fiatTransactionsArgs<ExtArgs>
     urgentBookings?: boolean | User$urgentBookingsArgs<ExtArgs>
+    marketplaceItems?: boolean | User$marketplaceItemsArgs<ExtArgs>
+    forumThreads?: boolean | User$forumThreadsArgs<ExtArgs>
     _count?: boolean | UserCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type UserIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -6033,6 +6227,8 @@ export namespace Prisma {
       escrowsAsParty: Prisma.$EscrowContractPayload<ExtArgs>[]
       fiatTransactions: Prisma.$FiatTransactionPayload<ExtArgs>[]
       urgentBookings: Prisma.$UrgentBookingPayload<ExtArgs>[]
+      marketplaceItems: Prisma.$MarketplaceItemPayload<ExtArgs>[]
+      forumThreads: Prisma.$ForumThreadPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -6436,6 +6632,8 @@ export namespace Prisma {
     escrowsAsParty<T extends User$escrowsAsPartyArgs<ExtArgs> = {}>(args?: Subset<T, User$escrowsAsPartyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EscrowContractPayload<ExtArgs>, T, "findMany"> | Null>
     fiatTransactions<T extends User$fiatTransactionsArgs<ExtArgs> = {}>(args?: Subset<T, User$fiatTransactionsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$FiatTransactionPayload<ExtArgs>, T, "findMany"> | Null>
     urgentBookings<T extends User$urgentBookingsArgs<ExtArgs> = {}>(args?: Subset<T, User$urgentBookingsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$UrgentBookingPayload<ExtArgs>, T, "findMany"> | Null>
+    marketplaceItems<T extends User$marketplaceItemsArgs<ExtArgs> = {}>(args?: Subset<T, User$marketplaceItemsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "findMany"> | Null>
+    forumThreads<T extends User$forumThreadsArgs<ExtArgs> = {}>(args?: Subset<T, User$forumThreadsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "findMany"> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -7238,6 +7436,46 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: UrgentBookingScalarFieldEnum | UrgentBookingScalarFieldEnum[]
+  }
+
+  /**
+   * User.marketplaceItems
+   */
+  export type User$marketplaceItemsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    where?: MarketplaceItemWhereInput
+    orderBy?: MarketplaceItemOrderByWithRelationInput | MarketplaceItemOrderByWithRelationInput[]
+    cursor?: MarketplaceItemWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: MarketplaceItemScalarFieldEnum | MarketplaceItemScalarFieldEnum[]
+  }
+
+  /**
+   * User.forumThreads
+   */
+  export type User$forumThreadsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    where?: ForumThreadWhereInput
+    orderBy?: ForumThreadOrderByWithRelationInput | ForumThreadOrderByWithRelationInput[]
+    cursor?: ForumThreadWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: ForumThreadScalarFieldEnum | ForumThreadScalarFieldEnum[]
   }
 
   /**
@@ -19970,7 +20208,7 @@ export namespace Prisma {
     sentDate: Date | null
     paymentType: string | null
     contractContent: string | null
-    isUrgent: boolean | null
+    isUrgent: string | null
     receiverNote: string | null
     proposerId: string | null
     escrowId: string | null
@@ -19987,7 +20225,7 @@ export namespace Prisma {
     sentDate: Date | null
     paymentType: string | null
     contractContent: string | null
-    isUrgent: boolean | null
+    isUrgent: string | null
     receiverNote: string | null
     proposerId: string | null
     escrowId: string | null
@@ -20150,7 +20388,7 @@ export namespace Prisma {
     paymentType: string
     milestones: JsonValue | null
     contractContent: string
-    isUrgent: boolean
+    isUrgent: string
     receiverNote: string | null
     proposerId: string
     escrowId: string | null
@@ -20258,7 +20496,7 @@ export namespace Prisma {
       paymentType: string
       milestones: Prisma.JsonValue | null
       contractContent: string
-      isUrgent: boolean
+      isUrgent: string
       receiverNote: string | null
       proposerId: string
       escrowId: string | null
@@ -20668,7 +20906,7 @@ export namespace Prisma {
     readonly paymentType: FieldRef<"CollabProposal", 'String'>
     readonly milestones: FieldRef<"CollabProposal", 'Json'>
     readonly contractContent: FieldRef<"CollabProposal", 'String'>
-    readonly isUrgent: FieldRef<"CollabProposal", 'Boolean'>
+    readonly isUrgent: FieldRef<"CollabProposal", 'String'>
     readonly receiverNote: FieldRef<"CollabProposal", 'String'>
     readonly proposerId: FieldRef<"CollabProposal", 'String'>
     readonly escrowId: FieldRef<"CollabProposal", 'String'>
@@ -32702,6 +32940,2088 @@ export namespace Prisma {
 
 
   /**
+   * Model MarketplaceItem
+   */
+
+  export type AggregateMarketplaceItem = {
+    _count: MarketplaceItemCountAggregateOutputType | null
+    _avg: MarketplaceItemAvgAggregateOutputType | null
+    _sum: MarketplaceItemSumAggregateOutputType | null
+    _min: MarketplaceItemMinAggregateOutputType | null
+    _max: MarketplaceItemMaxAggregateOutputType | null
+  }
+
+  export type MarketplaceItemAvgAggregateOutputType = {
+    price: number | null
+  }
+
+  export type MarketplaceItemSumAggregateOutputType = {
+    price: number | null
+  }
+
+  export type MarketplaceItemMinAggregateOutputType = {
+    id: string | null
+    title: string | null
+    description: string | null
+    price: number | null
+    currency: string | null
+    type: string | null
+    image: string | null
+    status: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    sellerId: string | null
+  }
+
+  export type MarketplaceItemMaxAggregateOutputType = {
+    id: string | null
+    title: string | null
+    description: string | null
+    price: number | null
+    currency: string | null
+    type: string | null
+    image: string | null
+    status: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    sellerId: string | null
+  }
+
+  export type MarketplaceItemCountAggregateOutputType = {
+    id: number
+    title: number
+    description: number
+    price: number
+    currency: number
+    type: number
+    image: number
+    status: number
+    createdAt: number
+    updatedAt: number
+    sellerId: number
+    _all: number
+  }
+
+
+  export type MarketplaceItemAvgAggregateInputType = {
+    price?: true
+  }
+
+  export type MarketplaceItemSumAggregateInputType = {
+    price?: true
+  }
+
+  export type MarketplaceItemMinAggregateInputType = {
+    id?: true
+    title?: true
+    description?: true
+    price?: true
+    currency?: true
+    type?: true
+    image?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+    sellerId?: true
+  }
+
+  export type MarketplaceItemMaxAggregateInputType = {
+    id?: true
+    title?: true
+    description?: true
+    price?: true
+    currency?: true
+    type?: true
+    image?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+    sellerId?: true
+  }
+
+  export type MarketplaceItemCountAggregateInputType = {
+    id?: true
+    title?: true
+    description?: true
+    price?: true
+    currency?: true
+    type?: true
+    image?: true
+    status?: true
+    createdAt?: true
+    updatedAt?: true
+    sellerId?: true
+    _all?: true
+  }
+
+  export type MarketplaceItemAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MarketplaceItem to aggregate.
+     */
+    where?: MarketplaceItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MarketplaceItems to fetch.
+     */
+    orderBy?: MarketplaceItemOrderByWithRelationInput | MarketplaceItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: MarketplaceItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MarketplaceItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MarketplaceItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned MarketplaceItems
+    **/
+    _count?: true | MarketplaceItemCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: MarketplaceItemAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: MarketplaceItemSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: MarketplaceItemMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: MarketplaceItemMaxAggregateInputType
+  }
+
+  export type GetMarketplaceItemAggregateType<T extends MarketplaceItemAggregateArgs> = {
+        [P in keyof T & keyof AggregateMarketplaceItem]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateMarketplaceItem[P]>
+      : GetScalarType<T[P], AggregateMarketplaceItem[P]>
+  }
+
+
+
+
+  export type MarketplaceItemGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: MarketplaceItemWhereInput
+    orderBy?: MarketplaceItemOrderByWithAggregationInput | MarketplaceItemOrderByWithAggregationInput[]
+    by: MarketplaceItemScalarFieldEnum[] | MarketplaceItemScalarFieldEnum
+    having?: MarketplaceItemScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: MarketplaceItemCountAggregateInputType | true
+    _avg?: MarketplaceItemAvgAggregateInputType
+    _sum?: MarketplaceItemSumAggregateInputType
+    _min?: MarketplaceItemMinAggregateInputType
+    _max?: MarketplaceItemMaxAggregateInputType
+  }
+
+  export type MarketplaceItemGroupByOutputType = {
+    id: string
+    title: string
+    description: string | null
+    price: number
+    currency: string
+    type: string
+    image: string | null
+    status: string
+    createdAt: Date
+    updatedAt: Date
+    sellerId: string
+    _count: MarketplaceItemCountAggregateOutputType | null
+    _avg: MarketplaceItemAvgAggregateOutputType | null
+    _sum: MarketplaceItemSumAggregateOutputType | null
+    _min: MarketplaceItemMinAggregateOutputType | null
+    _max: MarketplaceItemMaxAggregateOutputType | null
+  }
+
+  type GetMarketplaceItemGroupByPayload<T extends MarketplaceItemGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<MarketplaceItemGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof MarketplaceItemGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], MarketplaceItemGroupByOutputType[P]>
+            : GetScalarType<T[P], MarketplaceItemGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type MarketplaceItemSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    description?: boolean
+    price?: boolean
+    currency?: boolean
+    type?: boolean
+    image?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    sellerId?: boolean
+    seller?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["marketplaceItem"]>
+
+  export type MarketplaceItemSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    description?: boolean
+    price?: boolean
+    currency?: boolean
+    type?: boolean
+    image?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    sellerId?: boolean
+    seller?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["marketplaceItem"]>
+
+  export type MarketplaceItemSelectScalar = {
+    id?: boolean
+    title?: boolean
+    description?: boolean
+    price?: boolean
+    currency?: boolean
+    type?: boolean
+    image?: boolean
+    status?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    sellerId?: boolean
+  }
+
+  export type MarketplaceItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    seller?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type MarketplaceItemIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    seller?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $MarketplaceItemPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "MarketplaceItem"
+    objects: {
+      seller: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      title: string
+      description: string | null
+      price: number
+      currency: string
+      type: string
+      image: string | null
+      status: string
+      createdAt: Date
+      updatedAt: Date
+      sellerId: string
+    }, ExtArgs["result"]["marketplaceItem"]>
+    composites: {}
+  }
+
+  type MarketplaceItemGetPayload<S extends boolean | null | undefined | MarketplaceItemDefaultArgs> = $Result.GetResult<Prisma.$MarketplaceItemPayload, S>
+
+  type MarketplaceItemCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<MarketplaceItemFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: MarketplaceItemCountAggregateInputType | true
+    }
+
+  export interface MarketplaceItemDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['MarketplaceItem'], meta: { name: 'MarketplaceItem' } }
+    /**
+     * Find zero or one MarketplaceItem that matches the filter.
+     * @param {MarketplaceItemFindUniqueArgs} args - Arguments to find a MarketplaceItem
+     * @example
+     * // Get one MarketplaceItem
+     * const marketplaceItem = await prisma.marketplaceItem.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends MarketplaceItemFindUniqueArgs>(args: SelectSubset<T, MarketplaceItemFindUniqueArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one MarketplaceItem that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {MarketplaceItemFindUniqueOrThrowArgs} args - Arguments to find a MarketplaceItem
+     * @example
+     * // Get one MarketplaceItem
+     * const marketplaceItem = await prisma.marketplaceItem.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends MarketplaceItemFindUniqueOrThrowArgs>(args: SelectSubset<T, MarketplaceItemFindUniqueOrThrowArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first MarketplaceItem that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemFindFirstArgs} args - Arguments to find a MarketplaceItem
+     * @example
+     * // Get one MarketplaceItem
+     * const marketplaceItem = await prisma.marketplaceItem.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends MarketplaceItemFindFirstArgs>(args?: SelectSubset<T, MarketplaceItemFindFirstArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first MarketplaceItem that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemFindFirstOrThrowArgs} args - Arguments to find a MarketplaceItem
+     * @example
+     * // Get one MarketplaceItem
+     * const marketplaceItem = await prisma.marketplaceItem.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends MarketplaceItemFindFirstOrThrowArgs>(args?: SelectSubset<T, MarketplaceItemFindFirstOrThrowArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more MarketplaceItems that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all MarketplaceItems
+     * const marketplaceItems = await prisma.marketplaceItem.findMany()
+     * 
+     * // Get first 10 MarketplaceItems
+     * const marketplaceItems = await prisma.marketplaceItem.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const marketplaceItemWithIdOnly = await prisma.marketplaceItem.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends MarketplaceItemFindManyArgs>(args?: SelectSubset<T, MarketplaceItemFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a MarketplaceItem.
+     * @param {MarketplaceItemCreateArgs} args - Arguments to create a MarketplaceItem.
+     * @example
+     * // Create one MarketplaceItem
+     * const MarketplaceItem = await prisma.marketplaceItem.create({
+     *   data: {
+     *     // ... data to create a MarketplaceItem
+     *   }
+     * })
+     * 
+     */
+    create<T extends MarketplaceItemCreateArgs>(args: SelectSubset<T, MarketplaceItemCreateArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many MarketplaceItems.
+     * @param {MarketplaceItemCreateManyArgs} args - Arguments to create many MarketplaceItems.
+     * @example
+     * // Create many MarketplaceItems
+     * const marketplaceItem = await prisma.marketplaceItem.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends MarketplaceItemCreateManyArgs>(args?: SelectSubset<T, MarketplaceItemCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many MarketplaceItems and returns the data saved in the database.
+     * @param {MarketplaceItemCreateManyAndReturnArgs} args - Arguments to create many MarketplaceItems.
+     * @example
+     * // Create many MarketplaceItems
+     * const marketplaceItem = await prisma.marketplaceItem.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many MarketplaceItems and only return the `id`
+     * const marketplaceItemWithIdOnly = await prisma.marketplaceItem.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends MarketplaceItemCreateManyAndReturnArgs>(args?: SelectSubset<T, MarketplaceItemCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a MarketplaceItem.
+     * @param {MarketplaceItemDeleteArgs} args - Arguments to delete one MarketplaceItem.
+     * @example
+     * // Delete one MarketplaceItem
+     * const MarketplaceItem = await prisma.marketplaceItem.delete({
+     *   where: {
+     *     // ... filter to delete one MarketplaceItem
+     *   }
+     * })
+     * 
+     */
+    delete<T extends MarketplaceItemDeleteArgs>(args: SelectSubset<T, MarketplaceItemDeleteArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one MarketplaceItem.
+     * @param {MarketplaceItemUpdateArgs} args - Arguments to update one MarketplaceItem.
+     * @example
+     * // Update one MarketplaceItem
+     * const marketplaceItem = await prisma.marketplaceItem.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends MarketplaceItemUpdateArgs>(args: SelectSubset<T, MarketplaceItemUpdateArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more MarketplaceItems.
+     * @param {MarketplaceItemDeleteManyArgs} args - Arguments to filter MarketplaceItems to delete.
+     * @example
+     * // Delete a few MarketplaceItems
+     * const { count } = await prisma.marketplaceItem.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends MarketplaceItemDeleteManyArgs>(args?: SelectSubset<T, MarketplaceItemDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more MarketplaceItems.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many MarketplaceItems
+     * const marketplaceItem = await prisma.marketplaceItem.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends MarketplaceItemUpdateManyArgs>(args: SelectSubset<T, MarketplaceItemUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one MarketplaceItem.
+     * @param {MarketplaceItemUpsertArgs} args - Arguments to update or create a MarketplaceItem.
+     * @example
+     * // Update or create a MarketplaceItem
+     * const marketplaceItem = await prisma.marketplaceItem.upsert({
+     *   create: {
+     *     // ... data to create a MarketplaceItem
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the MarketplaceItem we want to update
+     *   }
+     * })
+     */
+    upsert<T extends MarketplaceItemUpsertArgs>(args: SelectSubset<T, MarketplaceItemUpsertArgs<ExtArgs>>): Prisma__MarketplaceItemClient<$Result.GetResult<Prisma.$MarketplaceItemPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of MarketplaceItems.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemCountArgs} args - Arguments to filter MarketplaceItems to count.
+     * @example
+     * // Count the number of MarketplaceItems
+     * const count = await prisma.marketplaceItem.count({
+     *   where: {
+     *     // ... the filter for the MarketplaceItems we want to count
+     *   }
+     * })
+    **/
+    count<T extends MarketplaceItemCountArgs>(
+      args?: Subset<T, MarketplaceItemCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], MarketplaceItemCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a MarketplaceItem.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends MarketplaceItemAggregateArgs>(args: Subset<T, MarketplaceItemAggregateArgs>): Prisma.PrismaPromise<GetMarketplaceItemAggregateType<T>>
+
+    /**
+     * Group by MarketplaceItem.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {MarketplaceItemGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends MarketplaceItemGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: MarketplaceItemGroupByArgs['orderBy'] }
+        : { orderBy?: MarketplaceItemGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, MarketplaceItemGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetMarketplaceItemGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the MarketplaceItem model
+   */
+  readonly fields: MarketplaceItemFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for MarketplaceItem.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__MarketplaceItemClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    seller<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the MarketplaceItem model
+   */ 
+  interface MarketplaceItemFieldRefs {
+    readonly id: FieldRef<"MarketplaceItem", 'String'>
+    readonly title: FieldRef<"MarketplaceItem", 'String'>
+    readonly description: FieldRef<"MarketplaceItem", 'String'>
+    readonly price: FieldRef<"MarketplaceItem", 'Float'>
+    readonly currency: FieldRef<"MarketplaceItem", 'String'>
+    readonly type: FieldRef<"MarketplaceItem", 'String'>
+    readonly image: FieldRef<"MarketplaceItem", 'String'>
+    readonly status: FieldRef<"MarketplaceItem", 'String'>
+    readonly createdAt: FieldRef<"MarketplaceItem", 'DateTime'>
+    readonly updatedAt: FieldRef<"MarketplaceItem", 'DateTime'>
+    readonly sellerId: FieldRef<"MarketplaceItem", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * MarketplaceItem findUnique
+   */
+  export type MarketplaceItemFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * Filter, which MarketplaceItem to fetch.
+     */
+    where: MarketplaceItemWhereUniqueInput
+  }
+
+  /**
+   * MarketplaceItem findUniqueOrThrow
+   */
+  export type MarketplaceItemFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * Filter, which MarketplaceItem to fetch.
+     */
+    where: MarketplaceItemWhereUniqueInput
+  }
+
+  /**
+   * MarketplaceItem findFirst
+   */
+  export type MarketplaceItemFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * Filter, which MarketplaceItem to fetch.
+     */
+    where?: MarketplaceItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MarketplaceItems to fetch.
+     */
+    orderBy?: MarketplaceItemOrderByWithRelationInput | MarketplaceItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MarketplaceItems.
+     */
+    cursor?: MarketplaceItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MarketplaceItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MarketplaceItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MarketplaceItems.
+     */
+    distinct?: MarketplaceItemScalarFieldEnum | MarketplaceItemScalarFieldEnum[]
+  }
+
+  /**
+   * MarketplaceItem findFirstOrThrow
+   */
+  export type MarketplaceItemFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * Filter, which MarketplaceItem to fetch.
+     */
+    where?: MarketplaceItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MarketplaceItems to fetch.
+     */
+    orderBy?: MarketplaceItemOrderByWithRelationInput | MarketplaceItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for MarketplaceItems.
+     */
+    cursor?: MarketplaceItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MarketplaceItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MarketplaceItems.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of MarketplaceItems.
+     */
+    distinct?: MarketplaceItemScalarFieldEnum | MarketplaceItemScalarFieldEnum[]
+  }
+
+  /**
+   * MarketplaceItem findMany
+   */
+  export type MarketplaceItemFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * Filter, which MarketplaceItems to fetch.
+     */
+    where?: MarketplaceItemWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of MarketplaceItems to fetch.
+     */
+    orderBy?: MarketplaceItemOrderByWithRelationInput | MarketplaceItemOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing MarketplaceItems.
+     */
+    cursor?: MarketplaceItemWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` MarketplaceItems from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` MarketplaceItems.
+     */
+    skip?: number
+    distinct?: MarketplaceItemScalarFieldEnum | MarketplaceItemScalarFieldEnum[]
+  }
+
+  /**
+   * MarketplaceItem create
+   */
+  export type MarketplaceItemCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * The data needed to create a MarketplaceItem.
+     */
+    data: XOR<MarketplaceItemCreateInput, MarketplaceItemUncheckedCreateInput>
+  }
+
+  /**
+   * MarketplaceItem createMany
+   */
+  export type MarketplaceItemCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many MarketplaceItems.
+     */
+    data: MarketplaceItemCreateManyInput | MarketplaceItemCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * MarketplaceItem createManyAndReturn
+   */
+  export type MarketplaceItemCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many MarketplaceItems.
+     */
+    data: MarketplaceItemCreateManyInput | MarketplaceItemCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * MarketplaceItem update
+   */
+  export type MarketplaceItemUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * The data needed to update a MarketplaceItem.
+     */
+    data: XOR<MarketplaceItemUpdateInput, MarketplaceItemUncheckedUpdateInput>
+    /**
+     * Choose, which MarketplaceItem to update.
+     */
+    where: MarketplaceItemWhereUniqueInput
+  }
+
+  /**
+   * MarketplaceItem updateMany
+   */
+  export type MarketplaceItemUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update MarketplaceItems.
+     */
+    data: XOR<MarketplaceItemUpdateManyMutationInput, MarketplaceItemUncheckedUpdateManyInput>
+    /**
+     * Filter which MarketplaceItems to update
+     */
+    where?: MarketplaceItemWhereInput
+  }
+
+  /**
+   * MarketplaceItem upsert
+   */
+  export type MarketplaceItemUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * The filter to search for the MarketplaceItem to update in case it exists.
+     */
+    where: MarketplaceItemWhereUniqueInput
+    /**
+     * In case the MarketplaceItem found by the `where` argument doesn't exist, create a new MarketplaceItem with this data.
+     */
+    create: XOR<MarketplaceItemCreateInput, MarketplaceItemUncheckedCreateInput>
+    /**
+     * In case the MarketplaceItem was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<MarketplaceItemUpdateInput, MarketplaceItemUncheckedUpdateInput>
+  }
+
+  /**
+   * MarketplaceItem delete
+   */
+  export type MarketplaceItemDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+    /**
+     * Filter which MarketplaceItem to delete.
+     */
+    where: MarketplaceItemWhereUniqueInput
+  }
+
+  /**
+   * MarketplaceItem deleteMany
+   */
+  export type MarketplaceItemDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which MarketplaceItems to delete
+     */
+    where?: MarketplaceItemWhereInput
+  }
+
+  /**
+   * MarketplaceItem without action
+   */
+  export type MarketplaceItemDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the MarketplaceItem
+     */
+    select?: MarketplaceItemSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: MarketplaceItemInclude<ExtArgs> | null
+  }
+
+
+  /**
+   * Model ForumThread
+   */
+
+  export type AggregateForumThread = {
+    _count: ForumThreadCountAggregateOutputType | null
+    _avg: ForumThreadAvgAggregateOutputType | null
+    _sum: ForumThreadSumAggregateOutputType | null
+    _min: ForumThreadMinAggregateOutputType | null
+    _max: ForumThreadMaxAggregateOutputType | null
+  }
+
+  export type ForumThreadAvgAggregateOutputType = {
+    replies: number | null
+    views: number | null
+  }
+
+  export type ForumThreadSumAggregateOutputType = {
+    replies: number | null
+    views: number | null
+  }
+
+  export type ForumThreadMinAggregateOutputType = {
+    id: string | null
+    title: string | null
+    category: string | null
+    content: string | null
+    replies: number | null
+    views: number | null
+    isPinned: boolean | null
+    lastActive: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    authorId: string | null
+  }
+
+  export type ForumThreadMaxAggregateOutputType = {
+    id: string | null
+    title: string | null
+    category: string | null
+    content: string | null
+    replies: number | null
+    views: number | null
+    isPinned: boolean | null
+    lastActive: Date | null
+    createdAt: Date | null
+    updatedAt: Date | null
+    authorId: string | null
+  }
+
+  export type ForumThreadCountAggregateOutputType = {
+    id: number
+    title: number
+    category: number
+    content: number
+    replies: number
+    views: number
+    isPinned: number
+    lastActive: number
+    createdAt: number
+    updatedAt: number
+    authorId: number
+    _all: number
+  }
+
+
+  export type ForumThreadAvgAggregateInputType = {
+    replies?: true
+    views?: true
+  }
+
+  export type ForumThreadSumAggregateInputType = {
+    replies?: true
+    views?: true
+  }
+
+  export type ForumThreadMinAggregateInputType = {
+    id?: true
+    title?: true
+    category?: true
+    content?: true
+    replies?: true
+    views?: true
+    isPinned?: true
+    lastActive?: true
+    createdAt?: true
+    updatedAt?: true
+    authorId?: true
+  }
+
+  export type ForumThreadMaxAggregateInputType = {
+    id?: true
+    title?: true
+    category?: true
+    content?: true
+    replies?: true
+    views?: true
+    isPinned?: true
+    lastActive?: true
+    createdAt?: true
+    updatedAt?: true
+    authorId?: true
+  }
+
+  export type ForumThreadCountAggregateInputType = {
+    id?: true
+    title?: true
+    category?: true
+    content?: true
+    replies?: true
+    views?: true
+    isPinned?: true
+    lastActive?: true
+    createdAt?: true
+    updatedAt?: true
+    authorId?: true
+    _all?: true
+  }
+
+  export type ForumThreadAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ForumThread to aggregate.
+     */
+    where?: ForumThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ForumThreads to fetch.
+     */
+    orderBy?: ForumThreadOrderByWithRelationInput | ForumThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: ForumThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ForumThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ForumThreads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned ForumThreads
+    **/
+    _count?: true | ForumThreadCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: ForumThreadAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: ForumThreadSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: ForumThreadMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: ForumThreadMaxAggregateInputType
+  }
+
+  export type GetForumThreadAggregateType<T extends ForumThreadAggregateArgs> = {
+        [P in keyof T & keyof AggregateForumThread]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateForumThread[P]>
+      : GetScalarType<T[P], AggregateForumThread[P]>
+  }
+
+
+
+
+  export type ForumThreadGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: ForumThreadWhereInput
+    orderBy?: ForumThreadOrderByWithAggregationInput | ForumThreadOrderByWithAggregationInput[]
+    by: ForumThreadScalarFieldEnum[] | ForumThreadScalarFieldEnum
+    having?: ForumThreadScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: ForumThreadCountAggregateInputType | true
+    _avg?: ForumThreadAvgAggregateInputType
+    _sum?: ForumThreadSumAggregateInputType
+    _min?: ForumThreadMinAggregateInputType
+    _max?: ForumThreadMaxAggregateInputType
+  }
+
+  export type ForumThreadGroupByOutputType = {
+    id: string
+    title: string
+    category: string
+    content: string
+    replies: number
+    views: number
+    isPinned: boolean
+    lastActive: Date
+    createdAt: Date
+    updatedAt: Date
+    authorId: string
+    _count: ForumThreadCountAggregateOutputType | null
+    _avg: ForumThreadAvgAggregateOutputType | null
+    _sum: ForumThreadSumAggregateOutputType | null
+    _min: ForumThreadMinAggregateOutputType | null
+    _max: ForumThreadMaxAggregateOutputType | null
+  }
+
+  type GetForumThreadGroupByPayload<T extends ForumThreadGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<ForumThreadGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof ForumThreadGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], ForumThreadGroupByOutputType[P]>
+            : GetScalarType<T[P], ForumThreadGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type ForumThreadSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    category?: boolean
+    content?: boolean
+    replies?: boolean
+    views?: boolean
+    isPinned?: boolean
+    lastActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    authorId?: boolean
+    author?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["forumThread"]>
+
+  export type ForumThreadSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    title?: boolean
+    category?: boolean
+    content?: boolean
+    replies?: boolean
+    views?: boolean
+    isPinned?: boolean
+    lastActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    authorId?: boolean
+    author?: boolean | UserDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["forumThread"]>
+
+  export type ForumThreadSelectScalar = {
+    id?: boolean
+    title?: boolean
+    category?: boolean
+    content?: boolean
+    replies?: boolean
+    views?: boolean
+    isPinned?: boolean
+    lastActive?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+    authorId?: boolean
+  }
+
+  export type ForumThreadInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    author?: boolean | UserDefaultArgs<ExtArgs>
+  }
+  export type ForumThreadIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    author?: boolean | UserDefaultArgs<ExtArgs>
+  }
+
+  export type $ForumThreadPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "ForumThread"
+    objects: {
+      author: Prisma.$UserPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      title: string
+      category: string
+      content: string
+      replies: number
+      views: number
+      isPinned: boolean
+      lastActive: Date
+      createdAt: Date
+      updatedAt: Date
+      authorId: string
+    }, ExtArgs["result"]["forumThread"]>
+    composites: {}
+  }
+
+  type ForumThreadGetPayload<S extends boolean | null | undefined | ForumThreadDefaultArgs> = $Result.GetResult<Prisma.$ForumThreadPayload, S>
+
+  type ForumThreadCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<ForumThreadFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: ForumThreadCountAggregateInputType | true
+    }
+
+  export interface ForumThreadDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['ForumThread'], meta: { name: 'ForumThread' } }
+    /**
+     * Find zero or one ForumThread that matches the filter.
+     * @param {ForumThreadFindUniqueArgs} args - Arguments to find a ForumThread
+     * @example
+     * // Get one ForumThread
+     * const forumThread = await prisma.forumThread.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends ForumThreadFindUniqueArgs>(args: SelectSubset<T, ForumThreadFindUniqueArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one ForumThread that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {ForumThreadFindUniqueOrThrowArgs} args - Arguments to find a ForumThread
+     * @example
+     * // Get one ForumThread
+     * const forumThread = await prisma.forumThread.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends ForumThreadFindUniqueOrThrowArgs>(args: SelectSubset<T, ForumThreadFindUniqueOrThrowArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first ForumThread that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadFindFirstArgs} args - Arguments to find a ForumThread
+     * @example
+     * // Get one ForumThread
+     * const forumThread = await prisma.forumThread.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends ForumThreadFindFirstArgs>(args?: SelectSubset<T, ForumThreadFindFirstArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first ForumThread that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadFindFirstOrThrowArgs} args - Arguments to find a ForumThread
+     * @example
+     * // Get one ForumThread
+     * const forumThread = await prisma.forumThread.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends ForumThreadFindFirstOrThrowArgs>(args?: SelectSubset<T, ForumThreadFindFirstOrThrowArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more ForumThreads that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all ForumThreads
+     * const forumThreads = await prisma.forumThread.findMany()
+     * 
+     * // Get first 10 ForumThreads
+     * const forumThreads = await prisma.forumThread.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const forumThreadWithIdOnly = await prisma.forumThread.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends ForumThreadFindManyArgs>(args?: SelectSubset<T, ForumThreadFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a ForumThread.
+     * @param {ForumThreadCreateArgs} args - Arguments to create a ForumThread.
+     * @example
+     * // Create one ForumThread
+     * const ForumThread = await prisma.forumThread.create({
+     *   data: {
+     *     // ... data to create a ForumThread
+     *   }
+     * })
+     * 
+     */
+    create<T extends ForumThreadCreateArgs>(args: SelectSubset<T, ForumThreadCreateArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many ForumThreads.
+     * @param {ForumThreadCreateManyArgs} args - Arguments to create many ForumThreads.
+     * @example
+     * // Create many ForumThreads
+     * const forumThread = await prisma.forumThread.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends ForumThreadCreateManyArgs>(args?: SelectSubset<T, ForumThreadCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many ForumThreads and returns the data saved in the database.
+     * @param {ForumThreadCreateManyAndReturnArgs} args - Arguments to create many ForumThreads.
+     * @example
+     * // Create many ForumThreads
+     * const forumThread = await prisma.forumThread.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many ForumThreads and only return the `id`
+     * const forumThreadWithIdOnly = await prisma.forumThread.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends ForumThreadCreateManyAndReturnArgs>(args?: SelectSubset<T, ForumThreadCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a ForumThread.
+     * @param {ForumThreadDeleteArgs} args - Arguments to delete one ForumThread.
+     * @example
+     * // Delete one ForumThread
+     * const ForumThread = await prisma.forumThread.delete({
+     *   where: {
+     *     // ... filter to delete one ForumThread
+     *   }
+     * })
+     * 
+     */
+    delete<T extends ForumThreadDeleteArgs>(args: SelectSubset<T, ForumThreadDeleteArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one ForumThread.
+     * @param {ForumThreadUpdateArgs} args - Arguments to update one ForumThread.
+     * @example
+     * // Update one ForumThread
+     * const forumThread = await prisma.forumThread.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends ForumThreadUpdateArgs>(args: SelectSubset<T, ForumThreadUpdateArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more ForumThreads.
+     * @param {ForumThreadDeleteManyArgs} args - Arguments to filter ForumThreads to delete.
+     * @example
+     * // Delete a few ForumThreads
+     * const { count } = await prisma.forumThread.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends ForumThreadDeleteManyArgs>(args?: SelectSubset<T, ForumThreadDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more ForumThreads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many ForumThreads
+     * const forumThread = await prisma.forumThread.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends ForumThreadUpdateManyArgs>(args: SelectSubset<T, ForumThreadUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one ForumThread.
+     * @param {ForumThreadUpsertArgs} args - Arguments to update or create a ForumThread.
+     * @example
+     * // Update or create a ForumThread
+     * const forumThread = await prisma.forumThread.upsert({
+     *   create: {
+     *     // ... data to create a ForumThread
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the ForumThread we want to update
+     *   }
+     * })
+     */
+    upsert<T extends ForumThreadUpsertArgs>(args: SelectSubset<T, ForumThreadUpsertArgs<ExtArgs>>): Prisma__ForumThreadClient<$Result.GetResult<Prisma.$ForumThreadPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of ForumThreads.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadCountArgs} args - Arguments to filter ForumThreads to count.
+     * @example
+     * // Count the number of ForumThreads
+     * const count = await prisma.forumThread.count({
+     *   where: {
+     *     // ... the filter for the ForumThreads we want to count
+     *   }
+     * })
+    **/
+    count<T extends ForumThreadCountArgs>(
+      args?: Subset<T, ForumThreadCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], ForumThreadCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a ForumThread.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends ForumThreadAggregateArgs>(args: Subset<T, ForumThreadAggregateArgs>): Prisma.PrismaPromise<GetForumThreadAggregateType<T>>
+
+    /**
+     * Group by ForumThread.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {ForumThreadGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends ForumThreadGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: ForumThreadGroupByArgs['orderBy'] }
+        : { orderBy?: ForumThreadGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, ForumThreadGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetForumThreadGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the ForumThread model
+   */
+  readonly fields: ForumThreadFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for ForumThread.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__ForumThreadClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    author<T extends UserDefaultArgs<ExtArgs> = {}>(args?: Subset<T, UserDefaultArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow"> | Null, Null, ExtArgs>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the ForumThread model
+   */ 
+  interface ForumThreadFieldRefs {
+    readonly id: FieldRef<"ForumThread", 'String'>
+    readonly title: FieldRef<"ForumThread", 'String'>
+    readonly category: FieldRef<"ForumThread", 'String'>
+    readonly content: FieldRef<"ForumThread", 'String'>
+    readonly replies: FieldRef<"ForumThread", 'Int'>
+    readonly views: FieldRef<"ForumThread", 'Int'>
+    readonly isPinned: FieldRef<"ForumThread", 'Boolean'>
+    readonly lastActive: FieldRef<"ForumThread", 'DateTime'>
+    readonly createdAt: FieldRef<"ForumThread", 'DateTime'>
+    readonly updatedAt: FieldRef<"ForumThread", 'DateTime'>
+    readonly authorId: FieldRef<"ForumThread", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * ForumThread findUnique
+   */
+  export type ForumThreadFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which ForumThread to fetch.
+     */
+    where: ForumThreadWhereUniqueInput
+  }
+
+  /**
+   * ForumThread findUniqueOrThrow
+   */
+  export type ForumThreadFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which ForumThread to fetch.
+     */
+    where: ForumThreadWhereUniqueInput
+  }
+
+  /**
+   * ForumThread findFirst
+   */
+  export type ForumThreadFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which ForumThread to fetch.
+     */
+    where?: ForumThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ForumThreads to fetch.
+     */
+    orderBy?: ForumThreadOrderByWithRelationInput | ForumThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ForumThreads.
+     */
+    cursor?: ForumThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ForumThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ForumThreads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ForumThreads.
+     */
+    distinct?: ForumThreadScalarFieldEnum | ForumThreadScalarFieldEnum[]
+  }
+
+  /**
+   * ForumThread findFirstOrThrow
+   */
+  export type ForumThreadFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which ForumThread to fetch.
+     */
+    where?: ForumThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ForumThreads to fetch.
+     */
+    orderBy?: ForumThreadOrderByWithRelationInput | ForumThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for ForumThreads.
+     */
+    cursor?: ForumThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ForumThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ForumThreads.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of ForumThreads.
+     */
+    distinct?: ForumThreadScalarFieldEnum | ForumThreadScalarFieldEnum[]
+  }
+
+  /**
+   * ForumThread findMany
+   */
+  export type ForumThreadFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * Filter, which ForumThreads to fetch.
+     */
+    where?: ForumThreadWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of ForumThreads to fetch.
+     */
+    orderBy?: ForumThreadOrderByWithRelationInput | ForumThreadOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing ForumThreads.
+     */
+    cursor?: ForumThreadWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` ForumThreads from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` ForumThreads.
+     */
+    skip?: number
+    distinct?: ForumThreadScalarFieldEnum | ForumThreadScalarFieldEnum[]
+  }
+
+  /**
+   * ForumThread create
+   */
+  export type ForumThreadCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * The data needed to create a ForumThread.
+     */
+    data: XOR<ForumThreadCreateInput, ForumThreadUncheckedCreateInput>
+  }
+
+  /**
+   * ForumThread createMany
+   */
+  export type ForumThreadCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many ForumThreads.
+     */
+    data: ForumThreadCreateManyInput | ForumThreadCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * ForumThread createManyAndReturn
+   */
+  export type ForumThreadCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many ForumThreads.
+     */
+    data: ForumThreadCreateManyInput | ForumThreadCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * ForumThread update
+   */
+  export type ForumThreadUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * The data needed to update a ForumThread.
+     */
+    data: XOR<ForumThreadUpdateInput, ForumThreadUncheckedUpdateInput>
+    /**
+     * Choose, which ForumThread to update.
+     */
+    where: ForumThreadWhereUniqueInput
+  }
+
+  /**
+   * ForumThread updateMany
+   */
+  export type ForumThreadUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update ForumThreads.
+     */
+    data: XOR<ForumThreadUpdateManyMutationInput, ForumThreadUncheckedUpdateManyInput>
+    /**
+     * Filter which ForumThreads to update
+     */
+    where?: ForumThreadWhereInput
+  }
+
+  /**
+   * ForumThread upsert
+   */
+  export type ForumThreadUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * The filter to search for the ForumThread to update in case it exists.
+     */
+    where: ForumThreadWhereUniqueInput
+    /**
+     * In case the ForumThread found by the `where` argument doesn't exist, create a new ForumThread with this data.
+     */
+    create: XOR<ForumThreadCreateInput, ForumThreadUncheckedCreateInput>
+    /**
+     * In case the ForumThread was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<ForumThreadUpdateInput, ForumThreadUncheckedUpdateInput>
+  }
+
+  /**
+   * ForumThread delete
+   */
+  export type ForumThreadDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+    /**
+     * Filter which ForumThread to delete.
+     */
+    where: ForumThreadWhereUniqueInput
+  }
+
+  /**
+   * ForumThread deleteMany
+   */
+  export type ForumThreadDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which ForumThreads to delete
+     */
+    where?: ForumThreadWhereInput
+  }
+
+  /**
+   * ForumThread without action
+   */
+  export type ForumThreadDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the ForumThread
+     */
+    select?: ForumThreadSelect<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: ForumThreadInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -33099,6 +35419,40 @@ export namespace Prisma {
   };
 
   export type UrgentBookingScalarFieldEnum = (typeof UrgentBookingScalarFieldEnum)[keyof typeof UrgentBookingScalarFieldEnum]
+
+
+  export const MarketplaceItemScalarFieldEnum: {
+    id: 'id',
+    title: 'title',
+    description: 'description',
+    price: 'price',
+    currency: 'currency',
+    type: 'type',
+    image: 'image',
+    status: 'status',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    sellerId: 'sellerId'
+  };
+
+  export type MarketplaceItemScalarFieldEnum = (typeof MarketplaceItemScalarFieldEnum)[keyof typeof MarketplaceItemScalarFieldEnum]
+
+
+  export const ForumThreadScalarFieldEnum: {
+    id: 'id',
+    title: 'title',
+    category: 'category',
+    content: 'content',
+    replies: 'replies',
+    views: 'views',
+    isPinned: 'isPinned',
+    lastActive: 'lastActive',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt',
+    authorId: 'authorId'
+  };
+
+  export type ForumThreadScalarFieldEnum = (typeof ForumThreadScalarFieldEnum)[keyof typeof ForumThreadScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -33558,6 +35912,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractListRelationFilter
     fiatTransactions?: FiatTransactionListRelationFilter
     urgentBookings?: UrgentBookingListRelationFilter
+    marketplaceItems?: MarketplaceItemListRelationFilter
+    forumThreads?: ForumThreadListRelationFilter
   }
 
   export type UserOrderByWithRelationInput = {
@@ -33598,6 +35954,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractOrderByRelationAggregateInput
     fiatTransactions?: FiatTransactionOrderByRelationAggregateInput
     urgentBookings?: UrgentBookingOrderByRelationAggregateInput
+    marketplaceItems?: MarketplaceItemOrderByRelationAggregateInput
+    forumThreads?: ForumThreadOrderByRelationAggregateInput
   }
 
   export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -33641,6 +35999,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractListRelationFilter
     fiatTransactions?: FiatTransactionListRelationFilter
     urgentBookings?: UrgentBookingListRelationFilter
+    marketplaceItems?: MarketplaceItemListRelationFilter
+    forumThreads?: ForumThreadListRelationFilter
   }, "id" | "email">
 
   export type UserOrderByWithAggregationInput = {
@@ -34584,7 +36944,7 @@ export namespace Prisma {
     paymentType?: StringFilter<"CollabProposal"> | string
     milestones?: JsonNullableFilter<"CollabProposal">
     contractContent?: StringFilter<"CollabProposal"> | string
-    isUrgent?: BoolFilter<"CollabProposal"> | boolean
+    isUrgent?: StringFilter<"CollabProposal"> | string
     receiverNote?: StringNullableFilter<"CollabProposal"> | string | null
     proposerId?: StringFilter<"CollabProposal"> | string
     escrowId?: StringNullableFilter<"CollabProposal"> | string | null
@@ -34628,7 +36988,7 @@ export namespace Prisma {
     paymentType?: StringFilter<"CollabProposal"> | string
     milestones?: JsonNullableFilter<"CollabProposal">
     contractContent?: StringFilter<"CollabProposal"> | string
-    isUrgent?: BoolFilter<"CollabProposal"> | boolean
+    isUrgent?: StringFilter<"CollabProposal"> | string
     receiverNote?: StringNullableFilter<"CollabProposal"> | string | null
     proposerId?: StringFilter<"CollabProposal"> | string
     proposer?: XOR<UserRelationFilter, UserWhereInput>
@@ -34671,7 +37031,7 @@ export namespace Prisma {
     paymentType?: StringWithAggregatesFilter<"CollabProposal"> | string
     milestones?: JsonNullableWithAggregatesFilter<"CollabProposal">
     contractContent?: StringWithAggregatesFilter<"CollabProposal"> | string
-    isUrgent?: BoolWithAggregatesFilter<"CollabProposal"> | boolean
+    isUrgent?: StringWithAggregatesFilter<"CollabProposal"> | string
     receiverNote?: StringNullableWithAggregatesFilter<"CollabProposal"> | string | null
     proposerId?: StringWithAggregatesFilter<"CollabProposal"> | string
     escrowId?: StringNullableWithAggregatesFilter<"CollabProposal"> | string | null
@@ -35444,6 +37804,180 @@ export namespace Prisma {
     userId?: StringWithAggregatesFilter<"UrgentBooking"> | string
   }
 
+  export type MarketplaceItemWhereInput = {
+    AND?: MarketplaceItemWhereInput | MarketplaceItemWhereInput[]
+    OR?: MarketplaceItemWhereInput[]
+    NOT?: MarketplaceItemWhereInput | MarketplaceItemWhereInput[]
+    id?: StringFilter<"MarketplaceItem"> | string
+    title?: StringFilter<"MarketplaceItem"> | string
+    description?: StringNullableFilter<"MarketplaceItem"> | string | null
+    price?: FloatFilter<"MarketplaceItem"> | number
+    currency?: StringFilter<"MarketplaceItem"> | string
+    type?: StringFilter<"MarketplaceItem"> | string
+    image?: StringNullableFilter<"MarketplaceItem"> | string | null
+    status?: StringFilter<"MarketplaceItem"> | string
+    createdAt?: DateTimeFilter<"MarketplaceItem"> | Date | string
+    updatedAt?: DateTimeFilter<"MarketplaceItem"> | Date | string
+    sellerId?: StringFilter<"MarketplaceItem"> | string
+    seller?: XOR<UserRelationFilter, UserWhereInput>
+  }
+
+  export type MarketplaceItemOrderByWithRelationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    description?: SortOrderInput | SortOrder
+    price?: SortOrder
+    currency?: SortOrder
+    type?: SortOrder
+    image?: SortOrderInput | SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    sellerId?: SortOrder
+    seller?: UserOrderByWithRelationInput
+  }
+
+  export type MarketplaceItemWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: MarketplaceItemWhereInput | MarketplaceItemWhereInput[]
+    OR?: MarketplaceItemWhereInput[]
+    NOT?: MarketplaceItemWhereInput | MarketplaceItemWhereInput[]
+    title?: StringFilter<"MarketplaceItem"> | string
+    description?: StringNullableFilter<"MarketplaceItem"> | string | null
+    price?: FloatFilter<"MarketplaceItem"> | number
+    currency?: StringFilter<"MarketplaceItem"> | string
+    type?: StringFilter<"MarketplaceItem"> | string
+    image?: StringNullableFilter<"MarketplaceItem"> | string | null
+    status?: StringFilter<"MarketplaceItem"> | string
+    createdAt?: DateTimeFilter<"MarketplaceItem"> | Date | string
+    updatedAt?: DateTimeFilter<"MarketplaceItem"> | Date | string
+    sellerId?: StringFilter<"MarketplaceItem"> | string
+    seller?: XOR<UserRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type MarketplaceItemOrderByWithAggregationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    description?: SortOrderInput | SortOrder
+    price?: SortOrder
+    currency?: SortOrder
+    type?: SortOrder
+    image?: SortOrderInput | SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    sellerId?: SortOrder
+    _count?: MarketplaceItemCountOrderByAggregateInput
+    _avg?: MarketplaceItemAvgOrderByAggregateInput
+    _max?: MarketplaceItemMaxOrderByAggregateInput
+    _min?: MarketplaceItemMinOrderByAggregateInput
+    _sum?: MarketplaceItemSumOrderByAggregateInput
+  }
+
+  export type MarketplaceItemScalarWhereWithAggregatesInput = {
+    AND?: MarketplaceItemScalarWhereWithAggregatesInput | MarketplaceItemScalarWhereWithAggregatesInput[]
+    OR?: MarketplaceItemScalarWhereWithAggregatesInput[]
+    NOT?: MarketplaceItemScalarWhereWithAggregatesInput | MarketplaceItemScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"MarketplaceItem"> | string
+    title?: StringWithAggregatesFilter<"MarketplaceItem"> | string
+    description?: StringNullableWithAggregatesFilter<"MarketplaceItem"> | string | null
+    price?: FloatWithAggregatesFilter<"MarketplaceItem"> | number
+    currency?: StringWithAggregatesFilter<"MarketplaceItem"> | string
+    type?: StringWithAggregatesFilter<"MarketplaceItem"> | string
+    image?: StringNullableWithAggregatesFilter<"MarketplaceItem"> | string | null
+    status?: StringWithAggregatesFilter<"MarketplaceItem"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"MarketplaceItem"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"MarketplaceItem"> | Date | string
+    sellerId?: StringWithAggregatesFilter<"MarketplaceItem"> | string
+  }
+
+  export type ForumThreadWhereInput = {
+    AND?: ForumThreadWhereInput | ForumThreadWhereInput[]
+    OR?: ForumThreadWhereInput[]
+    NOT?: ForumThreadWhereInput | ForumThreadWhereInput[]
+    id?: StringFilter<"ForumThread"> | string
+    title?: StringFilter<"ForumThread"> | string
+    category?: StringFilter<"ForumThread"> | string
+    content?: StringFilter<"ForumThread"> | string
+    replies?: IntFilter<"ForumThread"> | number
+    views?: IntFilter<"ForumThread"> | number
+    isPinned?: BoolFilter<"ForumThread"> | boolean
+    lastActive?: DateTimeFilter<"ForumThread"> | Date | string
+    createdAt?: DateTimeFilter<"ForumThread"> | Date | string
+    updatedAt?: DateTimeFilter<"ForumThread"> | Date | string
+    authorId?: StringFilter<"ForumThread"> | string
+    author?: XOR<UserRelationFilter, UserWhereInput>
+  }
+
+  export type ForumThreadOrderByWithRelationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    category?: SortOrder
+    content?: SortOrder
+    replies?: SortOrder
+    views?: SortOrder
+    isPinned?: SortOrder
+    lastActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    authorId?: SortOrder
+    author?: UserOrderByWithRelationInput
+  }
+
+  export type ForumThreadWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: ForumThreadWhereInput | ForumThreadWhereInput[]
+    OR?: ForumThreadWhereInput[]
+    NOT?: ForumThreadWhereInput | ForumThreadWhereInput[]
+    title?: StringFilter<"ForumThread"> | string
+    category?: StringFilter<"ForumThread"> | string
+    content?: StringFilter<"ForumThread"> | string
+    replies?: IntFilter<"ForumThread"> | number
+    views?: IntFilter<"ForumThread"> | number
+    isPinned?: BoolFilter<"ForumThread"> | boolean
+    lastActive?: DateTimeFilter<"ForumThread"> | Date | string
+    createdAt?: DateTimeFilter<"ForumThread"> | Date | string
+    updatedAt?: DateTimeFilter<"ForumThread"> | Date | string
+    authorId?: StringFilter<"ForumThread"> | string
+    author?: XOR<UserRelationFilter, UserWhereInput>
+  }, "id">
+
+  export type ForumThreadOrderByWithAggregationInput = {
+    id?: SortOrder
+    title?: SortOrder
+    category?: SortOrder
+    content?: SortOrder
+    replies?: SortOrder
+    views?: SortOrder
+    isPinned?: SortOrder
+    lastActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    authorId?: SortOrder
+    _count?: ForumThreadCountOrderByAggregateInput
+    _avg?: ForumThreadAvgOrderByAggregateInput
+    _max?: ForumThreadMaxOrderByAggregateInput
+    _min?: ForumThreadMinOrderByAggregateInput
+    _sum?: ForumThreadSumOrderByAggregateInput
+  }
+
+  export type ForumThreadScalarWhereWithAggregatesInput = {
+    AND?: ForumThreadScalarWhereWithAggregatesInput | ForumThreadScalarWhereWithAggregatesInput[]
+    OR?: ForumThreadScalarWhereWithAggregatesInput[]
+    NOT?: ForumThreadScalarWhereWithAggregatesInput | ForumThreadScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"ForumThread"> | string
+    title?: StringWithAggregatesFilter<"ForumThread"> | string
+    category?: StringWithAggregatesFilter<"ForumThread"> | string
+    content?: StringWithAggregatesFilter<"ForumThread"> | string
+    replies?: IntWithAggregatesFilter<"ForumThread"> | number
+    views?: IntWithAggregatesFilter<"ForumThread"> | number
+    isPinned?: BoolWithAggregatesFilter<"ForumThread"> | boolean
+    lastActive?: DateTimeWithAggregatesFilter<"ForumThread"> | Date | string
+    createdAt?: DateTimeWithAggregatesFilter<"ForumThread"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"ForumThread"> | Date | string
+    authorId?: StringWithAggregatesFilter<"ForumThread"> | string
+  }
+
   export type AccountCreateInput = {
     id?: string
     type: string
@@ -35634,6 +38168,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateInput = {
@@ -35674,6 +38210,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUpdateInput = {
@@ -35714,6 +38252,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateInput = {
@@ -35754,6 +38294,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateManyInput = {
@@ -36757,7 +39299,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     proposer: UserCreateNestedOneWithoutCollabProposalsInput
     escrow?: EscrowContractCreateNestedOneWithoutCollabProposalInput
@@ -36775,7 +39317,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     proposerId: string
     escrowId?: string | null
@@ -36793,7 +39335,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     proposer?: UserUpdateOneRequiredWithoutCollabProposalsNestedInput
     escrow?: EscrowContractUpdateOneWithoutCollabProposalNestedInput
@@ -36811,7 +39353,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     proposerId?: StringFieldUpdateOperationsInput | string
     escrowId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -36829,7 +39371,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     proposerId: string
     escrowId?: string | null
@@ -36847,7 +39389,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
@@ -36863,7 +39405,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     proposerId?: StringFieldUpdateOperationsInput | string
     escrowId?: NullableStringFieldUpdateOperationsInput | string | null
@@ -37646,6 +40188,200 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
   }
 
+  export type MarketplaceItemCreateInput = {
+    id?: string
+    title: string
+    description?: string | null
+    price: number
+    currency?: string
+    type: string
+    image?: string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    seller: UserCreateNestedOneWithoutMarketplaceItemsInput
+  }
+
+  export type MarketplaceItemUncheckedCreateInput = {
+    id?: string
+    title: string
+    description?: string | null
+    price: number
+    currency?: string
+    type: string
+    image?: string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sellerId: string
+  }
+
+  export type MarketplaceItemUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    seller?: UserUpdateOneRequiredWithoutMarketplaceItemsNestedInput
+  }
+
+  export type MarketplaceItemUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sellerId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type MarketplaceItemCreateManyInput = {
+    id?: string
+    title: string
+    description?: string | null
+    price: number
+    currency?: string
+    type: string
+    image?: string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    sellerId: string
+  }
+
+  export type MarketplaceItemUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MarketplaceItemUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sellerId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type ForumThreadCreateInput = {
+    id?: string
+    title: string
+    category: string
+    content: string
+    replies?: number
+    views?: number
+    isPinned?: boolean
+    lastActive?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    author: UserCreateNestedOneWithoutForumThreadsInput
+  }
+
+  export type ForumThreadUncheckedCreateInput = {
+    id?: string
+    title: string
+    category: string
+    content: string
+    replies?: number
+    views?: number
+    isPinned?: boolean
+    lastActive?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    authorId: string
+  }
+
+  export type ForumThreadUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    author?: UserUpdateOneRequiredWithoutForumThreadsNestedInput
+  }
+
+  export type ForumThreadUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    authorId?: StringFieldUpdateOperationsInput | string
+  }
+
+  export type ForumThreadCreateManyInput = {
+    id?: string
+    title: string
+    category: string
+    content: string
+    replies?: number
+    views?: number
+    isPinned?: boolean
+    lastActive?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    authorId: string
+  }
+
+  export type ForumThreadUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ForumThreadUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    authorId?: StringFieldUpdateOperationsInput | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -38007,6 +40743,18 @@ export namespace Prisma {
     none?: UrgentBookingWhereInput
   }
 
+  export type MarketplaceItemListRelationFilter = {
+    every?: MarketplaceItemWhereInput
+    some?: MarketplaceItemWhereInput
+    none?: MarketplaceItemWhereInput
+  }
+
+  export type ForumThreadListRelationFilter = {
+    every?: ForumThreadWhereInput
+    some?: ForumThreadWhereInput
+    none?: ForumThreadWhereInput
+  }
+
   export type AccountOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -38056,6 +40804,14 @@ export namespace Prisma {
   }
 
   export type UrgentBookingOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type MarketplaceItemOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type ForumThreadOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -38731,11 +41487,6 @@ export namespace Prisma {
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
-  export type BoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
-
   export type CollabProposalCountOrderByAggregateInput = {
     id?: SortOrder
     eventName?: SortOrder
@@ -38813,12 +41564,9 @@ export namespace Prisma {
     _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
-  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+  export type BoolFilter<$PrismaModel = never> = {
     equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
-    _count?: NestedIntFilter<$PrismaModel>
-    _min?: NestedBoolFilter<$PrismaModel>
-    _max?: NestedBoolFilter<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
   }
 
   export type DAOProposalRelationFilter = {
@@ -38864,6 +41612,14 @@ export namespace Prisma {
 
   export type VoteSumOrderByAggregateInput = {
     votingPower?: SortOrder
+  }
+
+  export type BoolWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolWithAggregatesFilter<$PrismaModel> | boolean
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedBoolFilter<$PrismaModel>
+    _max?: NestedBoolFilter<$PrismaModel>
   }
 
   export type GigRelationFilter = {
@@ -39388,6 +42144,108 @@ export namespace Prisma {
     budget?: SortOrder
   }
 
+  export type MarketplaceItemCountOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    description?: SortOrder
+    price?: SortOrder
+    currency?: SortOrder
+    type?: SortOrder
+    image?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    sellerId?: SortOrder
+  }
+
+  export type MarketplaceItemAvgOrderByAggregateInput = {
+    price?: SortOrder
+  }
+
+  export type MarketplaceItemMaxOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    description?: SortOrder
+    price?: SortOrder
+    currency?: SortOrder
+    type?: SortOrder
+    image?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    sellerId?: SortOrder
+  }
+
+  export type MarketplaceItemMinOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    description?: SortOrder
+    price?: SortOrder
+    currency?: SortOrder
+    type?: SortOrder
+    image?: SortOrder
+    status?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    sellerId?: SortOrder
+  }
+
+  export type MarketplaceItemSumOrderByAggregateInput = {
+    price?: SortOrder
+  }
+
+  export type ForumThreadCountOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    category?: SortOrder
+    content?: SortOrder
+    replies?: SortOrder
+    views?: SortOrder
+    isPinned?: SortOrder
+    lastActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    authorId?: SortOrder
+  }
+
+  export type ForumThreadAvgOrderByAggregateInput = {
+    replies?: SortOrder
+    views?: SortOrder
+  }
+
+  export type ForumThreadMaxOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    category?: SortOrder
+    content?: SortOrder
+    replies?: SortOrder
+    views?: SortOrder
+    isPinned?: SortOrder
+    lastActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    authorId?: SortOrder
+  }
+
+  export type ForumThreadMinOrderByAggregateInput = {
+    id?: SortOrder
+    title?: SortOrder
+    category?: SortOrder
+    content?: SortOrder
+    replies?: SortOrder
+    views?: SortOrder
+    isPinned?: SortOrder
+    lastActive?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    authorId?: SortOrder
+  }
+
+  export type ForumThreadSumOrderByAggregateInput = {
+    replies?: SortOrder
+    views?: SortOrder
+  }
+
   export type UserCreateNestedOneWithoutAccountsInput = {
     create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
     connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
@@ -39603,6 +42461,20 @@ export namespace Prisma {
     connect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
   }
 
+  export type MarketplaceItemCreateNestedManyWithoutSellerInput = {
+    create?: XOR<MarketplaceItemCreateWithoutSellerInput, MarketplaceItemUncheckedCreateWithoutSellerInput> | MarketplaceItemCreateWithoutSellerInput[] | MarketplaceItemUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: MarketplaceItemCreateOrConnectWithoutSellerInput | MarketplaceItemCreateOrConnectWithoutSellerInput[]
+    createMany?: MarketplaceItemCreateManySellerInputEnvelope
+    connect?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+  }
+
+  export type ForumThreadCreateNestedManyWithoutAuthorInput = {
+    create?: XOR<ForumThreadCreateWithoutAuthorInput, ForumThreadUncheckedCreateWithoutAuthorInput> | ForumThreadCreateWithoutAuthorInput[] | ForumThreadUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: ForumThreadCreateOrConnectWithoutAuthorInput | ForumThreadCreateOrConnectWithoutAuthorInput[]
+    createMany?: ForumThreadCreateManyAuthorInputEnvelope
+    connect?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+  }
+
   export type AccountUncheckedCreateNestedManyWithoutUserInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -39764,6 +42636,20 @@ export namespace Prisma {
     connectOrCreate?: UrgentBookingCreateOrConnectWithoutUserInput | UrgentBookingCreateOrConnectWithoutUserInput[]
     createMany?: UrgentBookingCreateManyUserInputEnvelope
     connect?: UrgentBookingWhereUniqueInput | UrgentBookingWhereUniqueInput[]
+  }
+
+  export type MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput = {
+    create?: XOR<MarketplaceItemCreateWithoutSellerInput, MarketplaceItemUncheckedCreateWithoutSellerInput> | MarketplaceItemCreateWithoutSellerInput[] | MarketplaceItemUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: MarketplaceItemCreateOrConnectWithoutSellerInput | MarketplaceItemCreateOrConnectWithoutSellerInput[]
+    createMany?: MarketplaceItemCreateManySellerInputEnvelope
+    connect?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+  }
+
+  export type ForumThreadUncheckedCreateNestedManyWithoutAuthorInput = {
+    create?: XOR<ForumThreadCreateWithoutAuthorInput, ForumThreadUncheckedCreateWithoutAuthorInput> | ForumThreadCreateWithoutAuthorInput[] | ForumThreadUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: ForumThreadCreateOrConnectWithoutAuthorInput | ForumThreadCreateOrConnectWithoutAuthorInput[]
+    createMany?: ForumThreadCreateManyAuthorInputEnvelope
+    connect?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
   }
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -40087,6 +42973,34 @@ export namespace Prisma {
     deleteMany?: UrgentBookingScalarWhereInput | UrgentBookingScalarWhereInput[]
   }
 
+  export type MarketplaceItemUpdateManyWithoutSellerNestedInput = {
+    create?: XOR<MarketplaceItemCreateWithoutSellerInput, MarketplaceItemUncheckedCreateWithoutSellerInput> | MarketplaceItemCreateWithoutSellerInput[] | MarketplaceItemUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: MarketplaceItemCreateOrConnectWithoutSellerInput | MarketplaceItemCreateOrConnectWithoutSellerInput[]
+    upsert?: MarketplaceItemUpsertWithWhereUniqueWithoutSellerInput | MarketplaceItemUpsertWithWhereUniqueWithoutSellerInput[]
+    createMany?: MarketplaceItemCreateManySellerInputEnvelope
+    set?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    disconnect?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    delete?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    connect?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    update?: MarketplaceItemUpdateWithWhereUniqueWithoutSellerInput | MarketplaceItemUpdateWithWhereUniqueWithoutSellerInput[]
+    updateMany?: MarketplaceItemUpdateManyWithWhereWithoutSellerInput | MarketplaceItemUpdateManyWithWhereWithoutSellerInput[]
+    deleteMany?: MarketplaceItemScalarWhereInput | MarketplaceItemScalarWhereInput[]
+  }
+
+  export type ForumThreadUpdateManyWithoutAuthorNestedInput = {
+    create?: XOR<ForumThreadCreateWithoutAuthorInput, ForumThreadUncheckedCreateWithoutAuthorInput> | ForumThreadCreateWithoutAuthorInput[] | ForumThreadUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: ForumThreadCreateOrConnectWithoutAuthorInput | ForumThreadCreateOrConnectWithoutAuthorInput[]
+    upsert?: ForumThreadUpsertWithWhereUniqueWithoutAuthorInput | ForumThreadUpsertWithWhereUniqueWithoutAuthorInput[]
+    createMany?: ForumThreadCreateManyAuthorInputEnvelope
+    set?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    disconnect?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    delete?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    connect?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    update?: ForumThreadUpdateWithWhereUniqueWithoutAuthorInput | ForumThreadUpdateWithWhereUniqueWithoutAuthorInput[]
+    updateMany?: ForumThreadUpdateManyWithWhereWithoutAuthorInput | ForumThreadUpdateManyWithWhereWithoutAuthorInput[]
+    deleteMany?: ForumThreadScalarWhereInput | ForumThreadScalarWhereInput[]
+  }
+
   export type AccountUncheckedUpdateManyWithoutUserNestedInput = {
     create?: XOR<AccountCreateWithoutUserInput, AccountUncheckedCreateWithoutUserInput> | AccountCreateWithoutUserInput[] | AccountUncheckedCreateWithoutUserInput[]
     connectOrCreate?: AccountCreateOrConnectWithoutUserInput | AccountCreateOrConnectWithoutUserInput[]
@@ -40393,6 +43307,34 @@ export namespace Prisma {
     update?: UrgentBookingUpdateWithWhereUniqueWithoutUserInput | UrgentBookingUpdateWithWhereUniqueWithoutUserInput[]
     updateMany?: UrgentBookingUpdateManyWithWhereWithoutUserInput | UrgentBookingUpdateManyWithWhereWithoutUserInput[]
     deleteMany?: UrgentBookingScalarWhereInput | UrgentBookingScalarWhereInput[]
+  }
+
+  export type MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput = {
+    create?: XOR<MarketplaceItemCreateWithoutSellerInput, MarketplaceItemUncheckedCreateWithoutSellerInput> | MarketplaceItemCreateWithoutSellerInput[] | MarketplaceItemUncheckedCreateWithoutSellerInput[]
+    connectOrCreate?: MarketplaceItemCreateOrConnectWithoutSellerInput | MarketplaceItemCreateOrConnectWithoutSellerInput[]
+    upsert?: MarketplaceItemUpsertWithWhereUniqueWithoutSellerInput | MarketplaceItemUpsertWithWhereUniqueWithoutSellerInput[]
+    createMany?: MarketplaceItemCreateManySellerInputEnvelope
+    set?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    disconnect?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    delete?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    connect?: MarketplaceItemWhereUniqueInput | MarketplaceItemWhereUniqueInput[]
+    update?: MarketplaceItemUpdateWithWhereUniqueWithoutSellerInput | MarketplaceItemUpdateWithWhereUniqueWithoutSellerInput[]
+    updateMany?: MarketplaceItemUpdateManyWithWhereWithoutSellerInput | MarketplaceItemUpdateManyWithWhereWithoutSellerInput[]
+    deleteMany?: MarketplaceItemScalarWhereInput | MarketplaceItemScalarWhereInput[]
+  }
+
+  export type ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput = {
+    create?: XOR<ForumThreadCreateWithoutAuthorInput, ForumThreadUncheckedCreateWithoutAuthorInput> | ForumThreadCreateWithoutAuthorInput[] | ForumThreadUncheckedCreateWithoutAuthorInput[]
+    connectOrCreate?: ForumThreadCreateOrConnectWithoutAuthorInput | ForumThreadCreateOrConnectWithoutAuthorInput[]
+    upsert?: ForumThreadUpsertWithWhereUniqueWithoutAuthorInput | ForumThreadUpsertWithWhereUniqueWithoutAuthorInput[]
+    createMany?: ForumThreadCreateManyAuthorInputEnvelope
+    set?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    disconnect?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    delete?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    connect?: ForumThreadWhereUniqueInput | ForumThreadWhereUniqueInput[]
+    update?: ForumThreadUpdateWithWhereUniqueWithoutAuthorInput | ForumThreadUpdateWithWhereUniqueWithoutAuthorInput[]
+    updateMany?: ForumThreadUpdateManyWithWhereWithoutAuthorInput | ForumThreadUpdateManyWithWhereWithoutAuthorInput[]
+    deleteMany?: ForumThreadScalarWhereInput | ForumThreadScalarWhereInput[]
   }
 
   export type HumanResourcesCreatedutiesInput = {
@@ -40888,10 +43830,6 @@ export namespace Prisma {
     connect?: EscrowContractWhereUniqueInput
   }
 
-  export type BoolFieldUpdateOperationsInput = {
-    set?: boolean
-  }
-
   export type UserUpdateOneRequiredWithoutCollabProposalsNestedInput = {
     create?: XOR<UserCreateWithoutCollabProposalsInput, UserUncheckedCreateWithoutCollabProposalsInput>
     connectOrCreate?: UserCreateOrConnectWithoutCollabProposalsInput
@@ -40920,6 +43858,10 @@ export namespace Prisma {
     create?: XOR<UserCreateWithoutVotesInput, UserUncheckedCreateWithoutVotesInput>
     connectOrCreate?: UserCreateOrConnectWithoutVotesInput
     connect?: UserWhereUniqueInput
+  }
+
+  export type BoolFieldUpdateOperationsInput = {
+    set?: boolean
   }
 
   export type DAOProposalUpdateOneRequiredWithoutVotesNestedInput = {
@@ -41314,6 +44256,34 @@ export namespace Prisma {
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutUrgentBookingsInput, UserUpdateWithoutUrgentBookingsInput>, UserUncheckedUpdateWithoutUrgentBookingsInput>
   }
 
+  export type UserCreateNestedOneWithoutMarketplaceItemsInput = {
+    create?: XOR<UserCreateWithoutMarketplaceItemsInput, UserUncheckedCreateWithoutMarketplaceItemsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutMarketplaceItemsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutMarketplaceItemsNestedInput = {
+    create?: XOR<UserCreateWithoutMarketplaceItemsInput, UserUncheckedCreateWithoutMarketplaceItemsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutMarketplaceItemsInput
+    upsert?: UserUpsertWithoutMarketplaceItemsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutMarketplaceItemsInput, UserUpdateWithoutMarketplaceItemsInput>, UserUncheckedUpdateWithoutMarketplaceItemsInput>
+  }
+
+  export type UserCreateNestedOneWithoutForumThreadsInput = {
+    create?: XOR<UserCreateWithoutForumThreadsInput, UserUncheckedCreateWithoutForumThreadsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutForumThreadsInput
+    connect?: UserWhereUniqueInput
+  }
+
+  export type UserUpdateOneRequiredWithoutForumThreadsNestedInput = {
+    create?: XOR<UserCreateWithoutForumThreadsInput, UserUncheckedCreateWithoutForumThreadsInput>
+    connectOrCreate?: UserCreateOrConnectWithoutForumThreadsInput
+    upsert?: UserUpsertWithoutForumThreadsInput
+    connect?: UserWhereUniqueInput
+    update?: XOR<XOR<UserUpdateToOneWithWhereWithoutForumThreadsInput, UserUpdateWithoutForumThreadsInput>, UserUncheckedUpdateWithoutForumThreadsInput>
+  }
+
   export type NestedStringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -41602,11 +44572,6 @@ export namespace Prisma {
     _min?: NestedEnumProposalStatusFilter<$PrismaModel>
     _max?: NestedEnumProposalStatusFilter<$PrismaModel>
   }
-
-  export type NestedBoolFilter<$PrismaModel = never> = {
-    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
-    not?: NestedBoolFilter<$PrismaModel> | boolean
-  }
   export type NestedJsonNullableFilter<$PrismaModel = never> = 
     | PatchUndefined<
         Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
@@ -41628,6 +44593,11 @@ export namespace Prisma {
     gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
+
+  export type NestedBoolFilter<$PrismaModel = never> = {
+    equals?: boolean | BooleanFieldRefInput<$PrismaModel>
+    not?: NestedBoolFilter<$PrismaModel> | boolean
   }
 
   export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
@@ -41797,6 +44767,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutAccountsInput = {
@@ -41836,6 +44808,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutAccountsInput = {
@@ -41891,6 +44865,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutAccountsInput = {
@@ -41930,6 +44906,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutSessionsInput = {
@@ -41969,6 +44947,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutSessionsInput = {
@@ -42008,6 +44988,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutSessionsInput = {
@@ -42063,6 +45045,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSessionsInput = {
@@ -42102,6 +45086,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type AccountCreateWithoutUserInput = {
@@ -42573,7 +45559,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     escrow?: EscrowContractCreateNestedOneWithoutCollabProposalInput
   }
@@ -42590,7 +45576,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     escrowId?: string | null
   }
@@ -42791,6 +45777,78 @@ export namespace Prisma {
 
   export type UrgentBookingCreateManyUserInputEnvelope = {
     data: UrgentBookingCreateManyUserInput | UrgentBookingCreateManyUserInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type MarketplaceItemCreateWithoutSellerInput = {
+    id?: string
+    title: string
+    description?: string | null
+    price: number
+    currency?: string
+    type: string
+    image?: string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MarketplaceItemUncheckedCreateWithoutSellerInput = {
+    id?: string
+    title: string
+    description?: string | null
+    price: number
+    currency?: string
+    type: string
+    image?: string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type MarketplaceItemCreateOrConnectWithoutSellerInput = {
+    where: MarketplaceItemWhereUniqueInput
+    create: XOR<MarketplaceItemCreateWithoutSellerInput, MarketplaceItemUncheckedCreateWithoutSellerInput>
+  }
+
+  export type MarketplaceItemCreateManySellerInputEnvelope = {
+    data: MarketplaceItemCreateManySellerInput | MarketplaceItemCreateManySellerInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type ForumThreadCreateWithoutAuthorInput = {
+    id?: string
+    title: string
+    category: string
+    content: string
+    replies?: number
+    views?: number
+    isPinned?: boolean
+    lastActive?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ForumThreadUncheckedCreateWithoutAuthorInput = {
+    id?: string
+    title: string
+    category: string
+    content: string
+    replies?: number
+    views?: number
+    isPinned?: boolean
+    lastActive?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ForumThreadCreateOrConnectWithoutAuthorInput = {
+    where: ForumThreadWhereUniqueInput
+    create: XOR<ForumThreadCreateWithoutAuthorInput, ForumThreadUncheckedCreateWithoutAuthorInput>
+  }
+
+  export type ForumThreadCreateManyAuthorInputEnvelope = {
+    data: ForumThreadCreateManyAuthorInput | ForumThreadCreateManyAuthorInput[]
     skipDuplicates?: boolean
   }
 
@@ -43305,7 +46363,7 @@ export namespace Prisma {
     paymentType?: StringFilter<"CollabProposal"> | string
     milestones?: JsonNullableFilter<"CollabProposal">
     contractContent?: StringFilter<"CollabProposal"> | string
-    isUrgent?: BoolFilter<"CollabProposal"> | boolean
+    isUrgent?: StringFilter<"CollabProposal"> | string
     receiverNote?: StringNullableFilter<"CollabProposal"> | string | null
     proposerId?: StringFilter<"CollabProposal"> | string
     escrowId?: StringNullableFilter<"CollabProposal"> | string | null
@@ -43510,6 +46568,72 @@ export namespace Prisma {
     userId?: StringFilter<"UrgentBooking"> | string
   }
 
+  export type MarketplaceItemUpsertWithWhereUniqueWithoutSellerInput = {
+    where: MarketplaceItemWhereUniqueInput
+    update: XOR<MarketplaceItemUpdateWithoutSellerInput, MarketplaceItemUncheckedUpdateWithoutSellerInput>
+    create: XOR<MarketplaceItemCreateWithoutSellerInput, MarketplaceItemUncheckedCreateWithoutSellerInput>
+  }
+
+  export type MarketplaceItemUpdateWithWhereUniqueWithoutSellerInput = {
+    where: MarketplaceItemWhereUniqueInput
+    data: XOR<MarketplaceItemUpdateWithoutSellerInput, MarketplaceItemUncheckedUpdateWithoutSellerInput>
+  }
+
+  export type MarketplaceItemUpdateManyWithWhereWithoutSellerInput = {
+    where: MarketplaceItemScalarWhereInput
+    data: XOR<MarketplaceItemUpdateManyMutationInput, MarketplaceItemUncheckedUpdateManyWithoutSellerInput>
+  }
+
+  export type MarketplaceItemScalarWhereInput = {
+    AND?: MarketplaceItemScalarWhereInput | MarketplaceItemScalarWhereInput[]
+    OR?: MarketplaceItemScalarWhereInput[]
+    NOT?: MarketplaceItemScalarWhereInput | MarketplaceItemScalarWhereInput[]
+    id?: StringFilter<"MarketplaceItem"> | string
+    title?: StringFilter<"MarketplaceItem"> | string
+    description?: StringNullableFilter<"MarketplaceItem"> | string | null
+    price?: FloatFilter<"MarketplaceItem"> | number
+    currency?: StringFilter<"MarketplaceItem"> | string
+    type?: StringFilter<"MarketplaceItem"> | string
+    image?: StringNullableFilter<"MarketplaceItem"> | string | null
+    status?: StringFilter<"MarketplaceItem"> | string
+    createdAt?: DateTimeFilter<"MarketplaceItem"> | Date | string
+    updatedAt?: DateTimeFilter<"MarketplaceItem"> | Date | string
+    sellerId?: StringFilter<"MarketplaceItem"> | string
+  }
+
+  export type ForumThreadUpsertWithWhereUniqueWithoutAuthorInput = {
+    where: ForumThreadWhereUniqueInput
+    update: XOR<ForumThreadUpdateWithoutAuthorInput, ForumThreadUncheckedUpdateWithoutAuthorInput>
+    create: XOR<ForumThreadCreateWithoutAuthorInput, ForumThreadUncheckedCreateWithoutAuthorInput>
+  }
+
+  export type ForumThreadUpdateWithWhereUniqueWithoutAuthorInput = {
+    where: ForumThreadWhereUniqueInput
+    data: XOR<ForumThreadUpdateWithoutAuthorInput, ForumThreadUncheckedUpdateWithoutAuthorInput>
+  }
+
+  export type ForumThreadUpdateManyWithWhereWithoutAuthorInput = {
+    where: ForumThreadScalarWhereInput
+    data: XOR<ForumThreadUpdateManyMutationInput, ForumThreadUncheckedUpdateManyWithoutAuthorInput>
+  }
+
+  export type ForumThreadScalarWhereInput = {
+    AND?: ForumThreadScalarWhereInput | ForumThreadScalarWhereInput[]
+    OR?: ForumThreadScalarWhereInput[]
+    NOT?: ForumThreadScalarWhereInput | ForumThreadScalarWhereInput[]
+    id?: StringFilter<"ForumThread"> | string
+    title?: StringFilter<"ForumThread"> | string
+    category?: StringFilter<"ForumThread"> | string
+    content?: StringFilter<"ForumThread"> | string
+    replies?: IntFilter<"ForumThread"> | number
+    views?: IntFilter<"ForumThread"> | number
+    isPinned?: BoolFilter<"ForumThread"> | boolean
+    lastActive?: DateTimeFilter<"ForumThread"> | Date | string
+    createdAt?: DateTimeFilter<"ForumThread"> | Date | string
+    updatedAt?: DateTimeFilter<"ForumThread"> | Date | string
+    authorId?: StringFilter<"ForumThread"> | string
+  }
+
   export type UserCreateWithoutHrProfileInput = {
     id?: string
     name?: string | null
@@ -43547,6 +46671,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutHrProfileInput = {
@@ -43586,6 +46712,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutHrProfileInput = {
@@ -43641,6 +46769,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutHrProfileInput = {
@@ -43680,6 +46810,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutOnboardingRequestInput = {
@@ -43719,6 +46851,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutOnboardingRequestInput = {
@@ -43758,6 +46892,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutOnboardingRequestInput = {
@@ -43813,6 +46949,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOnboardingRequestInput = {
@@ -43852,6 +46990,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutArtistProfileInput = {
@@ -43891,6 +47031,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutArtistProfileInput = {
@@ -43930,6 +47072,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutArtistProfileInput = {
@@ -43985,6 +47129,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutArtistProfileInput = {
@@ -44024,6 +47170,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutVenueProfileInput = {
@@ -44063,6 +47211,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutVenueProfileInput = {
@@ -44102,6 +47252,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutVenueProfileInput = {
@@ -44157,6 +47309,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutVenueProfileInput = {
@@ -44196,6 +47350,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutSponsorProfileInput = {
@@ -44235,6 +47391,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutSponsorProfileInput = {
@@ -44274,6 +47432,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutSponsorProfileInput = {
@@ -44329,6 +47489,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSponsorProfileInput = {
@@ -44368,6 +47530,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutOrganizerProfileInput = {
@@ -44407,6 +47571,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutOrganizerProfileInput = {
@@ -44446,6 +47612,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutOrganizerProfileInput = {
@@ -44501,6 +47669,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOrganizerProfileInput = {
@@ -44540,6 +47710,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutServiceProviderProfileInput = {
@@ -44579,6 +47751,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutServiceProviderProfileInput = {
@@ -44618,6 +47792,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutServiceProviderProfileInput = {
@@ -44673,6 +47849,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutServiceProviderProfileInput = {
@@ -44712,6 +47890,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutRevellerProfileInput = {
@@ -44751,6 +47931,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutRevellerProfileInput = {
@@ -44790,6 +47972,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutRevellerProfileInput = {
@@ -44845,6 +48029,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutRevellerProfileInput = {
@@ -44884,6 +48070,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutDaoMemberProfileInput = {
@@ -44923,6 +48111,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutDaoMemberProfileInput = {
@@ -44962,6 +48152,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutDaoMemberProfileInput = {
@@ -45017,6 +48209,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutDaoMemberProfileInput = {
@@ -45056,6 +48250,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutGigsAsArtistInput = {
@@ -45095,6 +48291,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutGigsAsArtistInput = {
@@ -45134,6 +48332,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutGigsAsArtistInput = {
@@ -45178,6 +48378,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutGigsAsVenueInput = {
@@ -45217,6 +48419,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutGigsAsVenueInput = {
@@ -45325,6 +48529,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutGigsAsArtistInput = {
@@ -45364,6 +48570,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUpsertWithoutGigsAsVenueInput = {
@@ -45414,6 +48622,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutGigsAsVenueInput = {
@@ -45453,6 +48663,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type ContractUpsertWithWhereUniqueWithoutGigInput = {
@@ -45560,6 +48772,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutInitiatedContractsInput = {
@@ -45599,6 +48813,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutInitiatedContractsInput = {
@@ -45643,6 +48859,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutSignedContractsInput = {
@@ -45682,6 +48900,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutSignedContractsInput = {
@@ -45793,6 +49013,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutInitiatedContractsInput = {
@@ -45832,6 +49054,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUpsertWithWhereUniqueWithoutSignedContractsInput = {
@@ -45934,6 +49158,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutProposalsInput = {
@@ -45973,6 +49199,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutProposalsInput = {
@@ -46054,6 +49282,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutProposalsInput = {
@@ -46093,6 +49323,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type VoteUpsertWithWhereUniqueWithoutProposalInput = {
@@ -46148,6 +49380,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutCollabProposalsInput = {
@@ -46187,6 +49421,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutCollabProposalsInput = {
@@ -46265,6 +49501,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutCollabProposalsInput = {
@@ -46304,6 +49542,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type EscrowContractUpsertWithoutCollabProposalInput = {
@@ -46397,6 +49637,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutVotesInput = {
@@ -46436,6 +49678,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutVotesInput = {
@@ -46522,6 +49766,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutVotesInput = {
@@ -46561,6 +49807,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type GigCreateWithoutEventInput = {
@@ -46719,6 +49967,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutOwnedTicketsInput = {
@@ -46758,6 +50008,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutOwnedTicketsInput = {
@@ -46838,6 +50090,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOwnedTicketsInput = {
@@ -46877,6 +50131,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutOwnedNFTsInput = {
@@ -46916,6 +50172,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutOwnedNFTsInput = {
@@ -46955,6 +50213,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutOwnedNFTsInput = {
@@ -47029,6 +50289,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOwnedNFTsInput = {
@@ -47068,6 +50330,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type FractionalizeUpsertWithoutNftInput = {
@@ -47237,6 +50501,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutOwnedFractionsInput = {
@@ -47276,6 +50542,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutOwnedFractionsInput = {
@@ -47356,6 +50624,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutOwnedFractionsInput = {
@@ -47395,6 +50665,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type ContractCreateWithoutEscrowInput = {
@@ -47438,7 +50710,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     proposer: UserCreateNestedOneWithoutCollabProposalsInput
   }
@@ -47455,7 +50727,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     proposerId: string
   }
@@ -47502,6 +50774,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutEscrowsAsPartyInput = {
@@ -47541,6 +50815,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutEscrowsAsPartyInput = {
@@ -47606,7 +50882,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     proposer?: UserUpdateOneRequiredWithoutCollabProposalsNestedInput
   }
@@ -47623,7 +50899,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     proposerId?: StringFieldUpdateOperationsInput | string
   }
@@ -47681,6 +50957,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutLeadInput = {
@@ -47720,6 +50998,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutLeadInput = {
@@ -47775,6 +51055,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutLeadInput = {
@@ -47814,6 +51096,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutFiatTransactionsInput = {
@@ -47853,6 +51137,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutFiatTransactionsInput = {
@@ -47892,6 +51178,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutFiatTransactionsInput = {
@@ -47947,6 +51235,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutFiatTransactionsInput = {
@@ -47986,6 +51276,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserCreateWithoutUrgentBookingsInput = {
@@ -48025,6 +51317,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
   }
 
   export type UserUncheckedCreateWithoutUrgentBookingsInput = {
@@ -48064,6 +51358,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
     escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
     fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
   }
 
   export type UserCreateOrConnectWithoutUrgentBookingsInput = {
@@ -48119,6 +51415,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutUrgentBookingsInput = {
@@ -48158,6 +51456,368 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
+  }
+
+  export type UserCreateWithoutMarketplaceItemsInput = {
+    id?: string
+    name?: string | null
+    email?: string | null
+    emailVerified?: Date | string | null
+    avatar?: string | null
+    role?: $Enums.UserRole
+    walletAddress?: string | null
+    location?: string | null
+    website?: string | null
+    tags?: UserCreatetagsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lead?: LeadCreateNestedOneWithoutUserInput
+    onboardingRequest?: OnboardingRequestCreateNestedOneWithoutUserInput
+    artistProfile?: ArtistProfileCreateNestedOneWithoutUserInput
+    venueProfile?: VenueProfileCreateNestedOneWithoutUserInput
+    sponsorProfile?: SponsorProfileCreateNestedOneWithoutUserInput
+    organizerProfile?: OrganizerProfileCreateNestedOneWithoutUserInput
+    serviceProviderProfile?: ServiceProviderProfileCreateNestedOneWithoutUserInput
+    revellerProfile?: RevellerProfileCreateNestedOneWithoutUserInput
+    daoMemberProfile?: DaoMemberProfileCreateNestedOneWithoutUserInput
+    hrProfile?: HumanResourcesCreateNestedOneWithoutUserInput
+    gigsAsArtist?: GigCreateNestedManyWithoutArtistInput
+    gigsAsVenue?: GigCreateNestedManyWithoutVenueInput
+    initiatedContracts?: ContractCreateNestedManyWithoutInitiatorInput
+    signedContracts?: ContractCreateNestedManyWithoutPartiesInput
+    proposals?: DAOProposalCreateNestedManyWithoutProposerInput
+    collabProposals?: CollabProposalCreateNestedManyWithoutProposerInput
+    votes?: VoteCreateNestedManyWithoutVoterInput
+    ownedNFTs?: NFTCreateNestedManyWithoutOwnerInput
+    ownedTickets?: EventTicketCreateNestedManyWithoutOwnerInput
+    ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
+    escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
+    fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    forumThreads?: ForumThreadCreateNestedManyWithoutAuthorInput
+  }
+
+  export type UserUncheckedCreateWithoutMarketplaceItemsInput = {
+    id?: string
+    name?: string | null
+    email?: string | null
+    emailVerified?: Date | string | null
+    avatar?: string | null
+    role?: $Enums.UserRole
+    walletAddress?: string | null
+    location?: string | null
+    website?: string | null
+    tags?: UserCreatetagsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lead?: LeadUncheckedCreateNestedOneWithoutUserInput
+    onboardingRequest?: OnboardingRequestUncheckedCreateNestedOneWithoutUserInput
+    artistProfile?: ArtistProfileUncheckedCreateNestedOneWithoutUserInput
+    venueProfile?: VenueProfileUncheckedCreateNestedOneWithoutUserInput
+    sponsorProfile?: SponsorProfileUncheckedCreateNestedOneWithoutUserInput
+    organizerProfile?: OrganizerProfileUncheckedCreateNestedOneWithoutUserInput
+    serviceProviderProfile?: ServiceProviderProfileUncheckedCreateNestedOneWithoutUserInput
+    revellerProfile?: RevellerProfileUncheckedCreateNestedOneWithoutUserInput
+    daoMemberProfile?: DaoMemberProfileUncheckedCreateNestedOneWithoutUserInput
+    hrProfile?: HumanResourcesUncheckedCreateNestedOneWithoutUserInput
+    gigsAsArtist?: GigUncheckedCreateNestedManyWithoutArtistInput
+    gigsAsVenue?: GigUncheckedCreateNestedManyWithoutVenueInput
+    initiatedContracts?: ContractUncheckedCreateNestedManyWithoutInitiatorInput
+    signedContracts?: ContractUncheckedCreateNestedManyWithoutPartiesInput
+    proposals?: DAOProposalUncheckedCreateNestedManyWithoutProposerInput
+    collabProposals?: CollabProposalUncheckedCreateNestedManyWithoutProposerInput
+    votes?: VoteUncheckedCreateNestedManyWithoutVoterInput
+    ownedNFTs?: NFTUncheckedCreateNestedManyWithoutOwnerInput
+    ownedTickets?: EventTicketUncheckedCreateNestedManyWithoutOwnerInput
+    ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
+    escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
+    fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    forumThreads?: ForumThreadUncheckedCreateNestedManyWithoutAuthorInput
+  }
+
+  export type UserCreateOrConnectWithoutMarketplaceItemsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutMarketplaceItemsInput, UserUncheckedCreateWithoutMarketplaceItemsInput>
+  }
+
+  export type UserUpsertWithoutMarketplaceItemsInput = {
+    update: XOR<UserUpdateWithoutMarketplaceItemsInput, UserUncheckedUpdateWithoutMarketplaceItemsInput>
+    create: XOR<UserCreateWithoutMarketplaceItemsInput, UserUncheckedCreateWithoutMarketplaceItemsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutMarketplaceItemsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutMarketplaceItemsInput, UserUncheckedUpdateWithoutMarketplaceItemsInput>
+  }
+
+  export type UserUpdateWithoutMarketplaceItemsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    avatar?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    location?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    tags?: UserUpdatetagsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lead?: LeadUpdateOneWithoutUserNestedInput
+    onboardingRequest?: OnboardingRequestUpdateOneWithoutUserNestedInput
+    artistProfile?: ArtistProfileUpdateOneWithoutUserNestedInput
+    venueProfile?: VenueProfileUpdateOneWithoutUserNestedInput
+    sponsorProfile?: SponsorProfileUpdateOneWithoutUserNestedInput
+    organizerProfile?: OrganizerProfileUpdateOneWithoutUserNestedInput
+    serviceProviderProfile?: ServiceProviderProfileUpdateOneWithoutUserNestedInput
+    revellerProfile?: RevellerProfileUpdateOneWithoutUserNestedInput
+    daoMemberProfile?: DaoMemberProfileUpdateOneWithoutUserNestedInput
+    hrProfile?: HumanResourcesUpdateOneWithoutUserNestedInput
+    gigsAsArtist?: GigUpdateManyWithoutArtistNestedInput
+    gigsAsVenue?: GigUpdateManyWithoutVenueNestedInput
+    initiatedContracts?: ContractUpdateManyWithoutInitiatorNestedInput
+    signedContracts?: ContractUpdateManyWithoutPartiesNestedInput
+    proposals?: DAOProposalUpdateManyWithoutProposerNestedInput
+    collabProposals?: CollabProposalUpdateManyWithoutProposerNestedInput
+    votes?: VoteUpdateManyWithoutVoterNestedInput
+    ownedNFTs?: NFTUpdateManyWithoutOwnerNestedInput
+    ownedTickets?: EventTicketUpdateManyWithoutOwnerNestedInput
+    ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
+    escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
+    fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutMarketplaceItemsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    avatar?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    location?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    tags?: UserUpdatetagsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lead?: LeadUncheckedUpdateOneWithoutUserNestedInput
+    onboardingRequest?: OnboardingRequestUncheckedUpdateOneWithoutUserNestedInput
+    artistProfile?: ArtistProfileUncheckedUpdateOneWithoutUserNestedInput
+    venueProfile?: VenueProfileUncheckedUpdateOneWithoutUserNestedInput
+    sponsorProfile?: SponsorProfileUncheckedUpdateOneWithoutUserNestedInput
+    organizerProfile?: OrganizerProfileUncheckedUpdateOneWithoutUserNestedInput
+    serviceProviderProfile?: ServiceProviderProfileUncheckedUpdateOneWithoutUserNestedInput
+    revellerProfile?: RevellerProfileUncheckedUpdateOneWithoutUserNestedInput
+    daoMemberProfile?: DaoMemberProfileUncheckedUpdateOneWithoutUserNestedInput
+    hrProfile?: HumanResourcesUncheckedUpdateOneWithoutUserNestedInput
+    gigsAsArtist?: GigUncheckedUpdateManyWithoutArtistNestedInput
+    gigsAsVenue?: GigUncheckedUpdateManyWithoutVenueNestedInput
+    initiatedContracts?: ContractUncheckedUpdateManyWithoutInitiatorNestedInput
+    signedContracts?: ContractUncheckedUpdateManyWithoutPartiesNestedInput
+    proposals?: DAOProposalUncheckedUpdateManyWithoutProposerNestedInput
+    collabProposals?: CollabProposalUncheckedUpdateManyWithoutProposerNestedInput
+    votes?: VoteUncheckedUpdateManyWithoutVoterNestedInput
+    ownedNFTs?: NFTUncheckedUpdateManyWithoutOwnerNestedInput
+    ownedTickets?: EventTicketUncheckedUpdateManyWithoutOwnerNestedInput
+    ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
+    escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
+    fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
+  }
+
+  export type UserCreateWithoutForumThreadsInput = {
+    id?: string
+    name?: string | null
+    email?: string | null
+    emailVerified?: Date | string | null
+    avatar?: string | null
+    role?: $Enums.UserRole
+    walletAddress?: string | null
+    location?: string | null
+    website?: string | null
+    tags?: UserCreatetagsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountCreateNestedManyWithoutUserInput
+    sessions?: SessionCreateNestedManyWithoutUserInput
+    lead?: LeadCreateNestedOneWithoutUserInput
+    onboardingRequest?: OnboardingRequestCreateNestedOneWithoutUserInput
+    artistProfile?: ArtistProfileCreateNestedOneWithoutUserInput
+    venueProfile?: VenueProfileCreateNestedOneWithoutUserInput
+    sponsorProfile?: SponsorProfileCreateNestedOneWithoutUserInput
+    organizerProfile?: OrganizerProfileCreateNestedOneWithoutUserInput
+    serviceProviderProfile?: ServiceProviderProfileCreateNestedOneWithoutUserInput
+    revellerProfile?: RevellerProfileCreateNestedOneWithoutUserInput
+    daoMemberProfile?: DaoMemberProfileCreateNestedOneWithoutUserInput
+    hrProfile?: HumanResourcesCreateNestedOneWithoutUserInput
+    gigsAsArtist?: GigCreateNestedManyWithoutArtistInput
+    gigsAsVenue?: GigCreateNestedManyWithoutVenueInput
+    initiatedContracts?: ContractCreateNestedManyWithoutInitiatorInput
+    signedContracts?: ContractCreateNestedManyWithoutPartiesInput
+    proposals?: DAOProposalCreateNestedManyWithoutProposerInput
+    collabProposals?: CollabProposalCreateNestedManyWithoutProposerInput
+    votes?: VoteCreateNestedManyWithoutVoterInput
+    ownedNFTs?: NFTCreateNestedManyWithoutOwnerInput
+    ownedTickets?: EventTicketCreateNestedManyWithoutOwnerInput
+    ownedFractions?: FractionalTokenOwnerCreateNestedManyWithoutOwnerInput
+    escrowsAsParty?: EscrowContractCreateNestedManyWithoutPartiesInput
+    fiatTransactions?: FiatTransactionCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemCreateNestedManyWithoutSellerInput
+  }
+
+  export type UserUncheckedCreateWithoutForumThreadsInput = {
+    id?: string
+    name?: string | null
+    email?: string | null
+    emailVerified?: Date | string | null
+    avatar?: string | null
+    role?: $Enums.UserRole
+    walletAddress?: string | null
+    location?: string | null
+    website?: string | null
+    tags?: UserCreatetagsInput | string[]
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    accounts?: AccountUncheckedCreateNestedManyWithoutUserInput
+    sessions?: SessionUncheckedCreateNestedManyWithoutUserInput
+    lead?: LeadUncheckedCreateNestedOneWithoutUserInput
+    onboardingRequest?: OnboardingRequestUncheckedCreateNestedOneWithoutUserInput
+    artistProfile?: ArtistProfileUncheckedCreateNestedOneWithoutUserInput
+    venueProfile?: VenueProfileUncheckedCreateNestedOneWithoutUserInput
+    sponsorProfile?: SponsorProfileUncheckedCreateNestedOneWithoutUserInput
+    organizerProfile?: OrganizerProfileUncheckedCreateNestedOneWithoutUserInput
+    serviceProviderProfile?: ServiceProviderProfileUncheckedCreateNestedOneWithoutUserInput
+    revellerProfile?: RevellerProfileUncheckedCreateNestedOneWithoutUserInput
+    daoMemberProfile?: DaoMemberProfileUncheckedCreateNestedOneWithoutUserInput
+    hrProfile?: HumanResourcesUncheckedCreateNestedOneWithoutUserInput
+    gigsAsArtist?: GigUncheckedCreateNestedManyWithoutArtistInput
+    gigsAsVenue?: GigUncheckedCreateNestedManyWithoutVenueInput
+    initiatedContracts?: ContractUncheckedCreateNestedManyWithoutInitiatorInput
+    signedContracts?: ContractUncheckedCreateNestedManyWithoutPartiesInput
+    proposals?: DAOProposalUncheckedCreateNestedManyWithoutProposerInput
+    collabProposals?: CollabProposalUncheckedCreateNestedManyWithoutProposerInput
+    votes?: VoteUncheckedCreateNestedManyWithoutVoterInput
+    ownedNFTs?: NFTUncheckedCreateNestedManyWithoutOwnerInput
+    ownedTickets?: EventTicketUncheckedCreateNestedManyWithoutOwnerInput
+    ownedFractions?: FractionalTokenOwnerUncheckedCreateNestedManyWithoutOwnerInput
+    escrowsAsParty?: EscrowContractUncheckedCreateNestedManyWithoutPartiesInput
+    fiatTransactions?: FiatTransactionUncheckedCreateNestedManyWithoutUserInput
+    urgentBookings?: UrgentBookingUncheckedCreateNestedManyWithoutUserInput
+    marketplaceItems?: MarketplaceItemUncheckedCreateNestedManyWithoutSellerInput
+  }
+
+  export type UserCreateOrConnectWithoutForumThreadsInput = {
+    where: UserWhereUniqueInput
+    create: XOR<UserCreateWithoutForumThreadsInput, UserUncheckedCreateWithoutForumThreadsInput>
+  }
+
+  export type UserUpsertWithoutForumThreadsInput = {
+    update: XOR<UserUpdateWithoutForumThreadsInput, UserUncheckedUpdateWithoutForumThreadsInput>
+    create: XOR<UserCreateWithoutForumThreadsInput, UserUncheckedCreateWithoutForumThreadsInput>
+    where?: UserWhereInput
+  }
+
+  export type UserUpdateToOneWithWhereWithoutForumThreadsInput = {
+    where?: UserWhereInput
+    data: XOR<UserUpdateWithoutForumThreadsInput, UserUncheckedUpdateWithoutForumThreadsInput>
+  }
+
+  export type UserUpdateWithoutForumThreadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    avatar?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    location?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    tags?: UserUpdatetagsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUpdateManyWithoutUserNestedInput
+    sessions?: SessionUpdateManyWithoutUserNestedInput
+    lead?: LeadUpdateOneWithoutUserNestedInput
+    onboardingRequest?: OnboardingRequestUpdateOneWithoutUserNestedInput
+    artistProfile?: ArtistProfileUpdateOneWithoutUserNestedInput
+    venueProfile?: VenueProfileUpdateOneWithoutUserNestedInput
+    sponsorProfile?: SponsorProfileUpdateOneWithoutUserNestedInput
+    organizerProfile?: OrganizerProfileUpdateOneWithoutUserNestedInput
+    serviceProviderProfile?: ServiceProviderProfileUpdateOneWithoutUserNestedInput
+    revellerProfile?: RevellerProfileUpdateOneWithoutUserNestedInput
+    daoMemberProfile?: DaoMemberProfileUpdateOneWithoutUserNestedInput
+    hrProfile?: HumanResourcesUpdateOneWithoutUserNestedInput
+    gigsAsArtist?: GigUpdateManyWithoutArtistNestedInput
+    gigsAsVenue?: GigUpdateManyWithoutVenueNestedInput
+    initiatedContracts?: ContractUpdateManyWithoutInitiatorNestedInput
+    signedContracts?: ContractUpdateManyWithoutPartiesNestedInput
+    proposals?: DAOProposalUpdateManyWithoutProposerNestedInput
+    collabProposals?: CollabProposalUpdateManyWithoutProposerNestedInput
+    votes?: VoteUpdateManyWithoutVoterNestedInput
+    ownedNFTs?: NFTUpdateManyWithoutOwnerNestedInput
+    ownedTickets?: EventTicketUpdateManyWithoutOwnerNestedInput
+    ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
+    escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
+    fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+  }
+
+  export type UserUncheckedUpdateWithoutForumThreadsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: NullableStringFieldUpdateOperationsInput | string | null
+    email?: NullableStringFieldUpdateOperationsInput | string | null
+    emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    avatar?: NullableStringFieldUpdateOperationsInput | string | null
+    role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+    walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
+    location?: NullableStringFieldUpdateOperationsInput | string | null
+    website?: NullableStringFieldUpdateOperationsInput | string | null
+    tags?: UserUpdatetagsInput | string[]
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    accounts?: AccountUncheckedUpdateManyWithoutUserNestedInput
+    sessions?: SessionUncheckedUpdateManyWithoutUserNestedInput
+    lead?: LeadUncheckedUpdateOneWithoutUserNestedInput
+    onboardingRequest?: OnboardingRequestUncheckedUpdateOneWithoutUserNestedInput
+    artistProfile?: ArtistProfileUncheckedUpdateOneWithoutUserNestedInput
+    venueProfile?: VenueProfileUncheckedUpdateOneWithoutUserNestedInput
+    sponsorProfile?: SponsorProfileUncheckedUpdateOneWithoutUserNestedInput
+    organizerProfile?: OrganizerProfileUncheckedUpdateOneWithoutUserNestedInput
+    serviceProviderProfile?: ServiceProviderProfileUncheckedUpdateOneWithoutUserNestedInput
+    revellerProfile?: RevellerProfileUncheckedUpdateOneWithoutUserNestedInput
+    daoMemberProfile?: DaoMemberProfileUncheckedUpdateOneWithoutUserNestedInput
+    hrProfile?: HumanResourcesUncheckedUpdateOneWithoutUserNestedInput
+    gigsAsArtist?: GigUncheckedUpdateManyWithoutArtistNestedInput
+    gigsAsVenue?: GigUncheckedUpdateManyWithoutVenueNestedInput
+    initiatedContracts?: ContractUncheckedUpdateManyWithoutInitiatorNestedInput
+    signedContracts?: ContractUncheckedUpdateManyWithoutPartiesNestedInput
+    proposals?: DAOProposalUncheckedUpdateManyWithoutProposerNestedInput
+    collabProposals?: CollabProposalUncheckedUpdateManyWithoutProposerNestedInput
+    votes?: VoteUncheckedUpdateManyWithoutVoterNestedInput
+    ownedNFTs?: NFTUncheckedUpdateManyWithoutOwnerNestedInput
+    ownedTickets?: EventTicketUncheckedUpdateManyWithoutOwnerNestedInput
+    ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
+    escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
+    fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
+    urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
   }
 
   export type AccountCreateManyUserInput = {
@@ -48229,7 +51889,7 @@ export namespace Prisma {
     paymentType: string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent: string
-    isUrgent?: boolean
+    isUrgent?: string
     receiverNote?: string | null
     escrowId?: string | null
   }
@@ -48284,6 +51944,32 @@ export namespace Prisma {
     budget: number
     message: string
     createdAt?: Date | string
+  }
+
+  export type MarketplaceItemCreateManySellerInput = {
+    id?: string
+    title: string
+    description?: string | null
+    price: number
+    currency?: string
+    type: string
+    image?: string | null
+    status?: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type ForumThreadCreateManyAuthorInput = {
+    id?: string
+    title: string
+    category: string
+    content: string
+    replies?: number
+    views?: number
+    isPinned?: boolean
+    lastActive?: Date | string
+    createdAt?: Date | string
+    updatedAt?: Date | string
   }
 
   export type AccountUpdateWithoutUserInput = {
@@ -48518,7 +52204,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     escrow?: EscrowContractUpdateOneWithoutCollabProposalNestedInput
   }
@@ -48535,7 +52221,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     escrowId?: NullableStringFieldUpdateOperationsInput | string | null
   }
@@ -48552,7 +52238,7 @@ export namespace Prisma {
     paymentType?: StringFieldUpdateOperationsInput | string
     milestones?: NullableJsonNullValueInput | InputJsonValue
     contractContent?: StringFieldUpdateOperationsInput | string
-    isUrgent?: BoolFieldUpdateOperationsInput | boolean
+    isUrgent?: StringFieldUpdateOperationsInput | string
     receiverNote?: NullableStringFieldUpdateOperationsInput | string | null
     escrowId?: NullableStringFieldUpdateOperationsInput | string | null
   }
@@ -48741,6 +52427,84 @@ export namespace Prisma {
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type MarketplaceItemUpdateWithoutSellerInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MarketplaceItemUncheckedUpdateWithoutSellerInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type MarketplaceItemUncheckedUpdateManyWithoutSellerInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    description?: NullableStringFieldUpdateOperationsInput | string | null
+    price?: FloatFieldUpdateOperationsInput | number
+    currency?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    image?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ForumThreadUpdateWithoutAuthorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ForumThreadUncheckedUpdateWithoutAuthorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type ForumThreadUncheckedUpdateManyWithoutAuthorInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    title?: StringFieldUpdateOperationsInput | string
+    category?: StringFieldUpdateOperationsInput | string
+    content?: StringFieldUpdateOperationsInput | string
+    replies?: IntFieldUpdateOperationsInput | number
+    views?: IntFieldUpdateOperationsInput | number
+    isPinned?: BoolFieldUpdateOperationsInput | boolean
+    lastActive?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type ContractCreateManyGigInput = {
     id?: string
     title: string
@@ -48822,6 +52586,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutSignedContractsInput = {
@@ -48861,6 +52627,8 @@ export namespace Prisma {
     escrowsAsParty?: EscrowContractUncheckedUpdateManyWithoutPartiesNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutSignedContractsInput = {
@@ -48999,6 +52767,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUpdateManyWithoutOwnerNestedInput
     fiatTransactions?: FiatTransactionUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateWithoutEscrowsAsPartyInput = {
@@ -49038,6 +52808,8 @@ export namespace Prisma {
     ownedFractions?: FractionalTokenOwnerUncheckedUpdateManyWithoutOwnerNestedInput
     fiatTransactions?: FiatTransactionUncheckedUpdateManyWithoutUserNestedInput
     urgentBookings?: UrgentBookingUncheckedUpdateManyWithoutUserNestedInput
+    marketplaceItems?: MarketplaceItemUncheckedUpdateManyWithoutSellerNestedInput
+    forumThreads?: ForumThreadUncheckedUpdateManyWithoutAuthorNestedInput
   }
 
   export type UserUncheckedUpdateManyWithoutEscrowsAsPartyInput = {
@@ -49204,6 +52976,14 @@ export namespace Prisma {
      * @deprecated Use UrgentBookingDefaultArgs instead
      */
     export type UrgentBookingArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = UrgentBookingDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use MarketplaceItemDefaultArgs instead
+     */
+    export type MarketplaceItemArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = MarketplaceItemDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use ForumThreadDefaultArgs instead
+     */
+    export type ForumThreadArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = ForumThreadDefaultArgs<ExtArgs>
 
   /**
    * Batch Payload for updateMany & deleteMany & createMany

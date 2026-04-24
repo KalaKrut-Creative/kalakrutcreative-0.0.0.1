@@ -22,6 +22,8 @@ import {
   ProposalStatus,
   ApprovalStatus,
   User,
+  CollabProposal,
+  DAOProposal
 } from './types';
 
 const mockUser: User = {
@@ -616,7 +618,7 @@ export const MOCK_LEADERBOARD: LeaderboardEntry[] = [
   },
 ];
 
-export const MOCK_PROPOSALS: Proposal[] = [
+export const MOCK_DAOPROPOSALS: DAOProposal[] = [
   {
     id: 'PROP-101',
     title: 'Initialize Treasury',
@@ -627,6 +629,79 @@ export const MOCK_PROPOSALS: Proposal[] = [
     votes: [],
     deadline: new Date().toISOString(),
     status: ProposalStatus.ACTIVE,
+  },
+];
+
+export const MOCK_PROPOSALS: Proposal[] = [
+  {
+    id: 'PROP-MOCK-101',
+    title: 'Festival Performance Slot',
+    description: 'A proposal for Luna Eclipse to perform at the summer festival.',
+    status: ProposalStatus.PENDING,
+    proposer: MOCK_USERS_BY_ROLE[UserRole.ORGANIZER],
+    from: MOCK_USERS_BY_ROLE[UserRole.ORGANIZER],
+    to: MOCK_ARTIST_PROFILE,
+    createdAt: new Date('2023-11-10T14:00:00Z'),
+    updatedAt: new Date('2023-11-10T14:00:00Z'),
+  },
+  {
+    id: 'PROP-MOCK-102',
+    title: 'Sponsorship for Main Stage',
+    description: 'RedBull Music to sponsor the main stage for all three days.',
+    status: ProposalStatus.ACTIVE,
+    proposer: MOCK_USERS_BY_ROLE[UserRole.SPONSOR],
+    from: MOCK_USERS_BY_ROLE[UserRole.SPONSOR],
+    to: MOCK_USERS_BY_ROLE[UserRole.ORGANIZER],
+    createdAt: new Date('2023-11-08T11:00:00Z'),
+    updatedAt: new Date('2023-11-09T17:00:00Z'),
+  },
+  {
+      id: 'PROP-MOCK-103',
+      title: 'Vocal Feature on Upcoming Track',
+      description: 'Proposal for a collaboration between two artists.',
+      status: null, // Intentionally null to test the indestructible StatusPill
+      proposer: MOCK_ARTIST_PROFILE,
+      from: MOCK_ARTIST_PROFILE,
+      to: MOCK_DAO_MEMBER_PROFILE,
+      createdAt: new Date('2023-11-05T18:30:00Z'),
+      updatedAt: new Date('2023-11-05T18:30:00Z'),
+  },
+];
+
+export const MOCK_URGENT_BOOKINGS: CollabProposal[] = [
+  {
+    id: 'ub-001',
+    eventName: 'Corporate Party',
+    artistName: 'DJ Scratch',
+    status: 'Pending',
+    budget: '5000',
+    currency: 'USD',
+    sentDate: new Date().toISOString(),
+    paymentType: 'Lump Sum',
+  },
+  {
+    id: 'ub-002',
+    eventName: 'Wedding Reception',
+    artistName: 'Acoustic Anna',
+    status: 'Accepted',
+    budget: '2500',
+    currency: 'USD',
+    sentDate: new Date().toISOString(),
+    paymentType: 'Lump Sum',
+  },
+  {
+    id: 'ub-003',
+    eventName: 'Music Festival',
+    artistName: 'The Rockers',
+    status: 'Rejected',
+    budget: '15000',
+    currency: 'USD',
+    sentDate: new Date().toISOString(),
+    paymentType: 'Milestone Based',
+    milestones: [
+      { id: 'm1', title: '50% upfront', percentage: 50, status: 'Pending' },
+      { id: 'm2', title: '50% on completion', percentage: 50, status: 'Pending' },
+    ],
   },
 ];
 
@@ -869,9 +944,7 @@ export const MOCK_CONTRACTS: SmartContractDraft[] = [
     {
         id: 'scd-009',
         contractType: 'ServiceAgreement',
-        content: `contract ServiceAgreement is ReentrancyGuard {\n    address public provider; // The address of the service provider\n    address public client;   // The address of the client\n    address public arbiter;  // The address of the arbiter for dispute resolution\n
-    uint256 public paymentAmount; // The agreed payment amount in wei\n    string public terms;          // The terms of the service agreement\n
-    enum State { Created, Funded, Completed, Cancelled, InDispute }\n    State public currentState;\n
+        content: `contract ServiceAgreement is ReentrancyGuard {\n    address public provider; // The address of the service provider\n    address public client;   // The address of the client\n    address public arbiter;  // The address of the arbiter for dispute resolution\n\n    uint256 public paymentAmount; // The agreed payment amount in wei\n    string public terms;          // The terms of the service agreement\n\n    enum State { Created, Funded, Completed, Cancelled, InDispute }\n    State public currentState;\n
     // ... (rest of the contract code) ...\n}`,
         lastEditedBy: 'Admin',
         version: 1,

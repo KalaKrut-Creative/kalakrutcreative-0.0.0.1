@@ -95,7 +95,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
     { id: 'm2', title: 'Project Completion', percentage: 50, status: 'Pending' },
   ]);
 
-  const [myProposals, setMyProposals] = useState<CollabProposal[]>([]);
+  const [myProposals, setMyProposals] = useState<CollabProposal[]>(MOCK_PROPOSALS);
 
   const artists = MOCK_ROSTER.filter((r) => r.role === UserRole.ARTIST);
 

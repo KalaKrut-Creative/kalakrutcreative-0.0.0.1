@@ -63,7 +63,7 @@ const TableActions: React.FC<{
       );
   }
   
-  return null;
+  return <></>;
 };
 
 const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
@@ -76,10 +76,13 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
   const { addLog } = useLogger();
   const { provider, signer, isConnected } = useWallet();
   const PAGE_SIZE = 10;
+  const [isFallback, setIsFallback] = useState(false);
+
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    setIsFallback(false);
     addLog("Starting hybrid event ticket data fetch.", LogLevel.INFO, LogCategory.DATA);
 
     const combinedTickets = new Map<string, EventTicket>();
@@ -118,7 +121,7 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
             ticketContract.queryFilter(transferBatchFilter)
         ]);
 
-        const processOnChainEvent = async (tokenId: ethers.BigNumber, owner: string, quantity: ethers.BigNumber) => {
+        const processOnChainEvent = async (tokenId: bigint, owner: string, quantity: bigint) => {
             const ticketId = `${tokenId.toString()}-${owner}`;
             const checkedIn = await ticketContract.checkedIn(tokenId, owner);
             const status = checkedIn ? EventTicketStatus.CHECKED_IN : EventTicketStatus.VALID;
@@ -131,7 +134,7 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
                 eventId: tokenId.toString(),
                 tokenId: tokenId.toString(),
                 ownerId: owner,
-                quantity: quantity.toNumber(),
+                quantity: Number(quantity),
                 status: status,
                 onChain: true,
             });
@@ -140,7 +143,7 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         for (const event of [...singleEvents, ...batchEvents]) {
             const args = event.args;
             if (event.event === 'TransferBatch') {
-                await Promise.all(args.ids.map((id: ethers.BigNumber, i: number) => processOnChainEvent(id, args.to, args.values[i])));
+                await Promise.all(args.ids.map((id: bigint, i: number) => processOnChainEvent(id, args.to, args.values[i])));
             } else {
                 await processOnChainEvent(args.id, args.to, args.value);
             }
@@ -151,7 +154,11 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
         setError(onChainError);
         notify(onChainError, 'warn');
+        setIsFallback(true);
+
       }
+    } else {
+        setIsFallback(true);
     }
 
     setAllTickets(Array.from(combinedTickets.values()));
@@ -170,7 +177,7 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
 
     addLog(`Admin ${currentUserId} initiated '${action}' on ticket ${ticket.id}`, LogLevel.INFO, LogCategory.EVENT_TICKET);
     const ticketContract = new ethers.Contract(contractAddresses.EventTicket, EventTicketABI.abi, signer);
-    const tokenId = ethers.BigNumber.from(ticket.eventId); // Use eventId as the tokenId for contract calls
+    const tokenId = BigInt(ticket.eventId); // Use eventId as the tokenId for contract calls
 
     if (action === 'mint') {
         if (!window.confirm(`Mint ticket for event ${ticket.eventId} and send to ${ticket.ownerId}?`)) return;
@@ -249,9 +256,19 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         </div>
 
         {error && <div className="p-4 mb-4 bg-yellow-500/10 text-yellow-400 text-center text-sm rounded-lg">Warning: {error}</div>}
+        {isFallback ? (
+            <div className="p-2 mb-4 bg-kala-900/30 text-kala-500 text-center text-[10px] uppercase tracking-widest border-y border-kala-700">
+            Note: Wallet disconnected. On-chain data is unavailable.
+            </div>
+        ) : (
+            <div className="p-2 mb-4 bg-green-500/10 text-green-400 text-center text-[10px] uppercase tracking-widest border-y border-green-700">
+            Displaying live on-chain data.
+            </div>
+        )}
+
 
       <Table>
-        <TableCaption>A comprehensive list of all event tickets. {!isConnected && "Connect wallet for live on-chain data."}</TableCaption>
+        <TableCaption>A comprehensive list of all event tickets.</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>Event</TableHead>

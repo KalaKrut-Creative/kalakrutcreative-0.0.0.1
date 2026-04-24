@@ -42,7 +42,7 @@ const TableActions: React.FC<{
         </div>
       );
   }
-  return null;
+  return <></>;
 };
 
 const DAOMemberRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {

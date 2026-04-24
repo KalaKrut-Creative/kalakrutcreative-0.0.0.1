@@ -1,0 +1,72 @@
+[
+  {
+    "id": "cl-prop-1",
+    "eventName": "Cybernetic Dreams Festival",
+    "artistId": "roster-3",
+    "artistName": "Synthwave Sorceress",
+    "status": "Accepted",
+    "budget": "5000",
+    "currency": "USD",
+    "sentDate": "2024-07-28",
+    "paymentType": "Lump Sum Escrow",
+    "isUrgent": false,
+    "receiverNote": "Main stage headline slot for our annual festival.",
+    "contractData": {
+      "id": "contract-1",
+      "contractType": "Performance Agreement",
+      "content": "// Contract for Synthwave Sorceress at Cybernetic Dreams...",
+      "lastEditedBy": "Admin",
+      "version": 2,
+      "status": "Accepted"
+    },
+    "proposerId": "user-123"
+  },
+  {
+    "id": "cl-prop-2",
+    "eventName": "Art Gallery Opening Night",
+    "artistId": "roster-1",
+    "artistName": "Pixel Painter",
+    "status": "Pending",
+    "budget": "1200",
+    "currency": "ETH",
+    "sentDate": "2024-07-29",
+    "paymentType": "Milestone Based",
+    "isUrgent": true,
+    "receiverNote": "Urgent need for a live digital artist for our gallery opening.",
+    "milestones": [
+      { "id": "m1", "title": "50% Upfront", "percentage": 50, "status": "Pending" },
+      { "id": "m2", "title": "50% on Completion", "percentage": 50, "status": "Pending" }
+    ],
+    "contractData": {
+      "id": "contract-2",
+      "contractType": "Service Agreement",
+      "content": "// Draft for live art performance...",
+      "lastEditedBy": "Proposer",
+      "version": 1,
+      "status": "Pending Review"
+    },
+    "proposerId": "user-456"
+  },
+  {
+    "id": "cl-prop-3",
+    "eventName": "Corporate Gala 2024",
+    "artistId": "roster-2",
+    "artistName": "Data Drummer",
+    "status": "Funded",
+    "budget": "3.5",
+    "currency": "ETH",
+    "sentDate": "2024-07-25",
+    "paymentType": "Lump Sum Escrow",
+    "isUrgent": false,
+    "receiverNote": "Background music and a short feature performance.",
+    "contractData": {
+      "id": "contract-3",
+      "contractType": "Performance Agreement",
+      "content": "// Final contract for corporate gala...",
+      "lastEditedBy": "Admin",
+      "version": 3,
+      "status": "Active"
+    },
+    "proposerId": "user-789"
+  }
+]

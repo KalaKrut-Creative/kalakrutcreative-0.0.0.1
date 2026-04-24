@@ -1,3 +1,4 @@
+
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -24,19 +25,19 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
-    // This forces all packages to use the EXACT same instance of ethers
-    dedupe: ['ethers', '@web3modal/ethers', '@google/generative-ai'] 
+    dedupe: ['ethers', '@web3modal/ethers', '@google/generative-ai']
   },
   build: {
-    sourcemap: true, // Explicitly enable sourcemaps
+    sourcemap: true,
     target: 'esnext',
     minify: 'esbuild',
     commonjsOptions: {
-      transformMixedEsModules: true, // Crucial for Coinbase SDK compatibility
-    }
+      transformMixedEsModules: true,
+    },
+    treeshake: false, // <-- ADDED THIS LINE
   },
   esbuild: {
-    keepNames: true, // Prevents ze, Ge, hs errors
+    keepNames: true, // Prevents errors related to component names
   },
   optimizeDeps: {
     exclude: ['server'],
@@ -45,9 +46,6 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 9002,
     strictPort: true,
-    hmr: {
-      clientPort: 443
-    },
     headers: {
       'Access-Control-Allow-Origin': '*',
       'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',

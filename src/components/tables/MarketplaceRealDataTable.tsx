@@ -1,4 +1,5 @@
-import React from 'react';
+
+import React, { useState } from 'react';
 import {
   Table,
   TableBody,
@@ -18,6 +19,9 @@ import {
 } from '@/components/ui/DropdownMenu';
 import { MoreVertical, Edit, Trash2 } from 'lucide-react';
 import { useData } from '@/contexts/DataContext';
+import { useTableState } from '@/hooks/useTableState';
+import { DataTablePagination } from '@/components/tables/DataTablePagination';
+import { useToast } from '@/contexts/ToastContext';
 
 const StatusPill: React.FC<{ status: ItemStatus }> = ({ status }) => (
     <span
@@ -26,7 +30,7 @@ const StatusPill: React.FC<{ status: ItemStatus }> = ({ status }) => (
                 ? 'bg-green-500/20 text-green-300'
                 : status === ItemStatus.SOLD
                 ? 'bg-yellow-500/20 text-yellow-300'
-                : 'bg-red-500/20 text-red-300' // REMOVED
+                : 'bg-red-500/20 text-red-300'
         }`}
     >
         {status}
@@ -35,12 +39,30 @@ const StatusPill: React.FC<{ status: ItemStatus }> = ({ status }) => (
 
 const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { data: MarketplaceItem[], currentUserId: string, currentUserRole: UserRole }) => {
   const { getUserById } = useData();
+  const { notify } = useToast();
+  const [marketItems, setMarketItems] = useState<MarketplaceItem[]>(data);
+
+  const {
+    pageIndex,
+    pageSize,
+    setPageIndex,
+    setPageSize,
+    getPaginatedData,
+  } = useTableState<MarketplaceItem>(marketItems, 10);
+
+  const handleDelete = (itemId: string) => {
+    setMarketItems(currentItems => currentItems.filter(item => item.id !== itemId));
+    notify(`Item ${itemId} has been successfully deleted.`, 'success');
+  };
+
+  const paginatedData = getPaginatedData();
+  const pageCount = Math.ceil(marketItems.length / pageSize);
 
   return (
     <div className="bg-kala-900 text-white rounded-lg p-6">
       <h2 className="text-xl font-bold mb-4">Real Marketplace Data</h2>
       <Table>
-        <TableCaption>A list of items available on the KalaKrut marketplace.</TableCaption>
+        <TableCaption>A list of items available on the KalaKrut marketplace. {pageCount > 1 && `(Page ${pageIndex + 1} of ${pageCount})`}</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>Item Name</TableHead>
@@ -51,7 +73,7 @@ const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { da
           </TableRow>
         </TableHeader>
         <TableBody>
-          {data.map((item) => {
+          {paginatedData.map((item) => {
             const canManage = currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE || item.sellerId === currentUserId;
             const seller = getUserById(item.sellerId);
 
@@ -72,11 +94,11 @@ const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { da
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end">
-                                    <DropdownMenuItem>
+                                    <DropdownMenuItem onClick={() => notify(`Edit action for ${item.id} not implemented yet.`, 'info')}>
                                         <Edit className="mr-2 h-4 w-4" />
                                         <span>Edit</span>
                                     </DropdownMenuItem>
-                                    <DropdownMenuItem className="text-red-400">
+                                    <DropdownMenuItem className="text-red-400" onClick={() => handleDelete(item.id)}>
                                         <Trash2 className="mr-2 h-4 w-4" />
                                         <span>Delete</span>
                                     </DropdownMenuItem>
@@ -90,6 +112,13 @@ const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { da
           })}
         </TableBody>
       </Table>
+      <DataTablePagination
+        pageIndex={pageIndex}
+        pageCount={pageCount}
+        pageSize={pageSize}
+        setPageIndex={setPageIndex}
+        setPageSize={setPageSize}
+        />
     </div>
   );
 };

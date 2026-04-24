@@ -66,7 +66,7 @@ const TableActions: React.FC<{
     case UserRole.DAO_MEMBER:
       return <ActionButton onClick={() => handleAction('view')} className="bg-gray-500/20 text-gray-300 hover:bg-gray-500/40">View</ActionButton>;
     default:
-      return null;
+      return <></>;
   }
 };
 
@@ -221,9 +221,13 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         </div>
       </div>
       {error && <div className="p-4 mb-4 bg-yellow-500/10 text-yellow-400 text-center text-sm rounded-lg">Warning: {error}</div>}
-        {(!isConnected || isFallback) && (
+        {isFallback ? (
             <div className="p-2 mb-4 bg-kala-900/30 text-kala-500 text-center text-[10px] uppercase tracking-widest border-y border-kala-700">
-            Note: Displaying fallback data. For real-time information, please connect your wallet.
+            Note: Wallet disconnected. On-chain data is unavailable.
+            </div>
+        ) : (
+            <div className="p-2 mb-4 bg-green-500/10 text-green-400 text-center text-[10px] uppercase tracking-widest border-y border-green-700">
+            Displaying live on-chain data.
             </div>
         )}
 

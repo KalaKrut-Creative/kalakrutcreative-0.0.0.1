@@ -120,7 +120,7 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
                 // Fallback to API or mock for this specific event
                 const apiResponse = await fetch(`${API_BASE_URL}/api/events/${eventId}`, { credentials: 'include' });
                 if (apiResponse.ok) return apiResponse.json();
-                return null;
+                return <></>;
             }
         });
 

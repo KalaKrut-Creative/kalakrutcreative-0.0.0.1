@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Proposal, UserRole, ProposalStatus } from '@/types';
-import { MOCK_PROPOSALS } from '@/mockData';
+import { DAOProposal, UserRole, ProposalStatus } from '@/types';
+import { MOCK_DAOPROPOSALS } from '@/mockData';
 import {
   FileText,
   ThumbsUp,
@@ -37,9 +37,9 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
 }) => {
   const { isConnected, connect } = useWallet();
   const { notify } = useToast();
-  const [proposals, setProposals] = useState<Proposal[]>(MOCK_PROPOSALS);
+  const [proposals, setProposals] = useState<DAOProposal[]>(MOCK_DAOPROPOSALS);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingProposal, setEditingProposal] = useState<Proposal | null>(null);
+  const [editingProposal, setEditingProposal] = useState<DAOProposal | null>(null);
 
   const isAdmin = currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE;
   const isGovernor = currentUserRole === UserRole.DAO_GOVERNOR;
@@ -66,10 +66,14 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
         throw new Error('Could not fetch proposals from server.');
       }
       const data = await response.json();
-      setProposals(data);
+      if (data && data.length > 0) {
+        setProposals(data);
+      } else {
+        setProposals(MOCK_DAOPROPOSALS);
+      }
     } catch (error) {
       console.warn((error as Error).message, 'Falling back to mock data.');
-      setProposals(MOCK_PROPOSALS); // Fallback to mock data if API fails
+      setProposals(MOCK_DAOPROPOSALS); // Fallback to mock data if API fails
     }
   };
 
@@ -98,7 +102,7 @@ Bio: ${artist.bio}
     notify(`${artist.name} attached to proposal.`, 'info');
   };
 
-  const handleOpenModal = (proposal: Proposal | null = null) => {
+  const handleOpenModal = (proposal: DAOProposal | null = null) => {
     if (proposal) {
       if (proposal.creator !== 'You' && !isAdmin) {
         notify('You can only edit your own proposals.', 'warn');

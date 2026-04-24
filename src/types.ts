@@ -343,7 +343,7 @@ export interface Proposal {
   id: string;
   title: string;
   description: string;
-  status: ProposalStatus;
+  status: ProposalStatus | null;
   proposer?: User;
   proposerId?: string;
   votes?: Vote[];

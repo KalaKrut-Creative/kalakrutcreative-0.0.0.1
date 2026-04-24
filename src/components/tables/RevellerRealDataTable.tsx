@@ -10,12 +10,14 @@ import {
 } from "@/components/tables/Table";
 import { RevellerProfile, UserRole } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
+import { useTableState } from '@/hooks/useTableState';
+import { DataTablePagination } from '@/components/tables/DataTablePagination';
+import { MOCK_USERS_BY_ROLE } from '@/mockData'; // Import mock data
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
     onClick={onClick}
-    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>
-    {children}
+    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>{children}
   </button>
 );
 
@@ -29,6 +31,7 @@ const TableActions: React.FC<{
     onAction(action, reveller.id);
   };
 
+  // Ensure Edit and Delete buttons are shown for admin roles
   if (role === UserRole.ADMIN || role === UserRole.SYSTEM_ADMIN_LIVE) {
     return (
         <div className="space-x-2">
@@ -38,14 +41,21 @@ const TableActions: React.FC<{
       );
   }
   
-  return null;
+  return <></>;
 };
 
 const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
   const [revellers, setRevellers] = useState<RevellerProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const { notify } = useToast();
+
+  const {
+    pageIndex,
+    pageSize,
+    setPageIndex,
+    setPageSize,
+    getPaginatedData,
+  } = useTableState<RevellerProfile>(revellers, 10);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -57,9 +67,15 @@ const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole 
         }
         const data: RevellerProfile[] = await response.json();
         setRevellers(data.filter(user => user.role === UserRole.REVELLER));
+        notify('Successfully loaded real-time reveller data.', 'success');
       } catch (e: any) {
-        setError(e.message);
-        notify(e.message, 'error');
+        console.error("API Error:", e.message);
+        // Fallback to mock data
+        notify('Could not load real-time data. Displaying mock data instead.', 'warning');
+        const mockRevellers = Object.values(MOCK_USERS_BY_ROLE).filter(
+          (user) => user.role === UserRole.REVELLER
+        ) as RevellerProfile[];
+        setRevellers(mockRevellers);
       } finally {
         setIsLoading(false);
       }
@@ -69,6 +85,7 @@ const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole 
 
   const handleAction = (action: string, revellerId: string) => {
     notify(`Action '${action}' triggered for reveller '${revellerId}'.`, 'info');
+    // Handle the delete action by filtering the state
     if (action === 'delete') {
       setRevellers(currentRevellers => currentRevellers.filter(r => r.id !== revellerId));
       notify(`Reveller ${revellerId} was successfully deleted.`, 'success');
@@ -76,32 +93,43 @@ const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole 
   };
 
   if (isLoading) return <div className="text-center p-8 text-kala-400">Loading reveller data...</div>;
-  if (error) return <div className="text-center p-8 text-red-500 bg-red-500/10 rounded-lg">Error: {error}</div>;
+
+  const paginatedRevellers = getPaginatedData();
+  const pageCount = Math.ceil(revellers.length / pageSize);
 
   return (
-    <Table className="bg-kala-900 text-white rounded-lg p-6">
-      <TableCaption>Real-time reveller data.</TableCaption>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Name</TableHead>
-          <TableHead>Tickets Purchased</TableHead>
-          <TableHead>Verified</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {revellers.map((reveller) => (
-          <TableRow key={reveller.id}>
-            <TableCell>{reveller.user?.name || 'N/A'}</TableCell>
-            <TableCell>{reveller.tickets_purchased}</TableCell>
-            <TableCell>{reveller.verified ? 'Yes' : 'No'}</TableCell>
-            <TableCell className="text-right">
-                <TableActions reveller={reveller} role={currentUserRole} onAction={handleAction} />
-            </TableCell>
+    <div>
+      <Table className="bg-kala-900 text-white rounded-lg p-6">
+        <TableCaption>Real-time reveller data. {pageCount > 1 && `(Page ${pageIndex + 1} of ${pageCount})`}</TableCaption>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Name</TableHead>
+            <TableHead>Tickets Purchased</TableHead>
+            <TableHead>Verified</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHeader>
+        <TableBody>
+          {paginatedRevellers.map((reveller) => (
+            <TableRow key={reveller.id}>
+              <TableCell>{reveller.user?.name || 'N/A'}</TableCell>
+              <TableCell>{reveller.tickets_purchased}</TableCell>
+              <TableCell>{reveller.verified ? 'Yes' : 'No'}</TableCell>
+              <TableCell className="text-right">
+                  <TableActions reveller={reveller} role={currentUserRole} onAction={handleAction} />
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <DataTablePagination
+        pageIndex={pageIndex}
+        pageCount={pageCount}
+        pageSize={pageSize}
+        setPageIndex={setPageIndex}
+        setPageSize={setPageSize}
+        />
+    </div>
   );
 };
 

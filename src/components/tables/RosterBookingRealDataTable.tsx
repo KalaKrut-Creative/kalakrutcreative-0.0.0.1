@@ -56,7 +56,7 @@ const TableActions: React.FC<{
       );
   }
   
-  return null;
+  return <></>;
 };
 
 const RosterBookingRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {

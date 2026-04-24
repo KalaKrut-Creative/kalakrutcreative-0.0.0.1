@@ -11,7 +11,12 @@ import {
 
 const WhitePaper: React.FC = () => {
   const handleDownload = () => {
-    window.print();
+    const link = document.createElement('a');
+    link.href = '/KalaKrut_Whitepaper_v3.0.1.pdf';
+    link.download = 'KalaKrut_Whitepaper_v3.0.1.pdf';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -74,7 +79,7 @@ const WhitePaper: React.FC = () => {
           <p className="text-slate-700 leading-relaxed">
             Unlike traditional agencies that take 15-20% commissions, KalaKrut
             operates as a social enterprise, utilizing smart contracts to
-            enforce transparent, low-fee (&lt; 2.5%) transactions while
+            enforce transparent, low-fee (&lt; 6%) transactions while
             empowering the community to govern the platform's treasury.
           </p>
         </section>

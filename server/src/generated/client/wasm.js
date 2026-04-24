@@ -421,6 +421,34 @@ exports.Prisma.UrgentBookingScalarFieldEnum = {
   userId: 'userId'
 };
 
+exports.Prisma.MarketplaceItemScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  description: 'description',
+  price: 'price',
+  currency: 'currency',
+  type: 'type',
+  image: 'image',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  sellerId: 'sellerId'
+};
+
+exports.Prisma.ForumThreadScalarFieldEnum = {
+  id: 'id',
+  title: 'title',
+  category: 'category',
+  content: 'content',
+  replies: 'replies',
+  views: 'views',
+  isPinned: 'isPinned',
+  lastActive: 'lastActive',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  authorId: 'authorId'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -543,7 +571,9 @@ exports.Prisma.ModelName = {
   FiatTransaction: 'FiatTransaction',
   JoinRequest: 'JoinRequest',
   Log: 'Log',
-  UrgentBooking: 'UrgentBooking'
+  UrgentBooking: 'UrgentBooking',
+  MarketplaceItem: 'MarketplaceItem',
+  ForumThread: 'ForumThread'
 };
 
 /**

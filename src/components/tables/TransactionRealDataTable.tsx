@@ -52,7 +52,7 @@ const TableActions: React.FC<{
       );
   }
   
-  return null;
+  return <></>;
 };
 
 const TransactionRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {

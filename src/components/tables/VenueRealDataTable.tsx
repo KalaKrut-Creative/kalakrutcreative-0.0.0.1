@@ -43,7 +43,7 @@ const TableActions: React.FC<{
         </div>
       );
   }
-  return null;
+  return <></>;
 };
 
 const VenueRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
