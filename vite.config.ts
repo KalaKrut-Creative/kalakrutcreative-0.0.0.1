@@ -4,8 +4,9 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import path from 'path';
+import fs from 'fs';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     react(),
     tailwindcss(),
@@ -16,6 +17,22 @@ export default defineConfig({
         process: true,
       },
     }),
+    {
+      name: 'mock-data-interceptor',
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (command === 'serve' && req.url && req.url.startsWith('/api/') && req.url.endsWith('.json')) {
+            const mockFilePath = path.join(__dirname, 'public', req.url);
+            if (fs.existsSync(mockFilePath)) {
+              res.setHeader('Content-Type', 'application/json');
+              fs.createReadStream(mockFilePath).pipe(res);
+              return;
+            }
+          }
+          next();
+        });
+      },
+    },
   ],
   define: {
     'process.env': {},
@@ -34,10 +51,10 @@ export default defineConfig({
     commonjsOptions: {
       transformMixedEsModules: true,
     },
-    treeshake: false, // <-- ADDED THIS LINE
+    treeshake: false,
   },
   esbuild: {
-    keepNames: true, // Prevents errors related to component names
+    keepNames: true,
   },
   optimizeDeps: {
     exclude: ['server'],
@@ -52,10 +69,10 @@ export default defineConfig({
     },
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: 'http://localhost:8081',
         changeOrigin: true,
-        secure: false
-      }
-    }
-  }
-});
+        secure: false,
+      },
+    },
+  },
+}));

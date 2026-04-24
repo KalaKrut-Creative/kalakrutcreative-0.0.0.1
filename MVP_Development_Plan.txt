@@ -1,0 +1,78 @@
+
+## Project Strategy: A Phased Plan for a Demoable MVP
+
+**Document Purpose:** This document outlines a strategic, phase-based plan to move the KalaKrut project from its current mock-data state to a robust, demoable Minimum Viable Product (MVP). The goal is to achieve this as quickly as possible by focusing on a single, complete end-to-end user journey.
+
+---
+
+### PART 1: CURRENT STATE & HIGH-LEVEL STRATEGY
+
+**Current State:** The frontend is well-developed but relies entirely on static, mock JSON files for data. The backend is not yet built out, and critical features like payments and live proposals are not functional. The release guide (`public_release_guide_v0.0.1A.txt`) confirms the project is in an early, non-production-ready state.
+
+**Core Roadblock:** The primary roadblock is the lack of a functional backend API. Without it, the application is not a "product" but a non-interactive prototype.
+
+**High-Level Strategy:** We will pursue a "Vertical Slice" approach. Instead of building all features at once, we will implement **one complete user journey from start to finish**. This journey will be: **User Onboarding -> Subscription Payment -> Proposal Creation -> Financial Tracking.** This provides the most impactful demonstration of the platform's value proposition.
+
+---
+
+### PART 2: CRITICAL PATH - BACKEND API DEVELOPMENT
+
+The backend is the most critical piece of work. All mock data must be replaced with live API calls. Based on the Prisma schemas in `server/src/generated/client/index.js`, here is what needs to be built:
+
+**A. Core Infrastructure:**
+1.  **Provision Production Database:** Set up a live database (e.g., PostgreSQL).
+2.  **Build Backend Server:** Create the main server application (e.g., using Node.js/Express).
+3.  **Implement Authentication:** Build a robust authentication system (e.g., using JWTs) to secure all endpoints.
+
+**B. CRUD APIs (Create, Read, Update, Delete):**
+1.  **User & Profile Management:**
+    *   **API:** Create endpoints for user signup, login, and profile management.
+    *   **Schema:** The API must correctly handle the creation of a `User` record and its associated profile records (`artistProfile`, `venueProfile`, `organizerProfile`, etc.) as defined in the schema. This is the foundation of onboarding.
+
+2.  **Proposal Management:**
+    *   **API:** Create endpoints to allow authenticated users to submit, view, and list proposals.
+    *   **Schema:** The API must be able to create `CollabProposal` records, linking them to the correct `User` via the `proposerId` field. It should handle all specified fields like `eventName`, `budget`, `milestones`, and `status`.
+
+**C. Financial & Transactional APIs:**
+1.  **Fiat Payment Gateway:** Integrate Stripe or a similar service to handle credit card payments for subscriptions. The API will need to process payment intents and confirm successful payments.
+2.  **Platform Fee Logic:** The backend must automatically calculate and deduct the platform's commission from these transactions.
+3.  **Treasury API:** Build endpoints to log all successful fiat transactions. This API will power the `TreasuryDashboard` and is crucial for demonstrating the platform's financial viability, as mentioned in the `WhitePaper.tsx` ("...empowering the community to govern the platform's treasury").
+
+---
+
+### PART 3: PHASED MVP ROLLOUT PLAN
+
+This plan focuses on delivering a demoable product in logical, sequential phases.
+
+**Phase 1: The Core Foundation (User Onboarding & Subscription)**
+*   **Goal:** A user can create an account, pay a real subscription fee, and have their profile saved to a live database.
+*   **Actions:**
+    1.  Implement the Core Backend Infrastructure (Database, Server, Auth).
+    2.  Build the User/Profile Management CRUD APIs.
+    3.  Integrate the Stripe API for subscription payments.
+    4.  Connect the frontend Onboarding forms (`ArtistForm`, `OrganizerForm`) to these new APIs.
+
+**Phase 2: The Core Interaction (Live Proposals)**
+*   **Goal:** Demonstrate the platform's primary function: connecting people through proposals.
+*   **Actions:**
+    1.  Build the Proposal Management CRUD APIs.
+    2.  Connect the frontend `ProposalPage` form to the "create proposal" endpoint.
+    3.  Update the `ProposalRealDataTable` to fetch all data directly from the "list proposals" API, replacing the mock `proposals.json`.
+
+**Phase 3: The Financial Loop (Basic Treasury)**
+*   **Goal:** Show that the platform can successfully track its revenue.
+*   **Actions:**
+    1.  Build the basic Treasury API to log the fiat subscription payments from Phase 1.
+    2.  Connect the `TreasuryDashboard` component to this new API.
+
+**Phase 4: Polish & Documentation**
+*   **Goal:** Prepare for a clean demonstration.
+*   **Actions:**
+    1.  **Update Release Guide:** Formally add the completed features and the remaining backlog to the `public_release_guide_v0.0.1A.txt`.
+    2.  **Fix Whitepaper Download:** The build process for deployment must be configured to copy the PDF from `/public` to the final output directory (`/dist`), ensuring the download link works in a live environment.
+
+---
+
+### PART 4: FINAL RECOMMENDATION
+
+It is strongly recommended to follow this phased plan before attempting a full cloud build or deployment. Attempting to deploy the application in its current state will fail and will not provide a meaningful demonstration. By focusing on a single, complete user journey, we can build a powerful and compelling MVP in the most efficient manner possible.

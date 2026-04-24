@@ -1,0 +1,67 @@
+[
+  {
+    "id": "item-nft-1",
+    "title": "Cybernetic Sunrise",
+    "description": "A unique generative art piece from the dawn of the digital renaissance. Captures the moment a new consciousness awakens.",
+    "price": "1.5",
+    "currency": "ETH",
+    "sellerId": "roster-3",
+    "sellerName": "Synthwave Sorceress",
+    "type": "NFT",
+    "imageUrl": "/images/gallery/1.jpg",
+    "status": "Available",
+    "createdAt": "2024-07-29T10:00:00Z"
+  },
+  {
+    "id": "item-art-1",
+    "title": "Oil on Canvas No. 7",
+    "description": "A stunning physical painting, exploring themes of isolation and connection in the modern world. Frame included.",
+    "price": "2500",
+    "currency": "USD",
+    "sellerId": "roster-1",
+    "sellerName": "Pixel Painter",
+    "type": "Physical Art",
+    "imageUrl": "/images/gallery/5.jpg",
+    "status": "Available",
+    "createdAt": "2024-07-28T14:30:00Z"
+  },
+  {
+    "id": "item-instrument-1",
+    "title": "Vintage Synth DZ-808",
+    "description": "A well-loved and fully functional vintage synthesizer. Used on several iconic tracks. Perfect for collectors and creators.",
+    "price": "4200",
+    "currency": "USD",
+    "sellerId": "roster-2",
+    "sellerName": "Data Drummer",
+    "type": "Instrument",
+    "imageUrl": "/images/gallery/7.jpg",
+    "status": "Sold",
+    "createdAt": "2024-07-25T11:00:00Z"
+  },
+  {
+    "id": "item-ticket-1",
+    "title": "VIP Pass - Cybernetic Dreams Fest",
+    "description": "One VIP access ticket to the sold-out Cybernetic Dreams Festival. Includes backstage access.",
+    "price": "0.5",
+    "currency": "ETH",
+    "sellerId": "user-789",
+    "sellerName": "ConcertGoer22",
+    "type": "Ticket",
+    "imageUrl": "/images/gallery/9.jpg",
+    "status": "Available",
+    "createdAt": "2024-07-30T09:00:00Z"
+  },
+  {
+    "id": "item-equipment-1",
+    "title": "Studio Lighting Kit",
+    "description": "Professional-grade lighting kit for photography or video production. Includes 3 softboxes, stands, and carrying cases.",
+    "price": "850",
+    "currency": "USD",
+    "sellerId": "roster-1",
+    "sellerName": "Pixel Painter",
+    "type": "Equipment",
+    "imageUrl": "/images/gallery/11.jpg",
+    "status": "Available",
+    "createdAt": "2024-07-27T18:00:00Z"
+  }
+]

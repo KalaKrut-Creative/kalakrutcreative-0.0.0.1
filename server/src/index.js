@@ -119,7 +119,7 @@ app.get('*', (req, res) => {
   return res.status(404).json({ error: 'Client build not available in this runtime.' });
 });
 
-const PORT = process.env.PORT || 8080;
+const PORT = process.env.PORT || 8081;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running on port ${PORT}`);
 });

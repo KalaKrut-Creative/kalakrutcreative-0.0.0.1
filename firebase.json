@@ -10,7 +10,7 @@
       {
         "source": "/api/**",
         "run": {
-          "serviceId": "kalakrutcreative",
+          "serviceId": "kalakrut-server",
           "region": "us-east4"
         }
       },

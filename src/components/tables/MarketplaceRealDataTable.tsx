@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -10,25 +10,25 @@ import {
   TableRow,
 } from "@/components/tables/Table";
 import { Button } from '@/components/ui/Button';
-import { MarketplaceItem, ItemStatus, UserRole } from '@/types';
+import { MarketplaceItem, UserRole } from '@/types';
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '@/components/ui/DropdownMenu';
-import { MoreVertical, Edit, Trash2 } from 'lucide-react';
-import { useData } from '@/contexts/DataContext';
+import { MoreVertical, Edit, Trash2, Download, Loader2 } from 'lucide-react';
 import { useTableState } from '@/hooks/useTableState';
 import { DataTablePagination } from '@/components/tables/DataTablePagination';
 import { useToast } from '@/contexts/ToastContext';
+import { API_BASE_URL } from '@/config';
 
-const StatusPill: React.FC<{ status: ItemStatus }> = ({ status }) => (
+const StatusPill: React.FC<{ status: string }> = ({ status }) => (
     <span
         className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-            status === ItemStatus.AVAILABLE
+            status === 'Available'
                 ? 'bg-green-500/20 text-green-300'
-                : status === ItemStatus.SOLD
+                : status === 'Sold'
                 ? 'bg-yellow-500/20 text-yellow-300'
                 : 'bg-red-500/20 text-red-300'
         }`}
@@ -37,10 +37,45 @@ const StatusPill: React.FC<{ status: ItemStatus }> = ({ status }) => (
     </span>
 );
 
-const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { data: MarketplaceItem[], currentUserId: string, currentUserRole: UserRole }) => {
-  const { getUserById } = useData();
+const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentUserId: string, currentUserRole: UserRole }) => {
   const { notify } = useToast();
-  const [marketItems, setMarketItems] = useState<MarketplaceItem[]>(data);
+  const [marketItems, setMarketItems] = useState<MarketplaceItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchItems = async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/marketplace-items`);
+        if (!response.ok) {
+          throw new Error('Failed to fetch from API');
+        }
+        const data = await response.json();
+        if (data && data.length > 0) {
+          setMarketItems(data);
+        } else {
+          // API returned empty, so we fall back
+          throw new Error('API returned no data, using fallback.');
+        }
+      } catch (error) {
+        console.warn(error);
+        notify('Could not load live marketplace data. Using mock data instead.', 'warn');
+        // Fallback to local mock data
+        try {
+          const fallbackResponse = await fetch('/api/marketplace-items.json');
+          const fallbackData = await fallbackResponse.json();
+          setMarketItems(fallbackData);
+        } catch (fallbackError) {
+          console.error("Failed to load fallback mock data", fallbackError);
+          notify('Critical: Could not load any marketplace data.', 'error');
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchItems();
+  }, [notify]);
 
   const {
     pageIndex,
@@ -51,21 +86,61 @@ const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { da
   } = useTableState<MarketplaceItem>(marketItems, 10);
 
   const handleDelete = (itemId: string) => {
+    // In a real app, this would trigger an API call.
+    // For now, we just update the local state.
     setMarketItems(currentItems => currentItems.filter(item => item.id !== itemId));
     notify(`Item ${itemId} has been successfully deleted.`, 'success');
+  };
+
+  const handleDownload = () => {
+    const isAdmin = currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE;
+    const dataToDownload = isAdmin ? marketItems : marketItems.filter(item => item.sellerId === currentUserId);
+    
+    if (dataToDownload.length === 0) {
+      notify("You have no data to download.", "info");
+      return;
+    }
+
+    const jsonString = JSON.stringify(dataToDownload, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = isAdmin ? 'all-marketplace-data.json' : 'my-marketplace-data.json';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    notify("Data download started.", "success");
   };
 
   const paginatedData = getPaginatedData();
   const pageCount = Math.ceil(marketItems.length / pageSize);
 
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-64 bg-kala-900 text-white rounded-lg">
+        <Loader2 className="animate-spin h-8 w-8 mr-3" />
+        Loading Marketplace Data...
+      </div>
+    );
+  }
+
   return (
     <div className="bg-kala-900 text-white rounded-lg p-6">
-      <h2 className="text-xl font-bold mb-4">Real Marketplace Data</h2>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl font-bold">Marketplace Items</h2>
+        <Button onClick={handleDownload} className="bg-kala-secondary text-kala-900 px-4 py-2 rounded-lg font-bold hover:bg-cyan-400 transition-colors flex items-center gap-2">
+          <Download className="w-4 h-4" />
+          Download Data
+        </Button>
+      </div>
       <Table>
         <TableCaption>A list of items available on the KalaKrut marketplace. {pageCount > 1 && `(Page ${pageIndex + 1} of ${pageCount})`}</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>Item Name</TableHead>
+            <TableHead>Item</TableHead>
             <TableHead>Seller</TableHead>
             <TableHead>Price</TableHead>
             <TableHead>Status</TableHead>
@@ -75,17 +150,15 @@ const MarketplaceRealDataTable = ({ data, currentUserId, currentUserRole }: { da
         <TableBody>
           {paginatedData.map((item) => {
             const canManage = currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE || item.sellerId === currentUserId;
-            const seller = getUserById(item.sellerId);
 
             return (
               <TableRow key={item.id}>
-                <TableCell>{item.name}</TableCell>
-                <TableCell>{seller?.name || 'Unknown Seller'}</TableCell>
-                <TableCell>${item.price.toFixed(2)}</TableCell>
+                <TableCell className="font-medium">{item.title}</TableCell>
+                <TableCell>{item.sellerName || 'Unknown Seller'}</TableCell>
+                <TableCell>{item.price} {item.currency}</TableCell>
                 <TableCell><StatusPill status={item.status} /></TableCell>
                 <TableCell>
                     <div className="flex items-center gap-2">
-                        <Button className="bg-kala-secondary text-kala-900 px-4 py-2 rounded-lg font-bold hover:bg-cyan-400 transition-colors">View</Button>
                         {canManage && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>

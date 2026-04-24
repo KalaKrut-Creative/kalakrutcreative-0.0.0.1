@@ -85,7 +85,7 @@ const TreasuryRealDataTable: React.FC = () => {
           addLog(`Fetched ${apiData.length} off-chain transactions from REAL API.`, LogLevel.INFO, LogCategory.API);
         } else {
           addLog(`Real API failed or did not return JSON. Falling back to mock data.`, LogLevel.WARN, LogCategory.API);
-          const mockResponse = await fetch('/api/treasury_transactions.json'); // CORRECTED MOCK FILE
+          const mockResponse = await fetch('/api/treasury_transactions.json');
           if (mockResponse.ok) {
             apiData = await mockResponse.json();
             addLog(`Loaded ${apiData.length} transactions from MOCK file.`, LogLevel.INFO, LogCategory.DATA);
@@ -95,7 +95,6 @@ const TreasuryRealDataTable: React.FC = () => {
           }
         }
         
-        // Ensure apiData is an array before mapping
         if (Array.isArray(apiData)) {
             offChainTxs = apiData.map((tx: any): Transaction => ({
                 id: tx.id || `json-${Math.random()}`,
@@ -118,7 +117,6 @@ const TreasuryRealDataTable: React.FC = () => {
         notify(offChainError, 'error');
       }
       
-      // 3. Merge and Sort all transactions
       const all = [...onChainTxs, ...offChainTxs].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
       setAllTransactions(all);
 

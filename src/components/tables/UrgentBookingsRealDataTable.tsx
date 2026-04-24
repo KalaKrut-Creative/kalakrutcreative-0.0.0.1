@@ -44,7 +44,9 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
       setIsLoading(false);
     };
 
-    fetchData();
+    if ((!isAdmin && currentUserId) || isAdmin || useMockData) {
+      fetchData();
+    }
   }, [useMockData, isAdmin, currentUserId]);
 
   const handleDelete = async (id: string) => {

@@ -107,13 +107,13 @@ const SupportRequestsRealDataTable: React.FC = () => {
       fetchData(usingMockData ? 1 : page, searchTerm);
     }, 500);
     return () => clearTimeout(debounce);
-  }, [searchTerm, fetchData]);
+  }, [searchTerm, fetchData, page, usingMockData]);
   
   useEffect(() => {
       if (!usingMockData) {
           fetchData(page, searchTerm);
       }
-  }, [page, usingMockData]);
+  }, [page, searchTerm, usingMockData, fetchData]);
 
   const handleResolve = (id: string) => {
     setSupportRequests(prevRequests => 

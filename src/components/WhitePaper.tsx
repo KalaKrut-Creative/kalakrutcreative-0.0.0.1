@@ -6,17 +6,18 @@ import {
   Globe2,
   Coins,
   Users,
-  ArrowLeft,
 } from 'lucide-react';
+// The '?url' suffix is a Vite feature to get the asset URL.
+// This ensures that even during the build process, the path remains correct.
+import whitepaperPdfUrl from '/KalaKrut_Whitepaper_v3.0.1.pdf?url';
 
 const WhitePaper: React.FC = () => {
+
+  // This function now opens the PDF in a new tab.
+  // This prevents the disruptive page reload if the file is not found
+  // and gives a clear error message in the new tab.
   const handleDownload = () => {
-    const link = document.createElement('a');
-    link.href = '/KalaKrut_Whitepaper_v3.0.1.pdf';
-    link.download = 'KalaKrut_Whitepaper_v3.0.1.pdf';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    window.open(whitepaperPdfUrl, '_blank');
   };
 
   return (

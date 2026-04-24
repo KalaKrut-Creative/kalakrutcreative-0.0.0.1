@@ -1,5 +1,9 @@
 import React, { useState, useEffect, memo } from 'react';
-import { BarChart3, Users, DollarSign, Activity } from 'lucide-react';
+import { BarChart3, Users, DollarSign, Activity, AlertTriangle } from 'lucide-react';
+import { API_BASE_URL } from '@/config';
+import { useToast } from '@/contexts/ToastContext';
+import { useLogger } from '@/contexts/LogContext';
+import { LogLevel, LogCategory } from '@/types/logs';
 
 interface AnalyticsData {
   totalUsers: { value: number; change: string };
@@ -12,23 +16,68 @@ interface AnalyticsData {
 
 const AnalyticsDashboard: React.FC = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const { notify } = useToast();
+  const { addLog } = useLogger();
 
   useEffect(() => {
     const fetchData = async () => {
+      setIsLoading(true);
+      setError(null);
       try {
-        const response = await fetch('/api/analytics.json');
-        const analyticsData = await response.json();
-        setData(analyticsData);
-      } catch (error) {
-        console.error('Error fetching analytics data:', error);
+        // Attempt to fetch from the real API first
+        const response = await fetch(`${API_BASE_URL}/api/analytics`, { credentials: 'include' });
+        if (response.ok) {
+          const analyticsData = await response.json();
+          setData(analyticsData);
+          addLog('Fetched analytics data from REAL API.', LogLevel.INFO, LogCategory.API);
+        } else {
+          throw new Error('Real API failed, attempting to fall back to mock data.');
+        }
+      } catch (apiError: any) {
+        addLog(apiError.message, LogLevel.WARN, LogCategory.API);
+        // If the real API fails, fall back to the mock JSON file
+        try {
+          const mockResponse = await fetch('/api/analytics.json');
+          if (mockResponse.ok) {
+            const mockData = await mockResponse.json();
+            setData(mockData);
+            notify('Displaying mock analytics data. Could not connect to the real API.', 'warn');
+            addLog('Loaded analytics from MOCK file.', LogLevel.INFO, LogCategory.DATA);
+          } else {
+            throw new Error('Both real API and mock data file failed.');
+          }
+        } catch (mockError: any) {
+          const errorMessage = `Critical: Failed to load analytics data: ${mockError.message}`;
+          setError(errorMessage);
+          notify(errorMessage, 'error');
+          addLog(errorMessage, LogLevel.CRITICAL, LogCategory.API);
+        }
+      } finally {
+        setIsLoading(false);
       }
     };
 
     fetchData();
-  }, []);
+  }, [notify, addLog]);
+
+  if (isLoading) {
+    return <div>Loading analytics...</div>;
+  }
+
+  if (error) {
+    return (
+        <div className="flex flex-col items-center justify-center h-full bg-kala-900 text-white p-6 rounded-lg">
+            <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Error Loading Analytics</h3>
+            <p className="text-kala-400 text-center">{error}</p>
+        </div>
+    );
+  }
 
   if (!data) {
-    return <div>Loading analytics...</div>;
+    return <div>No analytics data available.</div>;
   }
 
   return (
@@ -59,7 +108,6 @@ const AnalyticsDashboard: React.FC = () => {
           <p className="text-kala-400 text-sm mb-4">
             User Growth (Last 6 Months)
           </p>
-          {/* Mock Chart Graphic */}
           <div className="w-full h-full flex items-end justify-between gap-2 px-4">
             {data.userGrowth.map((h, i) => (
               <div
