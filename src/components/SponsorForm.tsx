@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
+import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Info } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { users } from '../data/users';
@@ -26,7 +26,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formData, setFormData] = useState({
-    companyName: initialData.companyName || '',
+    sponsorName: initialData.sponsorName || '',
     contactPerson: initialData.contactPerson || '',
     email: initialData.email || '',
     phone: initialData.phone || '',
@@ -34,7 +34,10 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
     location: initialData.location || '',
     sponsorshipInterests: initialData.sponsorshipInterests?.join(', ') || '',
     budgetRange: initialData.budgetRange || '',
-    walletAddress: initialData.walletAddress || ''
+    walletAddress: initialData.walletAddress || '',
+    sponsorType: initialData.sponsorType || 'Individual', // new field
+    companyName: initialData.companyName || '',
+    companyRegistrationDetails: initialData.companyRegistrationDetails || '', // new field
   });
 
   const handleAutoDetectLocation = () => {
@@ -66,7 +69,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
     );
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -92,15 +95,10 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
 
     try {
       if (mode === 'edit') {
-        const payload = {
-          name: formData.companyName,
-          website: formData.website,
-        };
-
         const response = await fetch('/api/profile', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(formData),
         });
 
         if (!response.ok) {
@@ -116,7 +114,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
         const method = 'POST';
 
         const payload = {
-          name: formData.companyName,
+          name: formData.sponsorName,
           email: formData.email,
           location: formData.location,
           walletAddress: formData.walletAddress,
@@ -166,11 +164,18 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
     <form onSubmit={handleSubmit} className="space-y-6 pt-8">
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Briefcase className="text-purple-400" /> Company Information</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <select name="sponsorType" onChange={handleChange} value={formData.sponsorType} className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white">
+          <option value="Individual">Individual</option>
+          <option value="Trust">Trust</option>
+          <option value="Charitable">Charitable</option>
+          <option value="Company">Company</option>
+        </select>
+        <input name="sponsorName" onChange={handleChange} value={formData.sponsorName} placeholder="Name (Individual, Trust, or Company)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (if different)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required name="contactPerson" onChange={handleChange} value={formData.contactPerson} placeholder="Primary Contact Person" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="website" onChange={handleChange} value={formData.website} placeholder="Company Website" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="website" onChange={handleChange} value={formData.website} placeholder="Website (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <div className="flex items-center gap-2 md:col-span-2">
             <div className="relative w-full">
                 <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
@@ -186,6 +191,9 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
             </button>
         </div>
         <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        {(formData.sponsorType === 'Company' || formData.sponsorType === 'Trust') &&
+            <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company/Trust Registration Details (e.g. Reg. No, Address)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        }
       </div>
       <div className="border-t border-kala-700/50"></div>
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><ShoppingCart className="text-green-400" /> Sponsorship Details</h3>

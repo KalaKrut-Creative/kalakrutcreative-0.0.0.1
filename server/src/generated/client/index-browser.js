@@ -149,6 +149,8 @@ exports.Prisma.UserScalarFieldEnum = {
   name: 'name',
   email: 'email',
   emailVerified: 'emailVerified',
+  password: 'password',
+  status: 'status',
   avatar: 'avatar',
   role: 'role',
   walletAddress: 'walletAddress',
@@ -160,6 +162,12 @@ exports.Prisma.UserScalarFieldEnum = {
 };
 
 exports.Prisma.VerificationTokenScalarFieldEnum = {
+  identifier: 'identifier',
+  token: 'token',
+  expires: 'expires'
+};
+
+exports.Prisma.PasswordResetTokenScalarFieldEnum = {
   identifier: 'identifier',
   token: 'token',
   expires: 'expires'
@@ -215,6 +223,8 @@ exports.Prisma.VenueProfileScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   venueName: 'venueName',
+  companyName: 'companyName',
+  companyRegistrationDetails: 'companyRegistrationDetails',
   location: 'location',
   bookingEmail: 'bookingEmail',
   address: 'address',
@@ -227,6 +237,8 @@ exports.Prisma.SponsorProfileScalarFieldEnum = {
   userId: 'userId',
   sponsorName: 'sponsorName',
   companyName: 'companyName',
+  companyRegistrationDetails: 'companyRegistrationDetails',
+  sponsorType: 'sponsorType',
   website: 'website',
   focusAreas: 'focusAreas',
   sponsorshipTier: 'sponsorshipTier'
@@ -237,6 +249,8 @@ exports.Prisma.OrganizerProfileScalarFieldEnum = {
   userId: 'userId',
   organizerName: 'organizerName',
   organization: 'organization',
+  companyName: 'companyName',
+  companyRegistrationDetails: 'companyRegistrationDetails',
   pastEvents: 'pastEvents'
 };
 
@@ -244,6 +258,8 @@ exports.Prisma.ServiceProviderProfileScalarFieldEnum = {
   id: 'id',
   userId: 'userId',
   serviceProviderName: 'serviceProviderName',
+  companyName: 'companyName',
+  companyRegistrationDetails: 'companyRegistrationDetails',
   serviceType: 'serviceType',
   rate: 'rate',
   availability: 'availability'
@@ -449,6 +465,16 @@ exports.Prisma.ForumThreadScalarFieldEnum = {
   authorId: 'authorId'
 };
 
+exports.Prisma.EmailTemplateScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  type: 'type',
+  subject: 'subject',
+  body: 'body',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -474,6 +500,12 @@ exports.Prisma.JsonNullValueFilter = {
   JsonNull: Prisma.JsonNull,
   AnyNull: Prisma.AnyNull
 };
+exports.UserStatus = exports.$Enums.UserStatus = {
+  PENDING_PASSWORD_SETUP: 'PENDING_PASSWORD_SETUP',
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE'
+};
+
 exports.UserRole = exports.$Enums.UserRole = {
   ARTIST: 'ARTIST',
   VENUE: 'VENUE',
@@ -547,6 +579,7 @@ exports.Prisma.ModelName = {
   Session: 'Session',
   User: 'User',
   VerificationToken: 'VerificationToken',
+  PasswordResetToken: 'PasswordResetToken',
   HumanResources: 'HumanResources',
   OnboardingRequest: 'OnboardingRequest',
   ArtistProfile: 'ArtistProfile',
@@ -573,7 +606,8 @@ exports.Prisma.ModelName = {
   Log: 'Log',
   UrgentBooking: 'UrgentBooking',
   MarketplaceItem: 'MarketplaceItem',
-  ForumThread: 'ForumThread'
+  ForumThread: 'ForumThread',
+  EmailTemplate: 'EmailTemplate'
 };
 
 /**

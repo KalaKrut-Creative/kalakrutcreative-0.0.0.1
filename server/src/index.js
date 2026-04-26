@@ -1,8 +1,8 @@
 require('dotenv/config');
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
-const fs = require('fs');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 const { getPrisma } = require('./db.js');
 
 const leadsRouter = require('./routes/leads.js');
@@ -24,18 +24,19 @@ const daoGovernorRouter = require('./routes/daoGovernor.js');
 const urgentBookingRouter = require('./routes/urgent-bookings.js');
 const marketplaceRouter = require('./routes/marketplace.js');
 const forumRouter = require('./routes/forum.js');
+const profileRouter = require('./routes/profile.js');
 
 const app = express();
 
-const projectRoot = path.join(__dirname, '..', '..');
-const distDir = path.join(projectRoot, 'dist');
-const distIndex = path.join(distDir, 'index.html');
-const hasClientBuild = fs.existsSync(distIndex);
+const limiter = rateLimit({
+	windowMs: 15 * 60 * 1000, // 15 minutes
+	max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
+	standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
+	lazy: false, // Disable lazy checking
+});
 
-if (hasClientBuild) {
-  app.use(express.static(distDir));
-}
-app.use('/api', express.static(path.join(projectRoot, 'api')));
+app.use(limiter);
+app.use(helmet());
 
 app.use((req, res, next) => {
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
@@ -43,7 +44,8 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // API Routers
 app.use('/api/leads', leadsRouter);
@@ -65,6 +67,7 @@ app.use('/api/dao-governors', daoGovernorRouter);
 app.use('/api/urgent-bookings', urgentBookingRouter);
 app.use('/api/marketplace-items', marketplaceRouter);
 app.use('/api/forum-threads', forumRouter);
+app.use('/api/profile', profileRouter);
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });
@@ -112,14 +115,7 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-app.get('*', (req, res) => {
-  if (hasClientBuild) {
-    return res.sendFile(distIndex);
-  }
-  return res.status(404).json({ error: 'Client build not available in this runtime.' });
-});
-
-const PORT = process.env.PORT || 8081;
+const PORT = process.env.PORT || 8082;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server is running on port ${PORT}`);
 });

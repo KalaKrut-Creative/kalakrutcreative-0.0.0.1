@@ -25,6 +25,12 @@ enum UserRole {
   SYSTEM_ADMIN_LIVE
 }
 
+enum UserStatus {
+  PENDING_PASSWORD_SETUP
+  ACTIVE
+  INACTIVE
+}
+
 enum ContractStatus {
   PENDING
   SIGNED
@@ -110,13 +116,15 @@ model Session {
 }
 
 model User {
-  id            String    @id @default(cuid())
+  id            String     @id @default(cuid())
   name          String?
-  email         String?   @unique
+  email         String?    @unique
   emailVerified DateTime?
+  password      String?
+  status        UserStatus @default(PENDING_PASSWORD_SETUP)
   avatar        String? // Renamed from 'image' for consistency
-  role          UserRole  @default(REVELLER)
-  walletAddress String?
+  role          UserRole   @default(REVELLER)
+  walletAddress String?    @unique // Wallet address should be unique for each user
 
   // Common Profile Fields
   location String?
@@ -163,6 +171,14 @@ model User {
 }
 
 model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model PasswordResetToken {
   identifier String
   token      String   @unique
   expires    DateTime
@@ -224,45 +240,53 @@ model ArtistProfile {
 }
 
 model VenueProfile {
-  id           String   @id @default(cuid())
-  user         User     @relation(fields: [userId], references: [id])
-  userId       String   @unique
-  venueName    String   @unique // Added for explicit naming
-  location     String?
-  bookingEmail String? // Added for direct contact
-  address      String?
-  capacity     Int?
-  amenities    String[]
+  id                         String   @id @default(cuid())
+  user                       User     @relation(fields: [userId], references: [id])
+  userId                     String   @unique
+  venueName                  String   @unique // Added for explicit naming
+  companyName                String?
+  companyRegistrationDetails String?
+  location                   String?
+  bookingEmail               String? // Added for direct contact
+  address                    String?
+  capacity                   Int?
+  amenities                  String[]
 }
 
 model SponsorProfile {
-  id              String   @id @default(cuid())
-  user            User     @relation(fields: [userId], references: [id])
-  userId          String   @unique
-  sponsorName     String   @unique // Added for explicit naming
-  companyName     String?
-  website         String?
-  focusAreas      String[]
-  sponsorshipTier String? // Added from form
+  id                         String   @id @default(cuid())
+  user                       User     @relation(fields: [userId], references: [id])
+  userId                     String   @unique
+  sponsorName                String   @unique // Added for explicit naming
+  companyName                String?
+  companyRegistrationDetails String?
+  sponsorType                String? // e.g., Individual, Trust, Charitable, Company
+  website                    String?
+  focusAreas                 String[]
+  sponsorshipTier            String? // Added from form
 }
 
 model OrganizerProfile {
-  id            String   @id @default(cuid())
-  user          User     @relation(fields: [userId], references: [id])
-  userId        String   @unique
-  organizerName String   @unique // Added for explicit naming
-  organization  String?
-  pastEvents    String[]
+  id                         String   @id @default(cuid())
+  user                       User     @relation(fields: [userId], references: [id])
+  userId                     String   @unique
+  organizerName              String   @unique // Added for explicit naming
+  organization               String?
+  companyName                String?
+  companyRegistrationDetails String?
+  pastEvents                 String[]
 }
 
 model ServiceProviderProfile {
-  id                  String  @id @default(cuid())
-  user                User    @relation(fields: [userId], references: [id])
-  userId              String  @unique
-  serviceProviderName String  @unique // Added for explicit naming
-  serviceType         String // e.g., "Sound Engineer", "Lighting Tech", "Security"
-  rate                String?
-  availability        String?
+  id                         String  @id @default(cuid())
+  user                       User    @relation(fields: [userId], references: [id])
+  userId                     String  @unique
+  serviceProviderName        String  @unique // Added for explicit naming
+  companyName                String?
+  companyRegistrationDetails String?
+  serviceType                String // e.g., "Sound Engineer", "Lighting Tech", "Security"
+  rate                       String?
+  availability               String?
 }
 
 model RevellerProfile {
@@ -480,7 +504,7 @@ model JoinRequest {
   email         String   @unique
   name          String
   location      String?
-  walletAddress String?  @unique
+  walletAddress String? // Optional, no longer unique here
   status        String   @default("PENDING")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -538,4 +562,14 @@ model ForumThread {
   updatedAt  DateTime @updatedAt
   author     User     @relation(fields: [authorId], references: [id])
   authorId   String
+}
+
+model EmailTemplate {
+  id        String   @id @default(cuid())
+  name      String // User-friendly name for the admin panel, e.g., "Password Reset"
+  type      String   @unique // Programmatic identifier, e.g., "PASSWORD_RESET"
+  subject   String
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

@@ -88,16 +88,10 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
 
     try {
       if (mode === 'edit') {
-        const payload = {
-          name: formData.name,
-          interests: formData.interests.split(',').map(interest => interest.trim()).filter(interest => interest),
-          walletAddress: formData.walletAddress
-        };
-
         const response = await fetch('/api/profile', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(formData),
         });
 
         if (!response.ok) {

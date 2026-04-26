@@ -34,7 +34,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     previousEvents: initialData.previousEvents?.join(', ') || '',
     organizerType: initialData.organizerType || '',
     companyName: initialData.companyName || '',
-    companyReg: initialData.companyReg || '',
+    companyRegistrationDetails: initialData.companyRegistrationDetails || '',
     walletAddress: initialData.walletAddress || ''
   });
 
@@ -93,18 +93,10 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
 
     try {
       if (mode === 'edit') {
-        const payload = {
-          name: formData.organizerName,
-          website: formData.website,
-          organizerName: formData.organizerName,
-          organizerType: formData.organizerType,
-          location: formData.location
-        };
-
         const response = await fetch('/api/profile', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(formData),
         });
 
         if (!response.ok) {
@@ -117,7 +109,6 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
         onComplete();
       } else {
         const url = `${API_BASE_URL}/api/join-requests`;
-        const method = 'POST';
 
         const payload = {
           name: formData.organizerName,
@@ -125,13 +116,11 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
           location: formData.location,
           walletAddress: formData.walletAddress,
           role,
-          formData: {
-            ...formData,
-          }
+          formData
         };
 
         const response = await fetch(url, {
-          method,
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
@@ -189,14 +178,15 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
             </button>
         </div>
         <input name="organizerType" onChange={handleChange} value={formData.organizerType} placeholder="Organizer Type (e.g., Collective, Individual)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)
+" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <textarea required name="previousEvents" rows={4} onChange={handleChange} value={formData.previousEvents} placeholder="Notable Past Events (Please list up to 3)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>
       <div className="border-t border-kala-700/50"></div>
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Briefcase className="text-green-400" /> Company Details</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (If applicable)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="companyReg" onChange={handleChange} value={formData.companyReg} placeholder="Company Registration No. (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company Registration Details (Optional)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>
       <button type="submit" disabled={isSubmitting} className="w-full bg-kala-secondary text-kala-900 font-bold py-4 rounded-xl hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/20 disabled:opacity-50">
         {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}

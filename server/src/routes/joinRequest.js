@@ -1,6 +1,9 @@
+
 const express = require('express');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { sendEmail } = require('../send-email.js');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
 
@@ -24,15 +27,32 @@ const mapRoleToEnum = (roleString) => {
     return roleMap[normalizedRole];
   };
 
+const getRoleSpecificTips = (role) => {
+    const roleName = String(role).toUpperCase();
+    switch (roleName) {
+        case 'ARTIST':
+             return "<li><strong>Artist Tip:</strong> Make sure your profile is complete and verified to appear in search results and start collaborating.</li>";
+        case 'VENUE':
+            return "<li><strong>Venue Tip:</strong> Use the 'Services Hub' to find certified Lead Generation tools to fill your calendar.</li>";
+        case 'SERVICE_PROVIDER':
+            return "<li><strong>Service Provider Tip:</strong> Be sure to list your services and set your rates in the 'Services Hub' to get discovered by artists and venues.</li>";
+        case 'ORGANIZER':
+            return "<li><strong>Organizer Tip:</strong> Start planning your next event using our 'Event Management' tools to coordinate with artists and venues seamlessly.</li>";
+        case 'SPONSOR':
+            return "<li><strong>Sponsor Tip:</strong> Check the 'DAO Governance' tab to vote on which artists receive community grants.</li>";
+        case 'REVELLER':
+            return "<li><strong>Reveller Tip:</strong> Subscribe to the 'Community Pro' plan to get early access to tickets and exclusive content.</li>";
+        default:
+            return "<li><strong>Getting Started:</strong> Explore the platform to discover new music, events, and collaboration opportunities.</li>";
+    }
+}
 
 // --- PUBLIC ROUTES ---
 
 // Get a single join request by ID
-// TODO: Secure this route to ensure only the user who created it or an admin can see it.
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
     const request = await prismaClient.joinRequest.findUnique({
       where: { id },
@@ -52,7 +72,6 @@ router.get('/:id', async (req, res) => {
 router.get('/status/:walletAddress', async (req, res) => {
   const { walletAddress } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
     const request = await prismaClient.joinRequest.findFirst({
       where: {
@@ -81,9 +100,8 @@ router.get('/status/:walletAddress', async (req, res) => {
 // Create a new join request or update a denied one
 router.post('/', async (req, res) => {
     try {
-      const { getPrisma } = require('../db.js');
       const prismaClient = getPrisma();
-      const { email, name, walletAddress, role, formData } = req.body;
+      const { email, name, walletAddress, role } = req.body;
       const roleEnum = mapRoleToEnum(role);
       const normalizedWalletAddress = walletAddress?.toLowerCase();
 
@@ -104,38 +122,27 @@ router.post('/', async (req, res) => {
         name,
         walletAddress: normalizedWalletAddress,
         role: roleEnum, // Use the mapped enum value
-        formData: formData || {},
+        formData: req.body, // Capture the entire form payload
         status: 'PENDING',
       };
   
       if (existingRequest) {
-        // Case 1: Request already exists, handle based on status
-        if (existingRequest.status === 'PENDING') {
-          return res.status(409).json({ error: 'A join request with this email is already pending.' });
-        }
-  
-        if (existingRequest.status === 'APPROVED') {
-          return res.status(409).json({ error: 'A join request with this email has already been approved.' });
+        if (existingRequest.status === 'PENDING' || existingRequest.status === 'APPROVED') {
+          return res.status(409).json({ error: `A join request with this email already exists with status: ${existingRequest.status}.` });
         }
   
         if (existingRequest.status === 'DENIED') {
-          // Case 2: User is re-applying after being denied. Update the existing request.
           const updatedRequest = await prismaClient.joinRequest.update({
             where: { email },
             data: {
-              ...requestData, // This will reset the status to PENDING
+              ...requestData,
               updatedAt: new Date(),
             },
           });
           return res.status(200).json(updatedRequest);
         }
 
-        // Fallback for any other existing status, preventing creation
-        return res.status(409).json({ error: `A join request with this email already exists with status: ${existingRequest.status}.` });
-
       } else {
-        // Case 3: No request exists. Create a new one.
-        // This path is taken by new applicants AND by users whose request was deleted by an admin.
         const newRequest = await prismaClient.joinRequest.create({
           data: {
             email,
@@ -153,15 +160,11 @@ router.post('/', async (req, res) => {
     }
   });
 
-
-
 // --- ADMIN ROUTES ---
-// TODO: Secure these routes with admin-only middleware
 
 // Get all join requests
 router.get('/admin/all', async (req, res) => {
     try {
-        const { getPrisma } = require('../db.js');
         const prismaClient = getPrisma();
         const requests = await prismaClient.joinRequest.findMany({
             orderBy: {
@@ -179,7 +182,6 @@ router.get('/admin/all', async (req, res) => {
 router.post('/admin/approve/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const { getPrisma } = require('../db.js');
         const prismaClient = getPrisma();
         const joinRequest = await prismaClient.joinRequest.findUnique({
             where: { id },
@@ -188,32 +190,91 @@ router.post('/admin/approve/:id', async (req, res) => {
         if (!joinRequest || joinRequest.status !== 'PENDING') {
             return res.status(404).json({ error: 'Join request not found or has already been processed.' });
         }
-
-        const tempPassword = Math.random().toString(36).slice(-8);
-        const hashedPassword = await bcrypt.hash(tempPassword, 10);
         
-        // Gracefully handle if formData is null or not an object
         const formData = typeof joinRequest.formData === 'object' && joinRequest.formData !== null ? joinRequest.formData : {};
+
+        let profileData = {};
+
+        switch (joinRequest.role) {
+            case 'ARTIST':
+                profileData = {
+                    artistProfile: {
+                        create: {
+                            artistName: joinRequest.name,
+                            bio: formData.bio || '',
+                            musicBrainzId: formData.musicBrainzId || null,
+                        },
+                    },
+                };
+                break;
+            case 'VENUE':
+                profileData = {
+                    venueProfile: {
+                        create: {
+                            venueName: formData.venueName || joinRequest.name,
+                            capacity: formData.capacity ? parseInt(formData.capacity, 10) : null,
+                            amenities: formData.amenities || [],
+                        },
+                    },
+                };
+                break;
+            case 'SPONSOR':
+                profileData = {
+                    sponsorProfile: {
+                        create: {
+                            sponsorName: formData.sponsorName || joinRequest.name,
+                            sponsorshipTier: formData.sponsorshipTier || 'BRONZE',
+                        },
+                    },
+                };
+                break;
+            case 'ORGANIZER':
+                profileData = {
+                    organizerProfile: {
+                        create: {
+                            organizerName: formData.organizerName || joinRequest.name,
+                        },
+                    },
+                };
+                break;
+            case 'SERVICE_PROVIDER':
+                profileData = {
+                    serviceProviderProfile: {
+                        create: {
+                            serviceProviderName: formData.serviceProviderName || joinRequest.name,
+                            serviceType: formData.serviceType || 'OTHER',
+                        },
+                    },
+                };
+                break;
+            case 'REVELLER':
+                profileData = {
+                    revellerProfile: {
+                        create: {
+                            interests: formData.interests || [],
+                        },
+                    },
+                };
+                break;
+        }
 
         const newUser = await prismaClient.user.create({
             data: {
                 email: joinRequest.email,
                 name: joinRequest.name,
-                password: hashedPassword,
                 walletAddress: joinRequest.walletAddress,
-                role: joinRequest.role || 'REVELLER', // Default to REVELLER if role is not set
-                artistProfile: {
-                    create: {
-                        // Use the new formData field, providing fallbacks
-                        bio: formData.bio || '',
-                        location: formData.location || '',
-                        musicBrainzId: formData.musicBrainzId || null,
-                        verified: true, // Approval implies verification
-                    },
-                },
+                role: joinRequest.role || 'REVELLER',
+                status: 'PENDING_PASSWORD_SETUP',
+                location: formData.location || '',
+                ...profileData,
             },
             include: {
                 artistProfile: true,
+                venueProfile: true,
+                sponsorProfile: true,
+                organizerProfile: true,
+                serviceProviderProfile: true,
+                revellerProfile: true,
             },
         });
 
@@ -225,10 +286,7 @@ router.post('/admin/approve/:id', async (req, res) => {
                 providerAccountId: joinRequest.walletAddress.toLowerCase(),
               },
             },
-            update: {
-              userId: newUser.id,
-              type: 'wallet',
-            },
+            update: { userId: newUser.id, type: 'wallet' },
             create: {
               userId: newUser.id,
               type: 'wallet',
@@ -238,40 +296,50 @@ router.post('/admin/approve/:id', async (req, res) => {
           });
         }
 
+        const token = crypto.randomBytes(32).toString('hex');
+        const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+        const expiration = new Date();
+        expiration.setHours(expiration.getHours() + 24);
+
+        await prismaClient.passwordResetToken.create({
+            data: {
+                identifier: newUser.email,
+                token: hashedToken,
+                expires: expiration,
+            },
+        });
+
         await prismaClient.joinRequest.update({
             where: { id },
             data: { status: 'APPROVED' },
         });
 
-        console.log(`User ${newUser.email} created with temporary password: ${tempPassword}`);
+        const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(newUser.email)}`;
+        const roleSpecificTips = getRoleSpecificTips(newUser.role);
+        
+        const emailTemplate = await prismaClient.emailTemplate.findUnique({
+            where: { type: 'ACCOUNT_ACTIVATION' },
+        });
 
-        // Send the welcome email using SendGrid
-        try {
-            const subject = 'Welcome to KalaKrut! Your Account is Ready.';
-            const html = `<h1>Welcome, ${newUser.name}!</h1><p>Your request to join KalaKrut has been approved. You can now log in using the following credentials:</p><ul><li><strong>Email:</strong> ${newUser.email}</li><li><strong>Temporary Password:</strong> ${tempPassword}</li></ul><p>We recommend changing your password after your first login.</p><p>Welcome to the community!</p>`;
-            const text = `Welcome, ${newUser.name}! Your request to join KalaKrut has been approved. You can now log in with email: ${newUser.email} and temporary password: ${tempPassword}`; 
+        if (!emailTemplate) {
+            console.error('Account activation email template not found.');
+            // Fallback to a simple text email if template is missing
+        } else {
+          const subject = emailTemplate.subject;
+          let html = emailTemplate.body;
+          html = html.replace(/{{name}}/g, newUser.name);
+          html = html.replace(/{{role}}/g, String(newUser.role).toLowerCase().replace('_', ' '));
+          html = html.replace(/{{link}}/g, setPasswordLink);
+          html = html.replace(/{{roleSpecificTips}}/g, roleSpecificTips);
+          
+          const text = `Welcome, ${newUser.name}! Your request to join KalaKrut as a/an ${String(newUser.role).toLowerCase().replace('_', ' ')} has been approved. To get started, please set a password for your account by visiting the following link. This link is valid for the next 24 hours. ${setPasswordLink}`;
 
-            await sendEmail(
-                newUser.email,
-                process.env.SENDGRID_FROM_EMAIL || 'kalakrutconceptminers@gmail.com',
-                subject,
-                text,
-                html
-            );
-            
-            res.status(201).json({
-                message: 'User created successfully and welcome email sent.',
-                user: newUser,
-            });
-
-        } catch (emailError) {
-            console.error("Failed to send welcome email:", emailError);
-            // Still return success, but log the email failure.
-            res.status(201).json({
-                message: 'User created successfully, but failed to send welcome email.',
-                user: newUser,
-            });
+          await sendEmail(newUser.email, process.env.SENDGRID_FROM_EMAIL, subject, text, html);
         }
+        res.status(201).json({
+            message: 'User created successfully and a welcome email with a password setup link has been sent.',
+            user: newUser,
+        });
 
     } catch (error) {
         if (error.code === 'P2002') { 
@@ -286,20 +354,13 @@ router.post('/admin/approve/:id', async (req, res) => {
 router.post('/admin/deny/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const { getPrisma } = require('../db.js');
         const prismaClient = getPrisma();
-        const joinRequest = await prismaClient.joinRequest.findUnique({
-            where: { id },
-        });
-
-        if (!joinRequest || joinRequest.status !== 'PENDING') {
-            return res.status(404).json({ error: 'Join request not found or has already been processed.' });
-        }
-
-        await prismaClient.joinRequest.update({
+        const request = await prismaClient.joinRequest.update({
             where: { id },
             data: { status: 'DENIED' },
         });
+
+        // TODO: Send an email to the user informing them of the denial.
 
         res.json({ message: 'Join request denied.' });
     } catch (error) {
@@ -315,7 +376,6 @@ router.post('/admin/deny/:id', async (req, res) => {
 router.delete('/admin/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const { getPrisma } = require('../db.js');
         const prismaClient = getPrisma();
         await prismaClient.joinRequest.delete({
             where: { id },

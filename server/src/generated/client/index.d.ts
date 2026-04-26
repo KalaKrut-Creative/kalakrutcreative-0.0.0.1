@@ -34,6 +34,11 @@ export type User = $Result.DefaultSelection<Prisma.$UserPayload>
  */
 export type VerificationToken = $Result.DefaultSelection<Prisma.$VerificationTokenPayload>
 /**
+ * Model PasswordResetToken
+ * 
+ */
+export type PasswordResetToken = $Result.DefaultSelection<Prisma.$PasswordResetTokenPayload>
+/**
  * Model HumanResources
  * 
  */
@@ -168,12 +173,26 @@ export type MarketplaceItem = $Result.DefaultSelection<Prisma.$MarketplaceItemPa
  * 
  */
 export type ForumThread = $Result.DefaultSelection<Prisma.$ForumThreadPayload>
+/**
+ * Model EmailTemplate
+ * 
+ */
+export type EmailTemplate = $Result.DefaultSelection<Prisma.$EmailTemplatePayload>
 
 /**
  * Enums
  */
 export namespace $Enums {
-  export const UserRole: {
+  export const UserStatus: {
+  PENDING_PASSWORD_SETUP: 'PENDING_PASSWORD_SETUP',
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE'
+};
+
+export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus]
+
+
+export const UserRole: {
   ARTIST: 'ARTIST',
   VENUE: 'VENUE',
   SERVICE_PROVIDER: 'SERVICE_PROVIDER',
@@ -268,6 +287,10 @@ export const LogCategory: {
 export type LogCategory = (typeof LogCategory)[keyof typeof LogCategory]
 
 }
+
+export type UserStatus = $Enums.UserStatus
+
+export const UserStatus: typeof $Enums.UserStatus
 
 export type UserRole = $Enums.UserRole
 
@@ -467,6 +490,16 @@ export class PrismaClient<
     * ```
     */
   get verificationToken(): Prisma.VerificationTokenDelegate<ExtArgs>;
+
+  /**
+   * `prisma.passwordResetToken`: Exposes CRUD operations for the **PasswordResetToken** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more PasswordResetTokens
+    * const passwordResetTokens = await prisma.passwordResetToken.findMany()
+    * ```
+    */
+  get passwordResetToken(): Prisma.PasswordResetTokenDelegate<ExtArgs>;
 
   /**
    * `prisma.humanResources`: Exposes CRUD operations for the **HumanResources** model.
@@ -737,6 +770,16 @@ export class PrismaClient<
     * ```
     */
   get forumThread(): Prisma.ForumThreadDelegate<ExtArgs>;
+
+  /**
+   * `prisma.emailTemplate`: Exposes CRUD operations for the **EmailTemplate** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EmailTemplates
+    * const emailTemplates = await prisma.emailTemplate.findMany()
+    * ```
+    */
+  get emailTemplate(): Prisma.EmailTemplateDelegate<ExtArgs>;
 }
 
 export namespace Prisma {
@@ -1182,6 +1225,7 @@ export namespace Prisma {
     Session: 'Session',
     User: 'User',
     VerificationToken: 'VerificationToken',
+    PasswordResetToken: 'PasswordResetToken',
     HumanResources: 'HumanResources',
     OnboardingRequest: 'OnboardingRequest',
     ArtistProfile: 'ArtistProfile',
@@ -1208,7 +1252,8 @@ export namespace Prisma {
     Log: 'Log',
     UrgentBooking: 'UrgentBooking',
     MarketplaceItem: 'MarketplaceItem',
-    ForumThread: 'ForumThread'
+    ForumThread: 'ForumThread',
+    EmailTemplate: 'EmailTemplate'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1224,7 +1269,7 @@ export namespace Prisma {
 
   export type TypeMap<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, ClientOptions = {}> = {
     meta: {
-      modelProps: "account" | "session" | "user" | "verificationToken" | "humanResources" | "onboardingRequest" | "artistProfile" | "venueProfile" | "sponsorProfile" | "organizerProfile" | "serviceProviderProfile" | "revellerProfile" | "daoMemberProfile" | "gig" | "contract" | "dAOProposal" | "collabProposal" | "vote" | "event" | "eventTicket" | "nFT" | "fractionalize" | "fractionalTokenOwner" | "escrowContract" | "lead" | "fiatTransaction" | "joinRequest" | "log" | "urgentBooking" | "marketplaceItem" | "forumThread"
+      modelProps: "account" | "session" | "user" | "verificationToken" | "passwordResetToken" | "humanResources" | "onboardingRequest" | "artistProfile" | "venueProfile" | "sponsorProfile" | "organizerProfile" | "serviceProviderProfile" | "revellerProfile" | "daoMemberProfile" | "gig" | "contract" | "dAOProposal" | "collabProposal" | "vote" | "event" | "eventTicket" | "nFT" | "fractionalize" | "fractionalTokenOwner" | "escrowContract" | "lead" | "fiatTransaction" | "joinRequest" | "log" | "urgentBooking" | "marketplaceItem" | "forumThread" | "emailTemplate"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1505,6 +1550,76 @@ export namespace Prisma {
           count: {
             args: Prisma.VerificationTokenCountArgs<ExtArgs>
             result: $Utils.Optional<VerificationTokenCountAggregateOutputType> | number
+          }
+        }
+      }
+      PasswordResetToken: {
+        payload: Prisma.$PasswordResetTokenPayload<ExtArgs>
+        fields: Prisma.PasswordResetTokenFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.PasswordResetTokenFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.PasswordResetTokenFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+          }
+          findFirst: {
+            args: Prisma.PasswordResetTokenFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.PasswordResetTokenFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+          }
+          findMany: {
+            args: Prisma.PasswordResetTokenFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>[]
+          }
+          create: {
+            args: Prisma.PasswordResetTokenCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+          }
+          createMany: {
+            args: Prisma.PasswordResetTokenCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.PasswordResetTokenCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>[]
+          }
+          delete: {
+            args: Prisma.PasswordResetTokenDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+          }
+          update: {
+            args: Prisma.PasswordResetTokenUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+          }
+          deleteMany: {
+            args: Prisma.PasswordResetTokenDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.PasswordResetTokenUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.PasswordResetTokenUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$PasswordResetTokenPayload>
+          }
+          aggregate: {
+            args: Prisma.PasswordResetTokenAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregatePasswordResetToken>
+          }
+          groupBy: {
+            args: Prisma.PasswordResetTokenGroupByArgs<ExtArgs>
+            result: $Utils.Optional<PasswordResetTokenGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.PasswordResetTokenCountArgs<ExtArgs>
+            result: $Utils.Optional<PasswordResetTokenCountAggregateOutputType> | number
           }
         }
       }
@@ -3395,6 +3510,76 @@ export namespace Prisma {
           count: {
             args: Prisma.ForumThreadCountArgs<ExtArgs>
             result: $Utils.Optional<ForumThreadCountAggregateOutputType> | number
+          }
+        }
+      }
+      EmailTemplate: {
+        payload: Prisma.$EmailTemplatePayload<ExtArgs>
+        fields: Prisma.EmailTemplateFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EmailTemplateFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EmailTemplateFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          findFirst: {
+            args: Prisma.EmailTemplateFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EmailTemplateFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          findMany: {
+            args: Prisma.EmailTemplateFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>[]
+          }
+          create: {
+            args: Prisma.EmailTemplateCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          createMany: {
+            args: Prisma.EmailTemplateCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EmailTemplateCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>[]
+          }
+          delete: {
+            args: Prisma.EmailTemplateDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          update: {
+            args: Prisma.EmailTemplateUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          deleteMany: {
+            args: Prisma.EmailTemplateDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EmailTemplateUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          upsert: {
+            args: Prisma.EmailTemplateUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EmailTemplatePayload>
+          }
+          aggregate: {
+            args: Prisma.EmailTemplateAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEmailTemplate>
+          }
+          groupBy: {
+            args: Prisma.EmailTemplateGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EmailTemplateGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EmailTemplateCountArgs<ExtArgs>
+            result: $Utils.Optional<EmailTemplateCountAggregateOutputType> | number
           }
         }
       }
@@ -5906,6 +6091,8 @@ export namespace Prisma {
     name: string | null
     email: string | null
     emailVerified: Date | null
+    password: string | null
+    status: $Enums.UserStatus | null
     avatar: string | null
     role: $Enums.UserRole | null
     walletAddress: string | null
@@ -5920,6 +6107,8 @@ export namespace Prisma {
     name: string | null
     email: string | null
     emailVerified: Date | null
+    password: string | null
+    status: $Enums.UserStatus | null
     avatar: string | null
     role: $Enums.UserRole | null
     walletAddress: string | null
@@ -5934,6 +6123,8 @@ export namespace Prisma {
     name: number
     email: number
     emailVerified: number
+    password: number
+    status: number
     avatar: number
     role: number
     walletAddress: number
@@ -5951,6 +6142,8 @@ export namespace Prisma {
     name?: true
     email?: true
     emailVerified?: true
+    password?: true
+    status?: true
     avatar?: true
     role?: true
     walletAddress?: true
@@ -5965,6 +6158,8 @@ export namespace Prisma {
     name?: true
     email?: true
     emailVerified?: true
+    password?: true
+    status?: true
     avatar?: true
     role?: true
     walletAddress?: true
@@ -5979,6 +6174,8 @@ export namespace Prisma {
     name?: true
     email?: true
     emailVerified?: true
+    password?: true
+    status?: true
     avatar?: true
     role?: true
     walletAddress?: true
@@ -6067,6 +6264,8 @@ export namespace Prisma {
     name: string | null
     email: string | null
     emailVerified: Date | null
+    password: string | null
+    status: $Enums.UserStatus
     avatar: string | null
     role: $Enums.UserRole
     walletAddress: string | null
@@ -6099,6 +6298,8 @@ export namespace Prisma {
     name?: boolean
     email?: boolean
     emailVerified?: boolean
+    password?: boolean
+    status?: boolean
     avatar?: boolean
     role?: boolean
     walletAddress?: boolean
@@ -6142,6 +6343,8 @@ export namespace Prisma {
     name?: boolean
     email?: boolean
     emailVerified?: boolean
+    password?: boolean
+    status?: boolean
     avatar?: boolean
     role?: boolean
     walletAddress?: boolean
@@ -6157,6 +6360,8 @@ export namespace Prisma {
     name?: boolean
     email?: boolean
     emailVerified?: boolean
+    password?: boolean
+    status?: boolean
     avatar?: boolean
     role?: boolean
     walletAddress?: boolean
@@ -6235,6 +6440,8 @@ export namespace Prisma {
       name: string | null
       email: string | null
       emailVerified: Date | null
+      password: string | null
+      status: $Enums.UserStatus
       avatar: string | null
       role: $Enums.UserRole
       walletAddress: string | null
@@ -6667,6 +6874,8 @@ export namespace Prisma {
     readonly name: FieldRef<"User", 'String'>
     readonly email: FieldRef<"User", 'String'>
     readonly emailVerified: FieldRef<"User", 'DateTime'>
+    readonly password: FieldRef<"User", 'String'>
+    readonly status: FieldRef<"User", 'UserStatus'>
     readonly avatar: FieldRef<"User", 'String'>
     readonly role: FieldRef<"User", 'UserRole'>
     readonly walletAddress: FieldRef<"User", 'String'>
@@ -8344,6 +8553,860 @@ export namespace Prisma {
      * Select specific fields to fetch from the VerificationToken
      */
     select?: VerificationTokenSelect<ExtArgs> | null
+  }
+
+
+  /**
+   * Model PasswordResetToken
+   */
+
+  export type AggregatePasswordResetToken = {
+    _count: PasswordResetTokenCountAggregateOutputType | null
+    _min: PasswordResetTokenMinAggregateOutputType | null
+    _max: PasswordResetTokenMaxAggregateOutputType | null
+  }
+
+  export type PasswordResetTokenMinAggregateOutputType = {
+    identifier: string | null
+    token: string | null
+    expires: Date | null
+  }
+
+  export type PasswordResetTokenMaxAggregateOutputType = {
+    identifier: string | null
+    token: string | null
+    expires: Date | null
+  }
+
+  export type PasswordResetTokenCountAggregateOutputType = {
+    identifier: number
+    token: number
+    expires: number
+    _all: number
+  }
+
+
+  export type PasswordResetTokenMinAggregateInputType = {
+    identifier?: true
+    token?: true
+    expires?: true
+  }
+
+  export type PasswordResetTokenMaxAggregateInputType = {
+    identifier?: true
+    token?: true
+    expires?: true
+  }
+
+  export type PasswordResetTokenCountAggregateInputType = {
+    identifier?: true
+    token?: true
+    expires?: true
+    _all?: true
+  }
+
+  export type PasswordResetTokenAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PasswordResetToken to aggregate.
+     */
+    where?: PasswordResetTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PasswordResetTokens to fetch.
+     */
+    orderBy?: PasswordResetTokenOrderByWithRelationInput | PasswordResetTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: PasswordResetTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PasswordResetTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PasswordResetTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned PasswordResetTokens
+    **/
+    _count?: true | PasswordResetTokenCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: PasswordResetTokenMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: PasswordResetTokenMaxAggregateInputType
+  }
+
+  export type GetPasswordResetTokenAggregateType<T extends PasswordResetTokenAggregateArgs> = {
+        [P in keyof T & keyof AggregatePasswordResetToken]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregatePasswordResetToken[P]>
+      : GetScalarType<T[P], AggregatePasswordResetToken[P]>
+  }
+
+
+
+
+  export type PasswordResetTokenGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: PasswordResetTokenWhereInput
+    orderBy?: PasswordResetTokenOrderByWithAggregationInput | PasswordResetTokenOrderByWithAggregationInput[]
+    by: PasswordResetTokenScalarFieldEnum[] | PasswordResetTokenScalarFieldEnum
+    having?: PasswordResetTokenScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: PasswordResetTokenCountAggregateInputType | true
+    _min?: PasswordResetTokenMinAggregateInputType
+    _max?: PasswordResetTokenMaxAggregateInputType
+  }
+
+  export type PasswordResetTokenGroupByOutputType = {
+    identifier: string
+    token: string
+    expires: Date
+    _count: PasswordResetTokenCountAggregateOutputType | null
+    _min: PasswordResetTokenMinAggregateOutputType | null
+    _max: PasswordResetTokenMaxAggregateOutputType | null
+  }
+
+  type GetPasswordResetTokenGroupByPayload<T extends PasswordResetTokenGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<PasswordResetTokenGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof PasswordResetTokenGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], PasswordResetTokenGroupByOutputType[P]>
+            : GetScalarType<T[P], PasswordResetTokenGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type PasswordResetTokenSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    identifier?: boolean
+    token?: boolean
+    expires?: boolean
+  }, ExtArgs["result"]["passwordResetToken"]>
+
+  export type PasswordResetTokenSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    identifier?: boolean
+    token?: boolean
+    expires?: boolean
+  }, ExtArgs["result"]["passwordResetToken"]>
+
+  export type PasswordResetTokenSelectScalar = {
+    identifier?: boolean
+    token?: boolean
+    expires?: boolean
+  }
+
+
+  export type $PasswordResetTokenPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "PasswordResetToken"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      identifier: string
+      token: string
+      expires: Date
+    }, ExtArgs["result"]["passwordResetToken"]>
+    composites: {}
+  }
+
+  type PasswordResetTokenGetPayload<S extends boolean | null | undefined | PasswordResetTokenDefaultArgs> = $Result.GetResult<Prisma.$PasswordResetTokenPayload, S>
+
+  type PasswordResetTokenCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<PasswordResetTokenFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: PasswordResetTokenCountAggregateInputType | true
+    }
+
+  export interface PasswordResetTokenDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['PasswordResetToken'], meta: { name: 'PasswordResetToken' } }
+    /**
+     * Find zero or one PasswordResetToken that matches the filter.
+     * @param {PasswordResetTokenFindUniqueArgs} args - Arguments to find a PasswordResetToken
+     * @example
+     * // Get one PasswordResetToken
+     * const passwordResetToken = await prisma.passwordResetToken.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends PasswordResetTokenFindUniqueArgs>(args: SelectSubset<T, PasswordResetTokenFindUniqueArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one PasswordResetToken that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {PasswordResetTokenFindUniqueOrThrowArgs} args - Arguments to find a PasswordResetToken
+     * @example
+     * // Get one PasswordResetToken
+     * const passwordResetToken = await prisma.passwordResetToken.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends PasswordResetTokenFindUniqueOrThrowArgs>(args: SelectSubset<T, PasswordResetTokenFindUniqueOrThrowArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first PasswordResetToken that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenFindFirstArgs} args - Arguments to find a PasswordResetToken
+     * @example
+     * // Get one PasswordResetToken
+     * const passwordResetToken = await prisma.passwordResetToken.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends PasswordResetTokenFindFirstArgs>(args?: SelectSubset<T, PasswordResetTokenFindFirstArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first PasswordResetToken that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenFindFirstOrThrowArgs} args - Arguments to find a PasswordResetToken
+     * @example
+     * // Get one PasswordResetToken
+     * const passwordResetToken = await prisma.passwordResetToken.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends PasswordResetTokenFindFirstOrThrowArgs>(args?: SelectSubset<T, PasswordResetTokenFindFirstOrThrowArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more PasswordResetTokens that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all PasswordResetTokens
+     * const passwordResetTokens = await prisma.passwordResetToken.findMany()
+     * 
+     * // Get first 10 PasswordResetTokens
+     * const passwordResetTokens = await prisma.passwordResetToken.findMany({ take: 10 })
+     * 
+     * // Only select the `identifier`
+     * const passwordResetTokenWithIdentifierOnly = await prisma.passwordResetToken.findMany({ select: { identifier: true } })
+     * 
+     */
+    findMany<T extends PasswordResetTokenFindManyArgs>(args?: SelectSubset<T, PasswordResetTokenFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a PasswordResetToken.
+     * @param {PasswordResetTokenCreateArgs} args - Arguments to create a PasswordResetToken.
+     * @example
+     * // Create one PasswordResetToken
+     * const PasswordResetToken = await prisma.passwordResetToken.create({
+     *   data: {
+     *     // ... data to create a PasswordResetToken
+     *   }
+     * })
+     * 
+     */
+    create<T extends PasswordResetTokenCreateArgs>(args: SelectSubset<T, PasswordResetTokenCreateArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many PasswordResetTokens.
+     * @param {PasswordResetTokenCreateManyArgs} args - Arguments to create many PasswordResetTokens.
+     * @example
+     * // Create many PasswordResetTokens
+     * const passwordResetToken = await prisma.passwordResetToken.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends PasswordResetTokenCreateManyArgs>(args?: SelectSubset<T, PasswordResetTokenCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many PasswordResetTokens and returns the data saved in the database.
+     * @param {PasswordResetTokenCreateManyAndReturnArgs} args - Arguments to create many PasswordResetTokens.
+     * @example
+     * // Create many PasswordResetTokens
+     * const passwordResetToken = await prisma.passwordResetToken.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many PasswordResetTokens and only return the `identifier`
+     * const passwordResetTokenWithIdentifierOnly = await prisma.passwordResetToken.createManyAndReturn({ 
+     *   select: { identifier: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends PasswordResetTokenCreateManyAndReturnArgs>(args?: SelectSubset<T, PasswordResetTokenCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a PasswordResetToken.
+     * @param {PasswordResetTokenDeleteArgs} args - Arguments to delete one PasswordResetToken.
+     * @example
+     * // Delete one PasswordResetToken
+     * const PasswordResetToken = await prisma.passwordResetToken.delete({
+     *   where: {
+     *     // ... filter to delete one PasswordResetToken
+     *   }
+     * })
+     * 
+     */
+    delete<T extends PasswordResetTokenDeleteArgs>(args: SelectSubset<T, PasswordResetTokenDeleteArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one PasswordResetToken.
+     * @param {PasswordResetTokenUpdateArgs} args - Arguments to update one PasswordResetToken.
+     * @example
+     * // Update one PasswordResetToken
+     * const passwordResetToken = await prisma.passwordResetToken.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends PasswordResetTokenUpdateArgs>(args: SelectSubset<T, PasswordResetTokenUpdateArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more PasswordResetTokens.
+     * @param {PasswordResetTokenDeleteManyArgs} args - Arguments to filter PasswordResetTokens to delete.
+     * @example
+     * // Delete a few PasswordResetTokens
+     * const { count } = await prisma.passwordResetToken.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends PasswordResetTokenDeleteManyArgs>(args?: SelectSubset<T, PasswordResetTokenDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more PasswordResetTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many PasswordResetTokens
+     * const passwordResetToken = await prisma.passwordResetToken.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends PasswordResetTokenUpdateManyArgs>(args: SelectSubset<T, PasswordResetTokenUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one PasswordResetToken.
+     * @param {PasswordResetTokenUpsertArgs} args - Arguments to update or create a PasswordResetToken.
+     * @example
+     * // Update or create a PasswordResetToken
+     * const passwordResetToken = await prisma.passwordResetToken.upsert({
+     *   create: {
+     *     // ... data to create a PasswordResetToken
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the PasswordResetToken we want to update
+     *   }
+     * })
+     */
+    upsert<T extends PasswordResetTokenUpsertArgs>(args: SelectSubset<T, PasswordResetTokenUpsertArgs<ExtArgs>>): Prisma__PasswordResetTokenClient<$Result.GetResult<Prisma.$PasswordResetTokenPayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of PasswordResetTokens.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenCountArgs} args - Arguments to filter PasswordResetTokens to count.
+     * @example
+     * // Count the number of PasswordResetTokens
+     * const count = await prisma.passwordResetToken.count({
+     *   where: {
+     *     // ... the filter for the PasswordResetTokens we want to count
+     *   }
+     * })
+    **/
+    count<T extends PasswordResetTokenCountArgs>(
+      args?: Subset<T, PasswordResetTokenCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], PasswordResetTokenCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a PasswordResetToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends PasswordResetTokenAggregateArgs>(args: Subset<T, PasswordResetTokenAggregateArgs>): Prisma.PrismaPromise<GetPasswordResetTokenAggregateType<T>>
+
+    /**
+     * Group by PasswordResetToken.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {PasswordResetTokenGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends PasswordResetTokenGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: PasswordResetTokenGroupByArgs['orderBy'] }
+        : { orderBy?: PasswordResetTokenGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, PasswordResetTokenGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetPasswordResetTokenGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the PasswordResetToken model
+   */
+  readonly fields: PasswordResetTokenFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for PasswordResetToken.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__PasswordResetTokenClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the PasswordResetToken model
+   */ 
+  interface PasswordResetTokenFieldRefs {
+    readonly identifier: FieldRef<"PasswordResetToken", 'String'>
+    readonly token: FieldRef<"PasswordResetToken", 'String'>
+    readonly expires: FieldRef<"PasswordResetToken", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * PasswordResetToken findUnique
+   */
+  export type PasswordResetTokenFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * Filter, which PasswordResetToken to fetch.
+     */
+    where: PasswordResetTokenWhereUniqueInput
+  }
+
+  /**
+   * PasswordResetToken findUniqueOrThrow
+   */
+  export type PasswordResetTokenFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * Filter, which PasswordResetToken to fetch.
+     */
+    where: PasswordResetTokenWhereUniqueInput
+  }
+
+  /**
+   * PasswordResetToken findFirst
+   */
+  export type PasswordResetTokenFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * Filter, which PasswordResetToken to fetch.
+     */
+    where?: PasswordResetTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PasswordResetTokens to fetch.
+     */
+    orderBy?: PasswordResetTokenOrderByWithRelationInput | PasswordResetTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PasswordResetTokens.
+     */
+    cursor?: PasswordResetTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PasswordResetTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PasswordResetTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PasswordResetTokens.
+     */
+    distinct?: PasswordResetTokenScalarFieldEnum | PasswordResetTokenScalarFieldEnum[]
+  }
+
+  /**
+   * PasswordResetToken findFirstOrThrow
+   */
+  export type PasswordResetTokenFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * Filter, which PasswordResetToken to fetch.
+     */
+    where?: PasswordResetTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PasswordResetTokens to fetch.
+     */
+    orderBy?: PasswordResetTokenOrderByWithRelationInput | PasswordResetTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for PasswordResetTokens.
+     */
+    cursor?: PasswordResetTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PasswordResetTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PasswordResetTokens.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of PasswordResetTokens.
+     */
+    distinct?: PasswordResetTokenScalarFieldEnum | PasswordResetTokenScalarFieldEnum[]
+  }
+
+  /**
+   * PasswordResetToken findMany
+   */
+  export type PasswordResetTokenFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * Filter, which PasswordResetTokens to fetch.
+     */
+    where?: PasswordResetTokenWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of PasswordResetTokens to fetch.
+     */
+    orderBy?: PasswordResetTokenOrderByWithRelationInput | PasswordResetTokenOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing PasswordResetTokens.
+     */
+    cursor?: PasswordResetTokenWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` PasswordResetTokens from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` PasswordResetTokens.
+     */
+    skip?: number
+    distinct?: PasswordResetTokenScalarFieldEnum | PasswordResetTokenScalarFieldEnum[]
+  }
+
+  /**
+   * PasswordResetToken create
+   */
+  export type PasswordResetTokenCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * The data needed to create a PasswordResetToken.
+     */
+    data: XOR<PasswordResetTokenCreateInput, PasswordResetTokenUncheckedCreateInput>
+  }
+
+  /**
+   * PasswordResetToken createMany
+   */
+  export type PasswordResetTokenCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many PasswordResetTokens.
+     */
+    data: PasswordResetTokenCreateManyInput | PasswordResetTokenCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PasswordResetToken createManyAndReturn
+   */
+  export type PasswordResetTokenCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many PasswordResetTokens.
+     */
+    data: PasswordResetTokenCreateManyInput | PasswordResetTokenCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * PasswordResetToken update
+   */
+  export type PasswordResetTokenUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * The data needed to update a PasswordResetToken.
+     */
+    data: XOR<PasswordResetTokenUpdateInput, PasswordResetTokenUncheckedUpdateInput>
+    /**
+     * Choose, which PasswordResetToken to update.
+     */
+    where: PasswordResetTokenWhereUniqueInput
+  }
+
+  /**
+   * PasswordResetToken updateMany
+   */
+  export type PasswordResetTokenUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update PasswordResetTokens.
+     */
+    data: XOR<PasswordResetTokenUpdateManyMutationInput, PasswordResetTokenUncheckedUpdateManyInput>
+    /**
+     * Filter which PasswordResetTokens to update
+     */
+    where?: PasswordResetTokenWhereInput
+  }
+
+  /**
+   * PasswordResetToken upsert
+   */
+  export type PasswordResetTokenUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * The filter to search for the PasswordResetToken to update in case it exists.
+     */
+    where: PasswordResetTokenWhereUniqueInput
+    /**
+     * In case the PasswordResetToken found by the `where` argument doesn't exist, create a new PasswordResetToken with this data.
+     */
+    create: XOR<PasswordResetTokenCreateInput, PasswordResetTokenUncheckedCreateInput>
+    /**
+     * In case the PasswordResetToken was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<PasswordResetTokenUpdateInput, PasswordResetTokenUncheckedUpdateInput>
+  }
+
+  /**
+   * PasswordResetToken delete
+   */
+  export type PasswordResetTokenDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
+    /**
+     * Filter which PasswordResetToken to delete.
+     */
+    where: PasswordResetTokenWhereUniqueInput
+  }
+
+  /**
+   * PasswordResetToken deleteMany
+   */
+  export type PasswordResetTokenDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which PasswordResetTokens to delete
+     */
+    where?: PasswordResetTokenWhereInput
+  }
+
+  /**
+   * PasswordResetToken without action
+   */
+  export type PasswordResetTokenDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the PasswordResetToken
+     */
+    select?: PasswordResetTokenSelect<ExtArgs> | null
   }
 
 
@@ -11499,6 +12562,8 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     venueName: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
     location: string | null
     bookingEmail: string | null
     address: string | null
@@ -11509,6 +12574,8 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     venueName: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
     location: string | null
     bookingEmail: string | null
     address: string | null
@@ -11519,6 +12586,8 @@ export namespace Prisma {
     id: number
     userId: number
     venueName: number
+    companyName: number
+    companyRegistrationDetails: number
     location: number
     bookingEmail: number
     address: number
@@ -11540,6 +12609,8 @@ export namespace Prisma {
     id?: true
     userId?: true
     venueName?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     location?: true
     bookingEmail?: true
     address?: true
@@ -11550,6 +12621,8 @@ export namespace Prisma {
     id?: true
     userId?: true
     venueName?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     location?: true
     bookingEmail?: true
     address?: true
@@ -11560,6 +12633,8 @@ export namespace Prisma {
     id?: true
     userId?: true
     venueName?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     location?: true
     bookingEmail?: true
     address?: true
@@ -11658,6 +12733,8 @@ export namespace Prisma {
     id: string
     userId: string
     venueName: string
+    companyName: string | null
+    companyRegistrationDetails: string | null
     location: string | null
     bookingEmail: string | null
     address: string | null
@@ -11688,6 +12765,8 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     venueName?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     location?: boolean
     bookingEmail?: boolean
     address?: boolean
@@ -11700,6 +12779,8 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     venueName?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     location?: boolean
     bookingEmail?: boolean
     address?: boolean
@@ -11712,6 +12793,8 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     venueName?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     location?: boolean
     bookingEmail?: boolean
     address?: boolean
@@ -11735,6 +12818,8 @@ export namespace Prisma {
       id: string
       userId: string
       venueName: string
+      companyName: string | null
+      companyRegistrationDetails: string | null
       location: string | null
       bookingEmail: string | null
       address: string | null
@@ -12137,6 +13222,8 @@ export namespace Prisma {
     readonly id: FieldRef<"VenueProfile", 'String'>
     readonly userId: FieldRef<"VenueProfile", 'String'>
     readonly venueName: FieldRef<"VenueProfile", 'String'>
+    readonly companyName: FieldRef<"VenueProfile", 'String'>
+    readonly companyRegistrationDetails: FieldRef<"VenueProfile", 'String'>
     readonly location: FieldRef<"VenueProfile", 'String'>
     readonly bookingEmail: FieldRef<"VenueProfile", 'String'>
     readonly address: FieldRef<"VenueProfile", 'String'>
@@ -12489,6 +13576,8 @@ export namespace Prisma {
     userId: string | null
     sponsorName: string | null
     companyName: string | null
+    companyRegistrationDetails: string | null
+    sponsorType: string | null
     website: string | null
     sponsorshipTier: string | null
   }
@@ -12498,6 +13587,8 @@ export namespace Prisma {
     userId: string | null
     sponsorName: string | null
     companyName: string | null
+    companyRegistrationDetails: string | null
+    sponsorType: string | null
     website: string | null
     sponsorshipTier: string | null
   }
@@ -12507,6 +13598,8 @@ export namespace Prisma {
     userId: number
     sponsorName: number
     companyName: number
+    companyRegistrationDetails: number
+    sponsorType: number
     website: number
     focusAreas: number
     sponsorshipTier: number
@@ -12519,6 +13612,8 @@ export namespace Prisma {
     userId?: true
     sponsorName?: true
     companyName?: true
+    companyRegistrationDetails?: true
+    sponsorType?: true
     website?: true
     sponsorshipTier?: true
   }
@@ -12528,6 +13623,8 @@ export namespace Prisma {
     userId?: true
     sponsorName?: true
     companyName?: true
+    companyRegistrationDetails?: true
+    sponsorType?: true
     website?: true
     sponsorshipTier?: true
   }
@@ -12537,6 +13634,8 @@ export namespace Prisma {
     userId?: true
     sponsorName?: true
     companyName?: true
+    companyRegistrationDetails?: true
+    sponsorType?: true
     website?: true
     focusAreas?: true
     sponsorshipTier?: true
@@ -12620,6 +13719,8 @@ export namespace Prisma {
     userId: string
     sponsorName: string
     companyName: string | null
+    companyRegistrationDetails: string | null
+    sponsorType: string | null
     website: string | null
     focusAreas: string[]
     sponsorshipTier: string | null
@@ -12647,6 +13748,8 @@ export namespace Prisma {
     userId?: boolean
     sponsorName?: boolean
     companyName?: boolean
+    companyRegistrationDetails?: boolean
+    sponsorType?: boolean
     website?: boolean
     focusAreas?: boolean
     sponsorshipTier?: boolean
@@ -12658,6 +13761,8 @@ export namespace Prisma {
     userId?: boolean
     sponsorName?: boolean
     companyName?: boolean
+    companyRegistrationDetails?: boolean
+    sponsorType?: boolean
     website?: boolean
     focusAreas?: boolean
     sponsorshipTier?: boolean
@@ -12669,6 +13774,8 @@ export namespace Prisma {
     userId?: boolean
     sponsorName?: boolean
     companyName?: boolean
+    companyRegistrationDetails?: boolean
+    sponsorType?: boolean
     website?: boolean
     focusAreas?: boolean
     sponsorshipTier?: boolean
@@ -12691,6 +13798,8 @@ export namespace Prisma {
       userId: string
       sponsorName: string
       companyName: string | null
+      companyRegistrationDetails: string | null
+      sponsorType: string | null
       website: string | null
       focusAreas: string[]
       sponsorshipTier: string | null
@@ -13092,6 +14201,8 @@ export namespace Prisma {
     readonly userId: FieldRef<"SponsorProfile", 'String'>
     readonly sponsorName: FieldRef<"SponsorProfile", 'String'>
     readonly companyName: FieldRef<"SponsorProfile", 'String'>
+    readonly companyRegistrationDetails: FieldRef<"SponsorProfile", 'String'>
+    readonly sponsorType: FieldRef<"SponsorProfile", 'String'>
     readonly website: FieldRef<"SponsorProfile", 'String'>
     readonly focusAreas: FieldRef<"SponsorProfile", 'String[]'>
     readonly sponsorshipTier: FieldRef<"SponsorProfile", 'String'>
@@ -13442,6 +14553,8 @@ export namespace Prisma {
     userId: string | null
     organizerName: string | null
     organization: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
   }
 
   export type OrganizerProfileMaxAggregateOutputType = {
@@ -13449,6 +14562,8 @@ export namespace Prisma {
     userId: string | null
     organizerName: string | null
     organization: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
   }
 
   export type OrganizerProfileCountAggregateOutputType = {
@@ -13456,6 +14571,8 @@ export namespace Prisma {
     userId: number
     organizerName: number
     organization: number
+    companyName: number
+    companyRegistrationDetails: number
     pastEvents: number
     _all: number
   }
@@ -13466,6 +14583,8 @@ export namespace Prisma {
     userId?: true
     organizerName?: true
     organization?: true
+    companyName?: true
+    companyRegistrationDetails?: true
   }
 
   export type OrganizerProfileMaxAggregateInputType = {
@@ -13473,6 +14592,8 @@ export namespace Prisma {
     userId?: true
     organizerName?: true
     organization?: true
+    companyName?: true
+    companyRegistrationDetails?: true
   }
 
   export type OrganizerProfileCountAggregateInputType = {
@@ -13480,6 +14601,8 @@ export namespace Prisma {
     userId?: true
     organizerName?: true
     organization?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     pastEvents?: true
     _all?: true
   }
@@ -13561,6 +14684,8 @@ export namespace Prisma {
     userId: string
     organizerName: string
     organization: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
     pastEvents: string[]
     _count: OrganizerProfileCountAggregateOutputType | null
     _min: OrganizerProfileMinAggregateOutputType | null
@@ -13586,6 +14711,8 @@ export namespace Prisma {
     userId?: boolean
     organizerName?: boolean
     organization?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     pastEvents?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["organizerProfile"]>
@@ -13595,6 +14722,8 @@ export namespace Prisma {
     userId?: boolean
     organizerName?: boolean
     organization?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     pastEvents?: boolean
     user?: boolean | UserDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["organizerProfile"]>
@@ -13604,6 +14733,8 @@ export namespace Prisma {
     userId?: boolean
     organizerName?: boolean
     organization?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     pastEvents?: boolean
   }
 
@@ -13624,6 +14755,8 @@ export namespace Prisma {
       userId: string
       organizerName: string
       organization: string | null
+      companyName: string | null
+      companyRegistrationDetails: string | null
       pastEvents: string[]
     }, ExtArgs["result"]["organizerProfile"]>
     composites: {}
@@ -14023,6 +15156,8 @@ export namespace Prisma {
     readonly userId: FieldRef<"OrganizerProfile", 'String'>
     readonly organizerName: FieldRef<"OrganizerProfile", 'String'>
     readonly organization: FieldRef<"OrganizerProfile", 'String'>
+    readonly companyName: FieldRef<"OrganizerProfile", 'String'>
+    readonly companyRegistrationDetails: FieldRef<"OrganizerProfile", 'String'>
     readonly pastEvents: FieldRef<"OrganizerProfile", 'String[]'>
   }
     
@@ -14370,6 +15505,8 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     serviceProviderName: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
     serviceType: string | null
     rate: string | null
     availability: string | null
@@ -14379,6 +15516,8 @@ export namespace Prisma {
     id: string | null
     userId: string | null
     serviceProviderName: string | null
+    companyName: string | null
+    companyRegistrationDetails: string | null
     serviceType: string | null
     rate: string | null
     availability: string | null
@@ -14388,6 +15527,8 @@ export namespace Prisma {
     id: number
     userId: number
     serviceProviderName: number
+    companyName: number
+    companyRegistrationDetails: number
     serviceType: number
     rate: number
     availability: number
@@ -14399,6 +15540,8 @@ export namespace Prisma {
     id?: true
     userId?: true
     serviceProviderName?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     serviceType?: true
     rate?: true
     availability?: true
@@ -14408,6 +15551,8 @@ export namespace Prisma {
     id?: true
     userId?: true
     serviceProviderName?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     serviceType?: true
     rate?: true
     availability?: true
@@ -14417,6 +15562,8 @@ export namespace Prisma {
     id?: true
     userId?: true
     serviceProviderName?: true
+    companyName?: true
+    companyRegistrationDetails?: true
     serviceType?: true
     rate?: true
     availability?: true
@@ -14499,6 +15646,8 @@ export namespace Prisma {
     id: string
     userId: string
     serviceProviderName: string
+    companyName: string | null
+    companyRegistrationDetails: string | null
     serviceType: string
     rate: string | null
     availability: string | null
@@ -14525,6 +15674,8 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     serviceProviderName?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     serviceType?: boolean
     rate?: boolean
     availability?: boolean
@@ -14535,6 +15686,8 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     serviceProviderName?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     serviceType?: boolean
     rate?: boolean
     availability?: boolean
@@ -14545,6 +15698,8 @@ export namespace Prisma {
     id?: boolean
     userId?: boolean
     serviceProviderName?: boolean
+    companyName?: boolean
+    companyRegistrationDetails?: boolean
     serviceType?: boolean
     rate?: boolean
     availability?: boolean
@@ -14566,6 +15721,8 @@ export namespace Prisma {
       id: string
       userId: string
       serviceProviderName: string
+      companyName: string | null
+      companyRegistrationDetails: string | null
       serviceType: string
       rate: string | null
       availability: string | null
@@ -14966,6 +16123,8 @@ export namespace Prisma {
     readonly id: FieldRef<"ServiceProviderProfile", 'String'>
     readonly userId: FieldRef<"ServiceProviderProfile", 'String'>
     readonly serviceProviderName: FieldRef<"ServiceProviderProfile", 'String'>
+    readonly companyName: FieldRef<"ServiceProviderProfile", 'String'>
+    readonly companyRegistrationDetails: FieldRef<"ServiceProviderProfile", 'String'>
     readonly serviceType: FieldRef<"ServiceProviderProfile", 'String'>
     readonly rate: FieldRef<"ServiceProviderProfile", 'String'>
     readonly availability: FieldRef<"ServiceProviderProfile", 'String'>
@@ -35022,6 +36181,908 @@ export namespace Prisma {
 
 
   /**
+   * Model EmailTemplate
+   */
+
+  export type AggregateEmailTemplate = {
+    _count: EmailTemplateCountAggregateOutputType | null
+    _min: EmailTemplateMinAggregateOutputType | null
+    _max: EmailTemplateMaxAggregateOutputType | null
+  }
+
+  export type EmailTemplateMinAggregateOutputType = {
+    id: string | null
+    name: string | null
+    type: string | null
+    subject: string | null
+    body: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type EmailTemplateMaxAggregateOutputType = {
+    id: string | null
+    name: string | null
+    type: string | null
+    subject: string | null
+    body: string | null
+    createdAt: Date | null
+    updatedAt: Date | null
+  }
+
+  export type EmailTemplateCountAggregateOutputType = {
+    id: number
+    name: number
+    type: number
+    subject: number
+    body: number
+    createdAt: number
+    updatedAt: number
+    _all: number
+  }
+
+
+  export type EmailTemplateMinAggregateInputType = {
+    id?: true
+    name?: true
+    type?: true
+    subject?: true
+    body?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type EmailTemplateMaxAggregateInputType = {
+    id?: true
+    name?: true
+    type?: true
+    subject?: true
+    body?: true
+    createdAt?: true
+    updatedAt?: true
+  }
+
+  export type EmailTemplateCountAggregateInputType = {
+    id?: true
+    name?: true
+    type?: true
+    subject?: true
+    body?: true
+    createdAt?: true
+    updatedAt?: true
+    _all?: true
+  }
+
+  export type EmailTemplateAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailTemplate to aggregate.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EmailTemplates
+    **/
+    _count?: true | EmailTemplateCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EmailTemplateMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EmailTemplateMaxAggregateInputType
+  }
+
+  export type GetEmailTemplateAggregateType<T extends EmailTemplateAggregateArgs> = {
+        [P in keyof T & keyof AggregateEmailTemplate]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEmailTemplate[P]>
+      : GetScalarType<T[P], AggregateEmailTemplate[P]>
+  }
+
+
+
+
+  export type EmailTemplateGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EmailTemplateWhereInput
+    orderBy?: EmailTemplateOrderByWithAggregationInput | EmailTemplateOrderByWithAggregationInput[]
+    by: EmailTemplateScalarFieldEnum[] | EmailTemplateScalarFieldEnum
+    having?: EmailTemplateScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EmailTemplateCountAggregateInputType | true
+    _min?: EmailTemplateMinAggregateInputType
+    _max?: EmailTemplateMaxAggregateInputType
+  }
+
+  export type EmailTemplateGroupByOutputType = {
+    id: string
+    name: string
+    type: string
+    subject: string
+    body: string
+    createdAt: Date
+    updatedAt: Date
+    _count: EmailTemplateCountAggregateOutputType | null
+    _min: EmailTemplateMinAggregateOutputType | null
+    _max: EmailTemplateMaxAggregateOutputType | null
+  }
+
+  type GetEmailTemplateGroupByPayload<T extends EmailTemplateGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EmailTemplateGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EmailTemplateGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EmailTemplateGroupByOutputType[P]>
+            : GetScalarType<T[P], EmailTemplateGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EmailTemplateSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    type?: boolean
+    subject?: boolean
+    body?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["emailTemplate"]>
+
+  export type EmailTemplateSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    name?: boolean
+    type?: boolean
+    subject?: boolean
+    body?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }, ExtArgs["result"]["emailTemplate"]>
+
+  export type EmailTemplateSelectScalar = {
+    id?: boolean
+    name?: boolean
+    type?: boolean
+    subject?: boolean
+    body?: boolean
+    createdAt?: boolean
+    updatedAt?: boolean
+  }
+
+
+  export type $EmailTemplatePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EmailTemplate"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      name: string
+      type: string
+      subject: string
+      body: string
+      createdAt: Date
+      updatedAt: Date
+    }, ExtArgs["result"]["emailTemplate"]>
+    composites: {}
+  }
+
+  type EmailTemplateGetPayload<S extends boolean | null | undefined | EmailTemplateDefaultArgs> = $Result.GetResult<Prisma.$EmailTemplatePayload, S>
+
+  type EmailTemplateCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = 
+    Omit<EmailTemplateFindManyArgs, 'select' | 'include' | 'distinct'> & {
+      select?: EmailTemplateCountAggregateInputType | true
+    }
+
+  export interface EmailTemplateDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EmailTemplate'], meta: { name: 'EmailTemplate' } }
+    /**
+     * Find zero or one EmailTemplate that matches the filter.
+     * @param {EmailTemplateFindUniqueArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EmailTemplateFindUniqueArgs>(args: SelectSubset<T, EmailTemplateFindUniqueArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findUnique"> | null, null, ExtArgs>
+
+    /**
+     * Find one EmailTemplate that matches the filter or throw an error with `error.code='P2025'` 
+     * if no matches were found.
+     * @param {EmailTemplateFindUniqueOrThrowArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EmailTemplateFindUniqueOrThrowArgs>(args: SelectSubset<T, EmailTemplateFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findUniqueOrThrow">, never, ExtArgs>
+
+    /**
+     * Find the first EmailTemplate that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateFindFirstArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EmailTemplateFindFirstArgs>(args?: SelectSubset<T, EmailTemplateFindFirstArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findFirst"> | null, null, ExtArgs>
+
+    /**
+     * Find the first EmailTemplate that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateFindFirstOrThrowArgs} args - Arguments to find a EmailTemplate
+     * @example
+     * // Get one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EmailTemplateFindFirstOrThrowArgs>(args?: SelectSubset<T, EmailTemplateFindFirstOrThrowArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findFirstOrThrow">, never, ExtArgs>
+
+    /**
+     * Find zero or more EmailTemplates that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EmailTemplates
+     * const emailTemplates = await prisma.emailTemplate.findMany()
+     * 
+     * // Get first 10 EmailTemplates
+     * const emailTemplates = await prisma.emailTemplate.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const emailTemplateWithIdOnly = await prisma.emailTemplate.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EmailTemplateFindManyArgs>(args?: SelectSubset<T, EmailTemplateFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "findMany">>
+
+    /**
+     * Create a EmailTemplate.
+     * @param {EmailTemplateCreateArgs} args - Arguments to create a EmailTemplate.
+     * @example
+     * // Create one EmailTemplate
+     * const EmailTemplate = await prisma.emailTemplate.create({
+     *   data: {
+     *     // ... data to create a EmailTemplate
+     *   }
+     * })
+     * 
+     */
+    create<T extends EmailTemplateCreateArgs>(args: SelectSubset<T, EmailTemplateCreateArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "create">, never, ExtArgs>
+
+    /**
+     * Create many EmailTemplates.
+     * @param {EmailTemplateCreateManyArgs} args - Arguments to create many EmailTemplates.
+     * @example
+     * // Create many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EmailTemplateCreateManyArgs>(args?: SelectSubset<T, EmailTemplateCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EmailTemplates and returns the data saved in the database.
+     * @param {EmailTemplateCreateManyAndReturnArgs} args - Arguments to create many EmailTemplates.
+     * @example
+     * // Create many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EmailTemplates and only return the `id`
+     * const emailTemplateWithIdOnly = await prisma.emailTemplate.createManyAndReturn({ 
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EmailTemplateCreateManyAndReturnArgs>(args?: SelectSubset<T, EmailTemplateCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "createManyAndReturn">>
+
+    /**
+     * Delete a EmailTemplate.
+     * @param {EmailTemplateDeleteArgs} args - Arguments to delete one EmailTemplate.
+     * @example
+     * // Delete one EmailTemplate
+     * const EmailTemplate = await prisma.emailTemplate.delete({
+     *   where: {
+     *     // ... filter to delete one EmailTemplate
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EmailTemplateDeleteArgs>(args: SelectSubset<T, EmailTemplateDeleteArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "delete">, never, ExtArgs>
+
+    /**
+     * Update one EmailTemplate.
+     * @param {EmailTemplateUpdateArgs} args - Arguments to update one EmailTemplate.
+     * @example
+     * // Update one EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EmailTemplateUpdateArgs>(args: SelectSubset<T, EmailTemplateUpdateArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "update">, never, ExtArgs>
+
+    /**
+     * Delete zero or more EmailTemplates.
+     * @param {EmailTemplateDeleteManyArgs} args - Arguments to filter EmailTemplates to delete.
+     * @example
+     * // Delete a few EmailTemplates
+     * const { count } = await prisma.emailTemplate.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EmailTemplateDeleteManyArgs>(args?: SelectSubset<T, EmailTemplateDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EmailTemplates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EmailTemplates
+     * const emailTemplate = await prisma.emailTemplate.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EmailTemplateUpdateManyArgs>(args: SelectSubset<T, EmailTemplateUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create or update one EmailTemplate.
+     * @param {EmailTemplateUpsertArgs} args - Arguments to update or create a EmailTemplate.
+     * @example
+     * // Update or create a EmailTemplate
+     * const emailTemplate = await prisma.emailTemplate.upsert({
+     *   create: {
+     *     // ... data to create a EmailTemplate
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EmailTemplate we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EmailTemplateUpsertArgs>(args: SelectSubset<T, EmailTemplateUpsertArgs<ExtArgs>>): Prisma__EmailTemplateClient<$Result.GetResult<Prisma.$EmailTemplatePayload<ExtArgs>, T, "upsert">, never, ExtArgs>
+
+
+    /**
+     * Count the number of EmailTemplates.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateCountArgs} args - Arguments to filter EmailTemplates to count.
+     * @example
+     * // Count the number of EmailTemplates
+     * const count = await prisma.emailTemplate.count({
+     *   where: {
+     *     // ... the filter for the EmailTemplates we want to count
+     *   }
+     * })
+    **/
+    count<T extends EmailTemplateCountArgs>(
+      args?: Subset<T, EmailTemplateCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EmailTemplateCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EmailTemplate.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EmailTemplateAggregateArgs>(args: Subset<T, EmailTemplateAggregateArgs>): Prisma.PrismaPromise<GetEmailTemplateAggregateType<T>>
+
+    /**
+     * Group by EmailTemplate.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EmailTemplateGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EmailTemplateGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EmailTemplateGroupByArgs['orderBy'] }
+        : { orderBy?: EmailTemplateGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EmailTemplateGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEmailTemplateGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EmailTemplate model
+   */
+  readonly fields: EmailTemplateFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EmailTemplate.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EmailTemplateClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EmailTemplate model
+   */ 
+  interface EmailTemplateFieldRefs {
+    readonly id: FieldRef<"EmailTemplate", 'String'>
+    readonly name: FieldRef<"EmailTemplate", 'String'>
+    readonly type: FieldRef<"EmailTemplate", 'String'>
+    readonly subject: FieldRef<"EmailTemplate", 'String'>
+    readonly body: FieldRef<"EmailTemplate", 'String'>
+    readonly createdAt: FieldRef<"EmailTemplate", 'DateTime'>
+    readonly updatedAt: FieldRef<"EmailTemplate", 'DateTime'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EmailTemplate findUnique
+   */
+  export type EmailTemplateFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate findUniqueOrThrow
+   */
+  export type EmailTemplateFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate findFirst
+   */
+  export type EmailTemplateFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailTemplates.
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailTemplates.
+     */
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * EmailTemplate findFirstOrThrow
+   */
+  export type EmailTemplateFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplate to fetch.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EmailTemplates.
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EmailTemplates.
+     */
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * EmailTemplate findMany
+   */
+  export type EmailTemplateFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Filter, which EmailTemplates to fetch.
+     */
+    where?: EmailTemplateWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EmailTemplates to fetch.
+     */
+    orderBy?: EmailTemplateOrderByWithRelationInput | EmailTemplateOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EmailTemplates.
+     */
+    cursor?: EmailTemplateWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EmailTemplates from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EmailTemplates.
+     */
+    skip?: number
+    distinct?: EmailTemplateScalarFieldEnum | EmailTemplateScalarFieldEnum[]
+  }
+
+  /**
+   * EmailTemplate create
+   */
+  export type EmailTemplateCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * The data needed to create a EmailTemplate.
+     */
+    data: XOR<EmailTemplateCreateInput, EmailTemplateUncheckedCreateInput>
+  }
+
+  /**
+   * EmailTemplate createMany
+   */
+  export type EmailTemplateCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EmailTemplates.
+     */
+    data: EmailTemplateCreateManyInput | EmailTemplateCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailTemplate createManyAndReturn
+   */
+  export type EmailTemplateCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * The data used to create many EmailTemplates.
+     */
+    data: EmailTemplateCreateManyInput | EmailTemplateCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EmailTemplate update
+   */
+  export type EmailTemplateUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * The data needed to update a EmailTemplate.
+     */
+    data: XOR<EmailTemplateUpdateInput, EmailTemplateUncheckedUpdateInput>
+    /**
+     * Choose, which EmailTemplate to update.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate updateMany
+   */
+  export type EmailTemplateUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EmailTemplates.
+     */
+    data: XOR<EmailTemplateUpdateManyMutationInput, EmailTemplateUncheckedUpdateManyInput>
+    /**
+     * Filter which EmailTemplates to update
+     */
+    where?: EmailTemplateWhereInput
+  }
+
+  /**
+   * EmailTemplate upsert
+   */
+  export type EmailTemplateUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * The filter to search for the EmailTemplate to update in case it exists.
+     */
+    where: EmailTemplateWhereUniqueInput
+    /**
+     * In case the EmailTemplate found by the `where` argument doesn't exist, create a new EmailTemplate with this data.
+     */
+    create: XOR<EmailTemplateCreateInput, EmailTemplateUncheckedCreateInput>
+    /**
+     * In case the EmailTemplate was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EmailTemplateUpdateInput, EmailTemplateUncheckedUpdateInput>
+  }
+
+  /**
+   * EmailTemplate delete
+   */
+  export type EmailTemplateDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+    /**
+     * Filter which EmailTemplate to delete.
+     */
+    where: EmailTemplateWhereUniqueInput
+  }
+
+  /**
+   * EmailTemplate deleteMany
+   */
+  export type EmailTemplateDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EmailTemplates to delete
+     */
+    where?: EmailTemplateWhereInput
+  }
+
+  /**
+   * EmailTemplate without action
+   */
+  export type EmailTemplateDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EmailTemplate
+     */
+    select?: EmailTemplateSelect<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -35068,6 +37129,8 @@ export namespace Prisma {
     name: 'name',
     email: 'email',
     emailVerified: 'emailVerified',
+    password: 'password',
+    status: 'status',
     avatar: 'avatar',
     role: 'role',
     walletAddress: 'walletAddress',
@@ -35088,6 +37151,15 @@ export namespace Prisma {
   };
 
   export type VerificationTokenScalarFieldEnum = (typeof VerificationTokenScalarFieldEnum)[keyof typeof VerificationTokenScalarFieldEnum]
+
+
+  export const PasswordResetTokenScalarFieldEnum: {
+    identifier: 'identifier',
+    token: 'token',
+    expires: 'expires'
+  };
+
+  export type PasswordResetTokenScalarFieldEnum = (typeof PasswordResetTokenScalarFieldEnum)[keyof typeof PasswordResetTokenScalarFieldEnum]
 
 
   export const HumanResourcesScalarFieldEnum: {
@@ -35149,6 +37221,8 @@ export namespace Prisma {
     id: 'id',
     userId: 'userId',
     venueName: 'venueName',
+    companyName: 'companyName',
+    companyRegistrationDetails: 'companyRegistrationDetails',
     location: 'location',
     bookingEmail: 'bookingEmail',
     address: 'address',
@@ -35164,6 +37238,8 @@ export namespace Prisma {
     userId: 'userId',
     sponsorName: 'sponsorName',
     companyName: 'companyName',
+    companyRegistrationDetails: 'companyRegistrationDetails',
+    sponsorType: 'sponsorType',
     website: 'website',
     focusAreas: 'focusAreas',
     sponsorshipTier: 'sponsorshipTier'
@@ -35177,6 +37253,8 @@ export namespace Prisma {
     userId: 'userId',
     organizerName: 'organizerName',
     organization: 'organization',
+    companyName: 'companyName',
+    companyRegistrationDetails: 'companyRegistrationDetails',
     pastEvents: 'pastEvents'
   };
 
@@ -35187,6 +37265,8 @@ export namespace Prisma {
     id: 'id',
     userId: 'userId',
     serviceProviderName: 'serviceProviderName',
+    companyName: 'companyName',
+    companyRegistrationDetails: 'companyRegistrationDetails',
     serviceType: 'serviceType',
     rate: 'rate',
     availability: 'availability'
@@ -35455,6 +37535,19 @@ export namespace Prisma {
   export type ForumThreadScalarFieldEnum = (typeof ForumThreadScalarFieldEnum)[keyof typeof ForumThreadScalarFieldEnum]
 
 
+  export const EmailTemplateScalarFieldEnum: {
+    id: 'id',
+    name: 'name',
+    type: 'type',
+    subject: 'subject',
+    body: 'body',
+    createdAt: 'createdAt',
+    updatedAt: 'updatedAt'
+  };
+
+  export type EmailTemplateScalarFieldEnum = (typeof EmailTemplateScalarFieldEnum)[keyof typeof EmailTemplateScalarFieldEnum]
+
+
   export const SortOrder: {
     asc: 'asc',
     desc: 'desc'
@@ -35540,6 +37633,20 @@ export namespace Prisma {
    * Reference to a field of type 'DateTime[]'
    */
   export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'UserStatus'
+   */
+  export type EnumUserStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserStatus'>
+    
+
+
+  /**
+   * Reference to a field of type 'UserStatus[]'
+   */
+  export type ListEnumUserStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserStatus[]'>
     
 
 
@@ -35879,6 +37986,8 @@ export namespace Prisma {
     name?: StringNullableFilter<"User"> | string | null
     email?: StringNullableFilter<"User"> | string | null
     emailVerified?: DateTimeNullableFilter<"User"> | Date | string | null
+    password?: StringNullableFilter<"User"> | string | null
+    status?: EnumUserStatusFilter<"User"> | $Enums.UserStatus
     avatar?: StringNullableFilter<"User"> | string | null
     role?: EnumUserRoleFilter<"User"> | $Enums.UserRole
     walletAddress?: StringNullableFilter<"User"> | string | null
@@ -35921,6 +38030,8 @@ export namespace Prisma {
     name?: SortOrderInput | SortOrder
     email?: SortOrderInput | SortOrder
     emailVerified?: SortOrderInput | SortOrder
+    password?: SortOrderInput | SortOrder
+    status?: SortOrder
     avatar?: SortOrderInput | SortOrder
     role?: SortOrder
     walletAddress?: SortOrderInput | SortOrder
@@ -35961,14 +38072,16 @@ export namespace Prisma {
   export type UserWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     email?: string
+    walletAddress?: string
     AND?: UserWhereInput | UserWhereInput[]
     OR?: UserWhereInput[]
     NOT?: UserWhereInput | UserWhereInput[]
     name?: StringNullableFilter<"User"> | string | null
     emailVerified?: DateTimeNullableFilter<"User"> | Date | string | null
+    password?: StringNullableFilter<"User"> | string | null
+    status?: EnumUserStatusFilter<"User"> | $Enums.UserStatus
     avatar?: StringNullableFilter<"User"> | string | null
     role?: EnumUserRoleFilter<"User"> | $Enums.UserRole
-    walletAddress?: StringNullableFilter<"User"> | string | null
     location?: StringNullableFilter<"User"> | string | null
     website?: StringNullableFilter<"User"> | string | null
     tags?: StringNullableListFilter<"User">
@@ -36001,13 +38114,15 @@ export namespace Prisma {
     urgentBookings?: UrgentBookingListRelationFilter
     marketplaceItems?: MarketplaceItemListRelationFilter
     forumThreads?: ForumThreadListRelationFilter
-  }, "id" | "email">
+  }, "id" | "email" | "walletAddress">
 
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrderInput | SortOrder
     email?: SortOrderInput | SortOrder
     emailVerified?: SortOrderInput | SortOrder
+    password?: SortOrderInput | SortOrder
+    status?: SortOrder
     avatar?: SortOrderInput | SortOrder
     role?: SortOrder
     walletAddress?: SortOrderInput | SortOrder
@@ -36029,6 +38144,8 @@ export namespace Prisma {
     name?: StringNullableWithAggregatesFilter<"User"> | string | null
     email?: StringNullableWithAggregatesFilter<"User"> | string | null
     emailVerified?: DateTimeNullableWithAggregatesFilter<"User"> | Date | string | null
+    password?: StringNullableWithAggregatesFilter<"User"> | string | null
+    status?: EnumUserStatusWithAggregatesFilter<"User"> | $Enums.UserStatus
     avatar?: StringNullableWithAggregatesFilter<"User"> | string | null
     role?: EnumUserRoleWithAggregatesFilter<"User"> | $Enums.UserRole
     walletAddress?: StringNullableWithAggregatesFilter<"User"> | string | null
@@ -36080,6 +38197,49 @@ export namespace Prisma {
     identifier?: StringWithAggregatesFilter<"VerificationToken"> | string
     token?: StringWithAggregatesFilter<"VerificationToken"> | string
     expires?: DateTimeWithAggregatesFilter<"VerificationToken"> | Date | string
+  }
+
+  export type PasswordResetTokenWhereInput = {
+    AND?: PasswordResetTokenWhereInput | PasswordResetTokenWhereInput[]
+    OR?: PasswordResetTokenWhereInput[]
+    NOT?: PasswordResetTokenWhereInput | PasswordResetTokenWhereInput[]
+    identifier?: StringFilter<"PasswordResetToken"> | string
+    token?: StringFilter<"PasswordResetToken"> | string
+    expires?: DateTimeFilter<"PasswordResetToken"> | Date | string
+  }
+
+  export type PasswordResetTokenOrderByWithRelationInput = {
+    identifier?: SortOrder
+    token?: SortOrder
+    expires?: SortOrder
+  }
+
+  export type PasswordResetTokenWhereUniqueInput = Prisma.AtLeast<{
+    token?: string
+    identifier_token?: PasswordResetTokenIdentifierTokenCompoundUniqueInput
+    AND?: PasswordResetTokenWhereInput | PasswordResetTokenWhereInput[]
+    OR?: PasswordResetTokenWhereInput[]
+    NOT?: PasswordResetTokenWhereInput | PasswordResetTokenWhereInput[]
+    identifier?: StringFilter<"PasswordResetToken"> | string
+    expires?: DateTimeFilter<"PasswordResetToken"> | Date | string
+  }, "token" | "identifier_token">
+
+  export type PasswordResetTokenOrderByWithAggregationInput = {
+    identifier?: SortOrder
+    token?: SortOrder
+    expires?: SortOrder
+    _count?: PasswordResetTokenCountOrderByAggregateInput
+    _max?: PasswordResetTokenMaxOrderByAggregateInput
+    _min?: PasswordResetTokenMinOrderByAggregateInput
+  }
+
+  export type PasswordResetTokenScalarWhereWithAggregatesInput = {
+    AND?: PasswordResetTokenScalarWhereWithAggregatesInput | PasswordResetTokenScalarWhereWithAggregatesInput[]
+    OR?: PasswordResetTokenScalarWhereWithAggregatesInput[]
+    NOT?: PasswordResetTokenScalarWhereWithAggregatesInput | PasswordResetTokenScalarWhereWithAggregatesInput[]
+    identifier?: StringWithAggregatesFilter<"PasswordResetToken"> | string
+    token?: StringWithAggregatesFilter<"PasswordResetToken"> | string
+    expires?: DateTimeWithAggregatesFilter<"PasswordResetToken"> | Date | string
   }
 
   export type HumanResourcesWhereInput = {
@@ -36366,6 +38526,8 @@ export namespace Prisma {
     id?: StringFilter<"VenueProfile"> | string
     userId?: StringFilter<"VenueProfile"> | string
     venueName?: StringFilter<"VenueProfile"> | string
+    companyName?: StringNullableFilter<"VenueProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"VenueProfile"> | string | null
     location?: StringNullableFilter<"VenueProfile"> | string | null
     bookingEmail?: StringNullableFilter<"VenueProfile"> | string | null
     address?: StringNullableFilter<"VenueProfile"> | string | null
@@ -36378,6 +38540,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     venueName?: SortOrder
+    companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
     location?: SortOrderInput | SortOrder
     bookingEmail?: SortOrderInput | SortOrder
     address?: SortOrderInput | SortOrder
@@ -36393,6 +38557,8 @@ export namespace Prisma {
     AND?: VenueProfileWhereInput | VenueProfileWhereInput[]
     OR?: VenueProfileWhereInput[]
     NOT?: VenueProfileWhereInput | VenueProfileWhereInput[]
+    companyName?: StringNullableFilter<"VenueProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"VenueProfile"> | string | null
     location?: StringNullableFilter<"VenueProfile"> | string | null
     bookingEmail?: StringNullableFilter<"VenueProfile"> | string | null
     address?: StringNullableFilter<"VenueProfile"> | string | null
@@ -36405,6 +38571,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     venueName?: SortOrder
+    companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
     location?: SortOrderInput | SortOrder
     bookingEmail?: SortOrderInput | SortOrder
     address?: SortOrderInput | SortOrder
@@ -36424,6 +38592,8 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"VenueProfile"> | string
     userId?: StringWithAggregatesFilter<"VenueProfile"> | string
     venueName?: StringWithAggregatesFilter<"VenueProfile"> | string
+    companyName?: StringNullableWithAggregatesFilter<"VenueProfile"> | string | null
+    companyRegistrationDetails?: StringNullableWithAggregatesFilter<"VenueProfile"> | string | null
     location?: StringNullableWithAggregatesFilter<"VenueProfile"> | string | null
     bookingEmail?: StringNullableWithAggregatesFilter<"VenueProfile"> | string | null
     address?: StringNullableWithAggregatesFilter<"VenueProfile"> | string | null
@@ -36439,6 +38609,8 @@ export namespace Prisma {
     userId?: StringFilter<"SponsorProfile"> | string
     sponsorName?: StringFilter<"SponsorProfile"> | string
     companyName?: StringNullableFilter<"SponsorProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"SponsorProfile"> | string | null
+    sponsorType?: StringNullableFilter<"SponsorProfile"> | string | null
     website?: StringNullableFilter<"SponsorProfile"> | string | null
     focusAreas?: StringNullableListFilter<"SponsorProfile">
     sponsorshipTier?: StringNullableFilter<"SponsorProfile"> | string | null
@@ -36450,6 +38622,8 @@ export namespace Prisma {
     userId?: SortOrder
     sponsorName?: SortOrder
     companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
+    sponsorType?: SortOrderInput | SortOrder
     website?: SortOrderInput | SortOrder
     focusAreas?: SortOrder
     sponsorshipTier?: SortOrderInput | SortOrder
@@ -36464,6 +38638,8 @@ export namespace Prisma {
     OR?: SponsorProfileWhereInput[]
     NOT?: SponsorProfileWhereInput | SponsorProfileWhereInput[]
     companyName?: StringNullableFilter<"SponsorProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"SponsorProfile"> | string | null
+    sponsorType?: StringNullableFilter<"SponsorProfile"> | string | null
     website?: StringNullableFilter<"SponsorProfile"> | string | null
     focusAreas?: StringNullableListFilter<"SponsorProfile">
     sponsorshipTier?: StringNullableFilter<"SponsorProfile"> | string | null
@@ -36475,6 +38651,8 @@ export namespace Prisma {
     userId?: SortOrder
     sponsorName?: SortOrder
     companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
+    sponsorType?: SortOrderInput | SortOrder
     website?: SortOrderInput | SortOrder
     focusAreas?: SortOrder
     sponsorshipTier?: SortOrderInput | SortOrder
@@ -36491,6 +38669,8 @@ export namespace Prisma {
     userId?: StringWithAggregatesFilter<"SponsorProfile"> | string
     sponsorName?: StringWithAggregatesFilter<"SponsorProfile"> | string
     companyName?: StringNullableWithAggregatesFilter<"SponsorProfile"> | string | null
+    companyRegistrationDetails?: StringNullableWithAggregatesFilter<"SponsorProfile"> | string | null
+    sponsorType?: StringNullableWithAggregatesFilter<"SponsorProfile"> | string | null
     website?: StringNullableWithAggregatesFilter<"SponsorProfile"> | string | null
     focusAreas?: StringNullableListFilter<"SponsorProfile">
     sponsorshipTier?: StringNullableWithAggregatesFilter<"SponsorProfile"> | string | null
@@ -36504,6 +38684,8 @@ export namespace Prisma {
     userId?: StringFilter<"OrganizerProfile"> | string
     organizerName?: StringFilter<"OrganizerProfile"> | string
     organization?: StringNullableFilter<"OrganizerProfile"> | string | null
+    companyName?: StringNullableFilter<"OrganizerProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"OrganizerProfile"> | string | null
     pastEvents?: StringNullableListFilter<"OrganizerProfile">
     user?: XOR<UserRelationFilter, UserWhereInput>
   }
@@ -36513,6 +38695,8 @@ export namespace Prisma {
     userId?: SortOrder
     organizerName?: SortOrder
     organization?: SortOrderInput | SortOrder
+    companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
     pastEvents?: SortOrder
     user?: UserOrderByWithRelationInput
   }
@@ -36525,6 +38709,8 @@ export namespace Prisma {
     OR?: OrganizerProfileWhereInput[]
     NOT?: OrganizerProfileWhereInput | OrganizerProfileWhereInput[]
     organization?: StringNullableFilter<"OrganizerProfile"> | string | null
+    companyName?: StringNullableFilter<"OrganizerProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"OrganizerProfile"> | string | null
     pastEvents?: StringNullableListFilter<"OrganizerProfile">
     user?: XOR<UserRelationFilter, UserWhereInput>
   }, "id" | "userId" | "organizerName">
@@ -36534,6 +38720,8 @@ export namespace Prisma {
     userId?: SortOrder
     organizerName?: SortOrder
     organization?: SortOrderInput | SortOrder
+    companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
     pastEvents?: SortOrder
     _count?: OrganizerProfileCountOrderByAggregateInput
     _max?: OrganizerProfileMaxOrderByAggregateInput
@@ -36548,6 +38736,8 @@ export namespace Prisma {
     userId?: StringWithAggregatesFilter<"OrganizerProfile"> | string
     organizerName?: StringWithAggregatesFilter<"OrganizerProfile"> | string
     organization?: StringNullableWithAggregatesFilter<"OrganizerProfile"> | string | null
+    companyName?: StringNullableWithAggregatesFilter<"OrganizerProfile"> | string | null
+    companyRegistrationDetails?: StringNullableWithAggregatesFilter<"OrganizerProfile"> | string | null
     pastEvents?: StringNullableListFilter<"OrganizerProfile">
   }
 
@@ -36558,6 +38748,8 @@ export namespace Prisma {
     id?: StringFilter<"ServiceProviderProfile"> | string
     userId?: StringFilter<"ServiceProviderProfile"> | string
     serviceProviderName?: StringFilter<"ServiceProviderProfile"> | string
+    companyName?: StringNullableFilter<"ServiceProviderProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"ServiceProviderProfile"> | string | null
     serviceType?: StringFilter<"ServiceProviderProfile"> | string
     rate?: StringNullableFilter<"ServiceProviderProfile"> | string | null
     availability?: StringNullableFilter<"ServiceProviderProfile"> | string | null
@@ -36568,6 +38760,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     serviceProviderName?: SortOrder
+    companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
     serviceType?: SortOrder
     rate?: SortOrderInput | SortOrder
     availability?: SortOrderInput | SortOrder
@@ -36581,6 +38775,8 @@ export namespace Prisma {
     AND?: ServiceProviderProfileWhereInput | ServiceProviderProfileWhereInput[]
     OR?: ServiceProviderProfileWhereInput[]
     NOT?: ServiceProviderProfileWhereInput | ServiceProviderProfileWhereInput[]
+    companyName?: StringNullableFilter<"ServiceProviderProfile"> | string | null
+    companyRegistrationDetails?: StringNullableFilter<"ServiceProviderProfile"> | string | null
     serviceType?: StringFilter<"ServiceProviderProfile"> | string
     rate?: StringNullableFilter<"ServiceProviderProfile"> | string | null
     availability?: StringNullableFilter<"ServiceProviderProfile"> | string | null
@@ -36591,6 +38787,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     serviceProviderName?: SortOrder
+    companyName?: SortOrderInput | SortOrder
+    companyRegistrationDetails?: SortOrderInput | SortOrder
     serviceType?: SortOrder
     rate?: SortOrderInput | SortOrder
     availability?: SortOrderInput | SortOrder
@@ -36606,6 +38804,8 @@ export namespace Prisma {
     id?: StringWithAggregatesFilter<"ServiceProviderProfile"> | string
     userId?: StringWithAggregatesFilter<"ServiceProviderProfile"> | string
     serviceProviderName?: StringWithAggregatesFilter<"ServiceProviderProfile"> | string
+    companyName?: StringNullableWithAggregatesFilter<"ServiceProviderProfile"> | string | null
+    companyRegistrationDetails?: StringNullableWithAggregatesFilter<"ServiceProviderProfile"> | string | null
     serviceType?: StringWithAggregatesFilter<"ServiceProviderProfile"> | string
     rate?: StringNullableWithAggregatesFilter<"ServiceProviderProfile"> | string | null
     availability?: StringNullableWithAggregatesFilter<"ServiceProviderProfile"> | string | null
@@ -37625,18 +39825,18 @@ export namespace Prisma {
   export type JoinRequestWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     email?: string
-    walletAddress?: string
     AND?: JoinRequestWhereInput | JoinRequestWhereInput[]
     OR?: JoinRequestWhereInput[]
     NOT?: JoinRequestWhereInput | JoinRequestWhereInput[]
     name?: StringFilter<"JoinRequest"> | string
     location?: StringNullableFilter<"JoinRequest"> | string | null
+    walletAddress?: StringNullableFilter<"JoinRequest"> | string | null
     status?: StringFilter<"JoinRequest"> | string
     createdAt?: DateTimeFilter<"JoinRequest"> | Date | string
     updatedAt?: DateTimeFilter<"JoinRequest"> | Date | string
     role?: EnumUserRoleFilter<"JoinRequest"> | $Enums.UserRole
     formData?: JsonNullableFilter<"JoinRequest">
-  }, "id" | "email" | "walletAddress">
+  }, "id" | "email">
 
   export type JoinRequestOrderByWithAggregationInput = {
     id?: SortOrder
@@ -37978,6 +40178,68 @@ export namespace Prisma {
     authorId?: StringWithAggregatesFilter<"ForumThread"> | string
   }
 
+  export type EmailTemplateWhereInput = {
+    AND?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    OR?: EmailTemplateWhereInput[]
+    NOT?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    id?: StringFilter<"EmailTemplate"> | string
+    name?: StringFilter<"EmailTemplate"> | string
+    type?: StringFilter<"EmailTemplate"> | string
+    subject?: StringFilter<"EmailTemplate"> | string
+    body?: StringFilter<"EmailTemplate"> | string
+    createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+  }
+
+  export type EmailTemplateOrderByWithRelationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    type?: SortOrder
+    subject?: SortOrder
+    body?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EmailTemplateWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    type?: string
+    AND?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    OR?: EmailTemplateWhereInput[]
+    NOT?: EmailTemplateWhereInput | EmailTemplateWhereInput[]
+    name?: StringFilter<"EmailTemplate"> | string
+    subject?: StringFilter<"EmailTemplate"> | string
+    body?: StringFilter<"EmailTemplate"> | string
+    createdAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeFilter<"EmailTemplate"> | Date | string
+  }, "id" | "type">
+
+  export type EmailTemplateOrderByWithAggregationInput = {
+    id?: SortOrder
+    name?: SortOrder
+    type?: SortOrder
+    subject?: SortOrder
+    body?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+    _count?: EmailTemplateCountOrderByAggregateInput
+    _max?: EmailTemplateMaxOrderByAggregateInput
+    _min?: EmailTemplateMinOrderByAggregateInput
+  }
+
+  export type EmailTemplateScalarWhereWithAggregatesInput = {
+    AND?: EmailTemplateScalarWhereWithAggregatesInput | EmailTemplateScalarWhereWithAggregatesInput[]
+    OR?: EmailTemplateScalarWhereWithAggregatesInput[]
+    NOT?: EmailTemplateScalarWhereWithAggregatesInput | EmailTemplateScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    name?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    type?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    subject?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    body?: StringWithAggregatesFilter<"EmailTemplate"> | string
+    createdAt?: DateTimeWithAggregatesFilter<"EmailTemplate"> | Date | string
+    updatedAt?: DateTimeWithAggregatesFilter<"EmailTemplate"> | Date | string
+  }
+
   export type AccountCreateInput = {
     id?: string
     type: string
@@ -38135,6 +40397,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -38177,6 +40441,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -38219,6 +40485,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38261,6 +40529,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38303,6 +40573,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -38318,6 +40590,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38333,6 +40607,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38380,6 +40656,48 @@ export namespace Prisma {
   }
 
   export type VerificationTokenUncheckedUpdateManyInput = {
+    identifier?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PasswordResetTokenCreateInput = {
+    identifier: string
+    token: string
+    expires: Date | string
+  }
+
+  export type PasswordResetTokenUncheckedCreateInput = {
+    identifier: string
+    token: string
+    expires: Date | string
+  }
+
+  export type PasswordResetTokenUpdateInput = {
+    identifier?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PasswordResetTokenUncheckedUpdateInput = {
+    identifier?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PasswordResetTokenCreateManyInput = {
+    identifier: string
+    token: string
+    expires: Date | string
+  }
+
+  export type PasswordResetTokenUpdateManyMutationInput = {
+    identifier?: StringFieldUpdateOperationsInput | string
+    token?: StringFieldUpdateOperationsInput | string
+    expires?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type PasswordResetTokenUncheckedUpdateManyInput = {
     identifier?: StringFieldUpdateOperationsInput | string
     token?: StringFieldUpdateOperationsInput | string
     expires?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -38707,6 +41025,8 @@ export namespace Prisma {
   export type VenueProfileCreateInput = {
     id?: string
     venueName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     location?: string | null
     bookingEmail?: string | null
     address?: string | null
@@ -38719,6 +41039,8 @@ export namespace Prisma {
     id?: string
     userId: string
     venueName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     location?: string | null
     bookingEmail?: string | null
     address?: string | null
@@ -38729,6 +41051,8 @@ export namespace Prisma {
   export type VenueProfileUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     venueName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     location?: NullableStringFieldUpdateOperationsInput | string | null
     bookingEmail?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38741,6 +41065,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     venueName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     location?: NullableStringFieldUpdateOperationsInput | string | null
     bookingEmail?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38752,6 +41078,8 @@ export namespace Prisma {
     id?: string
     userId: string
     venueName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     location?: string | null
     bookingEmail?: string | null
     address?: string | null
@@ -38762,6 +41090,8 @@ export namespace Prisma {
   export type VenueProfileUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     venueName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     location?: NullableStringFieldUpdateOperationsInput | string | null
     bookingEmail?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38773,6 +41103,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     venueName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     location?: NullableStringFieldUpdateOperationsInput | string | null
     bookingEmail?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38784,6 +41116,8 @@ export namespace Prisma {
     id?: string
     sponsorName: string
     companyName?: string | null
+    companyRegistrationDetails?: string | null
+    sponsorType?: string | null
     website?: string | null
     focusAreas?: SponsorProfileCreatefocusAreasInput | string[]
     sponsorshipTier?: string | null
@@ -38795,6 +41129,8 @@ export namespace Prisma {
     userId: string
     sponsorName: string
     companyName?: string | null
+    companyRegistrationDetails?: string | null
+    sponsorType?: string | null
     website?: string | null
     focusAreas?: SponsorProfileCreatefocusAreasInput | string[]
     sponsorshipTier?: string | null
@@ -38804,6 +41140,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sponsorName?: StringFieldUpdateOperationsInput | string
     companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    sponsorType?: NullableStringFieldUpdateOperationsInput | string | null
     website?: NullableStringFieldUpdateOperationsInput | string | null
     focusAreas?: SponsorProfileUpdatefocusAreasInput | string[]
     sponsorshipTier?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38815,6 +41153,8 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     sponsorName?: StringFieldUpdateOperationsInput | string
     companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    sponsorType?: NullableStringFieldUpdateOperationsInput | string | null
     website?: NullableStringFieldUpdateOperationsInput | string | null
     focusAreas?: SponsorProfileUpdatefocusAreasInput | string[]
     sponsorshipTier?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38825,6 +41165,8 @@ export namespace Prisma {
     userId: string
     sponsorName: string
     companyName?: string | null
+    companyRegistrationDetails?: string | null
+    sponsorType?: string | null
     website?: string | null
     focusAreas?: SponsorProfileCreatefocusAreasInput | string[]
     sponsorshipTier?: string | null
@@ -38834,6 +41176,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sponsorName?: StringFieldUpdateOperationsInput | string
     companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    sponsorType?: NullableStringFieldUpdateOperationsInput | string | null
     website?: NullableStringFieldUpdateOperationsInput | string | null
     focusAreas?: SponsorProfileUpdatefocusAreasInput | string[]
     sponsorshipTier?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38844,6 +41188,8 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     sponsorName?: StringFieldUpdateOperationsInput | string
     companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    sponsorType?: NullableStringFieldUpdateOperationsInput | string | null
     website?: NullableStringFieldUpdateOperationsInput | string | null
     focusAreas?: SponsorProfileUpdatefocusAreasInput | string[]
     sponsorshipTier?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38853,6 +41199,8 @@ export namespace Prisma {
     id?: string
     organizerName: string
     organization?: string | null
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     pastEvents?: OrganizerProfileCreatepastEventsInput | string[]
     user: UserCreateNestedOneWithoutOrganizerProfileInput
   }
@@ -38862,6 +41210,8 @@ export namespace Prisma {
     userId: string
     organizerName: string
     organization?: string | null
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     pastEvents?: OrganizerProfileCreatepastEventsInput | string[]
   }
 
@@ -38869,6 +41219,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     organizerName?: StringFieldUpdateOperationsInput | string
     organization?: NullableStringFieldUpdateOperationsInput | string | null
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     pastEvents?: OrganizerProfileUpdatepastEventsInput | string[]
     user?: UserUpdateOneRequiredWithoutOrganizerProfileNestedInput
   }
@@ -38878,6 +41230,8 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     organizerName?: StringFieldUpdateOperationsInput | string
     organization?: NullableStringFieldUpdateOperationsInput | string | null
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     pastEvents?: OrganizerProfileUpdatepastEventsInput | string[]
   }
 
@@ -38886,6 +41240,8 @@ export namespace Prisma {
     userId: string
     organizerName: string
     organization?: string | null
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     pastEvents?: OrganizerProfileCreatepastEventsInput | string[]
   }
 
@@ -38893,6 +41249,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     organizerName?: StringFieldUpdateOperationsInput | string
     organization?: NullableStringFieldUpdateOperationsInput | string | null
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     pastEvents?: OrganizerProfileUpdatepastEventsInput | string[]
   }
 
@@ -38901,12 +41259,16 @@ export namespace Prisma {
     userId?: StringFieldUpdateOperationsInput | string
     organizerName?: StringFieldUpdateOperationsInput | string
     organization?: NullableStringFieldUpdateOperationsInput | string | null
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     pastEvents?: OrganizerProfileUpdatepastEventsInput | string[]
   }
 
   export type ServiceProviderProfileCreateInput = {
     id?: string
     serviceProviderName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     serviceType: string
     rate?: string | null
     availability?: string | null
@@ -38917,6 +41279,8 @@ export namespace Prisma {
     id?: string
     userId: string
     serviceProviderName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     serviceType: string
     rate?: string | null
     availability?: string | null
@@ -38925,6 +41289,8 @@ export namespace Prisma {
   export type ServiceProviderProfileUpdateInput = {
     id?: StringFieldUpdateOperationsInput | string
     serviceProviderName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     serviceType?: StringFieldUpdateOperationsInput | string
     rate?: NullableStringFieldUpdateOperationsInput | string | null
     availability?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38935,6 +41301,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     serviceProviderName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     serviceType?: StringFieldUpdateOperationsInput | string
     rate?: NullableStringFieldUpdateOperationsInput | string | null
     availability?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38944,6 +41312,8 @@ export namespace Prisma {
     id?: string
     userId: string
     serviceProviderName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     serviceType: string
     rate?: string | null
     availability?: string | null
@@ -38952,6 +41322,8 @@ export namespace Prisma {
   export type ServiceProviderProfileUpdateManyMutationInput = {
     id?: StringFieldUpdateOperationsInput | string
     serviceProviderName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     serviceType?: StringFieldUpdateOperationsInput | string
     rate?: NullableStringFieldUpdateOperationsInput | string | null
     availability?: NullableStringFieldUpdateOperationsInput | string | null
@@ -38961,6 +41333,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     userId?: StringFieldUpdateOperationsInput | string
     serviceProviderName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     serviceType?: StringFieldUpdateOperationsInput | string
     rate?: NullableStringFieldUpdateOperationsInput | string | null
     availability?: NullableStringFieldUpdateOperationsInput | string | null
@@ -40382,6 +42756,76 @@ export namespace Prisma {
     authorId?: StringFieldUpdateOperationsInput | string
   }
 
+  export type EmailTemplateCreateInput = {
+    id?: string
+    name: string
+    type: string
+    subject: string
+    body: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailTemplateUncheckedCreateInput = {
+    id?: string
+    name: string
+    type: string
+    subject: string
+    body: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailTemplateUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateCreateManyInput = {
+    id?: string
+    name: string
+    type: string
+    subject: string
+    body: string
+    createdAt?: Date | string
+    updatedAt?: Date | string
+  }
+
+  export type EmailTemplateUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
+  export type EmailTemplateUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    name?: StringFieldUpdateOperationsInput | string
+    type?: StringFieldUpdateOperationsInput | string
+    subject?: StringFieldUpdateOperationsInput | string
+    body?: StringFieldUpdateOperationsInput | string
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -40598,6 +43042,13 @@ export namespace Prisma {
     gt?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     gte?: Date | string | DateTimeFieldRefInput<$PrismaModel>
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
+  }
+
+  export type EnumUserStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.UserStatus | EnumUserStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUserStatusFilter<$PrismaModel> | $Enums.UserStatus
   }
 
   export type EnumUserRoleFilter<$PrismaModel = never> = {
@@ -40820,6 +43271,8 @@ export namespace Prisma {
     name?: SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
+    password?: SortOrder
+    status?: SortOrder
     avatar?: SortOrder
     role?: SortOrder
     walletAddress?: SortOrder
@@ -40835,6 +43288,8 @@ export namespace Prisma {
     name?: SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
+    password?: SortOrder
+    status?: SortOrder
     avatar?: SortOrder
     role?: SortOrder
     walletAddress?: SortOrder
@@ -40849,6 +43304,8 @@ export namespace Prisma {
     name?: SortOrder
     email?: SortOrder
     emailVerified?: SortOrder
+    password?: SortOrder
+    status?: SortOrder
     avatar?: SortOrder
     role?: SortOrder
     walletAddress?: SortOrder
@@ -40870,6 +43327,16 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type EnumUserStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.UserStatus | EnumUserStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUserStatusWithAggregatesFilter<$PrismaModel> | $Enums.UserStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumUserStatusFilter<$PrismaModel>
+    _max?: NestedEnumUserStatusFilter<$PrismaModel>
   }
 
   export type EnumUserRoleWithAggregatesFilter<$PrismaModel = never> = {
@@ -40900,6 +43367,29 @@ export namespace Prisma {
   }
 
   export type VerificationTokenMinOrderByAggregateInput = {
+    identifier?: SortOrder
+    token?: SortOrder
+    expires?: SortOrder
+  }
+
+  export type PasswordResetTokenIdentifierTokenCompoundUniqueInput = {
+    identifier: string
+    token: string
+  }
+
+  export type PasswordResetTokenCountOrderByAggregateInput = {
+    identifier?: SortOrder
+    token?: SortOrder
+    expires?: SortOrder
+  }
+
+  export type PasswordResetTokenMaxOrderByAggregateInput = {
+    identifier?: SortOrder
+    token?: SortOrder
+    expires?: SortOrder
+  }
+
+  export type PasswordResetTokenMinOrderByAggregateInput = {
     identifier?: SortOrder
     token?: SortOrder
     expires?: SortOrder
@@ -41156,6 +43646,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     venueName?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     location?: SortOrder
     bookingEmail?: SortOrder
     address?: SortOrder
@@ -41171,6 +43663,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     venueName?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     location?: SortOrder
     bookingEmail?: SortOrder
     address?: SortOrder
@@ -41181,6 +43675,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     venueName?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     location?: SortOrder
     bookingEmail?: SortOrder
     address?: SortOrder
@@ -41196,6 +43692,8 @@ export namespace Prisma {
     userId?: SortOrder
     sponsorName?: SortOrder
     companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
+    sponsorType?: SortOrder
     website?: SortOrder
     focusAreas?: SortOrder
     sponsorshipTier?: SortOrder
@@ -41206,6 +43704,8 @@ export namespace Prisma {
     userId?: SortOrder
     sponsorName?: SortOrder
     companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
+    sponsorType?: SortOrder
     website?: SortOrder
     sponsorshipTier?: SortOrder
   }
@@ -41215,6 +43715,8 @@ export namespace Prisma {
     userId?: SortOrder
     sponsorName?: SortOrder
     companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
+    sponsorType?: SortOrder
     website?: SortOrder
     sponsorshipTier?: SortOrder
   }
@@ -41224,6 +43726,8 @@ export namespace Prisma {
     userId?: SortOrder
     organizerName?: SortOrder
     organization?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     pastEvents?: SortOrder
   }
 
@@ -41232,6 +43736,8 @@ export namespace Prisma {
     userId?: SortOrder
     organizerName?: SortOrder
     organization?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
   }
 
   export type OrganizerProfileMinOrderByAggregateInput = {
@@ -41239,12 +43745,16 @@ export namespace Prisma {
     userId?: SortOrder
     organizerName?: SortOrder
     organization?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
   }
 
   export type ServiceProviderProfileCountOrderByAggregateInput = {
     id?: SortOrder
     userId?: SortOrder
     serviceProviderName?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     serviceType?: SortOrder
     rate?: SortOrder
     availability?: SortOrder
@@ -41254,6 +43764,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     serviceProviderName?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     serviceType?: SortOrder
     rate?: SortOrder
     availability?: SortOrder
@@ -41263,6 +43775,8 @@ export namespace Prisma {
     id?: SortOrder
     userId?: SortOrder
     serviceProviderName?: SortOrder
+    companyName?: SortOrder
+    companyRegistrationDetails?: SortOrder
     serviceType?: SortOrder
     rate?: SortOrder
     availability?: SortOrder
@@ -42246,6 +44760,36 @@ export namespace Prisma {
     views?: SortOrder
   }
 
+  export type EmailTemplateCountOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    type?: SortOrder
+    subject?: SortOrder
+    body?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EmailTemplateMaxOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    type?: SortOrder
+    subject?: SortOrder
+    body?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
+  export type EmailTemplateMinOrderByAggregateInput = {
+    id?: SortOrder
+    name?: SortOrder
+    type?: SortOrder
+    subject?: SortOrder
+    body?: SortOrder
+    createdAt?: SortOrder
+    updatedAt?: SortOrder
+  }
+
   export type UserCreateNestedOneWithoutAccountsInput = {
     create?: XOR<UserCreateWithoutAccountsInput, UserUncheckedCreateWithoutAccountsInput>
     connectOrCreate?: UserCreateOrConnectWithoutAccountsInput
@@ -42654,6 +45198,10 @@ export namespace Prisma {
 
   export type NullableDateTimeFieldUpdateOperationsInput = {
     set?: Date | string | null
+  }
+
+  export type EnumUserStatusFieldUpdateOperationsInput = {
+    set?: $Enums.UserStatus
   }
 
   export type EnumUserRoleFieldUpdateOperationsInput = {
@@ -44431,6 +46979,13 @@ export namespace Prisma {
     not?: NestedDateTimeNullableFilter<$PrismaModel> | Date | string | null
   }
 
+  export type NestedEnumUserStatusFilter<$PrismaModel = never> = {
+    equals?: $Enums.UserStatus | EnumUserStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUserStatusFilter<$PrismaModel> | $Enums.UserStatus
+  }
+
   export type NestedEnumUserRoleFilter<$PrismaModel = never> = {
     equals?: $Enums.UserRole | EnumUserRoleFieldRefInput<$PrismaModel>
     in?: $Enums.UserRole[] | ListEnumUserRoleFieldRefInput<$PrismaModel>
@@ -44450,6 +47005,16 @@ export namespace Prisma {
     _count?: NestedIntNullableFilter<$PrismaModel>
     _min?: NestedDateTimeNullableFilter<$PrismaModel>
     _max?: NestedDateTimeNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumUserStatusWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.UserStatus | EnumUserStatusFieldRefInput<$PrismaModel>
+    in?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    notIn?: $Enums.UserStatus[] | ListEnumUserStatusFieldRefInput<$PrismaModel>
+    not?: NestedEnumUserStatusWithAggregatesFilter<$PrismaModel> | $Enums.UserStatus
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumUserStatusFilter<$PrismaModel>
+    _max?: NestedEnumUserStatusFilter<$PrismaModel>
   }
 
   export type NestedEnumUserRoleWithAggregatesFilter<$PrismaModel = never> = {
@@ -44735,6 +47300,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -44776,6 +47343,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -44833,6 +47402,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -44874,6 +47445,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -44915,6 +47488,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -44956,6 +47531,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -45013,6 +47590,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -45054,6 +47633,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -45218,6 +47799,8 @@ export namespace Prisma {
   export type VenueProfileCreateWithoutUserInput = {
     id?: string
     venueName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     location?: string | null
     bookingEmail?: string | null
     address?: string | null
@@ -45228,6 +47811,8 @@ export namespace Prisma {
   export type VenueProfileUncheckedCreateWithoutUserInput = {
     id?: string
     venueName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     location?: string | null
     bookingEmail?: string | null
     address?: string | null
@@ -45244,6 +47829,8 @@ export namespace Prisma {
     id?: string
     sponsorName: string
     companyName?: string | null
+    companyRegistrationDetails?: string | null
+    sponsorType?: string | null
     website?: string | null
     focusAreas?: SponsorProfileCreatefocusAreasInput | string[]
     sponsorshipTier?: string | null
@@ -45253,6 +47840,8 @@ export namespace Prisma {
     id?: string
     sponsorName: string
     companyName?: string | null
+    companyRegistrationDetails?: string | null
+    sponsorType?: string | null
     website?: string | null
     focusAreas?: SponsorProfileCreatefocusAreasInput | string[]
     sponsorshipTier?: string | null
@@ -45267,6 +47856,8 @@ export namespace Prisma {
     id?: string
     organizerName: string
     organization?: string | null
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     pastEvents?: OrganizerProfileCreatepastEventsInput | string[]
   }
 
@@ -45274,6 +47865,8 @@ export namespace Prisma {
     id?: string
     organizerName: string
     organization?: string | null
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     pastEvents?: OrganizerProfileCreatepastEventsInput | string[]
   }
 
@@ -45285,6 +47878,8 @@ export namespace Prisma {
   export type ServiceProviderProfileCreateWithoutUserInput = {
     id?: string
     serviceProviderName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     serviceType: string
     rate?: string | null
     availability?: string | null
@@ -45293,6 +47888,8 @@ export namespace Prisma {
   export type ServiceProviderProfileUncheckedCreateWithoutUserInput = {
     id?: string
     serviceProviderName: string
+    companyName?: string | null
+    companyRegistrationDetails?: string | null
     serviceType: string
     rate?: string | null
     availability?: string | null
@@ -46009,6 +48606,8 @@ export namespace Prisma {
   export type VenueProfileUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     venueName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     location?: NullableStringFieldUpdateOperationsInput | string | null
     bookingEmail?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46019,6 +48618,8 @@ export namespace Prisma {
   export type VenueProfileUncheckedUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     venueName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     location?: NullableStringFieldUpdateOperationsInput | string | null
     bookingEmail?: NullableStringFieldUpdateOperationsInput | string | null
     address?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46041,6 +48642,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sponsorName?: StringFieldUpdateOperationsInput | string
     companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    sponsorType?: NullableStringFieldUpdateOperationsInput | string | null
     website?: NullableStringFieldUpdateOperationsInput | string | null
     focusAreas?: SponsorProfileUpdatefocusAreasInput | string[]
     sponsorshipTier?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46050,6 +48653,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     sponsorName?: StringFieldUpdateOperationsInput | string
     companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
+    sponsorType?: NullableStringFieldUpdateOperationsInput | string | null
     website?: NullableStringFieldUpdateOperationsInput | string | null
     focusAreas?: SponsorProfileUpdatefocusAreasInput | string[]
     sponsorshipTier?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46070,6 +48675,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     organizerName?: StringFieldUpdateOperationsInput | string
     organization?: NullableStringFieldUpdateOperationsInput | string | null
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     pastEvents?: OrganizerProfileUpdatepastEventsInput | string[]
   }
 
@@ -46077,6 +48684,8 @@ export namespace Prisma {
     id?: StringFieldUpdateOperationsInput | string
     organizerName?: StringFieldUpdateOperationsInput | string
     organization?: NullableStringFieldUpdateOperationsInput | string | null
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     pastEvents?: OrganizerProfileUpdatepastEventsInput | string[]
   }
 
@@ -46094,6 +48703,8 @@ export namespace Prisma {
   export type ServiceProviderProfileUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     serviceProviderName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     serviceType?: StringFieldUpdateOperationsInput | string
     rate?: NullableStringFieldUpdateOperationsInput | string | null
     availability?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46102,6 +48713,8 @@ export namespace Prisma {
   export type ServiceProviderProfileUncheckedUpdateWithoutUserInput = {
     id?: StringFieldUpdateOperationsInput | string
     serviceProviderName?: StringFieldUpdateOperationsInput | string
+    companyName?: NullableStringFieldUpdateOperationsInput | string | null
+    companyRegistrationDetails?: NullableStringFieldUpdateOperationsInput | string | null
     serviceType?: StringFieldUpdateOperationsInput | string
     rate?: NullableStringFieldUpdateOperationsInput | string | null
     availability?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46639,6 +49252,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -46680,6 +49295,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -46737,6 +49354,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46778,6 +49397,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46819,6 +49440,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -46860,6 +49483,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -46917,6 +49542,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46958,6 +49585,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -46999,6 +49628,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47040,6 +49671,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47097,6 +49730,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47138,6 +49773,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47179,6 +49816,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47220,6 +49859,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47277,6 +49918,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47318,6 +49961,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47359,6 +50004,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47400,6 +50047,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47457,6 +50106,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47498,6 +50149,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47539,6 +50192,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47580,6 +50235,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47637,6 +50294,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47678,6 +50337,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47719,6 +50380,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47760,6 +50423,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47817,6 +50482,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47858,6 +50525,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -47899,6 +50568,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47940,6 +50611,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -47997,6 +50670,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48038,6 +50713,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48079,6 +50756,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48120,6 +50799,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48177,6 +50858,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48218,6 +50901,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48259,6 +50944,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48300,6 +50987,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48346,6 +51035,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48387,6 +51078,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48497,6 +51190,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48538,6 +51233,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48590,6 +51287,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48631,6 +51330,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -48740,6 +51441,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48781,6 +51484,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48827,6 +51532,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48868,6 +51575,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -48981,6 +51690,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49022,6 +51733,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49082,6 +51795,8 @@ export namespace Prisma {
     name?: StringNullableFilter<"User"> | string | null
     email?: StringNullableFilter<"User"> | string | null
     emailVerified?: DateTimeNullableFilter<"User"> | Date | string | null
+    password?: StringNullableFilter<"User"> | string | null
+    status?: EnumUserStatusFilter<"User"> | $Enums.UserStatus
     avatar?: StringNullableFilter<"User"> | string | null
     role?: EnumUserRoleFilter<"User"> | $Enums.UserRole
     walletAddress?: StringNullableFilter<"User"> | string | null
@@ -49126,6 +51841,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49167,6 +51884,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49250,6 +51969,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49291,6 +52012,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49348,6 +52071,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49389,6 +52114,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49469,6 +52196,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49510,6 +52239,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49605,6 +52336,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49646,6 +52379,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49734,6 +52469,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49775,6 +52512,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -49935,6 +52674,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -49976,6 +52717,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50058,6 +52801,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50099,6 +52844,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50140,6 +52887,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50181,6 +52930,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50257,6 +53008,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50298,6 +53051,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50469,6 +53224,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50510,6 +53267,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50592,6 +53351,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50633,6 +53394,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -50742,6 +53505,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50783,6 +53548,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50925,6 +53692,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -50966,6 +53735,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51023,6 +53794,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51064,6 +53837,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51105,6 +53880,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51146,6 +53923,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51203,6 +53982,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51244,6 +54025,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51285,6 +54068,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51326,6 +54111,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51383,6 +54170,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51424,6 +54213,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51465,6 +54256,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51506,6 +54299,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51563,6 +54358,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51604,6 +54401,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51645,6 +54444,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51686,6 +54487,8 @@ export namespace Prisma {
     name?: string | null
     email?: string | null
     emailVerified?: Date | string | null
+    password?: string | null
+    status?: $Enums.UserStatus
     avatar?: string | null
     role?: $Enums.UserRole
     walletAddress?: string | null
@@ -51743,6 +54546,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -51784,6 +54589,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52554,6 +55361,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52595,6 +55404,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52636,6 +55447,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52735,6 +55548,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52776,6 +55591,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52817,6 +55634,8 @@ export namespace Prisma {
     name?: NullableStringFieldUpdateOperationsInput | string | null
     email?: NullableStringFieldUpdateOperationsInput | string | null
     emailVerified?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    password?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
     avatar?: NullableStringFieldUpdateOperationsInput | string | null
     role?: EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
     walletAddress?: NullableStringFieldUpdateOperationsInput | string | null
@@ -52876,6 +55695,10 @@ export namespace Prisma {
      * @deprecated Use VerificationTokenDefaultArgs instead
      */
     export type VerificationTokenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = VerificationTokenDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use PasswordResetTokenDefaultArgs instead
+     */
+    export type PasswordResetTokenArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = PasswordResetTokenDefaultArgs<ExtArgs>
     /**
      * @deprecated Use HumanResourcesDefaultArgs instead
      */
@@ -52984,6 +55807,10 @@ export namespace Prisma {
      * @deprecated Use ForumThreadDefaultArgs instead
      */
     export type ForumThreadArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = ForumThreadDefaultArgs<ExtArgs>
+    /**
+     * @deprecated Use EmailTemplateDefaultArgs instead
+     */
+    export type EmailTemplateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = EmailTemplateDefaultArgs<ExtArgs>
 
   /**
    * Batch Payload for updateMany & deleteMany & createMany

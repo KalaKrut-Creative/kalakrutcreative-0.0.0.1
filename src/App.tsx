@@ -42,7 +42,7 @@ import {
   MOCK_USERS_BY_ROLE,
   MOCK_MODERATION_CASES,
 } from '@/mockData';
-import { useNavigate, BrowserRouter as Router } from 'react-router-dom';
+import { useNavigate, BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 
 
 // Statically Imported Components
@@ -82,6 +82,7 @@ import MySupportTickets from '@/components/MySupportTickets';
 import HRDPage from '@/pages/HRDPage';
 import PendingPage from '@/pages/Pending';
 import UrgentBookingsPage from '@/pages/UrgentBookingsPage';
+import ResetPasswordPage from '@/pages/ResetPasswordPage';
 
 const PageLoader = () => (
   <div className="h-[60vh] w-full flex flex-col items-center justify-center text-kala-400">
@@ -192,7 +193,7 @@ const AppContent: React.FC = () => {
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
   const isProcessingRef = useRef(false);
 
-  const { isConnected: isWalletConnected, address: walletAddress, open } = useWallet();
+  const { isConnected: isWalletConnected, address: walletAddress, open, disconnect } = useWallet();
   const { notify } = useToast();
   const { addUser, findUserByEmail, findUserByWallet, updateUser } =
     useData();
@@ -247,68 +248,78 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     const handleWalletConnect = async () => {
-      if (isProcessingRef.current || !walletLoginAttempted || !isWalletConnected || !walletAddress || currentUser) {
-        if (!isWalletConnected) {
-          setWalletLoginAttempted(false);
-        }
-        return;
-      }
-  
-      isProcessingRef.current = true;
-      setIsLoggingIn(true);
-  
-      try {
-        addLog('Wallet connected, processing login...', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
-  
-        const existingUser = await connectWallet(walletAddress);
-  
-        if (existingUser) {
-          setCurrentUser(existingUser);
-          setSelectedProfile(transformRosterMemberToArtistProfile(existingUser, MOCK_ARTIST_PROFILE));
-          setIsNewWeb3User(false);
-          notify(`Welcome back, ${existingUser.name}!`, 'success');
-          navigate('dashboard');
-        } else {
-          try {
-            const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${walletAddress}`);
-            const data = await response.json();
-  
-            switch (data.status) {
-              case 'PENDING':
-                addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
-                navigate('pending');
-                break;
-              case 'DENIED':
-                addLog('Join request was denied, navigating to join form.', LogLevel.INFO, LogCategory.ONBOARDING);
-                notify('Your previous join request was not approved. You may submit a new one.', 'info');
-                navigate('join_request');
-                break;
-              case 'NOT_FOUND':
-              default:
-                addLog('New wallet detected, setting as new web3 user.', LogLevel.INFO, LogCategory.ONBOARDING);
-                setIsNewWeb3User(true);
-                navigate('join_request');
-                break;
+        if (isProcessingRef.current) return;
+
+        if (walletLoginAttempted) {
+            if (isWalletConnected && walletAddress) {
+                isProcessingRef.current = true;
+                setIsLoggingIn(true);
+                try {
+                    addLog('Wallet connected, processing login...', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
+                    const existingUser = await connectWallet(walletAddress);
+                    if (existingUser) {
+                        if (isNewWeb3User) {
+                            addLog('New user is trying to log in instead of joining', LogLevel.WARN, LogCategory.ONBOARDING, { walletAddress });
+                            await disconnect(); 
+                            setCurrentUser(null); 
+                            setIsNewWeb3User(true); 
+                            navigate('join_request');
+                            notify('Please complete the join form to create an account.', 'info');
+                        } else {
+                            setCurrentUser(existingUser);
+                            setSelectedProfile(transformRosterMemberToArtistProfile(existingUser, MOCK_ARTIST_PROFILE));
+                            notify(`Welcome back, ${existingUser.name}!`, 'success');
+                            navigate('dashboard');
+                        }
+                    } else if (isNewWeb3User) {
+                        addLog('New wallet detected, navigating to join form.', LogLevel.INFO, LogCategory.ONBOARDING);
+                        navigate('join_request');
+                    } else {
+                        const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${walletAddress}`);
+                        const data = await response.json();
+                        switch (data.status) {
+                            case 'PENDING':
+                                addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
+                                navigate('pending');
+                                break;
+                            case 'DENIED':
+                                addLog('Join request was denied, navigating to join form.', LogLevel.INFO, LogCategory.ONBOARDING);
+                                notify('Your previous join request was not approved. You may submit a new one.', 'info');
+                                navigate('join_request');
+                                break;
+                            case 'NOT_FOUND':
+                            default:
+                                addLog('User not found after wallet connect, navigating to join form.', LogLevel.INFO, LogCategory.ONBOARDING);
+                                setIsNewWeb3User(true);
+                                navigate('join_request');
+                                break;
+                        }
+                    }
+                } catch (error) {
+                    addLog('Error during wallet connection process.', LogLevel.ERROR, LogCategory.AUTH, { error });
+                    notify('An unexpected error occurred. Please try again.', 'error');
+                } finally {
+                    setIsLoggingIn(false);
+                    setShowDualLogin(false);
+                    setWalletLoginAttempted(false);
+                    isProcessingRef.current = false;
+                }
+            } else {
+                // Wallet connection was cancelled or failed
+                setWalletLoginAttempted(false);
+                setShowDualLogin(false);
+                setIsLoggingIn(false);
             }
-          } catch (error) {
-            addLog('Error fetching join request status', LogLevel.ERROR, LogCategory.API, { error });
-            notify('Error checking your application status. Please try again.', 'error');
-            navigate('join_request');
-          }
+        } else if (!isWalletConnected) {
+            if (currentUser && currentUser.walletAddress) {
+                addLog('Wallet disconnected, logging out user.', LogLevel.INFO, LogCategory.AUTH, { userId: currentUser.id });
+                setCurrentUser(null);
+                navigate('home');
+            }
         }
-      } catch (error) {
-        addLog('An error occurred during wallet connection process.', LogLevel.ERROR, LogCategory.AUTH, { error });
-        notify('An unexpected error occurred. Please try again.', 'error');
-      } finally {
-        setIsLoggingIn(false);
-        setShowDualLogin(false);
-        setWalletLoginAttempted(false);
-        isProcessingRef.current = false;
-      }
     };
-  
     handleWalletConnect();
-  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, connectWallet, setCurrentUser, setIsNewWeb3User, notify, addLog, navigate]);
+}, [isWalletConnected, walletAddress, walletLoginAttempted, connectWallet, setCurrentUser, setIsNewWeb3User, notify, addLog, navigate, isNewWeb3User, disconnect, currentUser]);
 
 
   
@@ -398,11 +409,16 @@ const AppContent: React.FC = () => {
   ) => {
     addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
     if (method === 'web3') {
-      addLog('Initiating Web3 login', LogLevel.INFO, LogCategory.AUTH);
-      setWalletLoginAttempted(true);
-      setShowDualLogin(true);
-      open();
-      return;
+        if (isWalletConnected) {
+            await disconnect();
+            setCurrentUser(null);
+        }
+        setIsNewWeb3User(false);
+        addLog('Initiating Web3 login for existing user', LogLevel.INFO, LogCategory.AUTH);
+        setWalletLoginAttempted(true);
+        setShowDualLogin(true);
+        open();
+        return;
     }
 
     setIsLoggingIn(true);
@@ -1092,7 +1108,10 @@ const AppContent: React.FC = () => {
       <Home
         onLogin={handleLogin}
         onViewNews={() => navigate('announcements_public')}
-        onJoin={() => navigate('join_request')}
+        onJoin={() => {
+          setIsNewWeb3User(true);
+          navigate('join_request');
+        }}
       />
     );
   }
@@ -1134,7 +1153,10 @@ const App: React.FC = () => {
           <DataProvider>
             <AuthProvider>
               <LogProvider>
-                <AppContent />
+                <Routes>
+                  <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+                  <Route path="*" element={<AppContent />} />
+                </Routes>
               </LogProvider>
             </AuthProvider>
           </DataProvider>

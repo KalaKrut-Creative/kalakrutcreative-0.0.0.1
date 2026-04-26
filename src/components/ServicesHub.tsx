@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { ServiceListing, UserRole } from '../types';
 import {
@@ -14,8 +15,9 @@ import {
   X,
   MessageSquare,
   ShieldAlert,
+  CreditCard,
 } from 'lucide-react';
-import PaymentGateway from '../components/PaymentGateway';
+import DualPaymentModal from './DualPaymentModal'; // Import the new modal
 import {
   checkContentForViolation,
   MODERATION_WARNING_TEXT,
@@ -67,13 +69,11 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
   const [activeTab, setActiveTab] = useState<'platform' | 'members'>(
     'platform'
   );
-  const [selectedService, setSelectedService] = useState<ServiceListing | null>(
-    null
-  );
-  const [showAutoSyncPayment, setShowAutoSyncPayment] = useState(false);
   const [showContactModal, setShowContactModal] = useState(false);
   const [contactMessage, setContactMessage] = useState('');
   const [serviceToContact, setServiceToContact] = useState<string>('');
+  const [isDualPaymentModalOpen, setIsDualPaymentModalOpen] = useState(false);
+  const [serviceForPayment, setServiceForPayment] = useState<ServiceListing | null>(null);
 
   const handleContactSubmit = () => {
     // Zero Tolerance Policy Enforcement
@@ -93,6 +93,11 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
   const openContactModal = (providerName: string) => {
     setServiceToContact(providerName);
     setShowContactModal(true);
+  };
+  
+  const openDualPaymentModal = (service: ServiceListing) => {
+    setServiceForPayment(service);
+    setIsDualPaymentModalOpen(true);
   };
 
   return (
@@ -179,10 +184,10 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
                   /* User: Paid Service Options */
                   <div className="flex gap-4">
                     <button
-                      onClick={() => setShowAutoSyncPayment(true)}
+                       onClick={() => openDualPaymentModal({ id: 'autosync', title: 'LeadGeniusAI Auto-Sync', rate: '7', provider: 'KalaKrut Platform' })}
                       className="bg-kala-800 hover:bg-kala-700 text-white font-bold px-6 py-3 rounded-lg transition-colors border border-kala-600 flex items-center gap-2"
                     >
-                      Activate Auto-Sync ($15/mo)
+                       <CreditCard className="w-4 h-4" /> Activate Auto-Sync ($7/mo)
                     </button>
                     {onNavigateToLeads && (
                       <button
@@ -313,11 +318,11 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
                       <MessageSquare className="w-5 h-5" />
                     </button>
                     <button
-                      onClick={() => setSelectedService(svc)}
+                      onClick={() => openDualPaymentModal(svc)}
                       className="p-2 rounded-full bg-kala-secondary text-kala-900 hover:bg-cyan-400 transition-colors"
                       title="Book Service"
                     >
-                      <ArrowRight className="w-5 h-5" />
+                      <CreditCard className="w-5 h-5" />
                     </button>
                   </div>
                 </div>
@@ -326,36 +331,16 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
           </div>
         </div>
       )}
-
-      {selectedService && (
-        <PaymentGateway
-          amount={selectedService.rate}
-          currency="USD"
-          itemDescription={`Retainer Fee for ${selectedService.title}`}
-          onSuccess={(method) => {
-            notify(
-              `Service Booked via ${method === 'crypto' ? 'Crypto' : 'Fiat'}!`,
-              'success'
-            );
-            setSelectedService(null);
+      
+      {isDualPaymentModalOpen && serviceForPayment && (
+        <DualPaymentModal
+          isOpen={isDualPaymentModalOpen}
+          onClose={() => {
+            setIsDualPaymentModalOpen(false);
+            setServiceForPayment(null);
           }}
-          onCancel={() => setSelectedService(null)}
-        />
-      )}
-
-      {showAutoSyncPayment && (
-        <PaymentGateway
-          amount={15.0}
-          currency="USD"
-          itemDescription="LeadGeniusAI Auto-Sync (Monthly)"
-          onSuccess={(method) => {
-            notify(
-              'Auto-Sync Activated! Queries will now appear in your profile.',
-              'success'
-            );
-            setShowAutoSyncPayment(false);
-          }}
-          onCancel={() => setShowAutoSyncPayment(false)}
+          serviceName={serviceForPayment.title}
+          serviceCost={parseFloat(serviceForPayment.rate)}
         />
       )}
 

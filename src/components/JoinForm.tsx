@@ -7,6 +7,7 @@ import SponsorForm from './SponsorForm';
 import ServiceProviderForm from './ServiceProviderForm';
 import RevellerForm from './RevellerForm';
 import { UserRole } from '../types';
+import { useWallet } from '@/contexts/WalletContext';
 
 interface JoinFormProps {
   onComplete: () => void;
@@ -15,21 +16,26 @@ interface JoinFormProps {
 
 const JoinForm: React.FC<JoinFormProps> = ({ onComplete, onBlockUser }) => {
   const [selectedRole, setSelectedRole] = useState<UserRole>(UserRole.ARTIST);
+  const { address: walletAddress } = useWallet();
 
   const renderFormForRole = () => {
+    const initialData = {
+      walletAddress: walletAddress || ''
+    };
+    
     switch (selectedRole) {
       case UserRole.ARTIST:
-        return <ArtistForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} />;
+        return <ArtistForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
       case UserRole.VENUE:
-        return <VenueForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} />;
+        return <VenueForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
       case UserRole.ORGANIZER:
-        return <OrganizerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} />;
+        return <OrganizerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
       case UserRole.REVELLER:
-        return <RevellerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} />;
+        return <RevellerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
       case UserRole.SPONSOR:
-        return <SponsorForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} />;
+        return <SponsorForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
       case UserRole.SERVICE_PROVIDER:
-          return <ServiceProviderForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} />;
+          return <ServiceProviderForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
       default:
         return <p className="text-red-400">Please select a valid role.</p>;
     }

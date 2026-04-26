@@ -18,10 +18,8 @@ import {
 import {
   checkContentForViolation,
 } from '../services/moderationService';
-import { useToast } from '../contexts/ToastContext';
 import { searchArtist } from '../services/musicBrainzService';
 import { Artist } from '../data/knowledgeGraphSchema';
-import { users } from '../data/users';
 import { API_BASE_URL } from '@/config';
 import { UserRole } from '@/types';
 
@@ -29,7 +27,7 @@ interface ArtistFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<users>;
+  initialData?: any; 
   mode?: 'join' | 'edit';
 }
 
@@ -40,7 +38,6 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
   mode = 'join', 
   role
 }) => {
-  const { notify } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
@@ -71,7 +68,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
-      notify('Geolocation is not supported by your browser.', 'warning');
+      console.error('Geolocation is not supported by your browser.');
       return;
     }
 
@@ -82,17 +79,16 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
         const { latitude, longitude } = position.coords;
         try {
           const locationString = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-
           setFormData(prev => ({ ...prev, location: locationString }));
-          notify('Location detected. You might want to format it to City, Country.', 'info');
+          console.log('Location detected. You might want to format it to City, Country.');
         } catch (error) {
-          notify('Could not fetch city and country from coordinates.', 'error');
+          console.error('Could not fetch city and country from coordinates.');
         } finally {
           setIsDetectingLocation(false);
         }
       },
       (error) => {
-        notify('Unable to retrieve your location. Please check your browser permissions.', 'error');
+        console.error('Unable to retrieve your location. Please check your browser permissions.');
         setIsDetectingLocation(false);
       }
     );
@@ -103,7 +99,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
     const results = await searchArtist(musicBrainzSearch);
     setSearchResults(results);
     if (results.length === 0) {
-      notify(`No artists found on MusicBrainz matching "${musicBrainzSearch}".`, 'warning');
+      console.warn(`No artists found on MusicBrainz matching "${musicBrainzSearch}".`);
     }
   };
 
@@ -117,7 +113,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
       genres: artist.genres?.join(', ') || formData.genres,
     });
     setSearchResults([]);
-    notify(`Profile bootstrapped with data for ${artist.name}.`, 'success');
+    console.log(`Profile bootstrapped with data for ${artist.name}.`);
   };
 
   const handleChange = (
@@ -128,7 +124,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
 
   const parseErrorResponse = async (response: Response) => {
     const responseText = await response.text();
-    if (!responseText) return null;
+    if (!responseText) return {}; // Return empty object on empty response
     try {
       return JSON.parse(responseText);
     } catch {
@@ -136,9 +132,24 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setIsSubmitting(true);
+
+    const requiredFields: (keyof typeof formData)[] = ['firstName', 'lastName', 'email', 'stageName', 'location', 'genres', 'bio'];
+    const missingFields = requiredFields.filter(field => !formData[field]);
+
+    if (missingFields.length > 0) {
+      console.error(`Please fill out all required fields: ${missingFields.join(', ')}.`);
+      setIsSubmitting(false);
+      return;
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      console.error('Please enter a valid email address.');
+      setIsSubmitting(false);
+      return;
+    }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
       onBlockUser();
@@ -147,46 +158,71 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
     }
 
     try {
-      const url = `${API_BASE_URL}/api/join-requests`;
-      const method = 'POST';
+      if (mode === 'edit') {
+        const editPayload = {
+            ...formData,
+            ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
+            genres: formData.genres.split(',').map(s => s.trim()).filter(Boolean),
+            skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
+            equipment: formData.equipment.split(',').map(s => s.trim()).filter(Boolean),
+        };
 
-      const payload = {
-        name: `${formData.firstName} ${formData.lastName}`.trim(),
-        email: formData.email,
-        location: formData.location,
-        walletAddress: formData.walletAddress,
-        role,
-        formData: {
-          ...formData,
-          musicBrainzId: selectedArtist?.id,
+        const response = await fetch(`${API_BASE_URL}/api/profile`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(editPayload),
+        });
+
+        if (!response.ok) {
+          const errorData = await parseErrorResponse(response);
+          console.error('Server Error:', errorData);
+          throw new Error(errorData?.message || errorData?.error || 'Failed to update profile.');
         }
-      };
-      console.log('Submitting join request with payload:', payload);
 
-      const response = await fetch(url, {
-          method,
+        console.log('Profile updated successfully!');
+        setIsSubmitted(true);
+        onComplete();
+
+      } else {
+        const payload = {
+          name: `${formData.firstName} ${formData.lastName}`.trim(),
+          email: formData.email,
+          location: formData.location,
+          walletAddress: formData.walletAddress,
+          role,
+          ...formData, // Spread the rest of the form data
+          ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
+          genres: formData.genres.split(',').map(s => s.trim()).filter(Boolean),
+          skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
+          equipment: formData.equipment.split(',').map(s => s.trim()).filter(Boolean),
+          musicBrainzId: selectedArtist?.id || null,
+        };
+
+        const url = `${API_BASE_URL}/api/join-requests`;
+        console.log("Endpoint:", url);
+
+        const response = await fetch(url, {
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
-      });
+        });
 
-      if (!response.ok) {
+        if (!response.ok) {
           const errorData = await parseErrorResponse(response);
-          console.error('Backend Error:', errorData);
-          throw new Error(errorData?.error || errorData?.message || 'Failed to submit application.');
+          console.error('Server Error:', errorData);
+          throw new Error(errorData?.error || errorData?.message || `Failed to submit application.`);
+        }
+
+        console.log('Application submitted successfully!');
+        setIsSubmitted(true);
+        onComplete();
       }
-
-      notify('Application submitted successfully! An admin will review your details.', 'success');
-      setIsSubmitted(true);
-      onComplete();
-
     } catch (error) {
       let message = 'An unknown error occurred.';
       if (error instanceof Error) {
-        message = error.message;
+          message = error.message;
       }
-      console.error('Caught error in handleSubmit:', error);
-      notify(message, 'error');
-      console.error('Failed to create join request at handleSubmit:', error);
+      console.error(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -202,9 +238,8 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
     );
   }
 
-
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 pt-8">
+    <div className="space-y-6 pt-8">
         {mode === 'join' && (
           <div>
             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
@@ -268,17 +303,17 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">First Name</label>
-              <input required name="firstName" onChange={handleChange} value={formData.firstName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Jane" />
+              <input name="firstName" onChange={handleChange} value={formData.firstName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Jane" />
             </div>
             <div>
               <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Last Name</label>
-              <input required name="lastName" onChange={handleChange} value={formData.lastName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Doe" />
+              <input name="lastName" onChange={handleChange} value={formData.lastName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Doe" />
             </div>
             <div className="md:col-span-2">
                 <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Email Address</label>
                 <div className="relative">
                     <Mail className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
-                    <input required type="email" name="email" onChange={handleChange} value={formData.email} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="jane@example.com" />
+                    <input type="email" name="email" onChange={handleChange} value={formData.email} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="jane@example.com" />
                 </div>
                 <p className="text-[10px] text-kala-500 mt-1">This will be used for notifications and to log in.</p>
             </div>
@@ -294,7 +329,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="md:col-span-2">
                 <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Artist / Stage Name</label>
-                <input required name="stageName" onChange={handleChange} value={formData.stageName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="e.g. Neon Pulse" />
+                <input name="stageName" onChange={handleChange} value={formData.stageName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="e.g. Neon Pulse" />
             </div>
             
             <div className="md:col-span-2">
@@ -302,7 +337,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
               <div className="flex items-center gap-2">
                   <div className="relative w-full">
                       <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
-                      <input required name="location" onChange={handleChange} value={formData.location} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="City, Country or Lat, Long" />
+                      <input name="location" onChange={handleChange} value={formData.location} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="City, Country or Lat, Long" />
                   </div>
                   <button 
                       type="button"
@@ -317,11 +352,11 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
 
             <div>
               <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Genres</label>
-              <input required name="genres" onChange={handleChange} value={formData.genres} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Techno, Ambient, Jazz" />
+              <input name="genres" onChange={handleChange} value={formData.genres} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Techno, Ambient, Jazz" />
             </div>
             <div className="md:col-span-2">
               <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Bio</label>
-              <textarea required name="bio" rows={4} onChange={handleChange} value={formData.bio} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary resize-none" placeholder="Tell us about your artistic journey..." />
+              <textarea name="bio" rows={4} onChange={handleChange} value={formData.bio} maxLength={1000} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary resize-none" placeholder="Tell us about your artistic journey..." />
             </div>
           </div>
         </div>
@@ -362,11 +397,11 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
             </div>
         </div>
 
-        <button type="submit" disabled={isSubmitting} className="w-full bg-kala-secondary text-kala-900 font-bold py-4 rounded-xl hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/20 disabled:opacity-50 disabled:cursor-not-allowed">
-          {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-          {isSubmitting ? 'Submitting...' : (mode === 'edit' ? 'Update Profile' : 'Submit Application')}
+        <button type="button" onClick={handleSubmit} disabled={isSubmitting} className="w-full bg-kala-secondary text-kala-900 font-bold py-4 rounded-xl hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/20 disabled:opacity-50 disabled:cursor-not-allowed">
+            {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+            {isSubmitting ? 'Submitting...' : (mode === 'edit' ? 'Update Profile' : 'Submit Application')}
         </button>
-    </form>
+    </div>
   );
 };
 

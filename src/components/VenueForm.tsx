@@ -36,6 +36,9 @@ const VenueForm: React.FC<VenueFormProps> = ({
     walletAddress: initialData.walletAddress || '',
     instagram: initialData.instagram || '',
     x: initialData.x || '',
+    companyName: initialData.companyName || '', // new field
+    companyRegistrationDetails: initialData.companyRegistrationDetails || '', // new field
+    amenities: initialData.amenities?.join(', ') || '',
   });
 
   const handleAutoDetectLocation = () => {
@@ -92,35 +95,51 @@ const VenueForm: React.FC<VenueFormProps> = ({
     }
 
     try {
-      const url = `${API_BASE_URL}/api/join-requests`;
-      const method = 'POST';
+      if (mode === 'edit') {
+        const response = await fetch('/api/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData),
+        });
 
-      const payload = {
-        name: formData.venueName,
-        email: formData.email,
-        location: formData.location,
-        walletAddress: formData.walletAddress,
-        role,
-        formData: {
-          ...formData,
+        if (!response.ok) {
+          const errorData = await parseErrorResponse(response);
+          throw new Error(errorData?.message || errorData?.error || 'Failed to update profile.');
         }
-      };
 
-      const response = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+        notify('Profile updated successfully!', 'success');
+        setIsSubmitted(true);
+        onComplete();
+      } else {
+        const url = `${API_BASE_URL}/api/join-requests`;
+        const method = 'POST';
 
-      if (!response.ok) {
-        const errorData = await parseErrorResponse(response);
-        throw new Error(errorData?.error || errorData?.message || `Failed to submit application.`);
+        const payload = {
+          name: formData.venueName,
+          email: formData.email,
+          location: formData.location,
+          walletAddress: formData.walletAddress,
+          role,
+          formData: {
+            ...formData,
+          }
+        };
+
+        const response = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!response.ok) {
+          const errorData = await parseErrorResponse(response);
+          throw new Error(errorData?.error || errorData?.message || `Failed to submit application.`);
+        }
+
+        notify('Venue application submitted successfully!', 'success');
+        setIsSubmitted(true);
+        onComplete();
       }
-
-      notify('Venue application submitted successfully!', 'success');
-      setIsSubmitted(true);
-      onComplete();
-
     } catch (error) {
       let message = 'An unknown error occurred.';
       if (error instanceof Error) {
@@ -147,11 +166,14 @@ const VenueForm: React.FC<VenueFormProps> = ({
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Building className="text-purple-400" /> Venue Details</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <input required name="venueName" onChange={handleChange} value={formData.venueName} placeholder="Venue Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company Registration Details (Optional)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Website URL" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="capacity" type="number" onChange={handleChange} value={formData.capacity} placeholder="Capacity" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="venueType" onChange={handleChange} value={formData.venueType} placeholder="Venue Type (e.g. Club, Warehouse)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <textarea name="amenities" onChange={handleChange} value={formData.amenities} placeholder="Amenities (e.g. Wi-Fi, Parking, Bar)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <div className="flex items-center gap-2 md:col-span-2">
             <div className="relative w-full">
                 <MapPin className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />

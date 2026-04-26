@@ -34,7 +34,9 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     location: initialData.location || '',
     servicesOffered: initialData.servicesOffered?.join(', ') || '',
     portfolioUrl: initialData.portfolioUrl || '',
-    walletAddress: initialData.walletAddress || ''
+    walletAddress: initialData.walletAddress || '',
+    companyName: initialData.companyName || '',
+    companyRegistrationDetails: initialData.companyRegistrationDetails || '',
   });
 
   const handleAutoDetectLocation = () => {
@@ -92,15 +94,10 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
 
     try {
       if (mode === 'edit') {
-        const payload = {
-          name: formData.serviceName,
-          website: formData.website,
-        };
-
         const response = await fetch('/api/profile', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+          body: JSON.stringify(formData),
         });
 
         if (!response.ok) {
@@ -113,7 +110,6 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
         onComplete();
       } else {
         const url = `${API_BASE_URL}/api/join-requests`;
-        const method = 'POST';
 
         const payload = {
           name: formData.serviceName,
@@ -121,13 +117,11 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
           location: formData.location,
           walletAddress: formData.walletAddress,
           role,
-          formData: {
-            ...formData,
-          }
+          formData
         };
 
         const response = await fetch(url, {
-          method,
+          method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload),
         });
@@ -167,6 +161,8 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Briefcase className="text-purple-400" /> Business Information</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <input required name="serviceName" onChange={handleChange} value={formData.serviceName} placeholder="Service / Company Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (If different)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company Registration Details (Optional)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required name="contactPerson" onChange={handleChange} value={formData.contactPerson} placeholder="Primary Contact" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />

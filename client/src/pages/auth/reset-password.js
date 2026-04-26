@@ -1,0 +1,81 @@
+import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
+import axios from 'axios';
+
+const ResetPasswordPage = () => {
+  const router = useRouter();
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [token, setToken] = useState(null);
+  const [email, setEmail] = useState(null);
+
+  useEffect(() => {
+    if (router.isReady) {
+      const { token, email } = router.query;
+      setToken(token);
+      setEmail(email);
+    }
+  }, [router.isReady, router.query]);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    setMessage('');
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (!token || !email) {
+      setError('Invalid or missing token/email from URL.');
+      return;
+    }
+
+    try {
+      const response = await axios.post('/api/auth/reset-password', {
+        email,
+        token,
+        password,
+      });
+      setMessage(response.data.message);
+      // Redirect to login page after a short delay
+      setTimeout(() => {
+        router.push('/auth/login');
+      }, 3000);
+    } catch (err) {
+      setError(err.response?.data?.error || 'An error occurred. Please try again.');
+    }
+  };
+
+  return (
+    <div>
+      <h1>Reset Your Password</h1>
+      <p>Please choose a new password for your account.</p>
+      {message && <p style={{ color: 'green' }}>{message}</p>}
+      {error && <p style={{ color: 'red' }}>{error}</p>}
+      <form onSubmit={handleSubmit}>
+        <input
+          type="password"
+          placeholder="New Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <br />
+        <input
+          type="password"
+          placeholder="Confirm New Password"
+          value={confirmPassword}
+          onChange={(e) => setConfirmPassword(e.target.value)}
+          required
+        />
+        <br />
+        <button type="submit">Reset Password</button>
+      </form>
+    </div>
+  );
+};
+
+export default ResetPasswordPage;
