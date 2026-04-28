@@ -330,9 +330,12 @@ router.post('/admin/approve/:id', async (req, res) => {
             where: { type: 'ACCOUNT_ACTIVATION' },
         });
 
+        const senderEmail = process.env.SENDGRID_FROM_EMAIL || 'kalakrutconceptminers@gmail.com';
+        let emailResult;
+
         if (!emailTemplate) {
             console.error('Account activation email template not found. Sending plain text email instead.');
-            await sendEmail(newUser.email, process.env.SENDGRID_FROM_EMAIL, 'Welcome to KalaKrut!', text, text);
+            emailResult = await sendEmail(newUser.email, senderEmail, 'Welcome to KalaKrut!', text, text);
         } else {
           const subject = emailTemplate.subject;
           let html = emailTemplate.body;
@@ -341,12 +344,20 @@ router.post('/admin/approve/:id', async (req, res) => {
           html = html.replace(/{{link}}/g, setPasswordLink);
           html = html.replace(/{{roleSpecificTips}}/g, roleSpecificTips);
 
-          await sendEmail(newUser.email, process.env.SENDGRID_FROM_EMAIL, subject, text, html);
+          emailResult = await sendEmail(newUser.email, senderEmail, subject, text, html);
         }
-        res.status(201).json({
-            message: 'User created successfully and a welcome email with a password setup link has been sent.',
+        if (emailResult?.success) {
+          res.status(201).json({
+              message: 'User created successfully and a welcome email with a password setup link has been sent.',
+              user: newUser,
+          });
+        } else {
+          res.status(201).json({
+            message: 'User created successfully, but welcome email could not be sent.',
             user: newUser,
-        });
+            emailWarning: typeof emailResult?.error === 'string' ? emailResult.error : 'Email provider rejected request.',
+          });
+        }
 
     } catch (error) {
         if (error.code === 'P2002') { 
