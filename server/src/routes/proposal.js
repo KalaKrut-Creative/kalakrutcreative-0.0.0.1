@@ -80,7 +80,7 @@ router.post('/collab', async (req, res) => {
     } = req.body;
 
     if (!eventName || !artistId || !budget || !proposerId) {
-        return res.status(400).json({ error: 'Missing required fields for proposal.' });
+        return res.status(400).json({ error: 'Missing required fields for proposal.', message: 'Missing required fields for proposal.' });
     }
 
     try {
@@ -92,13 +92,18 @@ router.post('/collab', async (req, res) => {
             return res.status(400).json({ error: 'Invalid budget amount.' });
         }
 
+        const normalizedPaymentType = paymentType === 'Lump Sum Escrow' ? 'Lump Sum' : paymentType;
+        if (!['Lump Sum', 'Milestone Based'].includes(normalizedPaymentType)) {
+            return res.status(400).json({ error: 'Invalid payment type.', message: 'Invalid payment type.' });
+        }
+
         const proposalData = {
             eventName,
             artistId,
             artistName,
             budget, // Keep as string for the proposal itself
             currency,
-            paymentType,
+            paymentType: normalizedPaymentType,
             contractContent,
             isUrgent: String(isUrgent),
             receiverNote,
@@ -106,11 +111,11 @@ router.post('/collab', async (req, res) => {
             proposer: { connect: { id: proposerId } },
         };
 
-        if (paymentType === 'Milestone Based' && milestones && milestones.length > 0) {
+        if (normalizedPaymentType === 'Milestone Based' && milestones && milestones.length > 0) {
             proposalData.milestones = milestones;
         }
 
-        if (paymentType === 'Lump Sum Escrow') {
+        if (normalizedPaymentType === 'Lump Sum') {
             const newProposalWithEscrow = await prismaClient.$transaction(async (tx) => {
                 const newEscrow = await tx.escrowContract.create({
                     data: {
@@ -143,7 +148,7 @@ router.post('/collab', async (req, res) => {
         }
     } catch (error) {
         console.error('Failed to create collab proposal:', error);
-        res.status(500).json({ error: 'Failed to create collab proposal. See server logs for details.' });
+        res.status(500).json({ error: 'Failed to create collab proposal. See server logs for details.', message: 'Failed to create collab proposal. See server logs for details.' });
     }
 });
 

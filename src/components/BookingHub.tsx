@@ -193,13 +193,14 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
     const contractContent = `// DRAFT CONTRACT for ${eventName}\n// Artist: ${selectedArtist.name}\n// Budget: ${rate} ${currency}\n\n${description}`;
 
+    const normalizedPaymentType = paymentType === 'Lump Sum' ? 'Lump Sum' : 'Milestone Based';
     const proposalPayload = {
       eventName: eventName,
       artistId: selectedArtist.id,
       artistName: selectedArtist.name,
       budget: rate,
       currency: currency,
-      paymentType: paymentType === 'Lump Sum' ? 'Lump Sum Escrow' : 'Milestone Based',
+      paymentType: normalizedPaymentType,
       milestones: paymentType === 'Milestone Based' ? milestones : [],
       contractContent: contractContent,
       proposerId: currentUserId,
@@ -217,7 +218,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to send proposal.');
+        throw new Error(errorData.message || errorData.error || 'Failed to send proposal.');
       }
 
       notify('Proposal Sent! The artist will be notified and you can track progress in your dashboard.', 'success');
