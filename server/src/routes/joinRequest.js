@@ -330,7 +330,7 @@ router.post('/admin/approve/:id', async (req, res) => {
             where: { type: 'ACCOUNT_ACTIVATION' },
         });
 
-        const senderEmail = process.env.SENDGRID_FROM_EMAIL || 'kalakrutconceptminers@gmail.com';
+        const senderEmail = process.env.SENDGRID_FROM_EMAIL;
         let emailResult;
 
         if (!emailTemplate) {

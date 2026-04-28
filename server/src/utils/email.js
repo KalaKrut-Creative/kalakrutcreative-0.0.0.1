@@ -1,5 +1,4 @@
 const sgMail = require('@sendgrid/mail');
-const DEFAULT_FROM_EMAIL = 'kalakrutconceptminers@gmail.com';
 
 // Only set the API key if it's available.
 if (process.env.SENDGRID_API_KEY) {
@@ -15,7 +14,7 @@ async function sendEmail(to, from, subject, text, html) {
     return { success: false, error: 'SendGrid API Key not configured.' };
   }
 
-  const fromAddress = from || process.env.SENDGRID_FROM_EMAIL || DEFAULT_FROM_EMAIL;
+  const fromAddress = from || process.env.SENDGRID_FROM_EMAIL;
   if (!fromAddress) {
     console.error('Email not sent. Sender address is not configured.');
     return { success: false, error: 'Sender email not configured.' };
@@ -40,11 +39,12 @@ async function sendEmail(to, from, subject, text, html) {
     console.log('Email sent successfully');
     return { success: true };
   } catch (error) {
-    console.error('Error sending email:', error);
+    console.error('Error sending email:', error?.message || error);
     if (error.response) {
       console.error(error.response.body);
     }
-    return { success: false, error };
+    const providerMessage = error?.response?.body?.errors?.[0]?.message;
+    return { success: false, error: providerMessage || 'Email provider rejected request.' };
   }
 }
 

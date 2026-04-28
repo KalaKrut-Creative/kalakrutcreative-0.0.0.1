@@ -15,10 +15,11 @@ router.post('/send-email', async (req, res) => {
   if (result.success) {
     res.status(200).json({ message: 'Email sent successfully' });
   } else {
-    const isConfigError = typeof result.error === 'string' && result.error.toLowerCase().includes('configured');
+    const errorMessage = typeof result.error === 'string' ? result.error : 'Provider rejected request';
+    const isConfigError = errorMessage.toLowerCase().includes('configured');
     res.status(isConfigError ? 400 : 500).json({
       message: 'Failed to send email',
-      details: typeof result.error === 'string' ? result.error : 'Provider rejected request',
+      details: errorMessage,
     });
   }
 });

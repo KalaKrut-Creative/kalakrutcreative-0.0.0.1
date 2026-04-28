@@ -229,7 +229,7 @@ router.post('/set-password', async (req, res) => {
   
           await sendEmail(
             email,
-            process.env.SENDGRID_FROM_EMAIL || 'kalakrutconceptminers@gmail.com',
+            process.env.SENDGRID_FROM_EMAIL,
             subject,
             text,
             html
