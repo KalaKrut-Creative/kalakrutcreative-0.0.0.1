@@ -1,0 +1,73 @@
+
+# Kalakrut Proposal & Payment Workflow
+
+This document outlines the step-by-step process for creating, funding, and managing payments for collaborations on the Kalakrut platform.
+
+## 1. Proposal Creation & Submission
+
+- **Proposer's Action:** The user who wants to hire an artist (the proposer) fills out the proposal form located in the "Proposals & Contracts" > "New Proposal" tab.
+
+- **Required Details:** The proposer must specify:
+    - The name of the event or project.
+    - The artist they wish to collaborate with.
+    - The total budget and currency (USD, ETH, or KALA).
+    - The payment type: "Lump Sum Escrow" or "Milestone Based."
+
+- **Milestone-Based Proposals:** If this option is selected, the proposer defines:
+    - **Task:** A clear description of the deliverable for each milestone.
+    - **Payout %:** The percentage of the total budget to be released for that task.
+    - **Deadline:** The target completion date for the task.
+
+- **Initial State:** At this point, **no money is transferred or held**. This stage is purely for negotiating and agreeing upon the terms of the collaboration.
+
+## 2. Admin & Artist Review
+
+- **Admin Review:** The platform's administrators review the proposal to ensure it complies with community guidelines and is free of any potential risks. They can approve it or suggest edits.
+
+- **Artist Review:** The artist receives the proposal and can choose to:
+    - **Accept:** Agree to all terms.
+    - **Reject:** Decline the offer.
+    - **Negotiate:** Request changes to the terms, which the admin will mediate.
+
+- **Status Tracking:** The proposer can monitor the status of their proposal (`Pending`, `Negotiation`, `Accepted`, `Rejected`) in the "Manage & Fund" tab.
+
+## 3. Funding the Agreement
+
+- **Proposer's Action:** Once the proposal's status is `Accepted`, a **"Fund Escrow Now"** button will appear for that contract in the proposer's "Manage & Fund" tab.
+
+- **The Payment Step:** The proposer clicks this button to initiate the payment process.
+
+- **Where the Funds Go:**
+    - **Crypto (ETH/KALA):** When the proposer pays, the funds are sent directly to a **secure and automated smart contract** on the blockchain. This contract holds the funds in escrow, acting as a decentralized and trustless intermediary.
+    - **Fiat (USD):** The funds are transferred to a **secure, ring-fenced custodial account** managed by the Kalakrut platform. The platform holds these funds in trust on behalf of the user.
+
+- **Status Update:** After successful payment, the contract's status updates to `Funded` or `Contract Active`.
+
+## 4. Releasing Payments: The Approval Interface
+
+All payment release actions are performed by the proposer from the "Manage & Fund" tab.
+
+### Case A: Lump Sum Escrow Workflow
+
+1.  **Work Completion:** The artist completes all the work as defined in the agreement.
+2.  **Proposer Verification:** The proposer verifies that the work has been delivered to their satisfaction.
+3.  **Release Action:** From the "Manage & Fund" tab, the proposer finds the active contract and clicks the **"Release Funds"** button.
+4.  **Payout:**
+    - **Crypto:** This action calls the `release()` function in the smart contract, which automatically transfers the full payment to the artist's wallet.
+    - **Fiat:** This action signals the platform to transfer the full payment from the custodial account to the artist.
+
+### Case B: Milestone-Based Workflow
+
+1.  **Task Completion:** The artist completes a single task as defined in the milestone plan.
+2.  **Proposer Verification:** The proposer verifies that the specific task has been completed.
+3.  **Release Action:** In the "Manage & Fund" tab, the proposer sees a list of all milestones for that contract. They click the **"Approve Payment"** button located next to the specific task that has been completed.
+4.  **Partial Payout:**
+    - **Crypto:** The platform's backend interacts with the smart contract to release only the percentage of funds allocated to that specific milestone.
+    - **Fiat:** The platform is signaled to transfer the corresponding milestone percentage from the custodial account.
+5.  **Repeat:** This process is repeated for each milestone until the project is fully completed and 100% of the funds have been released.
+
+## 5. Dispute Resolution
+
+- If there is a disagreement about the quality or completion of work, either party can raise a dispute.
+- This action freezes the funds in the smart contract or custodial account, preventing withdrawal.
+- A platform administrator or a designated arbiter will then step in to mediate the dispute and authorize the release of funds to the appropriate party based on the evidence provided.

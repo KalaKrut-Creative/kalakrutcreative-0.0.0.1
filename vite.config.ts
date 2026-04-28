@@ -80,6 +80,12 @@ export default defineConfig(({ command, mode }) => {
           secure: false,
         },
       },
+      watch: {
+        ignored: [
+          '**/artifacts/**',
+          '**/server/src/generated/client/**'
+        ]
+      }
     },
   };
 });

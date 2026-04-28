@@ -63,7 +63,7 @@ router.get('/collab', async (req, res) => {
     }
 });
 
-// Create a new collab proposal
+// Create a new collab proposal - FINAL, CORRECTED VERSION
 router.post('/collab', async (req, res) => {
     const {
         eventName,
@@ -72,7 +72,7 @@ router.post('/collab', async (req, res) => {
         budget,
         currency,
         paymentType,
-        milestones,
+        milestones, // This will now be an array of milestone objects
         contractContent,
         isUrgent,
         receiverNote,
@@ -86,13 +86,36 @@ router.post('/collab', async (req, res) => {
     try {
         const { getPrisma } = require('../db.js');
         const prismaClient = getPrisma();
+        
+        const numericBudget = parseFloat(budget);
+        if (isNaN(numericBudget)) {
+            return res.status(400).json({ error: 'Invalid budget amount.' });
+        }
+
+        const proposalData = {
+            eventName,
+            artistId,
+            artistName,
+            budget, // Keep as string for the proposal itself
+            currency,
+            paymentType,
+            contractContent,
+            isUrgent: String(isUrgent),
+            receiverNote,
+            status: 'Pending',
+            proposer: { connect: { id: proposerId } },
+        };
+
+        if (paymentType === 'Milestone Based' && milestones && milestones.length > 0) {
+            proposalData.milestones = milestones;
+        }
+
         if (paymentType === 'Lump Sum Escrow') {
             const newProposalWithEscrow = await prismaClient.$transaction(async (tx) => {
-                
                 const newEscrow = await tx.escrowContract.create({
                     data: {
                         status: 'CREATED',
-                        amount: parseFloat(budget),
+                        amount: numericBudget,
                         parties: {
                             connect: [{ id: proposerId }, { id: artistId }],
                         },
@@ -101,18 +124,7 @@ router.post('/collab', async (req, res) => {
 
                 const newCollabProposal = await tx.collabProposal.create({
                     data: {
-                        eventName,
-                        artistId,
-                        artistName,
-                        budget,
-                        currency,
-                        paymentType,
-                        milestones,
-                        contractContent,
-                        isUrgent,
-                        receiverNote,
-                        status: 'Pending', // CORRECTED: Explicitly set status
-                        proposer: { connect: { id: proposerId } },
+                        ...proposalData,
                         escrow: { connect: { id: newEscrow.id } },
                     },
                     include: { proposer: true, escrow: true },
@@ -124,20 +136,7 @@ router.post('/collab', async (req, res) => {
 
         } else {
             const newCollabProposal = await prismaClient.collabProposal.create({
-                data: {
-                    eventName,
-                    artistId,
-                    artistName,
-                    budget,
-                    currency,
-                    paymentType,
-                    milestones,
-                    contractContent,
-                    isUrgent,
-                    receiverNote,
-                    proposerId,
-                    status: 'Pending', // CORRECTED: Explicitly set status
-                },
+                data: proposalData,
                 include: { proposer: true },
             });
             res.status(201).json(newCollabProposal);

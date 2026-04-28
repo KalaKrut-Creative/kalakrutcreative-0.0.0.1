@@ -102,7 +102,7 @@ app.post('/api/login', async (req, res) => {
           email: account.user.email,
           role: account.user.role,
           name: account.user.name || 'KalaKrut Member',
-          avatar: account.user.avatar || 'https://picsum.photos/seed/default/200/200',
+          avatar: account.user.avatar || 'https.com/picsum.photos/seed/default/200/200',
           location: account.user.location || 'Community',
         },
       });

@@ -2,7 +2,7 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const { sendEmail } = require('../send-email.js');
+const { sendEmail } = require('../utils/email.js');
 const { getPrisma } = require('../db.js');
 
 const router = express.Router();
@@ -191,6 +191,14 @@ router.post('/admin/approve/:id', async (req, res) => {
             return res.status(404).json({ error: 'Join request not found or has already been processed.' });
         }
         
+        const existingUser = await prismaClient.user.findUnique({
+            where: { email: joinRequest.email },
+        });
+
+        if (existingUser) {
+            return res.status(409).json({ error: 'A user with this email already exists. Cannot approve join request.' });
+        }
+
         const formData = typeof joinRequest.formData === 'object' && joinRequest.formData !== null ? joinRequest.formData : {};
 
         let profileData = {};
@@ -316,14 +324,15 @@ router.post('/admin/approve/:id', async (req, res) => {
 
         const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(newUser.email)}`;
         const roleSpecificTips = getRoleSpecificTips(newUser.role);
+        const text = `Welcome, ${newUser.name}! Your request to join KalaKrut as a/an ${String(newUser.role).toLowerCase().replace('_', ' ')} has been approved. To get started, please set a password for your account by visiting the following link. This link is valid for the next 24 hours. ${setPasswordLink}`;
         
         const emailTemplate = await prismaClient.emailTemplate.findUnique({
             where: { type: 'ACCOUNT_ACTIVATION' },
         });
 
         if (!emailTemplate) {
-            console.error('Account activation email template not found.');
-            // Fallback to a simple text email if template is missing
+            console.error('Account activation email template not found. Sending plain text email instead.');
+            await sendEmail(newUser.email, process.env.SENDGRID_FROM_EMAIL, 'Welcome to KalaKrut!', text, text);
         } else {
           const subject = emailTemplate.subject;
           let html = emailTemplate.body;
@@ -331,8 +340,6 @@ router.post('/admin/approve/:id', async (req, res) => {
           html = html.replace(/{{role}}/g, String(newUser.role).toLowerCase().replace('_', ' '));
           html = html.replace(/{{link}}/g, setPasswordLink);
           html = html.replace(/{{roleSpecificTips}}/g, roleSpecificTips);
-          
-          const text = `Welcome, ${newUser.name}! Your request to join KalaKrut as a/an ${String(newUser.role).toLowerCase().replace('_', ' ')} has been approved. To get started, please set a password for your account by visiting the following link. This link is valid for the next 24 hours. ${setPasswordLink}`;
 
           await sendEmail(newUser.email, process.env.SENDGRID_FROM_EMAIL, subject, text, html);
         }

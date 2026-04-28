@@ -3,7 +3,7 @@ const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { getPrisma } = require('../db');
-const { sendEmail } = require('../send-email');
+const { sendEmail } = require('../utils/email.js');
 
 const router = Router();
 
@@ -34,8 +34,8 @@ router.get('/github', (req, res) => {
     const inCloudIDE = process.env.PROJECT_ID;
   
     const callbackHost = inCloudIDE
-      ? `https://${process.env.PROJECT_ID}-8080.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev`
-      : 'http://localhost:8080';
+      ? `https://${process.env.PROJECT_ID}-8082.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev`
+      : 'http://localhost:8082';
   
     const redirect_uri = `${callbackHost}/api/auth/github/callback`;
   
@@ -49,7 +49,7 @@ router.get('/github/callback', async (req, res) => {
   
     const inCloudIDE = process.env.PROJECT_ID;
     const frontendHost = inCloudIDE
-      ? `https://9000-${process.env.PROJECT_ID}.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev`
+      ? `https://9002-${process.env.PROJECT_ID}.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev`
       : 'http://localhost:3000';
   
     try {

@@ -559,25 +559,25 @@ const AppContent: React.FC = () => {
     let url = '';
     let options: RequestInit = { method: 'POST', credentials: 'include' }; 
 
-    // if (request.type === 'Lead') {
-    //   url = `${API_BASE_URL}/api/leads/${id}`;
-    //   options = {
-    //     method: 'PUT',
-    //     headers: { 'Content-Type': 'application/json' },
-    //     body: JSON.stringify({ status: newStatus.toUpperCase() }),
-    //     credentials: 'include',
-    //   };
-    // } else { // Join Request
-    //   const action = newStatus === 'Approved' ? 'approve' : 'deny';
-    //   url = `${API_BASE_URL}/api/join-requests/admin/${action}/${id}`;
-    // }
+    if (request.type === 'Lead') {
+      url = `${API_BASE_URL}/api/leads/${id}`;
+      options = {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus.toUpperCase() }),
+        credentials: 'include',
+      };
+    } else { // Join Request
+      const action = newStatus === 'Approved' ? 'approve' : 'deny';
+      url = `${API_BASE_URL}/api/join-requests/admin/${action}/${id}`;
+    }
 
     try {
-      // const response = await fetch(url, options);
-      // if (!response.ok) {
-      //   const errorData = await response.json();
-      //   throw new Error(errorData.error || `Failed to update status to ${newStatus}`);
-      // }
+      const response = await fetch(url, options);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || `Failed to update status to ${newStatus}`);
+      }
 
       setOnboardingRequests(currentRequests =>
         currentRequests.map(req =>

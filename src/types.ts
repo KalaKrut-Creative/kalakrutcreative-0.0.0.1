@@ -620,11 +620,12 @@ export interface LeaderboardEntry {
 
 export interface Milestone {
   id: string;
-  title: string;
+  task: string;
   percentage: number;
   status: 'Pending' | 'Submitted' | 'Released';
   proof?: string;
   totalRate?: number;
+  deadline?: string;
 }
 
 export interface CollabProposal {

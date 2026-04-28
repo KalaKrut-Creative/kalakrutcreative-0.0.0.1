@@ -1,46 +1,22 @@
 const sgMail = require('@sendgrid/mail');
-const fs = require('fs');
-const path = require('path');
 
-const SENT_EMAILS_LOG_FILE = path.join(__dirname, 'sent-emails.log');
-
-const SENDGRID_API_KEY = process.env.SENDGRID_API_KEY;
-if (SENDGRID_API_KEY) {
-  sgMail.setApiKey(SENDGRID_API_KEY);
-}
-
-async function logEmailToFile(to, from, subject, text, html) {
-  const emailContent = `
-To: ${to}
-From: ${from}
-Subject: ${subject}
-Text: ${text}
-HTML: ${html}
----
-`;
-  try {
-    await fs.promises.appendFile(SENT_EMAILS_LOG_FILE, emailContent);
-  } catch (error) {
-    console.error('Error writing email to log file:', error);
-  }
+// Only set the API key if it's available.
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+} else {
+  console.warn('SENDGRID_API_KEY not found. Email sending will be disabled in send-email.js.');
 }
 
 async function sendEmail(to, from, subject, text, html) {
-  await logEmailToFile(to, from, subject, text, html);
-
-  if (!SENDGRID_API_KEY) {
-    console.log('SENDGRID_API_KEY not set. Email not sent, but logged to file.');
-    return { success: true }; 
-  }
-
-  const sender = from || process.env.SENDGRID_FROM_EMAIL;
-  if (!sender) {
-    return { success: false, error: new Error('No sender email configured') };
+  // Check for the API key before trying to send an email.
+  if (!process.env.SENDGRID_API_KEY) {
+    console.error('Email not sent. SENDGRID_API_KEY is not configured.');
+    return { success: false, error: 'SendGrid API Key not configured.' };
   }
 
   const msg = {
     to,
-    from: sender,
+    from,
     subject,
     text,
     html,
