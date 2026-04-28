@@ -2,6 +2,46 @@ const express = require('express');
 const { TransactionType } = require('../generated/client');
 
 const router = express.Router();
+const PLATFORM_FEE_PERCENT = 5;
+
+const getPlatformSettlementDetails = () => ({
+  walletAddress: process.env.PLATFORM_WALLET_ADDRESS || 'PLATFORM_WALLET_ADDRESS_PLACEHOLDER',
+  bankAccountName: process.env.PLATFORM_BANK_ACCOUNT_NAME || 'PLATFORM_BANK_ACCOUNT_NAME_PLACEHOLDER',
+  bankAccountNumber: process.env.PLATFORM_BANK_ACCOUNT_NUMBER || 'PLATFORM_BANK_ACCOUNT_NUMBER_PLACEHOLDER',
+  bankRoutingOrSwift: process.env.PLATFORM_BANK_ROUTING_OR_SWIFT || 'PLATFORM_BANK_ROUTING_OR_SWIFT_PLACEHOLDER',
+});
+
+const getPayPalBaseUrl = () =>
+  process.env.PAYPAL_API_BASE_URL ||
+  process.env.PAYPAL_SANDBOX_URL ||
+  'https://api-m.sandbox.paypal.com';
+
+const getPayPalAccessToken = async () => {
+  const clientId = process.env.PAYPAL_CLIENT_ID;
+  const clientSecret = process.env.PAYPAL_SECRET;
+
+  if (!clientId || !clientSecret) {
+    throw new Error('PayPal credentials are not configured.');
+  }
+
+  const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
+  const tokenResponse = await fetch(`${getPayPalBaseUrl()}/v1/oauth2/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${auth}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  });
+
+  if (!tokenResponse.ok) {
+    const errorText = await tokenResponse.text();
+    throw new Error(`Failed to get PayPal token: ${errorText}`);
+  }
+
+  const tokenData = await tokenResponse.json();
+  return tokenData.access_token;
+};
 
 // Middleware for basic validation
 const validateTransaction = (req, res, next) => {
@@ -130,6 +170,122 @@ router.post('/', validateTransaction, async (req, res) => {
   } catch (error) {
     console.error("Failed to create fiat transaction:", error);
     res.status(500).json({ error: 'Failed to create fiat transaction' });
+  }
+});
+
+router.post('/paypal/create-order', async (req, res) => {
+  const { amount, currency = 'USD', description = 'KalaKrut Payment', userId } = req.body;
+  const amountNum = parseFloat(amount);
+  if (Number.isNaN(amountNum) || amountNum <= 0) {
+    return res.status(400).json({ error: 'A valid amount is required.' });
+  }
+
+  try {
+    const accessToken = await getPayPalAccessToken();
+    const total = amountNum.toFixed(2);
+    const platformFee = ((amountNum * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
+    const creatorNet = (amountNum - Number(platformFee)).toFixed(2);
+
+    const orderPayload = {
+      intent: 'CAPTURE',
+      purchase_units: [
+        {
+          description,
+          amount: {
+            currency_code: currency,
+            value: total,
+          },
+          custom_id: JSON.stringify({
+            userId: userId || null,
+            platformFeePercent: PLATFORM_FEE_PERCENT,
+            creatorNet,
+          }),
+        },
+      ],
+      application_context: {
+        shipping_preference: 'NO_SHIPPING',
+      },
+    };
+
+    const orderResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+      body: JSON.stringify(orderPayload),
+    });
+
+    const orderData = await orderResponse.json();
+    if (!orderResponse.ok) {
+      return res.status(500).json({ error: 'Failed to create PayPal order.', details: orderData });
+    }
+
+    return res.status(200).json({
+      orderId: orderData.id,
+      platformFeePercent: PLATFORM_FEE_PERCENT,
+      platformFee,
+      creatorNet,
+      settlement: getPlatformSettlementDetails(),
+    });
+  } catch (error) {
+    console.error('PayPal create-order error:', error);
+    return res.status(500).json({ error: (error && error.message) || 'Failed to create PayPal order.' });
+  }
+});
+
+router.post('/paypal/capture-order', async (req, res) => {
+  const { orderId, description = 'KalaKrut Fiat Payment', userId } = req.body;
+  if (!orderId) {
+    return res.status(400).json({ error: 'orderId is required.' });
+  }
+
+  try {
+    const accessToken = await getPayPalAccessToken();
+    const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    const captureData = await captureResponse.json();
+    if (!captureResponse.ok) {
+      return res.status(500).json({ error: 'Failed to capture PayPal order.', details: captureData });
+    }
+
+    const capture = captureData?.purchase_units?.[0]?.payments?.captures?.[0];
+    const amountValue = parseFloat(capture?.amount?.value || 0);
+    const currency = capture?.amount?.currency_code || 'USD';
+    const platformFee = (amountValue * PLATFORM_FEE_PERCENT) / 100;
+
+    const { getPrisma } = require('../db.js');
+    const prismaClient = getPrisma();
+    const savedTx = await prismaClient.fiatTransaction.create({
+      data: {
+        amount: amountValue,
+        currency,
+        description,
+        type: TransactionType.INCOME,
+        status: 'COMPLETED',
+        referenceId: capture?.id || orderId,
+        notes: `Platform fee ${PLATFORM_FEE_PERCENT}% = ${platformFee.toFixed(2)} ${currency}. Settlement targets: wallet=${getPlatformSettlementDetails().walletAddress}, bank=${getPlatformSettlementDetails().bankAccountNumber}`,
+        userId,
+      },
+    });
+
+    return res.status(200).json({
+      success: true,
+      transaction: savedTx,
+      platformFeePercent: PLATFORM_FEE_PERCENT,
+      platformFee: platformFee.toFixed(2),
+      creatorNet: (amountValue - platformFee).toFixed(2),
+      settlement: getPlatformSettlementDetails(),
+      captureData,
+    });
+  } catch (error) {
+    console.error('PayPal capture-order error:', error);
+    return res.status(500).json({ error: (error && error.message) || 'Failed to capture PayPal order.' });
   }
 });
 

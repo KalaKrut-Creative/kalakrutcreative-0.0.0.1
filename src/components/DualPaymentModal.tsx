@@ -1,8 +1,9 @@
 
 import React, { useState } from 'react';
-import { X, CreditCard, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
+import { X, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import TokenExchange from './TokenExchange'; 
-import { Balances } from '../contexts/WalletContext';
+import PayPalFiatCheckout from './PayPalFiatCheckout';
+import { PLATFORM_FEE_PERCENT } from '@/config';
 
 interface DualPaymentModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
   const [paymentMethod, setPaymentMethod] = useState<'fiat' | 'crypto'>('fiat');
   const [transactionState, setTransactionState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [cryptoDetails, setCryptoDetails] = useState<any>(null);
+  const platformFee = ((serviceCost * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
 
   const handleCryptoTransactionStart = (details: any) => {
     setCryptoDetails(details);
@@ -24,15 +26,6 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
       // In a real app, you would interact with a wallet/blockchain here
       setTransactionState('success');
     }, 3000);
-  };
-
-  const handleFiatPayment = (e: React.FormEvent) => {
-    e.preventDefault();
-    setTransactionState('pending');
-    // Simulate fiat payment processing
-    setTimeout(() => {
-      setTransactionState('success');
-    }, 2000);
   };
 
   if (!isOpen) return null;
@@ -92,27 +85,18 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
               </div>
 
               {paymentMethod === 'fiat' ? (
-                <form onSubmit={handleFiatPayment}>
-                  <div className="space-y-4">
-                     <div>
-                        <label htmlFor="card-number" className="text-xs text-kala-400">Card Number</label>
-                        <input type="text" id="card-number" placeholder="**** **** **** ****" className="w-full bg-kala-800 border border-kala-600 rounded p-2 text-white mt-1" />
-                    </div>
-                    <div className="flex gap-4">
-                        <div className="w-1/2">
-                            <label htmlFor="expiry" className="text-xs text-kala-400">Expiry</label>
-                            <input type="text" id="expiry" placeholder="MM/YY" className="w-full bg-kala-800 border border-kala-600 rounded p-2 text-white mt-1" />
-                        </div>
-                        <div className="w-1/2">
-                            <label htmlFor="cvc" className="text-xs text-kala-400">CVC</label>
-                            <input type="text" id="cvc" placeholder="123" className="w-full bg-kala-800 border border-kala-600 rounded p-2 text-white mt-1" />
-                        </div>
-                    </div>
+                <div className="space-y-3">
+                  <div className="text-xs text-kala-400 bg-kala-900/40 border border-kala-700 rounded-lg p-3">
+                    Platform fee ({PLATFORM_FEE_PERCENT}%): ${platformFee}
                   </div>
-                  <button type="submit" className="w-full mt-6 bg-kala-secondary text-kala-900 font-bold py-3 rounded-lg flex items-center justify-center gap-2">
-                    <CreditCard className="w-5 h-5" /> Pay ${serviceCost.toFixed(2)}
-                  </button>
-                </form>
+                  <PayPalFiatCheckout
+                    amount={serviceCost}
+                    currency="USD"
+                    description={serviceName}
+                    onSuccess={() => setTransactionState('success')}
+                    onError={() => setTransactionState('error')}
+                  />
+                </div>
               ) : (
                 <TokenExchange 
                   onClose={onClose} 

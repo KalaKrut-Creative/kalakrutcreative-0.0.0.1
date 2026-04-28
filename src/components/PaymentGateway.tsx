@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Coins, CreditCard, Loader2, Lock, ShieldCheck } from 'lucide-react';
+import PayPalFiatCheckout from './PayPalFiatCheckout';
+import { PLATFORM_FEE_PERCENT } from '@/config';
 
 interface PaymentGatewayProps {
   amount: number | string;
@@ -7,6 +9,7 @@ interface PaymentGatewayProps {
   itemDescription: string;
   onSuccess: (method: 'crypto' | 'fiat') => void;
   onCancel: () => void;
+  userId?: string;
 }
 
 const PaymentGateway: React.FC<PaymentGatewayProps> = ({
@@ -15,9 +18,13 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   itemDescription,
   onSuccess,
   onCancel,
+  userId,
 }) => {
   const [method, setMethod] = useState<'crypto' | 'fiat'>('crypto');
   const [isProcessing, setIsProcessing] = useState(false);
+
+  const amountNum = Number(amount) || 0;
+  const platformFee = ((amountNum * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
 
   const handlePay = () => {
     setIsProcessing(true);
@@ -66,6 +73,9 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
               </div>
             </div>
           </div>
+          <div className="text-xs text-kala-400 -mt-4">
+            Platform fee ({PLATFORM_FEE_PERCENT}%): {platformFee} {currency}
+          </div>
 
           {/* Payment Method Selection */}
           <div>
@@ -99,9 +109,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
               >
                 <CreditCard className="w-8 h-8 mb-1" />
                 <span className="text-sm font-bold">Card / Fiat</span>
-                <span className="text-[10px] opacity-70">
-                  Stripe / Bank Transfer
-                </span>
+                  <span className="text-[10px] opacity-70">PayPal / Bank Transfer</span>
                 {method === 'fiat' && (
                   <div className="absolute inset-0 border-2 border-green-500 rounded-xl"></div>
                 )}
@@ -129,12 +137,22 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
               <div className="flex gap-2">
                 <Lock className="w-4 h-4 shrink-0" />
                 <p>
-                  Processed securely via Stripe. A 2.9% + 30¢ processing fee
-                  will be applied to the final total.
+                  Processed securely via PayPal SDK. Platform fee of {PLATFORM_FEE_PERCENT}% is applied on every transaction.
                 </p>
               </div>
             )}
           </div>
+
+          {method === 'fiat' && (
+            <PayPalFiatCheckout
+              amount={amountNum}
+              currency={currency || 'USD'}
+              description={itemDescription}
+              userId={userId}
+              onSuccess={() => onSuccess('fiat')}
+              onError={() => setIsProcessing(false)}
+            />
+          )}
 
           {/* Action Buttons */}
           <div className="flex gap-3 pt-2">
@@ -147,7 +165,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
             </button>
             <button
               onClick={handlePay}
-              disabled={isProcessing}
+              disabled={isProcessing || method === 'fiat'}
               className="flex-1 py-3 bg-kala-secondary text-kala-900 font-bold rounded-xl hover:bg-cyan-400 flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/20 transition-all"
             >
               {isProcessing ? (
@@ -155,7 +173,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
               ) : method === 'crypto' ? (
                 'Sign & Pay'
               ) : (
-                'Pay Now'
+                'Use PayPal Buttons Above'
               )}
             </button>
           </div>
