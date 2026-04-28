@@ -643,6 +643,17 @@ export interface CollabProposal {
   contractData?: SmartContractDraft;
 }
 
+export interface UrgentBookingRequestDetails {
+  eventName: string;
+  daysUntilEvent: string;
+  totalRate: number;
+  currency: 'USD' | 'ETH' | 'KALA';
+  paymentType: 'Lump Sum' | 'Milestone Based';
+  milestones?: Milestone[];
+  message?: string;
+  artistName: string;
+}
+
 export interface Booking {
   id: string;
   artistName: string;

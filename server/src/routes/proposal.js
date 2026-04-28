@@ -116,6 +116,18 @@ router.post('/collab', async (req, res) => {
         }
 
         if (normalizedPaymentType === 'Lump Sum') {
+            const artist = await prismaClient.user.findUnique({ where: { id: artistId } });
+            if (!artist) {
+                const newCollabProposal = await prismaClient.collabProposal.create({
+                    data: proposalData,
+                    include: { proposer: true },
+                });
+                return res.status(201).json({
+                    ...newCollabProposal,
+                    warning: 'Escrow was not auto-created because artist profile is not linked in backend users yet.',
+                });
+            }
+
             const newProposalWithEscrow = await prismaClient.$transaction(async (tx) => {
                 const newEscrow = await tx.escrowContract.create({
                     data: {

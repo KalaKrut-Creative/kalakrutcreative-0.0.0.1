@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { X, Calendar, DollarSign, MessageSquare, Zap } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
+import { Milestone, UrgentBookingRequestDetails } from '../types';
 
 interface UrgentBookingFormProps {
   artistName: string;
   onClose: () => void;
-  onSubmit: (details: any) => void;
+  onSubmit: (details: UrgentBookingRequestDetails) => void;
 }
 
 const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
@@ -17,6 +18,8 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
   const [eventName, setEventName] = useState('');
   const [daysUntilEvent, setDaysUntilEvent] = useState('3');
   const [totalRate, setTotalRate] = useState('');
+  const [currency, setCurrency] = useState<'USD' | 'ETH' | 'KALA'>('USD');
+  const [paymentType, setPaymentType] = useState<'Lump Sum' | 'Milestone Based'>('Lump Sum');
   const [message, setMessage] = useState('');
 
   const advanceAmount = totalRate
@@ -33,10 +36,18 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
       return;
     }
 
+    const defaultMilestones: Milestone[] = [
+      { id: 'u1', task: 'Advance Booking', percentage: 50, status: 'Pending' },
+      { id: 'u2', task: 'Final Payout', percentage: 50, status: 'Pending' },
+    ];
+
     onSubmit({
       eventName,
       daysUntilEvent,
       totalRate: parseFloat(totalRate),
+      currency,
+      paymentType,
+      milestones: paymentType === 'Milestone Based' ? defaultMilestones : [],
       message,
       artistName,
     });
@@ -118,6 +129,32 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
                   placeholder="e.g., 2000"
                   className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
                 />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-bold text-kala-300 mb-2 block">Currency</label>
+                <select
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value as 'USD' | 'ETH' | 'KALA')}
+                  className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
+                >
+                  <option value="USD">USD</option>
+                  <option value="ETH">ETH</option>
+                  <option value="KALA">KALA</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-sm font-bold text-kala-300 mb-2 block">Payment Type</label>
+                <select
+                  value={paymentType}
+                  onChange={(e) => setPaymentType(e.target.value as 'Lump Sum' | 'Milestone Based')}
+                  className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
+                >
+                  <option value="Lump Sum">Lump Sum</option>
+                  <option value="Milestone Based">Milestone Based</option>
+                </select>
               </div>
             </div>
 

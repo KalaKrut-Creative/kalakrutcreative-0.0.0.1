@@ -21,7 +21,8 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import UrgentBookingForm from '@/components/UrgentBookingForm'; // Import the new form
 import { Button } from '@/components/ui/Button';
-import { ItemStatus } from '@/types';
+import { ItemStatus, UrgentBookingRequestDetails } from '@/types';
+import { API_BASE_URL } from '@/config';
 
 interface RosterProps {
   onNavigate: (view: string) => void;
@@ -54,7 +55,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
     }
   };
 
-  const handleUrgentBookingSubmit = async (details: any) => {
+  const handleUrgentBookingSubmit = async (details: UrgentBookingRequestDetails) => {
     if (!currentUserId) {
       notify('Please login to submit urgent bookings.', 'error');
       return;
@@ -63,28 +64,36 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       const eventDate = new Date();
       eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
 
-      const response = await fetch('/api/urgent-bookings', {
+      const contractContent = `// URGENT BOOKING CONTRACT DRAFT\n// Event: ${details.eventName}\n// Artist: ${selectedMember.name}\n// Budget: ${details.totalRate} ${details.currency}\n// Payment Type: ${details.paymentType}`;
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
+          eventName: details.eventName,
+          artistId: selectedMember.id,
           artistName: selectedMember.name,
-          eventType: details.eventName,
-          eventDate: eventDate.toISOString(),
-          venue: selectedMember?.location || 'TBD',
-          budget: details.totalRate,
-          message: details.message || '',
-          userId: currentUserId,
+          budget: String(details.totalRate),
+          currency: details.currency,
+          paymentType: details.paymentType,
+          milestones: details.paymentType === 'Milestone Based' ? details.milestones : [],
+          contractContent,
+          isUrgent: true,
+          receiverNote: details.message || '',
+          proposerId: currentUserId,
+          eventDate: eventDate.toISOString(), // retained for compatibility logging
+          venue: selectedMember?.location || 'TBD', // retained for compatibility logging
         }),
       });
 
       if (!response.ok) {
-        throw new Error('Failed to submit urgent booking');
+        const errorData = await response.json();
+        throw new Error(errorData.message || errorData.error || 'Failed to submit urgent booking');
       }
 
       setShowUrgentBookingForm(false);
-      notify(`Urgent booking request sent to ${selectedMember.name}!`, 'success');
+      notify(`Urgent proposal submitted for admin approval with ${selectedMember.name}.`, 'success');
     } catch (error) {
       console.error('Error submitting urgent booking:', error);
       notify('Failed to send urgent booking request.', 'error');
