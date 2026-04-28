@@ -7,6 +7,28 @@ router.get('/', async (req, res) => {
   try {
     const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
+    const { kind } = req.query;
+
+    if (kind === 'dao') {
+      const daoProposals = await prismaClient.dAOProposal.findMany({
+        include: { proposer: true },
+        orderBy: { createdAt: 'desc' },
+      });
+
+      return res.json(
+        daoProposals.map((proposal) => ({
+          ...proposal,
+          votesFor: 0,
+          votesAgainst: 0,
+          currentParticipation: 0,
+          deadline: proposal.createdAt
+            ? new Date(
+                new Date(proposal.createdAt).getTime() + 7 * 24 * 60 * 60 * 1000
+              ).toISOString()
+            : null,
+        }))
+      );
+    }
 
     // 1. Fetch all CollabProposals with their proposers
     const collabProposals = await prismaClient.collabProposal.findMany({

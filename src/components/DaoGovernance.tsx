@@ -61,13 +61,24 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
   // Function to fetch proposals from the backend
   const fetchProposals = async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/api/proposals`);
+      const response = await fetch(`${API_BASE_URL}/api/proposals?kind=dao`);
       if (!response.ok) {
         throw new Error('Could not fetch proposals from server.');
       }
       const data = await response.json();
       if (data && data.length > 0) {
-        setProposals(data);
+        const normalized = data.map((proposal: any) => ({
+          ...proposal,
+          creator: proposal.proposer?.name || 'System',
+          votesFor: proposal.votesFor ?? 0,
+          votesAgainst: proposal.votesAgainst ?? 0,
+          currentParticipation: proposal.currentParticipation ?? 0,
+          deadline: proposal.deadline
+            ? new Date(proposal.deadline).toLocaleDateString()
+            : 'TBD',
+          isCritical: proposal.isCritical ?? false,
+        }));
+        setProposals(normalized);
       } else {
         setProposals(MOCK_DAOPROPOSALS);
       }
@@ -180,9 +191,10 @@ Bio: ${artist.bio}
     notify(`Voted ${vote} proposal ${id}.`, 'success');
   };
 
-  const handleAdminAction = (id: string, action: 'pass' | 'veto' | 'ratify' | 'reject') => {
+  const handleAdminAction = async (id: string, action: 'pass' | 'veto' | 'ratify' | 'reject') => {
     // This part remains untouched as requested
     let newStatus: ProposalStatus = ProposalStatus.ACTIVE;
+    let persistenceStatus: ProposalStatus = ProposalStatus.ACTIVE;
     let notification = '';
     switch (action) {
         case 'pass':
@@ -191,6 +203,7 @@ Bio: ${artist.bio}
                 return;
             }
             newStatus = ProposalStatus.Admin_Passed;
+            persistenceStatus = ProposalStatus.PASSED;
             notification = `Proposal ${id} has been force-passed.`;
             break;
         case 'veto':
@@ -199,20 +212,48 @@ Bio: ${artist.bio}
                 return;
             }
             newStatus = ProposalStatus.Vetoed;
+            persistenceStatus = ProposalStatus.FAILED;
             notification = `Proposal ${id} has been vetoed.`;
             break;
         case 'ratify':
             newStatus = ProposalStatus.PASSED;
+            persistenceStatus = ProposalStatus.PASSED;
             notification = `Proposal ${id} has been ratified.`;
             break;
         case 'reject':
             newStatus = ProposalStatus.FAILED;
+            persistenceStatus = ProposalStatus.FAILED;
             notification = `Proposal ${id} has been rejected.`;
             break;
     }
 
-    setProposals(proposals.map(p => p.id === id ? { ...p, status: newStatus } : p));
-    notify(notification, 'info');
+    const targetProposal = proposals.find((p) => p.id === id);
+    if (!targetProposal) {
+      notify('Proposal not found.', 'error');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/proposals/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: targetProposal.title,
+          description: targetProposal.description,
+          status: persistenceStatus,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update proposal status.');
+      }
+
+      setProposals(proposals.map(p => p.id === id ? { ...p, status: newStatus } : p));
+      notify(notification, 'info');
+    } catch (error) {
+      notify((error as Error).message, 'error');
+    }
   };
 
   return (
