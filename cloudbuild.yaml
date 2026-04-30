@@ -22,9 +22,9 @@ steps:
       - '--allow-unauthenticated'
       - '--timeout=300'
       - '--set-secrets'
-      - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest'
+      - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest'
       - '--set-env-vars'
-      - 'NODE_ENV=production,SENDGRID_FROM_EMAIL=${_SENDGRID_FROM_EMAIL}'
+      - 'NODE_ENV=production,SENDGRID_FROM_EMAIL=${_SENDGRID_FROM_EMAIL},PAYPAL_API_BASE_URL=https://api-m.sandbox.paypal.com,PLATFORM_WALLET_ADDRESS=${_PLATFORM_WALLET_ADDRESS},PLATFORM_BANK_ACCOUNT_NAME=${_PLATFORM_BANK_ACCOUNT_NAME},PLATFORM_BANK_ACCOUNT_NUMBER=${_PLATFORM_BANK_ACCOUNT_NUMBER},PLATFORM_BANK_ROUTING_OR_SWIFT=${_PLATFORM_BANK_ROUTING_OR_SWIFT}'
 
   # Build the client-side application
   - name: 'node:22'
@@ -35,6 +35,7 @@ steps:
     args: ['run', 'build']
     env:
       - 'VITE_PROJECT_ID=${_VITE_PROJECT_ID}'
+      - 'VITE_PAYPAL_CLIENT_ID=${_VITE_PAYPAL_CLIENT_ID}'
 
   # Deploy the client to Firebase Hosting
   - name: 'us-docker.pkg.dev/firebase-cli/us/firebase'
@@ -43,6 +44,11 @@ steps:
 substitutions:
   _VITE_PROJECT_ID: 'af6a6ff3baf7e99199d839ea4bce5c45'
   _SENDGRID_FROM_EMAIL: 'kalakrutconceptminers@gmail.com'
+  _VITE_PAYPAL_CLIENT_ID: '' # <-- Add value in Cloud Build UI
+  _PLATFORM_WALLET_ADDRESS: '' # <-- Add value in Cloud Build UI
+  _PLATFORM_BANK_ACCOUNT_NAME: '' # <-- Add value in Cloud Build UI
+  _PLATFORM_BANK_ACCOUNT_NUMBER: '' # <-- Add value in Cloud Build UI
+  _PLATFORM_BANK_ROUTING_OR_SWIFT: '' # <-- Add value in Cloud Build UI
 
 availableSecrets:
   secretManager:
@@ -54,6 +60,10 @@ availableSecrets:
     env: 'GITHUB_CLIENT_ID'
   - versionName: projects/$PROJECT_ID/secrets/GITHUB_CLIENT_SECRET/versions/latest
     env: 'GITHUB_CLIENT_SECRET'
+  - versionName: projects/$PROJECT_ID/secrets/PAYPAL_CLIENT_ID/versions/latest
+    env: 'PAYPAL_CLIENT_ID'
+  - versionName: projects/$PROJECT_ID/secrets/PAYPAL_SECRET/versions/latest
+    env: 'PAYPAL_SECRET'
 
 images:
   - 'gcr.io/$PROJECT_ID/kalakrut-server'

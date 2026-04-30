@@ -25,9 +25,12 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
 
   // Mock Rates for display
   const RATES: Record<string, number> = {
-    eth: 2200, // USD
-    kala: 0.15, // USD
+    eth: 2200,
+    kala: 0.15,
     usd: 1,
+    eur: 1.09,
+    inr: 0.012,
+    matic: 0.55,
   };
 
   const getExchangeRate = () => {
@@ -57,7 +60,7 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
       });
     }
 
-    if (isDualMode) return; // In dual mode, we just announce the transaction details
+    if (isDualMode) return;
 
     setIsSwapping(true);
     try {
@@ -91,7 +94,6 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
       )}
 
       <div className="p-6 space-y-2">
-        {/* FROM SECTION */}
         <div className="bg-kala-800 p-4 rounded-xl border border-kala-700">
           <div className="flex justify-between text-xs text-kala-400 mb-2">
             <span>Pay with</span>
@@ -112,14 +114,16 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
               }
               className="bg-kala-900 text-white font-bold py-1 px-2 rounded border border-kala-600 outline-none"
             >
-              <option value="usd">USD</option>
-              <option value="eth">ETH</option>
+              <option value="matic">MATIC</option>
               <option value="kala">KALA</option>
+              <option value="eth">ETH</option>
+              <option value="usd">USD</option>
+              <option value="eur">EUR</option>
+              <option value="inr">INR</option>
             </select>
           </div>
         </div>
 
-        {/* FLIPPER */}
         <div className="flex justify-center -my-3 z-10 relative">
           <button
             onClick={handleFlip}
@@ -129,7 +133,6 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
           </button>
         </div>
 
-        {/* TO SECTION */}
         <div className="bg-kala-800 p-4 rounded-xl border border-kala-700">
           <div className="flex justify-between text-xs text-kala-400 mb-2">
             <span>Receive (Est.)</span>
@@ -146,14 +149,16 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
               }
               className="bg-kala-900 text-white font-bold py-1 px-2 rounded border border-kala-600 outline-none"
             >
-              <option value="usd">USD</option>
-              <option value="eth">ETH</option>
               <option value="kala">KALA</option>
+              <option value="matic">MATIC</option>
+              <option value="eth">ETH</option>
+              <option value="usd">USD</option>
+              <option value="eur">EUR</option>
+              <option value="inr">INR</option>
             </select>
           </div>
         </div>
 
-        {/* RATES */}
         <div className="px-2 py-2 text-xs text-kala-500 flex justify-between items-center">
           <span>Rate</span>
           <span>

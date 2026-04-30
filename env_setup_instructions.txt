@@ -1,0 +1,72 @@
+This file provides instructions for setting up the necessary environment variables for both the frontend and backend of your application, specifically for the new payment gateway features.
+
+# ===================================================
+# Part 1: Root .env File (For Frontend)
+# ===================================================
+
+Location: This .env file should be in the main project directory (the root).
+
+Instructions:
+Add or update the following variables in your main .env file. These are primarily used by your Vite frontend application.
+
+---
+### Required Variables ###
+
+# VITE_PAYPAL_CLIENT_ID
+# Purpose: This is your public PayPal Client ID, used by the frontend to render the PayPal payment buttons.
+# The application will not be able to process fiat payments without it.
+# Action: Replace 'YOUR_PUBLIC_PAYPAL_CLIENT_ID' with the actual value from your PayPal developer account.
+VITE_PAYPAL_CLIENT_ID="YOUR_PUBLIC_PAYPAL_CLIENT_ID"
+
+
+---
+### Optional Variables (for UI display) ###
+
+# VITE_PLATFORM_FEE_PERCENT
+# Purpose: Sets the platform fee percentage that is displayed to the user on the frontend.
+# If not set, the code defaults to 5.
+VITE_PLATFORM_FEE_PERCENT=5
+
+# VITE_PLATFORM_WALLET_ADDRESS / VITE_PLATFORM_BANK_ACCOUNT
+# Purpose: These are UI placeholders shown to the user in checkout screens. The actual settlement logic uses the server's environment variables.
+# Action: You can set them for UI consistency, but they are not critical for functionality.
+VITE_PLATFORM_WALLET_ADDRESS="PLATFORM_WALLET_ADDRESS_PLACEHOLDER"
+VITE_PLATFORM_BANK_ACCOUNT="PLATFORM_BANK_ACCOUNT_PLACEHOLDER"
+
+
+
+# ===================================================
+# Part 2: server/.env File (For Backend)
+# ===================================================
+
+Location: This .env file must be created inside the /server directory.
+
+Instructions:
+Create a new file named .env inside the /server folder and add the following variables. These are critical for the backend to securely communicate with PayPal's API and manage transactions.
+
+---
+### Required Variables ###
+
+# PAYPAL_CLIENT_ID
+# Purpose: The same PayPal Client ID as the frontend, used for server-to-server API authentication.
+PAYPAL_CLIENT_ID="YOUR_PUBLIC_PAYPAL_CLIENT_ID"
+
+# PAYPAL_SECRET
+# Purpose: Your private PayPal Secret key for secure API access.
+# Note: The code specifically looks for 'PAYPAL_SECRET', not 'PAYPAL_CLIENT_SECRET'.
+PAYPAL_SECRET="YOUR_SECRET_PAYPAL_KEY"
+
+# PAYPAL_API_BASE_URL
+# Purpose: Defines the PayPal API endpoint (sandbox for testing, live for production).
+# Action: Use the sandbox URL for testing.
+PAYPAL_API_BASE_URL="https://api-m.sandbox.paypal.com"
+
+# PLATFORM_WALLET_ADDRESS
+# Purpose: The actual public key of the platform's wallet for recording crypto-based settlement details.
+PLATFORM_WALLET_ADDRESS="YOUR_ACTUAL_PLATFORM_WALLET_ADDRESS"
+
+# PLATFORM_BANK_ACCOUNT...
+# Purpose: These variables contain the platform's actual bank details for recording fiat-based settlement details. They are required by the backend logic.
+PLATFORM_BANK_ACCOUNT_NAME="YOUR_PLATFORM_BANK_ACCOUNT_NAME"
+PLATFORM_BANK_ACCOUNT_NUMBER="YOUR_PLATFORM_BANK_ACCOUNT_NUMBER"
+PLATFORM_BANK_ROUTING_OR_SWIFT="YOUR_PLATFORM_BANK_ROUTING_OR_SWIFT"

@@ -17,8 +17,7 @@ contract Fractionalizer is ERC20, Ownable {
         address _nftAddress,
         uint256 _tokenId,
         uint256 _fractions
-    ) ERC20(name, symbol) {
-        transferOwnership(initialOwner);
+    ) ERC20(name, symbol) Ownable(initialOwner) {
         nft = IERC721(_nftAddress);
         tokenId = _tokenId;
         _mint(initialOwner, _fractions);

@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
-import "@openzeppelin/contracts/security/ReentrancyGuard.sol";
+import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
  * @title Escrow
@@ -30,8 +30,7 @@ contract Escrow is Ownable, ReentrancyGuard {
         address _payer,
         address _payee,
         address _initialOwner
-    ) {
-        _transferOwnership(_initialOwner);
+    ) Ownable(_initialOwner) {
         payer = _payer;
         payee = _payee;
         currentState = State.AwaitingPayment;

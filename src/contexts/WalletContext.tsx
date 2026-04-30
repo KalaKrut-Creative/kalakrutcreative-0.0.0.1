@@ -2,12 +2,16 @@ import React, { createContext, useContext, ReactNode, useEffect, useState, useCa
 import { AppKitProvider, useAppKit } from '@reown/appkit/react';
 import { web3Modal } from '../wallet/web3modal';
 import { BrowserProvider, ethers } from 'ethers';
+import { PLATFORM_FEE_PERCENT } from '@/config';
 
 // --- Types and Interfaces ---
 export interface Balances {
   eth: number;
   kala: number;
   usd: number;
+  eur: number;
+  inr: number;
+  matic: number; // For Polygon Mainnet & Amoy Testnet
 }
 
 const TOKEN_CONTRACT_ADDRESSES = {
@@ -62,13 +66,25 @@ export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   );
 };
 
+// Default balances are for mock/demonstration purposes only.
+// They simulate a "welcome airdrop" for new users on the testnet.
+const initialBalances: Balances = {
+    eth: 0, // Sepolia ETH
+    kala: 500, // Mock TestnetKALA airdrop
+    usd: 1000, // Mock fiat for testing
+    eur: 1000, // Mock fiat for testing
+    inr: 80000, // Mock fiat for testing
+    matic: 10 // Mock Amoy MATIC airdrop for testnet gas fees
+};
+
+const platformWallet = { kala: 0, matic: 0 }; // Mock platform wallet for collecting fees
 
 // --- WalletLogic Component ---
 const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { address, networkId, isConnected, provider: walletProvider, open, disconnect } = useAppKit();
 
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
-    const [balances, setBalances] = useState<Balances>({ eth: 0, kala: 0, usd: 1000 });
+    const [balances, setBalances] = useState<Balances>(initialBalances);
 
     const openModal = useCallback(async () => {
       try {
@@ -83,29 +99,37 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         const ethersProvider = new BrowserProvider(walletProvider);
         setProvider(ethersProvider);
       } else {
+        // If wallet is disconnected, revert to initial mock balances.
         setProvider(undefined);
-        setBalances({ eth: 0, kala: 0, usd: 1000 });
+        setBalances(initialBalances);
       }
     }, [isConnected, walletProvider]);
 
     useEffect(() => {
         const updateBalances = async () => {
+            // If no wallet is connected, use the initial mock balances for demonstration.
             if (!provider || !address || !networkId) {
-                setBalances({ eth: 0, kala: 0, usd: 1000 });
+                setBalances(initialBalances);
                 return;
             }
 
             let ethBalance = 0;
             let kalaBalance = 0;
+            let maticBalance = 0;
 
             try {
+                // Fetch the native token balance (ETH or MATIC).
                 const balance = await provider.getBalance(address);
-                ethBalance = parseFloat(ethers.formatEther(balance));
+                if (networkId === 80002 || networkId === 137) { // Amoy Testnet or Polygon Mainnet
+                    maticBalance = parseFloat(ethers.formatEther(balance));
+                } else { // Assuming Sepolia or other ETH-based testnet
+                    ethBalance = parseFloat(ethers.formatEther(balance));
+                }
             } catch (error) {
-                console.error("Failed to fetch native balance:", error);
-                ethBalance = 0;
+                console.error("Failed to fetch native on-chain balance:", error);
             }
 
+            // Determine the current network for fetching token balances.
             const networkName = networkId === 11155111 ? 'sepolia' : networkId === 80002 ? 'amoy' : null;
             if (networkName) {
                 try {
@@ -113,19 +137,20 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                     const abi = ["function balanceOf(address) view returns (uint256)"];
                     const contract = new ethers.Contract(kalaContractAddress, abi, provider);
 
+                    // Fetch the KALA token balance.
                     const balance = await timeout(5000, contract.balanceOf(address));
                     kalaBalance = parseFloat(ethers.formatUnits(balance as any, 18));
                 } catch (error) {
                     console.error(`Failed to fetch KALA balance on chain ${networkId}:`, error);
-                    kalaBalance = 0;
                 }
             }
 
-            setBalances(prev => ({ ...prev, eth: ethBalance, kala: kalaBalance }));
+            // Update the state with the REAL on-chain balances, overriding the mock ones.
+            setBalances(prev => ({ ...prev, eth: ethBalance, kala: kalaBalance, matic: maticBalance }));
         };
 
         updateBalances();
-        const interval = setInterval(updateBalances, 20000);
+        const interval = setInterval(updateBalances, 60000);
         return () => clearInterval(interval);
 
     }, [provider, address, networkId]);
@@ -137,24 +162,49 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     }, [provider]);
 
     const swap = useCallback(async (from: keyof Balances, to: keyof Balances, amount: number) => {
-      console.log(`Swapping ${amount} ${from} to ${to}`);
-      return new Promise<void>((resolve) => {
-        setTimeout(() => {
-          setBalances(prev => {
-            const newBalances = { ...prev };
-            const fromRate = from === 'eth' ? 2200 : from === 'kala' ? 0.15 : 1;
-            const toRate = to === 'eth' ? 2200 : to === 'kala' ? 0.15 : 1;
-            const swapRate = fromRate / toRate;
+        const RATES: Record<string, number> = {
+            eth: 2200, // USD
+            kala: 0.15, // USD
+            usd: 1,
+            eur: 1.09, // USD
+            inr: 0.012, // USD
+            matic: 0.55, // USD
+        };
 
-            if (newBalances[from] >= amount) {
-              newBalances[from] -= amount;
-              newBalances[to] += amount * swapRate;
-            }
-            return newBalances;
-          });
-          resolve();
-        }, 1500);
-      });
+        console.log(`Processing mock swap of ${amount} ${from} to ${to}`);
+
+        return new Promise<void>((resolve, reject) => {
+            setTimeout(() => {
+                setBalances(prev => {
+                    const newBalances = { ...prev };
+                    const fee = (amount * PLATFORM_FEE_PERCENT) / 100;
+                    const totalDeducted = amount + fee;
+
+                    if (newBalances[from] < totalDeducted) {
+                        console.error('Mock swap failed: Insufficient balance.');
+                        reject(new Error('Insufficient balance.'));
+                        return prev;
+                    }
+
+                    const fromRate = RATES[from] || 1;
+                    const toRate = RATES[to] || 1;
+                    const swapRate = fromRate / toRate;
+
+                    newBalances[from] -= totalDeducted;
+                    newBalances[to] = (newBalances[to] || 0) + amount * swapRate;
+                    
+                    if (from === 'kala' || from === 'matic') {
+                        const platformFeeKey = from as keyof typeof platformWallet;
+                        platformWallet[platformFeeKey] = (platformWallet[platformFeeKey] || 0) + fee;
+                        console.log(`Platform wallet ${from.toUpperCase()} balance: ${platformWallet[platformFeeKey]}`)
+                    }
+
+                    console.log('Mock swap successful!');
+                    return newBalances;
+                });
+                resolve();
+            }, 1500);
+        });
     }, []);
 
     const value: WalletContextType = {

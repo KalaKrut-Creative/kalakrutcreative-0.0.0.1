@@ -13,8 +13,7 @@ contract EventTicket is ERC1155, Ownable, ERC1155Pausable, ERC1155Burnable {
     constructor(
         address initialOwner,
         string memory uri
-    ) ERC1155(uri) {
-        transferOwnership(initialOwner);
+    ) ERC1155(uri) Ownable(initialOwner) {
     }
 
     function setURI(string memory newuri) public onlyOwner {
@@ -49,14 +48,12 @@ contract EventTicket is ERC1155, Ownable, ERC1155Pausable, ERC1155Burnable {
 
     // --- OVERRIDES ---
 
-    function _beforeTokenTransfer(
-        address operator,
+    function _update(
         address from,
         address to,
         uint256[] memory ids,
-        uint256[] memory amounts,
-        bytes memory data
+        uint256[] memory values
     ) internal override(ERC1155, ERC1155Pausable) {
-        super._beforeTokenTransfer(operator, from, to, ids, amounts, data);
+        super._update(from, to, ids, values);
     }
 }

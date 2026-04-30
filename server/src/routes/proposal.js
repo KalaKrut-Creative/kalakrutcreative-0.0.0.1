@@ -1,4 +1,5 @@
 const express = require('express');
+const { sendEmail } = require('../utils/email.js'); // Import the email utility
 
 const router = express.Router();
 
@@ -85,7 +86,7 @@ router.get('/collab', async (req, res) => {
     }
 });
 
-// Create a new collab proposal - FINAL, CORRECTED VERSION
+// Create a new collab proposal or urgent booking
 router.post('/collab', async (req, res) => {
     const {
         eventName,
@@ -99,6 +100,8 @@ router.post('/collab', async (req, res) => {
         isUrgent,
         receiverNote,
         proposerId,
+        eventDate,
+        venue,
     } = req.body;
 
     if (!eventName || !artistId || !budget || !proposerId) {
@@ -112,6 +115,27 @@ router.post('/collab', async (req, res) => {
         const numericBudget = parseFloat(budget);
         if (isNaN(numericBudget)) {
             return res.status(400).json({ error: 'Invalid budget amount.' });
+        }
+
+        if (isUrgent) {
+            if (!eventDate || !venue) {
+                return res.status(400).json({ error: 'Missing eventDate or venue for urgent booking.' });
+            }
+
+            const newUrgentBooking = await prismaClient.urgentBooking.create({
+                data: {
+                    artistName,
+                    eventType: eventName,
+                    eventDate: new Date(eventDate),
+                    venue,
+                    budget: numericBudget,
+                    message: receiverNote,
+                    user: { connect: { id: proposerId } },
+                },
+                include: { user: true },
+            });
+
+            return res.status(201).json(newUrgentBooking);
         }
 
         const normalizedPaymentType = paymentType === 'Lump Sum Escrow' ? 'Lump Sum' : paymentType;
@@ -186,6 +210,47 @@ router.post('/collab', async (req, res) => {
     }
 });
 
+
+// NEW: Admin endpoint to update the status of a collab proposal
+router.put('/collab/:id/status', async (req, res) => {
+    const { id } = req.params;
+    const { status } = req.body; // Expecting "Approved" or "Rejected"
+
+    if (!status || !['Approved', 'Rejected'].includes(status)) {
+        return res.status(400).json({ error: 'Invalid status provided. Must be "Approved" or "Rejected".' });
+    }
+
+    try {
+        const { getPrisma } = require('../db.js');
+        const prismaClient = getPrisma();
+        
+        const updatedProposal = await prismaClient.collabProposal.update({
+            where: { id },
+            data: { status },
+            include: { proposer: true, escrow: true },
+        });
+        
+        // --- ADDING EMAIL NOTIFICATION ---
+        if (updatedProposal.proposer && updatedProposal.proposer.email) {
+            const subject = `Your Booking Proposal for "${updatedProposal.eventName}" has been ${status}`;
+            const text = `Hello ${updatedProposal.proposer.name},\n\nYour booking proposal for the event "${updatedProposal.eventName}" with ${updatedProposal.artistName} has been ${status}.\n\nYou can view the details on your KalaKrut dashboard.`;
+            const html = `<p>Hello ${updatedProposal.proposer.name},</p><p>Your booking proposal for the event "<strong>${updatedProposal.eventName}</strong>" with <strong>${updatedProposal.artistName}</strong> has been <strong>${status}</strong>.</p><p>You can view the details on your KalaKrut dashboard.</p>`;
+            
+            await sendEmail(updatedProposal.proposer.email, null, subject, text, html);
+        }
+        // --- END OF ADDITION ---
+        
+        res.json(updatedProposal);
+    } catch (error) {
+        console.error(`Failed to update proposal ${id}:`, error);
+        if (error.code === 'P2025') { // Prisma code for record not found
+            return res.status(404).json({ error: 'Proposal not found.' });
+        }
+        res.status(500).json({ error: 'Failed to update proposal status.' });
+    }
+});
+
+
 // Get a single proposal by ID
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
@@ -243,6 +308,17 @@ router.put('/:id', async (req, res) => {
       },
       include: { proposer: true },
     });
+
+    // --- ADDING EMAIL NOTIFICATION ---
+    if (updatedProposal.proposer && updatedProposal.proposer.email && status) {
+        const subject = `Your DAO Proposal "${updatedProposal.title}" has been ${status}`;
+        const text = `Hello ${updatedProposal.proposer.name},\n\nYour DAO proposal titled "${updatedProposal.title}" has been updated to a status of ${status}.\n\nLog in to the platform to see more details and next steps.`;
+        const html = `<p>Hello ${updatedProposal.proposer.name},</p><p>Your DAO proposal titled "<strong>${updatedProposal.title}</strong>" has been updated to a status of <strong>${status}</strong>.</p><p>Log in to the platform to see more details and next steps.</p>`;
+        
+        await sendEmail(updatedProposal.proposer.email, null, subject, text, html);
+    }
+    // --- END OF ADDITION ---
+
     res.json(updatedProposal);
   } catch (error) {
     if (error.code === 'P2025') {

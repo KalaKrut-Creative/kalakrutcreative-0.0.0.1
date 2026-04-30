@@ -10,11 +10,10 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 contract KalaKrutNFT is ERC721, Ownable, ERC721Burnable, ERC721Pausable, ERC721URIStorage {
     uint256 private _nextTokenId;
 
-    constructor(address initialOwner, string memory name, string memory symbol)
-        ERC721(name, symbol)
-    {
-        transferOwnership(initialOwner);
-    }
+    constructor(address initialOwner, string memory name, string memory symbol) 
+        ERC721(name, symbol) 
+        Ownable(initialOwner) 
+    {}
 
     function safeMint(address to, string memory uri) public onlyOwner {
         uint256 tokenId = _nextTokenId++;
@@ -30,20 +29,14 @@ contract KalaKrutNFT is ERC721, Ownable, ERC721Burnable, ERC721Pausable, ERC721U
         _unpause();
     }
 
-    function _beforeTokenTransfer(address from, address to, uint256 firstTokenId, uint256 batchSize)
+    function _update(address to, uint256 tokenId, address auth)
         internal
         override(ERC721, ERC721Pausable)
+        returns (address)
     {
-        super._beforeTokenTransfer(from, to, firstTokenId, batchSize);
+        return super._update(to, tokenId, auth);
     }
-
-    function _burn(uint256 tokenId)
-        internal
-        override(ERC721, ERC721URIStorage)
-    {
-        super._burn(tokenId);
-    }
-
+    
     function tokenURI(uint256 tokenId)
         public
         view

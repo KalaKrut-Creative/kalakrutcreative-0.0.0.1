@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { X, Calendar, DollarSign, MessageSquare, Zap } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
@@ -18,7 +19,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
   const [eventName, setEventName] = useState('');
   const [daysUntilEvent, setDaysUntilEvent] = useState('3');
   const [totalRate, setTotalRate] = useState('');
-  const [currency, setCurrency] = useState<'USD' | 'ETH' | 'KALA'>('USD');
+  const [currency, setCurrency] = useState<'USD' | 'EUR' | 'INR' | 'ETH' | 'KALA' | 'MATIC'>('USD');
   const [paymentType, setPaymentType] = useState<'Lump Sum' | 'Milestone Based'>('Lump Sum');
   const [message, setMessage] = useState('');
 
@@ -115,7 +116,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
 
             <div>
               <label className="text-sm font-bold text-kala-300 mb-2 block">
-                Total Rate (USD)
+                Total Rate ({currency})
               </label>
               <div className="relative">
                 <DollarSign
@@ -137,12 +138,15 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
                 <label className="text-sm font-bold text-kala-300 mb-2 block">Currency</label>
                 <select
                   value={currency}
-                  onChange={(e) => setCurrency(e.target.value as 'USD' | 'ETH' | 'KALA')}
+                  onChange={(e) => setCurrency(e.target.value as 'USD' | 'EUR' | 'INR' | 'ETH' | 'KALA' | 'MATIC')}
                   className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
                 >
                   <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="INR">INR</option>
                   <option value="ETH">ETH</option>
                   <option value="KALA">KALA</option>
+                  <option value="MATIC">MATIC</option>
                 </select>
               </div>
               <div>
@@ -161,13 +165,13 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
             <div className="grid grid-cols-2 gap-4 text-center bg-kala-900/50 p-3 rounded-lg border border-kala-700">
               <div>
                 <div className="text-lg font-bold text-green-400">
-                  ${advanceAmount}
+                  {currency} {advanceAmount}
                 </div>
                 <div className="text-xs text-kala-400">50% Advance Booking</div>
               </div>
               <div>
                 <div className="text-lg font-bold text-white">
-                  ${finalPayout}
+                  {currency} {finalPayout}
                 </div>
                 <div className="text-xs text-kala-400">50% Final Payout</div>
               </div>

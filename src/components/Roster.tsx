@@ -19,9 +19,9 @@ import {
   BarChart2,
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
-import UrgentBookingForm from '@/components/UrgentBookingForm'; // Import the new form
+import UrgentBookingForm from '@/components/UrgentBookingForm';
 import { Button } from '@/components/ui/Button';
-import { ItemStatus, UrgentBookingRequestDetails } from '@/types';
+import { UrgentBookingRequestDetails } from '@/types';
 import { API_BASE_URL } from '@/config';
 
 interface RosterProps {
@@ -34,9 +34,11 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   const { notify } = useToast();
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
-  const [showPayment, setShowPayment] = useState(false);
+  const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
+  const [showUrgentBookingPayment, setShowUrgentBookingPayment] = useState(false);
   const [showUrgentBookingForm, setShowUrgentBookingForm] = useState(false);
   const [selectedMember, setSelectedMember] = useState<any>(null);
+  const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
 
   const rosterMembers = knowledgeGraph.getRosterMembers();
 
@@ -48,7 +50,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
 
   const handleBookNow = (member: any) => {
     if (!isSubscribed) {
-      setShowPayment(true);
+      setShowSubscriptionPayment(true);
     } else {
       setSelectedMember(member);
       setShowUrgentBookingForm(true);
@@ -64,7 +66,11 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       const eventDate = new Date();
       eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
 
-      const contractContent = `// URGENT BOOKING CONTRACT DRAFT\n// Event: ${details.eventName}\n// Artist: ${selectedMember.name}\n// Budget: ${details.totalRate} ${details.currency}\n// Payment Type: ${details.paymentType}`;
+      const contractContent = `// URGENT BOOKING CONTRACT DRAFT
+// Event: ${details.eventName}
+// Artist: ${selectedMember.name}
+// Budget: ${details.totalRate} ${details.currency}
+// Payment Type: ${details.paymentType}`;
       const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
         method: 'POST',
         headers: {
@@ -82,8 +88,8 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           isUrgent: true,
           receiverNote: details.message || '',
           proposerId: currentUserId,
-          eventDate: eventDate.toISOString(), // retained for compatibility logging
-          venue: selectedMember?.location || 'TBD', // retained for compatibility logging
+          eventDate: eventDate.toISOString(),
+          venue: selectedMember?.location || 'TBD',
         }),
       });
 
@@ -92,12 +98,19 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
         throw new Error(errorData.message || errorData.error || 'Failed to submit urgent booking');
       }
 
+      setUrgentBookingDetails(details);
       setShowUrgentBookingForm(false);
-      notify(`Urgent proposal submitted for admin approval with ${selectedMember.name}.`, 'success');
+      setShowUrgentBookingPayment(true);
+      notify(`Urgent proposal submitted. Please proceed with payment.`, 'success');
     } catch (error) {
       console.error('Error submitting urgent booking:', error);
       notify('Failed to send urgent booking request.', 'error');
     }
+  };
+
+  const handleUrgentBookingPaymentSuccess = (method: 'crypto' | 'fiat') => {
+    setShowUrgentBookingPayment(false);
+    notify('Payment for urgent booking successful!', 'success');
   };
 
   return (
@@ -132,7 +145,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                   </div>
                 </div>
                 <button
-                  onClick={() => setShowPayment(true)}
+                  onClick={() => setShowSubscriptionPayment(true)}
                   className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-kala-900 text-xs font-bold rounded transition-colors ml-2"
                 >
                   Subscribe Now
@@ -340,20 +353,20 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
         })}
       </div>
 
-      {showPayment && (
+      {showSubscriptionPayment && (
         <PaymentGateway
           amount={19.99}
           currency="USD / mo"
           itemDescription="Monthly Roster Access"
           onSuccess={(method) => {
             setIsSubscribed(true);
-            setShowPayment(false);
+            setShowSubscriptionPayment(false);
             notify(
               'Roster Access Unlocked! You can now view contacts and ratings.',
               'success'
             );
           }}
-          onCancel={() => setShowPayment(false)}
+          onCancel={() => setShowSubscriptionPayment(false)}
         />
       )}
 
@@ -362,6 +375,17 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           artistName={selectedMember.name}
           onClose={() => setShowUrgentBookingForm(false)}
           onSubmit={handleUrgentBookingSubmit}
+        />
+      )}
+
+      {showUrgentBookingPayment && urgentBookingDetails && selectedMember &&(
+        <PaymentGateway
+          amount={urgentBookingDetails.totalRate}
+          currency={urgentBookingDetails.currency}
+          itemDescription={`Urgent booking for ${selectedMember.name}`}
+          onSuccess={handleUrgentBookingPaymentSuccess}
+          onCancel={() => setShowUrgentBookingPayment(false)}
+          userId={currentUserId}
         />
       )}
     </div>
