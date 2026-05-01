@@ -24,7 +24,7 @@ COPY server/ ./server/
 ENV NODE_ENV=production
 
 # Expose the server port
-EXPOSE 8081
+EXPOSE 8082
 
 # Start the server
 CMD ["npm", "start", "--prefix", "server"]
