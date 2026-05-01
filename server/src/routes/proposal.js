@@ -1,9 +1,11 @@
 const express = require('express');
-const { sendEmail } = require('../utils/email.js'); // Import the email utility
+const { sendEmail } = require('../utils/email.js'); 
 
 const router = express.Router();
 
-// Get all proposals (now correctly fetches CollabProposals and shapes them for the front end)
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@kalakrut.com';
+
+// Get all proposals
 router.get('/', async (req, res) => {
   try {
     const { getPrisma } = require('../db.js');
@@ -31,34 +33,29 @@ router.get('/', async (req, res) => {
       );
     }
 
-    // 1. Fetch all CollabProposals with their proposers
     const collabProposals = await prismaClient.collabProposal.findMany({
       include: { proposer: true },
     });
 
-    // 2. Get all unique artist IDs from the proposals
     const artistIds = [...new Set(collabProposals.map(p => p.artistId).filter(id => id))];
 
-    // 3. Fetch all the user profiles for those artists in a single query
     const artists = await prismaClient.user.findMany({
       where: {
         id: { in: artistIds },
       },
-      select: { id: true, name: true, avatar: true }, // Select only necessary fields
+      select: { id: true, name: true, avatar: true },
     });
 
-    // 4. Create a quick-access map for the artist profiles
     const artistMap = new Map(artists.map(a => [a.id, a]));
 
-    // 5. Transform the data to match the front-end's expected structure
     const responseData = collabProposals.map(proposal => {
       const { proposer, artistId, eventName, sentDate, ...rest } = proposal;
       return {
         ...rest,
-        title: eventName,       // Map eventName to title
-        createdAt: sentDate,    // Map sentDate to createdAt
-        from: proposer,          // Alias proposer to from
-        to: artistMap.get(artistId) || null, // Attach the full 'to' user object
+        title: eventName,       
+        createdAt: sentDate,    
+        from: proposer,          
+        to: artistMap.get(artistId) || null, 
       };
     });
 
@@ -95,7 +92,7 @@ router.post('/collab', async (req, res) => {
         budget,
         currency,
         paymentType,
-        milestones, // This will now be an array of milestone objects
+        milestones, 
         contractContent,
         isUrgent,
         receiverNote,
@@ -117,6 +114,11 @@ router.post('/collab', async (req, res) => {
             return res.status(400).json({ error: 'Invalid budget amount.' });
         }
 
+        const artist = await prismaClient.user.findUnique({ where: { id: artistId } });
+        if (!artist) {
+            return res.status(404).json({ error: 'Artist not found.' });
+        }
+
         if (isUrgent) {
             if (!eventDate || !venue) {
                 return res.status(400).json({ error: 'Missing eventDate or venue for urgent booking.' });
@@ -135,6 +137,11 @@ router.post('/collab', async (req, res) => {
                 include: { user: true },
             });
 
+            const subject = `Urgent Booking Request: ${eventName}`;
+            const text = `You have received an urgent booking request for ${eventName} from ${newUrgentBooking.user.name}.`;
+            const html = `<p>You have received an urgent booking request for <strong>${eventName}</strong> from <strong>${newUrgentBooking.user.name}</strong>.</p><p>Details:</p><ul><li>Event: ${eventName}</li><li>Date: ${eventDate}</li><li>Venue: ${venue}</li><li>Budget: ${budget} ${currency}</li></ul><p>Message: ${receiverNote}</p>`;
+            await sendEmail(artist.email, null, subject, text, html);
+
             return res.status(201).json(newUrgentBooking);
         }
 
@@ -147,7 +154,7 @@ router.post('/collab', async (req, res) => {
             eventName,
             artistId,
             artistName,
-            budget, // Keep as string for the proposal itself
+            budget, 
             currency,
             paymentType: normalizedPaymentType,
             contractContent,
@@ -161,20 +168,9 @@ router.post('/collab', async (req, res) => {
             proposalData.milestones = milestones;
         }
 
+        let newCollabProposal;
         if (normalizedPaymentType === 'Lump Sum') {
-            const artist = await prismaClient.user.findUnique({ where: { id: artistId } });
-            if (!artist) {
-                const newCollabProposal = await prismaClient.collabProposal.create({
-                    data: proposalData,
-                    include: { proposer: true },
-                });
-                return res.status(201).json({
-                    ...newCollabProposal,
-                    warning: 'Escrow was not auto-created because artist profile is not linked in backend users yet.',
-                });
-            }
-
-            const newProposalWithEscrow = await prismaClient.$transaction(async (tx) => {
+            newCollabProposal = await prismaClient.$transaction(async (tx) => {
                 const newEscrow = await tx.escrowContract.create({
                     data: {
                         status: 'CREATED',
@@ -185,7 +181,7 @@ router.post('/collab', async (req, res) => {
                     },
                 });
 
-                const newCollabProposal = await tx.collabProposal.create({
+                const proposal = await tx.collabProposal.create({
                     data: {
                         ...proposalData,
                         escrow: { connect: { id: newEscrow.id } },
@@ -193,17 +189,22 @@ router.post('/collab', async (req, res) => {
                     include: { proposer: true, escrow: true },
                 });
 
-                return newCollabProposal;
+                return proposal;
             });
-            res.status(201).json(newProposalWithEscrow);
-
         } else {
-            const newCollabProposal = await prismaClient.collabProposal.create({
+            newCollabProposal = await prismaClient.collabProposal.create({
                 data: proposalData,
                 include: { proposer: true },
             });
-            res.status(201).json(newCollabProposal);
         }
+
+        const subject = `New Collaboration Proposal: ${eventName}`;
+        const text = `You have received a new collaboration proposal for ${eventName} from ${newCollabProposal.proposer.name}.`;
+        const html = `<p>You have received a new collaboration proposal for <strong>${eventName}</strong> from <strong>${newCollabProposal.proposer.name}</strong>.</p><p>Please log in to your KalaKrut dashboard to review the details.</p>`;
+        await sendEmail(artist.email, null, subject, text, html);
+        
+        res.status(201).json(newCollabProposal);
+
     } catch (error) {
         console.error('Failed to create collab proposal:', error);
         res.status(500).json({ error: 'Failed to create collab proposal. See server logs for details.', message: 'Failed to create collab proposal. See server logs for details.' });
@@ -214,7 +215,7 @@ router.post('/collab', async (req, res) => {
 // NEW: Admin endpoint to update the status of a collab proposal
 router.put('/collab/:id/status', async (req, res) => {
     const { id } = req.params;
-    const { status } = req.body; // Expecting "Approved" or "Rejected"
+    const { status } = req.body; 
 
     if (!status || !['Approved', 'Rejected'].includes(status)) {
         return res.status(400).json({ error: 'Invalid status provided. Must be "Approved" or "Rejected".' });
@@ -230,7 +231,6 @@ router.put('/collab/:id/status', async (req, res) => {
             include: { proposer: true, escrow: true },
         });
         
-        // --- ADDING EMAIL NOTIFICATION ---
         if (updatedProposal.proposer && updatedProposal.proposer.email) {
             const subject = `Your Booking Proposal for "${updatedProposal.eventName}" has been ${status}`;
             const text = `Hello ${updatedProposal.proposer.name},\n\nYour booking proposal for the event "${updatedProposal.eventName}" with ${updatedProposal.artistName} has been ${status}.\n\nYou can view the details on your KalaKrut dashboard.`;
@@ -238,12 +238,11 @@ router.put('/collab/:id/status', async (req, res) => {
             
             await sendEmail(updatedProposal.proposer.email, null, subject, text, html);
         }
-        // --- END OF ADDITION ---
         
         res.json(updatedProposal);
     } catch (error) {
         console.error(`Failed to update proposal ${id}:`, error);
-        if (error.code === 'P2025') { // Prisma code for record not found
+        if (error.code === 'P2025') { 
             return res.status(404).json({ error: 'Proposal not found.' });
         }
         res.status(500).json({ error: 'Failed to update proposal status.' });
@@ -257,7 +256,7 @@ router.get('/:id', async (req, res) => {
   try {
     const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
-    const proposal = await prismaClient.dAOProposal.findUnique({ // UNTOUCHED
+    const proposal = await prismaClient.dAOProposal.findUnique({ 
       where: { id },
       include: { proposer: true },
     });
@@ -277,7 +276,7 @@ router.post('/', async (req, res) => {
   try {
     const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
-    const newProposal = await prismaClient.dAOProposal.create({ // UNTOUCHED
+    const newProposal = await prismaClient.dAOProposal.create({ 
       data: {
         title,
         description,
@@ -286,6 +285,12 @@ router.post('/', async (req, res) => {
       },
       include: { proposer: true },
     });
+
+    const subject = `New DAO Proposal Submitted: ${title}`;
+    const text = `A new DAO proposal titled "${title}" has been submitted by ${newProposal.proposer.name}.`;
+    const html = `<p>A new DAO proposal titled "<strong>${title}</strong>" has been submitted by <strong>${newProposal.proposer.name}</strong>.</p><p>Please review it in the admin dashboard.</p>`;
+    await sendEmail(ADMIN_EMAIL, null, subject, text, html);
+
     res.status(201).json(newProposal);
   } catch (error) {
     res.status(500).json({ error: 'Failed to create proposal' });
@@ -299,7 +304,7 @@ router.put('/:id', async (req, res) => {
   try {
     const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
-    const updatedProposal = await prismaClient.dAOProposal.update({ // UNTOUCHED
+    const updatedProposal = await prismaClient.dAOProposal.update({ 
       where: { id },
       data: {
         title,
@@ -309,7 +314,6 @@ router.put('/:id', async (req, res) => {
       include: { proposer: true },
     });
 
-    // --- ADDING EMAIL NOTIFICATION ---
     if (updatedProposal.proposer && updatedProposal.proposer.email && status) {
         const subject = `Your DAO Proposal "${updatedProposal.title}" has been ${status}`;
         const text = `Hello ${updatedProposal.proposer.name},\n\nYour DAO proposal titled "${updatedProposal.title}" has been updated to a status of ${status}.\n\nLog in to the platform to see more details and next steps.`;
@@ -317,7 +321,6 @@ router.put('/:id', async (req, res) => {
         
         await sendEmail(updatedProposal.proposer.email, null, subject, text, html);
     }
-    // --- END OF ADDITION ---
 
     res.json(updatedProposal);
   } catch (error) {
@@ -334,7 +337,7 @@ router.delete('/:id', async (req, res) => {
   try {
     const { getPrisma } = require('../db.js');
     const prismaClient = getPrisma();
-    await prismaClient.dAOProposal.delete({ // UNTOUCHED
+    await prismaClient.dAOProposal.delete({ 
       where: { id },
     });
     res.status(204).send();

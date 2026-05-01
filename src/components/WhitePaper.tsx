@@ -7,23 +7,35 @@ import {
   Coins,
   Users,
 } from 'lucide-react';
-// The '?url' suffix is a Vite feature to get the asset URL.
-// This ensures that even during the build process, the path remains correct.
-import whitepaperPdfUrl from '/KalaKrut_Whitepaper_v3.0.1.pdf?url';
+import html2pdf from 'html2pdf.js';
 
 const WhitePaper: React.FC = () => {
-
-  // This function now opens the PDF in a new tab.
-  // This prevents the disruptive page reload if the file is not found
-  // and gives a clear error message in the new tab.
   const handleDownload = () => {
-    window.open(whitepaperPdfUrl, '_blank');
+    const element = document.getElementById('whitepaper-content');
+    const opt = {
+      margin: [0.5, 0.5, 0.5, 0.5],
+      filename: 'KalaKrut_Litepaper_v3.0.1.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2, useCORS: true },
+      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
+    };
+
+    // Temporarily adjust styles for PDF generation
+    const header = document.getElementById('whitepaper-header');
+    if (header) {
+      header.classList.add('print:hidden');
+    }
+
+    html2pdf().from(element).set(opt).save();
   };
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 pb-20 animate-in fade-in">
       {/* Header */}
-      <div className="bg-gradient-to-r from-kala-900 to-kala-800 border-b border-kala-700 p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 print:hidden">
+      <div
+        id="whitepaper-header"
+        className="bg-gradient-to-r from-kala-900 to-kala-800 border-b border-kala-700 p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-6"
+      >
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="bg-kala-secondary text-kala-900 text-xs font-bold px-2 py-1 rounded">
@@ -47,7 +59,10 @@ const WhitePaper: React.FC = () => {
       </div>
 
       {/* Document Content */}
-      <div className="bg-white text-slate-900 p-12 md:p-16 rounded-xl shadow-2xl print:shadow-none print:p-0">
+      <div
+        id="whitepaper-content"
+        className="bg-white text-slate-900 p-12 md:p-16 rounded-xl shadow-2xl"
+      >
         {/* Title Page */}
         <div className="text-center border-b-2 border-slate-900 pb-12 mb-12">
           <h1 className="text-5xl font-bold mb-4 text-slate-900">

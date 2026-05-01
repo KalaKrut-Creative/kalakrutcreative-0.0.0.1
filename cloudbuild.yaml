@@ -21,6 +21,7 @@ steps:
       - 'managed'
       - '--allow-unauthenticated'
       - '--timeout=300'
+      - '--port=8082'
       - '--set-secrets'
       - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest'
       - '--set-env-vars'

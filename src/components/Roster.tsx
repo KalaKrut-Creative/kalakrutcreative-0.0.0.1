@@ -23,6 +23,7 @@ import UrgentBookingForm from '@/components/UrgentBookingForm';
 import { Button } from '@/components/ui/Button';
 import { UrgentBookingRequestDetails } from '@/types';
 import { API_BASE_URL } from '@/config';
+import { useSubscription } from '@/contexts/SubscriptionContext';
 
 interface RosterProps {
   onNavigate: (view: string) => void;
@@ -32,7 +33,7 @@ interface RosterProps {
 
 const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserId }) => {
   const { notify } = useToast();
-  const [isSubscribed, setIsSubscribed] = useState(false);
+  const { isSubscribed, activateSubscription } = useSubscription();
   const [searchTerm, setSearchTerm] = useState('');
   const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
   const [showUrgentBookingPayment, setShowUrgentBookingPayment] = useState(false);
@@ -106,6 +107,14 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       console.error('Error submitting urgent booking:', error);
       notify('Failed to send urgent booking request.', 'error');
     }
+  };
+
+  const handleSubscriptionSuccess = async (method: 'crypto' | 'fiat') => {
+    if (method === 'crypto') {
+        await activateSubscription();
+    }
+    setShowSubscriptionPayment(false);
+    notify('Roster Access Unlocked! You can now view contacts and ratings.', 'success');
   };
 
   const handleUrgentBookingPaymentSuccess = (method: 'crypto' | 'fiat') => {
@@ -358,14 +367,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           amount={19.99}
           currency="USD / mo"
           itemDescription="Monthly Roster Access"
-          onSuccess={(method) => {
-            setIsSubscribed(true);
-            setShowSubscriptionPayment(false);
-            notify(
-              'Roster Access Unlocked! You can now view contacts and ratings.',
-              'success'
-            );
-          }}
+          onSuccess={handleSubscriptionSuccess}
           onCancel={() => setShowSubscriptionPayment(false)}
         />
       )}

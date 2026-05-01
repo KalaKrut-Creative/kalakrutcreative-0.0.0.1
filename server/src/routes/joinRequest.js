@@ -1,11 +1,17 @@
-
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { sendEmail } = require('../utils/email.js');
 const { getPrisma } = require('../db.js');
+const ethers = require('ethers');
 
 const router = express.Router();
+
+// Airdrop configuration
+const AIRDROP_AMOUNT = ethers.parseUnits('100', 18); // 100 KALA tokens
+const KALA_TOKEN_ADDRESS = process.env.KALA_TOKEN_CONTRACT_ADDRESS;
+const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
+const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
 
 // Maps a frontend role label or enum-like role string to Prisma UserRole.
 const mapRoleToEnum = (roleString) => {
@@ -286,22 +292,45 @@ router.post('/admin/approve/:id', async (req, res) => {
             },
         });
 
+        let airdropTx = null;
         if (joinRequest.walletAddress) {
-          await prismaClient.account.upsert({
-            where: {
-              provider_providerAccountId: {
-                provider: 'ethereum',
-                providerAccountId: joinRequest.walletAddress.toLowerCase(),
-              },
-            },
-            update: { userId: newUser.id, type: 'wallet' },
-            create: {
-              userId: newUser.id,
-              type: 'wallet',
-              provider: 'ethereum',
-              providerAccountId: joinRequest.walletAddress.toLowerCase(),
-            },
-          });
+            try {
+                const adminWallet = new ethers.Wallet(ADMIN_PRIVATE_KEY, provider);
+                const kalaToken = new ethers.Contract(KALA_TOKEN_ADDRESS, ['function transfer(address, uint256)'], adminWallet);
+                const tx = await kalaToken.transfer(joinRequest.walletAddress, AIRDROP_AMOUNT);
+                airdropTx = tx.hash;
+                console.log(`Airdropped ${ethers.formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
+
+                await prismaClient.transaction.create({
+                    data: {
+                        userId: newUser.id,
+                        type: 'AIRDROP',
+                        amount: AIRDROP_AMOUNT.toString(),
+                        status: 'COMPLETED',
+                        txHash: airdropTx,
+                        description: 'Initial KALA token airdrop on approval.',
+                    },
+                });
+
+            } catch (airdropError) {
+                console.error(`Airdrop failed for ${joinRequest.walletAddress}:`, airdropError);
+            }
+
+            await prismaClient.account.upsert({
+                where: {
+                    provider_providerAccountId: {
+                        provider: 'ethereum',
+                        providerAccountId: joinRequest.walletAddress.toLowerCase(),
+                    },
+                },
+                update: { userId: newUser.id, type: 'wallet' },
+                create: {
+                    userId: newUser.id,
+                    type: 'wallet',
+                    provider: 'ethereum',
+                    providerAccountId: joinRequest.walletAddress.toLowerCase(),
+                },
+            });
         }
 
         const token = crypto.randomBytes(32).toString('hex');
@@ -342,21 +371,28 @@ router.post('/admin/approve/:id', async (req, res) => {
           html = html.replace(/{{name}}/g, newUser.name);
           html = html.replace(/{{role}}/g, String(newUser.role).toLowerCase().replace('_', ' '));
           html = html.replace(/{{link}}/g, setPasswordLink);
+          html = html.replace(/{{resetLink}}/g, setPasswordLink); // Fallback for resetLink
           html = html.replace(/{{roleSpecificTips}}/g, roleSpecificTips);
 
           emailResult = await sendEmail(newUser.email, senderEmail, subject, text, html);
         }
         if (emailResult?.success) {
-          res.status(201).json({
-              message: 'User created successfully and a welcome email with a password setup link has been sent.',
-              user: newUser,
-          });
+            res.status(201).json({
+                message: 'User created successfully and a welcome email with a password setup link has been sent.',
+                user: newUser,
+                emailStatus: 'SENT',
+                airdropTx: airdropTx,
+            });
         } else {
-          res.status(201).json({
-            message: 'User created successfully, but welcome email could not be sent.',
-            user: newUser,
-            emailWarning: typeof emailResult?.error === 'string' ? emailResult.error : 'Email provider rejected request.',
-          });
+            const emailError = typeof emailResult?.error === 'string' ? emailResult.error : 'Email provider rejected request.';
+            console.error(`Failed to send welcome email for user ${newUser.email}: ${emailError}`);
+            res.status(207).json({
+                message: 'User created successfully, but the welcome email could not be sent.',
+                user: newUser,
+                emailStatus: 'FAILED',
+                emailError: emailError,
+                airdropTx: airdropTx,
+            });
         }
 
     } catch (error) {

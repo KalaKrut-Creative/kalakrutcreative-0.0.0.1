@@ -218,22 +218,29 @@ router.post('/set-password', async (req, res) => {
         });
 
         if (!emailTemplate) {
-            console.error('Password reset email template not found.');
+            console.error('Password reset email template not found. Cannot send email.');
         } else {
           const subject = emailTemplate.subject;
           let html = emailTemplate.body;
           html = html.replace(/{{name}}/g, user.name);
-          html = html.replace(/{{link}}/g, resetLink);
+          html = html.replace(/{{link}}/g, resetLink); 
+          html = html.replace(/{{resetLink}}/g, resetLink); // Fallback for resetLink
 
           const text = `Hello ${user.name}, we received a password reset request for your KalaKrut account. Please visit the following link to reset your password. This link is valid for the next hour: ${resetLink}. If you did not request this, please ignore this email.`;
   
-          await sendEmail(
+          const emailResult = await sendEmail(
             email,
             process.env.SENDGRID_FROM_EMAIL,
             subject,
             text,
             html
           );
+
+          if (emailResult?.success) {
+            console.log(`Password reset email sent successfully to ${email}.`);
+          } else {
+            console.error(`Failed to send password reset email to ${email}:`, emailResult?.error);
+          }
         }
       }
   

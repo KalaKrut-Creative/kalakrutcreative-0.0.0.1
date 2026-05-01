@@ -86,7 +86,7 @@ app.post('/api/login', async (req, res) => {
       where: {
         provider_providerAccountId: {
           provider: 'ethereum',
-          providerAccountId: walletAddress,
+          providerAccountId: walletAddress.toLowerCase(),
         },
       },
       include: {
@@ -121,3 +121,4 @@ app.listen(PORT, '0.0.0.0', () => {
 });
 
 module.exports = app;
+''

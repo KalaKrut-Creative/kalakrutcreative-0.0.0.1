@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "nodemon --ignore server/src/sent-emails.log server/src/index.js",
-    "predev": "kill -9 $(lsof -t -i:8082) || true && kill -9 $(lsof -t -i:9002) || true",
+    "predev": "npx kill-port 8082 || true && npx kill-port 9002 || true",
     "dev": "concurrently --kill-others-on-fail \"npm:start\" \"vite --host 0.0.0.0 --port 9002\"",
     "start:prod": "concurrently \"npm:start\" \"npm:preview\"",
     "build": "vite build",
@@ -36,6 +36,7 @@
     "dotenv": "^16.4.5",
     "ethers": "^6.13.2",
     "framer-motion": "^11.5.4",
+    "html2pdf.js": "^0.14.0",
     "lucide-react": "^0.441.0",
     "react": "^18.3.1",
     "react-dnd": "^16.0.1",

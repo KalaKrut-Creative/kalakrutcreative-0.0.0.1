@@ -3,17 +3,20 @@ import React, { useState } from 'react';
 import { X, Calendar, DollarSign, MessageSquare, Zap } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { Milestone, UrgentBookingRequestDetails } from '../types';
+import PaymentGateway from './PaymentGateway';
 
 interface UrgentBookingFormProps {
   artistName: string;
   onClose: () => void;
   onSubmit: (details: UrgentBookingRequestDetails) => void;
+  currentUserId?: string;
 }
 
 const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
   artistName,
   onClose,
   onSubmit,
+  currentUserId,
 }) => {
   const { notify } = useToast();
   const [eventName, setEventName] = useState('');
@@ -22,6 +25,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
   const [currency, setCurrency] = useState<'USD' | 'EUR' | 'INR' | 'ETH' | 'KALA' | 'MATIC'>('USD');
   const [paymentType, setPaymentType] = useState<'Lump Sum' | 'Milestone Based'>('Lump Sum');
   const [message, setMessage] = useState('');
+  const [showPayment, setShowPayment] = useState(false);
 
   const advanceAmount = totalRate
     ? (parseFloat(totalRate) * 0.5).toFixed(2)
@@ -36,7 +40,10 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
       notify('Please fill in all required fields.', 'error');
       return;
     }
+    setShowPayment(true);
+  };
 
+  const handlePaymentSuccess = (method: 'crypto' | 'fiat') => {
     const defaultMilestones: Milestone[] = [
       { id: 'u1', task: 'Advance Booking', percentage: 50, status: 'Pending' },
       { id: 'u2', task: 'Final Payout', percentage: 50, status: 'Pending' },
@@ -53,6 +60,19 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
       artistName,
     });
   };
+
+  if (showPayment) {
+    return (
+      <PaymentGateway
+        amount={parseFloat(totalRate)}
+        currency={currency}
+        itemDescription={`Urgent booking for ${artistName}`}
+        onSuccess={handlePaymentSuccess}
+        onCancel={() => setShowPayment(false)}
+        userId={currentUserId}
+      />
+    );
+  }
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4 animate-fade-in">
