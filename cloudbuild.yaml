@@ -21,7 +21,7 @@ steps:
       - 'managed'
       - '--allow-unauthenticated'
       - '--timeout=300'
-      - '--port=8082'
+      - '--port=8080'
       - '--set-secrets'
       - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest'
       - '--set-env-vars'
@@ -31,12 +31,15 @@ steps:
   - name: 'node:22'
     entrypoint: 'npm'
     args: ['install', '--legacy-peer-deps']
+    env:
+      - 'NODE_OPTIONS=--max-old-space-size=7168'
   - name: 'node:22'
     entrypoint: 'npm'
     args: ['run', 'build']
     env:
       - 'VITE_PROJECT_ID=${_VITE_PROJECT_ID}'
       - 'VITE_PAYPAL_CLIENT_ID=${_VITE_PAYPAL_CLIENT_ID}'
+      - 'NODE_OPTIONS=--max-old-space-size=7168'
 
   # Deploy the client to Firebase Hosting
   - name: 'us-docker.pkg.dev/firebase-cli/us/firebase'
@@ -67,3 +70,4 @@ images:
 
 options:
   logging: CLOUD_LOGGING_ONLY
+  machineType: 'E2_HIGHCPU_8'
