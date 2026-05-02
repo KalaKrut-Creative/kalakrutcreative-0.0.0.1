@@ -6,6 +6,7 @@ const { getPrisma } = require('../db');
 const { sendEmail } = require('../utils/email.js');
 
 const router = Router();
+const prisma = getPrisma();
 
 // A helper function to create a default, well-formed user object
 const createDefaultUser = (email, name, githubId, avatarUrl) => {
@@ -83,8 +84,6 @@ router.get('/github/callback', async (req, res) => {
   
       const primaryEmail = emailData.find(email => email.primary).email;
       
-      const prisma = getPrisma();
-      
       let user = await prisma.user.findFirst({
           where: {
               OR: [
@@ -119,7 +118,6 @@ router.post('/set-password', async (req, res) => {
     }
   
     try {
-      const prisma = getPrisma();
       const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
   
       const passwordResetToken = await prisma.passwordResetToken.findFirst({
@@ -164,7 +162,6 @@ router.post('/set-password', async (req, res) => {
     }
   
     try {
-      const prisma = getPrisma();
       const user = await prisma.user.findUnique({ where: { email } });
   
       if (!user || user.status !== 'ACTIVE') {
@@ -194,7 +191,6 @@ router.post('/set-password', async (req, res) => {
     }
   
     try {
-      const prisma = getPrisma();
       const user = await prisma.user.findUnique({ where: { email } });
   
       if (user) {
@@ -260,7 +256,6 @@ router.post('/set-password', async (req, res) => {
     }
   
     try {
-      const prisma = getPrisma();
       const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
   
       const passwordResetToken = await prisma.passwordResetToken.findFirst({

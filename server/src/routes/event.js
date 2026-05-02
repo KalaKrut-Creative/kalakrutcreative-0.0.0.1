@@ -1,12 +1,12 @@
 const express = require('express');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Get all events
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const events = await prismaClient.event.findMany();
     res.json(events);
   } catch (error) {
@@ -18,8 +18,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const event = await prismaClient.event.findUnique({
       where: { id },
     });
@@ -37,8 +35,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { name, gigId, contractAddress } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newEvent = await prismaClient.event.create({
       data: {
         name,
@@ -57,8 +53,6 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { name, gigId, contractAddress } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const updatedEvent = await prismaClient.event.update({
       where: { id },
       data: {
@@ -80,8 +74,6 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.event.delete({
       where: { id },
     });

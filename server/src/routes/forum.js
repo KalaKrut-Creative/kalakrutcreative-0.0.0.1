@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { getPrisma } = require('../db.js');
 
+const prismaClient = getPrisma();
+
 router.get('/', async (_req, res) => {
   try {
-    const prismaClient = getPrisma();
     const threads = await prismaClient.forumThread.findMany({
       include: { author: true },
       orderBy: [{ isPinned: 'desc' }, { lastActive: 'desc' }],
@@ -23,7 +24,6 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const prismaClient = getPrisma();
     const thread = await prismaClient.forumThread.create({
       data: {
         title,
@@ -43,7 +43,6 @@ router.post('/', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const prismaClient = getPrisma();
     await prismaClient.forumThread.delete({ where: { id } });
     res.status(204).send();
   } catch (error) {

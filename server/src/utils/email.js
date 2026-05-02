@@ -7,18 +7,14 @@ if (process.env.SENDGRID_API_KEY) {
   console.warn('SENDGRID_API_KEY not found. Email sending will be disabled.');
 }
 
-async function sendEmail(to, from, subject, text, html) {
+async function sendEmail(to, subject, text, html) {
   // Check for the API key before trying to send an email.
   if (!process.env.SENDGRID_API_KEY) {
     console.error('Email not sent. SENDGRID_API_KEY is not configured.');
     return { success: false, error: 'SendGrid API Key not configured.' };
   }
 
-  const fromAddress = from || process.env.SENDGRID_FROM_EMAIL;
-  if (!fromAddress) {
-    console.error('Email not sent. Sender address is not configured.');
-    return { success: false, error: 'Sender email not configured.' };
-  }
+  const fromAddress = process.env.SENDGRID_FROM_EMAIL || '"KalaKrut <kalakrutconceptminers@gmail.com>"';
 
   const msg = {
     to,
@@ -32,7 +28,6 @@ async function sendEmail(to, from, subject, text, html) {
   console.log(`To: ${to}`);
   console.log(`From: ${fromAddress}`);
   console.log(`Subject: ${subject}`);
-
 
   try {
     await sgMail.send(msg);

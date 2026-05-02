@@ -266,24 +266,33 @@ const AppContent: React.FC = () => {
                     navigate('dashboard');
                 } else {
                     addLog('No user account for wallet, checking join request status.', LogLevel.INFO, LogCategory.ONBOARDING, { walletAddress });
-                    const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${walletAddress}`);
-                    const data = await response.json();
+                    try {
+                        const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${walletAddress}`);
+                        if (!response.ok) {
+                            throw new Error(`API request failed with status ${response.status}`);
+                        }
+                        const data = await response.json();
 
-                    switch (data.status) {
-                        case 'PENDING':
-                            addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
-                            navigate('pending');
-                            break;
-                        case 'DENIED':
-                            addLog('Join request was denied, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
-                            notify('Your previous join request was not approved. You may submit a new one.', 'info');
-                            navigate('join_request');
-                            break;
-                        case 'NOT_FOUND':
-                        default:
-                            addLog('No user or join request found, directing to join form for new user.', LogLevel.INFO, LogCategory.ONBOARDING);
-                            navigate('join_request');
-                            break;
+                        switch (data.status) {
+                            case 'PENDING':
+                                addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
+                                navigate('pending');
+                                break;
+                            case 'DENIED':
+                                addLog('Join request was denied, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
+                                notify('Your previous join request was not approved. You may submit a new one.', 'info');
+                                navigate('join_request');
+                                break;
+                            case 'NOT_FOUND':
+                            default:
+                                addLog('No user or join request found, directing to join form for new user.', LogLevel.INFO, LogCategory.ONBOARDING);
+                                navigate('join_request');
+                                break;
+                        }
+                    } catch (error) {
+                        addLog('Failed to check join request status. Defaulting to join form.', LogLevel.ERROR, LogCategory.ONBOARDING, { error });
+                        notify('Could not verify your previous application status. Please proceed with joining.', 'warn');
+                        navigate('join_request');
                     }
                 }
             } catch (error) {

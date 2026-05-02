@@ -1,12 +1,12 @@
 const express = require('express');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Get all NFTs
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const nfts = await prismaClient.nFT.findMany({
       include: { owner: true },
     });
@@ -20,8 +20,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const nft = await prismaClient.nFT.findUnique({
       where: { id },
       include: { owner: true },
@@ -40,8 +38,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { ownerId, tokenId, contractAddress, metadataUrl } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newNFT = await prismaClient.nFT.create({
       data: {
         ownerId,
@@ -62,8 +58,6 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { ownerId, metadataUrl } = req.body; // Only allow updating owner and metadata
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const updatedNFT = await prismaClient.nFT.update({
       where: { id },
       data: {
@@ -85,8 +79,6 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.nFT.delete({
       where: { id },
     });

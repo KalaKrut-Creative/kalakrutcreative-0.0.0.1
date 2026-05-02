@@ -1,8 +1,10 @@
 const express = require('express');
 const { UserRole } = require('../generated/client');
 const { z } = require('zod');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Validation schema for profile updates, adapted from the original file
 const profileUpdateSchema = z.object({
@@ -59,8 +61,6 @@ router.get('/', async (req, res) => {
   }
 
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const users = await prismaClient.user.findMany({
       where,
       include: {
@@ -84,8 +84,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const user = await prismaClient.user.findUnique({
       where: { id },
       include: {
@@ -119,8 +117,6 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newUser = await prismaClient.user.create({
       data: {
         email,
@@ -155,8 +151,6 @@ router.put('/:id', async (req, res) => {
 
     try {
         // 2. Find the user to ensure they exist and to get their role
-        const { getPrisma } = require('../db.js');
-        const prismaClient = getPrisma();
         const user = await prismaClient.user.findUnique({
             where: { id },
         });
@@ -255,8 +249,6 @@ router.delete('/:id', async (req, res) => {
   try {
     // Note: Deleting a user might require deleting related profile entries first
     // depending on the database schema's cascade rules.
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.user.delete({
       where: { id },
     });

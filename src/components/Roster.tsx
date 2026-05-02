@@ -110,9 +110,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   };
 
   const handleSubscriptionSuccess = async (method: 'crypto' | 'fiat') => {
-    if (method === 'crypto') {
-        await activateSubscription();
-    }
+    await activateSubscription();
     setShowSubscriptionPayment(false);
     notify('Roster Access Unlocked! You can now view contacts and ratings.', 'success');
   };

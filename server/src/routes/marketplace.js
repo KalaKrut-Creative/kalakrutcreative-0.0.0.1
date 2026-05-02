@@ -2,9 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { getPrisma } = require('../db.js');
 
+const prismaClient = getPrisma();
+
 router.get('/', async (_req, res) => {
   try {
-    const prismaClient = getPrisma();
     const items = await prismaClient.marketplaceItem.findMany({
       include: { seller: true },
       orderBy: { createdAt: 'desc' },
@@ -23,7 +24,6 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const prismaClient = getPrisma();
     const item = await prismaClient.marketplaceItem.create({
       data: {
         title,

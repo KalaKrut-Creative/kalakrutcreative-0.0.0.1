@@ -1,15 +1,15 @@
 const express = require('express');
 const { sendEmail } = require('../utils/email.js'); 
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@kalakrut.com';
 
 // Get all proposals
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const { kind } = req.query;
 
     if (kind === 'dao') {
@@ -71,8 +71,6 @@ router.get('/', async (req, res) => {
 // Get all collab proposals
 router.get('/collab', async (req, res) => {
     try {
-        const { getPrisma } = require('../db.js');
-        const prismaClient = getPrisma();
         const collabProposals = await prismaClient.collabProposal.findMany({
             include: { proposer: true, escrow: true },
         });
@@ -106,9 +104,6 @@ router.post('/collab', async (req, res) => {
     }
 
     try {
-        const { getPrisma } = require('../db.js');
-        const prismaClient = getPrisma();
-        
         const numericBudget = parseFloat(budget);
         if (isNaN(numericBudget)) {
             return res.status(400).json({ error: 'Invalid budget amount.' });
@@ -140,7 +135,7 @@ router.post('/collab', async (req, res) => {
             const subject = `Urgent Booking Request: ${eventName}`;
             const text = `You have received an urgent booking request for ${eventName} from ${newUrgentBooking.user.name}.`;
             const html = `<p>You have received an urgent booking request for <strong>${eventName}</strong> from <strong>${newUrgentBooking.user.name}</strong>.</p><p>Details:</p><ul><li>Event: ${eventName}</li><li>Date: ${eventDate}</li><li>Venue: ${venue}</li><li>Budget: ${budget} ${currency}</li></ul><p>Message: ${receiverNote}</p>`;
-            await sendEmail(artist.email, null, subject, text, html);
+            await sendEmail(artist.email, subject, text, html);
 
             return res.status(201).json(newUrgentBooking);
         }
@@ -201,7 +196,7 @@ router.post('/collab', async (req, res) => {
         const subject = `New Collaboration Proposal: ${eventName}`;
         const text = `You have received a new collaboration proposal for ${eventName} from ${newCollabProposal.proposer.name}.`;
         const html = `<p>You have received a new collaboration proposal for <strong>${eventName}</strong> from <strong>${newCollabProposal.proposer.name}</strong>.</p><p>Please log in to your KalaKrut dashboard to review the details.</p>`;
-        await sendEmail(artist.email, null, subject, text, html);
+        await sendEmail(artist.email, subject, text, html);
         
         res.status(201).json(newCollabProposal);
 
@@ -222,8 +217,6 @@ router.put('/collab/:id/status', async (req, res) => {
     }
 
     try {
-        const { getPrisma } = require('../db.js');
-        const prismaClient = getPrisma();
         
         const updatedProposal = await prismaClient.collabProposal.update({
             where: { id },
@@ -236,7 +229,7 @@ router.put('/collab/:id/status', async (req, res) => {
             const text = `Hello ${updatedProposal.proposer.name},\n\nYour booking proposal for the event "${updatedProposal.eventName}" with ${updatedProposal.artistName} has been ${status}.\n\nYou can view the details on your KalaKrut dashboard.`;
             const html = `<p>Hello ${updatedProposal.proposer.name},</p><p>Your booking proposal for the event "<strong>${updatedProposal.eventName}</strong>" with <strong>${updatedProposal.artistName}</strong> has been <strong>${status}</strong>.</p><p>You can view the details on your KalaKrut dashboard.</p>`;
             
-            await sendEmail(updatedProposal.proposer.email, null, subject, text, html);
+            await sendEmail(updatedProposal.proposer.email, subject, text, html);
         }
         
         res.json(updatedProposal);
@@ -254,8 +247,6 @@ router.put('/collab/:id/status', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const proposal = await prismaClient.dAOProposal.findUnique({ 
       where: { id },
       include: { proposer: true },
@@ -274,8 +265,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { title, description, status, proposerId } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newProposal = await prismaClient.dAOProposal.create({ 
       data: {
         title,
@@ -289,7 +278,7 @@ router.post('/', async (req, res) => {
     const subject = `New DAO Proposal Submitted: ${title}`;
     const text = `A new DAO proposal titled "${title}" has been submitted by ${newProposal.proposer.name}.`;
     const html = `<p>A new DAO proposal titled "<strong>${title}</strong>" has been submitted by <strong>${newProposal.proposer.name}</strong>.</p><p>Please review it in the admin dashboard.</p>`;
-    await sendEmail(ADMIN_EMAIL, null, subject, text, html);
+    await sendEmail(ADMIN_EMAIL, subject, text, html);
 
     res.status(201).json(newProposal);
   } catch (error) {
@@ -302,8 +291,6 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { title, description, status } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const updatedProposal = await prismaClient.dAOProposal.update({ 
       where: { id },
       data: {
@@ -319,7 +306,7 @@ router.put('/:id', async (req, res) => {
         const text = `Hello ${updatedProposal.proposer.name},\n\nYour DAO proposal titled "${updatedProposal.title}" has been updated to a status of ${status}.\n\nLog in to the platform to see more details and next steps.`;
         const html = `<p>Hello ${updatedProposal.proposer.name},</p><p>Your DAO proposal titled "<strong>${updatedProposal.title}</strong>" has been updated to a status of <strong>${status}</strong>.</p><p>Log in to the platform to see more details and next steps.</p>`;
         
-        await sendEmail(updatedProposal.proposer.email, null, subject, text, html);
+        await sendEmail(updatedProposal.proposer.email, subject, text, html);
     }
 
     res.json(updatedProposal);
@@ -335,8 +322,6 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.dAOProposal.delete({ 
       where: { id },
     });

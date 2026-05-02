@@ -3,10 +3,11 @@ const router = express.Router();
 const { getPrisma } = require('../db');
 const { sendEmail } = require('../utils/email.js'); // Import the email utility
 
+const prisma = getPrisma();
+
 // Get all urgent bookings
 router.get('/', async (req, res) => {
   try {
-    const prisma = getPrisma();
     const urgentBookings = await prisma.urgentBooking.findMany({
       include: {
         user: true, // Changed from proposer to user to match the schema
@@ -39,7 +40,6 @@ router.post('/', async (req, res) => {
     }
 
     try {
-        const prisma = getPrisma();
         const numericBudget = parseFloat(budget);
         if (isNaN(numericBudget)) {
             return res.status(400).json({ error: 'Invalid budget amount.' });
@@ -76,7 +76,6 @@ router.put('/:id/status', async (req, res) => {
     }
 
     try {
-        const prisma = getPrisma();
         const updatedBooking = await prisma.urgentBooking.update({
             where: { id },
             data: { status },
@@ -89,7 +88,7 @@ router.put('/:id/status', async (req, res) => {
             const text = `Hello ${updatedBooking.user.name},\n\nYour urgent booking request for the event "${updatedBooking.eventType}" has been ${status}.\n\nCheck the Roster section of the app for details.`;
             const html = `<p>Hello ${updatedBooking.user.name},</p><p>Your urgent booking request for the event "<strong>${updatedBooking.eventType}</strong>" has been <strong>${status}</strong>.</p><p>Check the Roster section of the app for details.</p>`;
             
-            await sendEmail(updatedBooking.user.email, null, subject, text, html);
+            await sendEmail(updatedBooking.user.email, subject, text, html);
         }
         // --- END OF ADDITION ---
 

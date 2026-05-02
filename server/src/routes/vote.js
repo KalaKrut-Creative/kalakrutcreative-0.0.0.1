@@ -1,12 +1,12 @@
 const express = require('express');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Get all votes
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const votes = await prismaClient.vote.findMany({
       include: { proposal: true, voter: true },
     });
@@ -20,8 +20,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const vote = await prismaClient.vote.findUnique({
       where: { id },
       include: { proposal: true, voter: true },
@@ -40,8 +38,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { proposalId, voterId, choice, votingPower } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newVote = await prismaClient.vote.create({
       data: {
         proposalId,
@@ -63,8 +59,6 @@ router.post('/', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.vote.delete({
       where: { id },
     });

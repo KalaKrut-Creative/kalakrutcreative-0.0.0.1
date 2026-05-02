@@ -1,13 +1,13 @@
 // This is the authoritative route for managing gigs. The duplicate at src/routes/gig.js has been removed.
 const express = require('express');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Get all gigs
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const gigs = await prismaClient.gig.findMany({
       include: { artist: true, venue: true },
     });
@@ -21,8 +21,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const gig = await prismaClient.gig.findUnique({
       where: { id },
       include: { artist: true, venue: true },
@@ -41,8 +39,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { title, description, date, status, artistId, venueId } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newGig = await prismaClient.gig.create({
       data: {
         title,
@@ -65,8 +61,6 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { title, description, date, status, artistId, venueId } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const updatedGig = await prismaClient.gig.update({
       where: { id },
       data: {
@@ -92,8 +86,6 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.gig.delete({
       where: { id },
     });

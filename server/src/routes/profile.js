@@ -3,6 +3,7 @@ const { getPrisma } = require('../db.js');
 const { isAuthenticated } = require('../middleware.js');
 
 const profileRouter = express.Router();
+const prisma = getPrisma();
 
 // Helper to safely parse wallet address
 const parseWalletAddress = (walletAddress) => {
@@ -23,8 +24,6 @@ const parseStringArray = (str) => {
 profileRouter.put('/', isAuthenticated, async (req, res) => {
   const { id, role } = req.user;
   const formData = req.body;
-
-  const prisma = getPrisma();
 
   try {
     await prisma.$transaction(async (tx) => {

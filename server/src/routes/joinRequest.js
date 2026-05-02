@@ -6,12 +6,13 @@ const { getPrisma } = require('../db.js');
 const ethers = require('ethers');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Airdrop configuration
-const AIRDROP_AMOUNT = ethers.utils.parseUnits('100', 18); // 100 KALA tokens
+const AIRDROP_AMOUNT = ethers.parseUnits('100', 18); // 100 KALA tokens
 const KALA_TOKEN_ADDRESS = process.env.KALA_TOKEN_CONTRACT_ADDRESS;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
-const provider = new ethers.providers.JsonRpcProvider(process.env.RPC_URL);
+const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
 
 // Maps a frontend role label or enum-like role string to Prisma UserRole.
 const mapRoleToEnum = (roleString) => {
@@ -59,7 +60,6 @@ const getRoleSpecificTips = (role) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const prismaClient = getPrisma();
     const request = await prismaClient.joinRequest.findUnique({
       where: { id },
     });
@@ -78,7 +78,6 @@ router.get('/:id', async (req, res) => {
 router.get('/status/:walletAddress', async (req, res) => {
   const { walletAddress } = req.params;
   try {
-    const prismaClient = getPrisma();
     const request = await prismaClient.joinRequest.findFirst({
       where: {
         walletAddress: {
@@ -106,7 +105,6 @@ router.get('/status/:walletAddress', async (req, res) => {
 // Create a new join request or update a denied one
 router.post('/', async (req, res) => {
     try {
-      const prismaClient = getPrisma();
       const { email, name, walletAddress, role } = req.body;
       const roleEnum = mapRoleToEnum(role);
       const normalizedWalletAddress = walletAddress?.toLowerCase();
@@ -171,7 +169,6 @@ router.post('/', async (req, res) => {
 // Get all join requests
 router.get('/admin/all', async (req, res) => {
     try {
-        const prismaClient = getPrisma();
         const requests = await prismaClient.joinRequest.findMany({
             orderBy: {
                 createdAt: 'desc',
@@ -188,7 +185,6 @@ router.get('/admin/all', async (req, res) => {
 router.post('/admin/approve/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const prismaClient = getPrisma();
         const joinRequest = await prismaClient.joinRequest.findUnique({
             where: { id },
         });
@@ -299,7 +295,7 @@ router.post('/admin/approve/:id', async (req, res) => {
                 const kalaToken = new ethers.Contract(KALA_TOKEN_ADDRESS, ['function transfer(address, uint256)'], adminWallet);
                 const tx = await kalaToken.transfer(joinRequest.walletAddress, AIRDROP_AMOUNT);
                 airdropTx = tx.hash;
-                console.log(`Airdropped ${ethers.utils.formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
+                console.log(`Airdropped ${ethers.formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
 
                 await prismaClient.transaction.create({
                     data: {
@@ -359,12 +355,11 @@ router.post('/admin/approve/:id', async (req, res) => {
             where: { type: 'ACCOUNT_ACTIVATION' },
         });
 
-        const senderEmail = process.env.SENDGRID_FROM_EMAIL;
         let emailResult;
 
         if (!emailTemplate) {
             console.error('Account activation email template not found. Sending plain text email instead.');
-            emailResult = await sendEmail(newUser.email, senderEmail, 'Welcome to KalaKrut!', text, text);
+            emailResult = await sendEmail(newUser.email, 'Welcome to KalaKrut!', text, text);
         } else {
           const subject = emailTemplate.subject;
           let html = emailTemplate.body;
@@ -374,7 +369,7 @@ router.post('/admin/approve/:id', async (req, res) => {
           html = html.replace(/{{resetLink}}/g, setPasswordLink); // Fallback for resetLink
           html = html.replace(/{{roleSpecificTips}}/g, roleSpecificTips);
 
-          emailResult = await sendEmail(newUser.email, senderEmail, subject, text, html);
+          emailResult = await sendEmail(newUser.email, subject, text, html);
         }
         if (emailResult?.success) {
             res.status(201).json({
@@ -408,21 +403,27 @@ router.post('/admin/approve/:id', async (req, res) => {
 router.post('/admin/deny/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const prismaClient = getPrisma();
-        const request = await prismaClient.joinRequest.update({
+        const updatedRequest = await prismaClient.joinRequest.update({
             where: { id },
             data: { status: 'DENIED' },
         });
 
-        // TODO: Send an email to the user informing them of the denial.
+        if (!updatedRequest) {
+            return res.status(404).json({ error: 'Join request not found' });
+        }
 
-        res.json({ message: 'Join request denied.' });
+        const subject = 'Update on your KalaKrut Join Request';
+        const text = `Hi ${updatedRequest.name},\n\nThank you for your interest in joining KalaKrut. After careful review, we've decided not to move forward with your request at this time.\n\nWe appreciate you taking the time to apply.\n\nRegards,\nThe KalaKrut Team`;
+        
+        await sendEmail(updatedRequest.email, subject, text, `<p>${text.replace(/\n/g, '<br>')}</p>`);
+
+        res.json({ message: 'Join request denied and user has been notified.' });
     } catch (error) {
-        if (error.code === 'P2025') {
+        if (error.code === 'P2025') { // Prisma's 'Record to update not found' error
             return res.status(404).json({ error: 'Join request not found' });
         }
         console.error('Failed to deny join request:', error);
-        res.status(500).json({ error: 'Failed to deny join request', details: error.message });
+        res.status(500).json({ error: 'Failed to deny join request. Please check server logs for details.', details: error.message });
     }
 });
 
@@ -430,7 +431,6 @@ router.post('/admin/deny/:id', async (req, res) => {
 router.delete('/admin/:id', async (req, res) => {
     const { id } = req.params;
     try {
-        const prismaClient = getPrisma();
         await prismaClient.joinRequest.delete({
             where: { id },
         });

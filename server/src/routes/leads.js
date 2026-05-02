@@ -1,12 +1,12 @@
 const { Router } = require('express');
+const { getPrisma } = require('../db.js');
 
 const router = Router();
+const prismaClient = getPrisma();
 
 // GET /api/leads - Fetch all leads
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const leads = await prismaClient.lead.findMany({
       include: {
         user: true, // Include the full user object
@@ -23,8 +23,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const lead = await prismaClient.lead.findUnique({
       where: { id },
       include: {
@@ -51,8 +49,6 @@ router.post('/', async (req, res) => {
   }
 
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     // Check if a lead already exists for this user
     const existingLead = await prismaClient.lead.findUnique({
       where: { userId },
@@ -95,8 +91,6 @@ router.put('/:id', async (req, res) => {
   }
 
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const updatedLead = await prismaClient.lead.update({
       where: { id },
       data: { status },
@@ -115,8 +109,6 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.lead.delete({
       where: { id },
     });

@@ -1,12 +1,12 @@
 const express = require('express');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 
 // Get all escrow contracts
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const escrowContracts = await prismaClient.escrowContract.findMany({
       include: { contract: true },
     });
@@ -20,8 +20,6 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const escrowContract = await prismaClient.escrowContract.findUnique({
       where: { id },
       include: { contract: true },
@@ -40,8 +38,6 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { contractId, escrowAddress, status, amount } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const newEscrowContract = await prismaClient.escrowContract.create({
       data: {
         contractId,
@@ -62,8 +58,6 @@ router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { status, amount } = req.body;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const updatedEscrowContract = await prismaClient.escrowContract.update({
       where: { id },
       data: {
@@ -85,8 +79,6 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     await prismaClient.escrowContract.delete({
       where: { id },
     });

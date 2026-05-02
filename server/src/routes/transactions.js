@@ -1,7 +1,10 @@
 const express = require('express');
 const { TransactionType } = require('../generated/client');
+const { sendEmail } = require('../utils/email.js');
+const { getPrisma } = require('../db.js');
 
 const router = express.Router();
+const prismaClient = getPrisma();
 const PLATFORM_FEE_PERCENT = 5;
 
 const getPlatformSettlementDetails = () => ({
@@ -80,8 +83,6 @@ const validateTransaction = (req, res, next) => {
  */
 router.get('/', async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const transactions = await prismaClient.fiatTransaction.findMany({
       orderBy: {
         createdAt: 'desc',
@@ -150,8 +151,6 @@ router.get('/', async (req, res) => {
  */
 router.post('/', validateTransaction, async (req, res) => {
   try {
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const { amount, currency, description, type, status, referenceId, notes, userId } = req.body;
 
     const newTransaction = await prismaClient.fiatTransaction.create({
@@ -240,7 +239,13 @@ router.post('/paypal/capture-order', async (req, res) => {
     return res.status(400).json({ error: 'orderId is required.' });
   }
 
+  let user = null;
+
   try {
+    if (userId) {
+        user = await prismaClient.user.findUnique({ where: { id: userId } });
+    }
+
     const accessToken = await getPayPalAccessToken();
     const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, {
       method: 'POST',
@@ -251,7 +256,7 @@ router.post('/paypal/capture-order', async (req, res) => {
     });
     const captureData = await captureResponse.json();
     if (!captureResponse.ok) {
-      return res.status(500).json({ error: 'Failed to capture PayPal order.', details: captureData });
+      throw new Error(captureData.message || 'Failed to capture PayPal order.');
     }
 
     const capture = captureData?.purchase_units?.[0]?.payments?.captures?.[0];
@@ -259,8 +264,6 @@ router.post('/paypal/capture-order', async (req, res) => {
     const currency = capture?.amount?.currency_code || 'USD';
     const platformFee = (amountValue * PLATFORM_FEE_PERCENT) / 100;
 
-    const { getPrisma } = require('../db.js');
-    const prismaClient = getPrisma();
     const savedTx = await prismaClient.fiatTransaction.create({
       data: {
         amount: amountValue,
@@ -269,22 +272,32 @@ router.post('/paypal/capture-order', async (req, res) => {
         type: TransactionType.INCOME,
         status: 'COMPLETED',
         referenceId: capture?.id || orderId,
-        notes: `Platform fee ${PLATFORM_FEE_PERCENT}% = ${platformFee.toFixed(2)} ${currency}. Settlement targets: wallet=${getPlatformSettlementDetails().walletAddress}, bank=${getPlatformSettlementDetails().bankAccountNumber}`,
+        notes: `Platform fee ${PLATFORM_FEE_PERCENT}% = ${platformFee.toFixed(2)} ${currency}.`,
         userId,
       },
     });
 
+    if (user && user.email) {
+        const subject = 'Your Transaction was Successful';
+        const text = `Hello ${user.name}, your transaction of ${amountValue} ${currency} for "${description}" was successful. Transaction ID: ${savedTx.referenceId}`;
+        const html = `<p>Hello ${user.name},</p><p>Your transaction of <strong>${amountValue} ${currency}</strong> for "${description}" was successful.</p><p>Transaction ID: <strong>${savedTx.referenceId}</strong></p>`;
+        await sendEmail(user.email, subject, text, html);
+    }
+
     return res.status(200).json({
       success: true,
       transaction: savedTx,
-      platformFeePercent: PLATFORM_FEE_PERCENT,
-      platformFee: platformFee.toFixed(2),
-      creatorNet: (amountValue - platformFee).toFixed(2),
-      settlement: getPlatformSettlementDetails(),
-      captureData,
     });
   } catch (error) {
     console.error('PayPal capture-order error:', error);
+
+    if (user && user.email) {
+        const subject = 'Your Transaction Failed';
+        const text = `Hello ${user.name}, we're sorry, but your recent transaction for "${description}" could not be completed. Please try again or contact support if the issue persists.`;
+        const html = `<p>Hello ${user.name},</p><p>We're sorry, but your recent transaction for "${description}" could not be completed. Please try again or contact support if the issue persists.</p>`;
+        await sendEmail(user.email, subject, text, html);
+    }
+
     return res.status(500).json({ error: (error && error.message) || 'Failed to capture PayPal order.' });
   }
 });
