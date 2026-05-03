@@ -8,7 +8,7 @@ const router = express.Router();
 const prismaClient = getPrisma();
 
 // Airdrop configuration
-const AIRDROP_AMOUNT = ethers.parseUnits('100', 18); // 100 KALA tokens
+const AIRDROP_AMOUNT = ethers.utils.parseUnits('100', 18); // 100 KALA tokens
 const KALA_TOKEN_ADDRESS = process.env.KALA_TOKEN_CONTRACT_ADDRESS;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
 const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
@@ -278,7 +278,7 @@ router.post('/admin/approve/:id', async (req, res) => {
                 const kalaToken = new ethers.Contract(KALA_TOKEN_ADDRESS, ['function transfer(address, uint256)'], adminWallet);
                 const tx = await kalaToken.transfer(joinRequest.walletAddress, AIRDROP_AMOUNT);
                 airdropTx = tx.hash;
-                console.log(`Airdropped ${ethers.formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
+                console.log(`Airdropped ${ethers.utils.formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
 
                 await prismaClient.transaction.create({
                     data: {
