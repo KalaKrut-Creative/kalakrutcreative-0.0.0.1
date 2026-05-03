@@ -11,7 +11,7 @@ const prismaClient = getPrisma();
 const AIRDROP_AMOUNT = ethers.utils.parseUnits('100', 18); // 100 KALA tokens
 const KALA_TOKEN_ADDRESS = process.env.KALA_TOKEN_CONTRACT_ADDRESS;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
-const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
+const provider = new ethers.providers.JsonRpcProvider(process.env.RPC_URL);
 
 // Maps a frontend role label or enum-like role string to Prisma UserRole.
 const mapRoleToEnum = (roleString) => {
