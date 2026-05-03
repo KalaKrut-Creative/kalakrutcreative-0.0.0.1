@@ -5,6 +5,24 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { getPrisma } = require('./db.js');
 
+// Startup health checks
+const checkEnvironmentVariables = () => {
+    const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL'];
+    const missingVars = requiredVars.filter(varName => !process.env[varName]);
+
+    if (missingVars.length > 0) {
+        throw new Error(`Missing critical environment variables: ${missingVars.join(', ')}`);
+    }
+};
+
+try {
+    checkEnvironmentVariables();
+} catch (error) {
+    console.error(`[FATAL] ${error.message}`);
+    process.exit(1); // Exit with a failure code
+}
+
+
 const leadsRouter = require('./routes/leads.js');
 const smartContractsRouter = require('./routes/smartContracts.js');
 const joinRequestRouter = require('./routes/joinRequest.js');

@@ -88,6 +88,12 @@ enum LogCategory {
   ERROR
 }
 
+enum EmailStatus {
+  SENT
+  FAILED
+  PENDING
+}
+
 // ========= AUTH & CORE USER MODELS =========
 
 model Account {
@@ -577,4 +583,13 @@ model EmailTemplate {
   body      String   @db.Text
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+model EmailLog {
+  id        String      @id @default(cuid())
+  recipient String
+  subject   String
+  status    EmailStatus @default(PENDING)
+  sentAt    DateTime    @default(now())
+  error     String?     @db.Text
 }

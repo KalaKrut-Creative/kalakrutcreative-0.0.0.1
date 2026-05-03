@@ -475,6 +475,15 @@ exports.Prisma.EmailTemplateScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.EmailLogScalarFieldEnum = {
+  id: 'id',
+  recipient: 'recipient',
+  subject: 'subject',
+  status: 'status',
+  sentAt: 'sentAt',
+  error: 'error'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -574,6 +583,12 @@ exports.LogCategory = exports.$Enums.LogCategory = {
   ERROR: 'ERROR'
 };
 
+exports.EmailStatus = exports.$Enums.EmailStatus = {
+  SENT: 'SENT',
+  FAILED: 'FAILED',
+  PENDING: 'PENDING'
+};
+
 exports.Prisma.ModelName = {
   Account: 'Account',
   Session: 'Session',
@@ -607,7 +622,8 @@ exports.Prisma.ModelName = {
   UrgentBooking: 'UrgentBooking',
   MarketplaceItem: 'MarketplaceItem',
   ForumThread: 'ForumThread',
-  EmailTemplate: 'EmailTemplate'
+  EmailTemplate: 'EmailTemplate',
+  EmailLog: 'EmailLog'
 };
 
 /**

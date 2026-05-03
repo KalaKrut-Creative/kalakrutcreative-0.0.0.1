@@ -3,6 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Coins, CreditCard, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT } from '@/config';
+import { useWallet } from '@/contexts/WalletContext'; // Import the useWallet hook
 
 interface PaymentGatewayProps {
   amount: number | string;
@@ -31,6 +32,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   const [method, setMethod] = useState<'crypto' | 'fiat'>('fiat');
   const [isProcessing, setIsProcessing] = useState(false);
   const [fiatCurrency, setFiatCurrency] = useState('USD');
+  const { isConnected, swap } = useWallet(); // Get wallet state and swap function
 
   const baseAmountUSD = useMemo(() => {
     const amountNum = Number(amount) || 0;
@@ -43,12 +45,24 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   const platformFee = (convertedAmount * PLATFORM_FEE_PERCENT) / 100;
   const totalAmount = convertedAmount + platformFee;
 
-  const handlePay = () => {
+  const handleCryptoPay = async () => {
+    if (!isConnected) {
+      alert('Please connect your wallet first.');
+      return;
+    }
+
     setIsProcessing(true);
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      // For this example, we assume the user is paying in KALA.
+      // In a real app, you might let the user choose the currency.
+      await swap('kala', 'usd', Number(amount)); 
       onSuccess('crypto');
-    }, 2000);
+    } catch (error) {
+      console.error('Crypto payment failed:', error);
+      alert('Crypto payment failed. Please check your wallet and try again.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -137,12 +151,12 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
 
           {method === 'crypto' && (
              <div className="text-center p-4 bg-purple-900/20 rounded-lg border border-purple-500/30 animate-in fade-in duration-300">
-                <p className="text-purple-200 text-sm mb-3">Crypto payments are handled via the Token Exchange.</p>
+                <p className="text-purple-200 text-sm mb-3">Crypto payments are handled via your connected wallet.</p>
                  <button
-                    onClick={handlePay} // This simulates the crypto flow for now
-                    disabled={isProcessing}
-                    className="w-full py-3 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-500 flex items-center justify-center gap-2 transition-all">
-                     {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Proceed with Crypto'}
+                    onClick={handleCryptoPay}
+                    disabled={isProcessing || !isConnected}
+                    className="w-full py-3 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-500 flex items-center justify-center gap-2 transition-all disabled:opacity-50">
+                     {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : (isConnected ? 'Proceed with Crypto' : 'Connect Wallet to Pay')}
                 </button>
              </div>
           )}

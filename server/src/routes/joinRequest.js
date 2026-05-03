@@ -1,9 +1,8 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
-const { sendEmail } = require('../utils/email.js');
 const { getPrisma } = require('../db.js');
 const ethers = require('ethers');
+const notificationService = require('../services/notificationService.js');
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -34,25 +33,6 @@ const mapRoleToEnum = (roleString) => {
     return roleMap[normalizedRole];
   };
 
-const getRoleSpecificTips = (role) => {
-    const roleName = String(role).toUpperCase();
-    switch (roleName) {
-        case 'ARTIST':
-             return "<li><strong>Artist Tip:</strong> Make sure your profile is complete and verified to appear in search results and start collaborating.</li>";
-        case 'VENUE':
-            return "<li><strong>Venue Tip:</strong> Use the 'Services Hub' to find certified Lead Generation tools to fill your calendar.</li>";
-        case 'SERVICE_PROVIDER':
-            return "<li><strong>Service Provider Tip:</strong> Be sure to list your services and set your rates in the 'Services Hub' to get discovered by artists and venues.</li>";
-        case 'ORGANIZER':
-            return "<li><strong>Organizer Tip:</strong> Start planning your next event using our 'Event Management' tools to coordinate with artists and venues seamlessly.</li>";
-        case 'SPONSOR':
-            return "<li><strong>Sponsor Tip:</strong> Check the 'DAO Governance' tab to vote on which artists receive community grants.</li>";
-        case 'REVELLER':
-            return "<li><strong>Reveller Tip:</strong> Subscribe to the 'Community Pro' plan to get early access to tickets and exclusive content.</li>";
-        default:
-            return "<li><strong>Getting Started:</strong> Explore the platform to discover new music, events, and collaboration opportunities.</li>";
-    }
-}
 
 // --- PUBLIC ROUTES ---
 
@@ -266,6 +246,9 @@ router.post('/admin/approve/:id', async (req, res) => {
                     },
                 };
                 break;
+            default:
+                console.warn(`Approving user with an unhandled role: '${joinRequest.role}'. No specific profile will be created.`);
+                break;
         }
 
         const newUser = await prismaClient.user.create({
@@ -348,30 +331,12 @@ router.post('/admin/approve/:id', async (req, res) => {
         });
 
         const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(newUser.email)}`;
-        const roleSpecificTips = getRoleSpecificTips(newUser.role);
-        const text = `Welcome, ${newUser.name}! Your request to join KalaKrut as a/an ${String(newUser.role).toLowerCase().replace('_', ' ')} has been approved. To get started, please set a password for your account by visiting the following link. This link is valid for the next 24 hours. ${setPasswordLink}`;
         
-        const emailTemplate = await prismaClient.emailTemplate.findUnique({
-            where: { type: 'ACCOUNT_ACTIVATION' },
-        });
-
-        let emailResult;
-
-        if (!emailTemplate) {
-            console.error('Account activation email template not found. Sending plain text email instead.');
-            emailResult = await sendEmail(newUser.email, 'Welcome to KalaKrut!', text, text);
-        } else {
-          const subject = emailTemplate.subject;
-          let html = emailTemplate.body;
-          html = html.replace(/{{name}}/g, newUser.name);
-          html = html.replace(/{{role}}/g, String(newUser.role).toLowerCase().replace('_', ' '));
-          html = html.replace(/{{link}}/g, setPasswordLink);
-          html = html.replace(/{{resetLink}}/g, setPasswordLink); // Fallback for resetLink
-          html = html.replace(/{{roleSpecificTips}}/g, roleSpecificTips);
-
-          emailResult = await sendEmail(newUser.email, subject, text, html);
-        }
-        if (emailResult?.success) {
+        // ** REFACTORED PART **
+        // The logic for sending the welcome email is now in the notification service
+        const emailResult = await notificationService.sendWelcomeEmail(newUser, setPasswordLink);
+        
+        if (emailResult.success) {
             res.status(201).json({
                 message: 'User created successfully and a welcome email with a password setup link has been sent.',
                 user: newUser,
@@ -379,7 +344,7 @@ router.post('/admin/approve/:id', async (req, res) => {
                 airdropTx: airdropTx,
             });
         } else {
-            const emailError = typeof emailResult?.error === 'string' ? emailResult.error : 'Email provider rejected request.';
+            const emailError = typeof emailResult.error === 'string' ? emailResult.error : 'Email provider rejected request.';
             console.error(`Failed to send welcome email for user ${newUser.email}: ${emailError}`);
             res.status(207).json({
                 message: 'User created successfully, but the welcome email could not be sent.',
@@ -403,21 +368,37 @@ router.post('/admin/approve/:id', async (req, res) => {
 router.post('/admin/deny/:id', async (req, res) => {
     const { id } = req.params;
     try {
+        const joinRequest = await prismaClient.joinRequest.findUnique({
+            where: { id },
+        });
+
+        if (!joinRequest) {
+            return res.status(404).json({ error: 'Join request not found' });
+        }
+        
+        if (joinRequest.status !== 'PENDING') {
+            return res.status(400).json({ error: `Cannot deny a request with status '${joinRequest.status}'.` });
+        }
+
         const updatedRequest = await prismaClient.joinRequest.update({
             where: { id },
             data: { status: 'DENIED' },
         });
 
-        if (!updatedRequest) {
-            return res.status(404).json({ error: 'Join request not found' });
+        // ** REFACTORED PART **
+        // The logic for sending the denial email is now in the notification service
+        const emailResult = await notificationService.sendDenialEmail(updatedRequest);
+
+        if (emailResult.success) {
+            res.json({ message: 'Join request denied and user has been notified.' });
+        } else {
+             console.error(`Failed to send denial email for join request ${updatedRequest.id}: ${emailResult.error}`);
+             res.status(207).json({ 
+                 message: 'Join request denied, but could not send notification email.',
+                 emailStatus: 'FAILED',
+                 emailError: emailResult.error || 'Unknown error',
+             });
         }
-
-        const subject = 'Update on your KalaKrut Join Request';
-        const text = `Hi ${updatedRequest.name},\n\nThank you for your interest in joining KalaKrut. After careful review, we've decided not to move forward with your request at this time.\n\nWe appreciate you taking the time to apply.\n\nRegards,\nThe KalaKrut Team`;
-        
-        await sendEmail(updatedRequest.email, subject, text, `<p>${text.replace(/\n/g, '<br>')}</p>`);
-
-        res.json({ message: 'Join request denied and user has been notified.' });
     } catch (error) {
         if (error.code === 'P2025') { // Prisma's 'Record to update not found' error
             return res.status(404).json({ error: 'Join request not found' });

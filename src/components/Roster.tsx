@@ -117,7 +117,8 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
 
   const handleUrgentBookingPaymentSuccess = (method: 'crypto' | 'fiat') => {
     setShowUrgentBookingPayment(false);
-    notify('Payment for urgent booking successful!', 'success');
+    notify(`Payment for urgent booking successful via ${method}!`, 'success');
+    // Optionally, you can perform other actions here, like updating the booking status.
   };
 
   return (
