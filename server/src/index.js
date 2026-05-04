@@ -43,6 +43,7 @@ const urgentBookingRouter = require('./routes/urgent-bookings.js');
 const marketplaceRouter = require('./routes/marketplace.js');
 const forumRouter = require('./routes/forum.js');
 const profileRouter = require('./routes/profile.js');
+const rosterMemberRouter = require('./routes/roster-member.js');
 
 const app = express();
 
@@ -86,6 +87,7 @@ app.use('/api/urgent-bookings', urgentBookingRouter);
 app.use('/api/marketplace-items', marketplaceRouter);
 app.use('/api/forum-threads', forumRouter);
 app.use('/api/profile', profileRouter);
+app.use('/api/roster-member', rosterMemberRouter);
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });

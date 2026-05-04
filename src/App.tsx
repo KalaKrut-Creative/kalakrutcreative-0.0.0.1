@@ -1,6 +1,6 @@
 
 import { useWallet } from '@/contexts/WalletContext';
-import React, { useState, useEffect, useTransition, useRef } from 'react';
+import React, { useState, useEffect, useTransition, useRef, useCallback } from 'react';
 import Layout from '@/components/Layout';
 import Home from '@/components/Home';
 import Dashboard from '@/components/Dashboard';
@@ -242,7 +242,6 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     const publicViews = ['home', 'announcements_public', 'join_request', 'pending', 'auth/reset-password'];
     
-    // Extract the base path from the current window location
     const currentPath = window.location.pathname.split('/')[1] || 'home';
     
     if (!currentUser && !publicViews.includes(currentPath) && currentView !== 'join_request' && currentView !== 'pending') {
@@ -254,85 +253,75 @@ const AppContent: React.FC = () => {
     }
   }, [currentUser, currentView, addLog]);
 
+  const processWalletLogin = useCallback(async (address: string) => {
+    if (processedWalletAddressRef.current === address) {
+        addLog('Wallet login already processing for this address.', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
+        return;
+    }
+    processedWalletAddressRef.current = address;
 
- useEffect(() => {
-    const handleWalletConnect = async () => {
-        if (!isWalletConnected || !walletAddress) {
-            return;
-        }
+    setIsLoggingIn(true);
+    setShowDualLogin(false);
 
-        // Only proceed if a login was attempted, to avoid acting on unintended connections.
-        if (!walletLoginAttempted) {
-            return;
-        }
+    try {
+        addLog('Processing wallet login...', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
+        const existingUser = await connectWallet(address);
 
-        // Avoid reprocessing the same wallet address on re-renders
-        if (processedWalletAddressRef.current === walletAddress) {
-            return;
-        }
-        processedWalletAddressRef.current = walletAddress;
-
-        setIsLoggingIn(true);
-        try {
-            addLog('Wallet connected, processing login...', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
-            const existingUser = await connectWallet(walletAddress);
-
-            if (existingUser) {
-                addLog('Existing user found, navigating to dashboard.', LogLevel.INFO, LogCategory.AUTH, { userId: existingUser.id });
-                setCurrentUser(existingUser);
-                setSelectedProfile(transformRosterMemberToArtistProfile(existingUser, MOCK_ARTIST_PROFILE));
-                notify(`Welcome back, ${existingUser.name}!`, 'success');
-                navigate('dashboard');
-            } else {
-                addLog('No user account for wallet, checking join request status.', LogLevel.INFO, LogCategory.ONBOARDING, { walletAddress });
-                try {
-                    const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${walletAddress}`);
-                    if (!response.ok) {
-                        const errorBody = await response.text();
-                        addLog('API error checking join request status', LogLevel.ERROR, LogCategory.API, { status: response.status, body: errorBody });
-                        throw new Error(`API request failed with status ${response.status}`);
-                    }
-                    
-                    const data = await response.json();
-
-                    switch (data.status) {
-                        case 'PENDING':
-                            addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
-                            navigate('pending');
-                            break;
-                        case 'DENIED':
-                            addLog('Join request was denied, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
-                            notify('Your previous join request was not approved. You may submit a new one.', 'info');
-                            navigate('join_request');
-                            break;
-                        case 'NOT_FOUND':
-                        default:
-                            addLog('No user or join request found, directing to join form for new user.', LogLevel.INFO, LogCategory.ONBOARDING);
-                            navigate('join_request');
-                            break;
-                    }
-                } catch (error) {
-                    addLog('Failed to check join request status. Defaulting to join form.', LogLevel.ERROR, LogCategory.ONBOARDING, { error });
-                    notify('Could not verify your previous application status. Please proceed with joining.', 'warn');
-                    navigate('join_request'); // Fallback route
-                }
+        if (existingUser) {
+            addLog('Existing user found, navigating to dashboard.', LogLevel.INFO, LogCategory.AUTH, { userId: existingUser.id });
+            setCurrentUser(existingUser);
+            setSelectedProfile(transformRosterMemberToArtistProfile(existingUser, MOCK_ARTIST_PROFILE));
+            notify(`Welcome back, ${existingUser.name}!`, 'success');
+            navigate('dashboard');
+        } else {
+            addLog('No user account for wallet, checking join request status.', LogLevel.INFO, LogCategory.ONBOARDING, { walletAddress: address });
+            const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${address}`);
+            if (!response.ok) {
+                const errorBody = await response.text();
+                addLog('API error checking join request status', LogLevel.ERROR, LogCategory.API, { status: response.status, body: errorBody });
+                throw new Error(`API request failed with status ${response.status}`);
             }
-        } catch (error) {
-            addLog('Error during wallet connection process.', LogLevel.ERROR, LogCategory.AUTH, { error });
-            notify('An unexpected error occurred. Please try again.', 'error');
-        } finally {
-            setIsLoggingIn(false);
-            setShowDualLogin(false);
-            setWalletLoginAttempted(false); // Reset intent after processing.
-            // A small timeout helps prevent race conditions on rapid reconnects.
-            setTimeout(() => {
-                processedWalletAddressRef.current = null;
-            }, 1000);
+            
+            const data = await response.json();
+
+            switch (data.status) {
+                case 'PENDING':
+                    addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
+                    navigate('pending');
+                    break;
+                case 'DENIED':
+                    addLog('Join request was denied, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
+                    notify('Your previous join request was not approved. You may submit a new one.', 'info');
+                    navigate('join_request');
+                    break;
+                case 'NOT_FOUND':
+                default:
+                    addLog('No user or join request found, directing to join form for new user.', LogLevel.INFO, LogCategory.ONBOARDING);
+                    navigate('join_request');
+                    break;
+            }
+        }
+    } catch (error) {
+        addLog('Error during wallet login processing.', LogLevel.ERROR, LogCategory.AUTH, { error });
+        notify('An unexpected error occurred during login. Please try again.', 'error');
+    } finally {
+        setIsLoggingIn(false);
+        setWalletLoginAttempted(false);
+        setTimeout(() => {
+            processedWalletAddressRef.current = null;
+        }, 1000);
+    }
+}, [connectWallet, setCurrentUser, notify, addLog, navigate]);
+
+useEffect(() => {
+    const handleWalletConnect = async () => {
+        if (isWalletConnected && walletAddress && walletLoginAttempted) {
+            await processWalletLogin(walletAddress);
         }
     };
 
     handleWalletConnect();
-}, [isWalletConnected, walletAddress, walletLoginAttempted, connectWallet, setCurrentUser, notify, addLog, navigate]);
+}, [isWalletConnected, walletAddress, walletLoginAttempted, processWalletLogin]);
 
 
   
@@ -415,111 +404,102 @@ const AppContent: React.FC = () => {
       }
     }, [currentUser, notify, addLog]);
 
-  const handleLogin = async (
-    role: UserRole | null,
-    method: 'web2' | 'web3',
-    credentials?: any
-  ) => {
-    addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
-    if (method === 'web3') {
-        if (isWalletConnected) {
-            await disconnect();
-            setCurrentUser(null);
-        }
-        setIsNewWeb3User(false);
-        addLog('Initiating Web3 login for existing user', LogLevel.INFO, LogCategory.AUTH);
-        setWalletLoginAttempted(true);
-        setShowDualLogin(true);
-        open();
-        return;
-    }
-
-    setIsLoggingIn(true);
-
-    if (credentials?.isDemo) {
-        login(role!, 'web2', { isDemo: true });
-        setIsLoggingIn(false);
-        return;
-    }
-
-    let userToLogin: RosterMember | null = null;
-
-    if (method === 'web3') {
-      if (!walletAddress) {
-        addLog('Web3 login failed: wallet address not available', LogLevel.WARN, LogCategory.AUTH);
-        notify('Wallet is connected but address is not available. Please try reconnecting.', 'error');
-        setIsLoggingIn(false);
-        return;
-      }
-      
-      userToLogin = findUserByWallet(walletAddress) || null;
-      
-    } else { // web2 login
-      if (
-        credentials?.email === 'bhoominpandya@gmail.com' &&
-        credentials?.password === 'Creatkala!2'
-      ) {
-        addLog(`Bypassing live login for test role: ${role}`, LogLevel.INFO, LogCategory.AUTH);
-        notify(`Bypassing live login for test role: ${role}`, 'info');
-        userToLogin = MOCK_USERS_BY_ROLE[role!] as RosterMember;
-      } else {
-        try {
-          const response = await fetch(`${API_BASE_URL}/api/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(credentials),
-            credentials: 'include',
-          });
-          const data = await response.json();
-          if (!response.ok) {
-            addLog('Web2 login failed: invalid credentials or server error', LogLevel.WARN, LogCategory.AUTH, { email: credentials.email, message: data.message });
-            notify(data.message || 'Login failed.', 'error');
-            setIsLoggingIn(false);
-            return;
+    const handleLogin = async (
+      role: UserRole | null,
+      method: 'web2' | 'web3',
+      credentials?: any
+    ) => {
+      addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
+      if (method === 'web3') {
+          addLog('Initiating Web3 login.', LogLevel.INFO, LogCategory.AUTH);
+          setWalletLoginAttempted(true);
+  
+          if (isWalletConnected && walletAddress) {
+              await processWalletLogin(walletAddress);
+          } else {
+              setShowDualLogin(true);
+              open();
           }
-          userToLogin = data.user;
-        } catch (error) {
-          addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });
-          notify('Login request failed. Is the server running?', 'error');
+          return;
+      }
+  
+      setIsLoggingIn(true);
+  
+      if (credentials?.isDemo) {
+          login(role!, 'web2', { isDemo: true });
+          setIsLoggingIn(false);
+          return;
+      }
+  
+      let userToLogin: RosterMember | null = null;
+  
+      if (method === 'web3') { // This block is now largely handled by processWalletLogin
+        if (!walletAddress) {
+          addLog('Web3 login failed: wallet address not available', LogLevel.WARN, LogCategory.AUTH);
+          notify('Wallet is connected but address is not available. Please try reconnecting.', 'error');
           setIsLoggingIn(false);
           return;
         }
-      }
-    }
-
-    if (!userToLogin) {
-      addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: method === 'web3' ? walletAddress : credentials.email });
-      if (method === 'web3') {
-        notify('Wallet connected, but no user found for this address. Please register.', 'info');
-        navigate('join_request');
-      } else {
-        notify('User not found. Please register to join.', 'info');
-        navigate('join_request');
-      }
-      setIsLoggingIn(false);
-      return;
-    }
-    
-    const finalUser = {
-        ...userToLogin,
-        assets: userToLogin.assets || {
-            ips: [], contents: [], events: [], products: [], services: [], equipment: [], instruments: [], tickets: []
+        userToLogin = findUserByWallet(walletAddress) || null;
+      } else { // web2 login
+        if (
+          credentials?.email === 'bhoominpandya@gmail.com' &&
+          credentials?.password === 'Creatkala!2'
+        ) {
+          addLog(`Bypassing live login for test role: ${role}`, LogLevel.INFO, LogCategory.AUTH);
+          notify(`Bypassing live login for test role: ${role}`, 'info');
+          userToLogin = MOCK_USERS_BY_ROLE[role!] as RosterMember;
+        } else {
+          try {
+            const response = await fetch(`${API_BASE_URL}/api/login`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(credentials),
+              credentials: 'include',
+            });
+            const data = await response.json();
+            if (!response.ok) {
+              addLog('Web2 login failed: invalid credentials or server error', LogLevel.WARN, LogCategory.AUTH, { email: credentials.email, message: data.message });
+              notify(data.message || 'Login failed.', 'error');
+              setIsLoggingIn(false);
+              return;
+            }
+            userToLogin = data.user;
+          } catch (error) {
+            addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });
+            notify('Login request failed. Is the server running?', 'error');
+            setIsLoggingIn(false);
+            return;
+          }
         }
+      }
+  
+      if (!userToLogin) {
+        addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: method === 'web3' ? walletAddress : credentials.email });
+        // The web3 case is handled by processWalletLogin, this part is more for web2
+        if (method !== 'web3') {
+          notify('User not found. Please register to join.', 'info');
+          navigate('join_request');
+        }
+        setIsLoggingIn(false);
+        return;
+      }
+      
+      const finalUser = {
+          ...userToLogin,
+          assets: userToLogin.assets || {
+              ips: [], contents: [], events: [], products: [], services: [], equipment: [], instruments: [], tickets: []
+          }
+      };
+  
+      addLog('Login successful', LogLevel.SUCCESS, LogCategory.AUTH, { userId: finalUser.id, name: finalUser.name, role: finalUser.role });
+      setCurrentUser(finalUser);
+      setSelectedProfile(transformRosterMemberToArtistProfile(finalUser, MOCK_ARTIST_PROFILE));
+      setIsUserBlocked(false);
+  
+      notify(`Welcome back, ${finalUser.name}!`, 'info');
+      setIsLoggingIn(false);
     };
-
-    addLog('Login successful', LogLevel.SUCCESS, LogCategory.AUTH, { userId: finalUser.id, name: finalUser.name, role: finalUser.role });
-    setCurrentUser(finalUser);
-    setSelectedProfile(transformRosterMemberToArtistProfile(finalUser, MOCK_ARTIST_PROFILE));
-    setIsUserBlocked(false);
-
-    // This navigation will be handled by the useEffect watching `currentUser`
-    // startTransition(() => {
-    //   setCurrentView('dashboard');
-    // });
-
-    notify(`Welcome back, ${finalUser.name}!`, 'info');
-    setIsLoggingIn(false);
-  };
 
   const addLead = (artist: Artist): Promise<boolean> => {
     return new Promise((resolve) => {

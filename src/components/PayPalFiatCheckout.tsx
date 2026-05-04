@@ -22,7 +22,8 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
   if (!PAYPAL_CLIENT_ID) {
     return (
       <div className="text-xs text-yellow-300 bg-yellow-900/20 border border-yellow-500/30 rounded-lg p-3">
-        PayPal Client ID is not configured. Set <code>VITE_PAYPAL_CLIENT_ID</code> to activate fiat checkout.
+        <strong>PayPal Checkout is not available.</strong>
+        <p className="mt-1">The <code>VITE_PAYPAL_CLIENT_ID</code> environment variable was not set at build time. This variable must be present in the frontend build environment to enable PayPal payments.</p>
       </div>
     );
   }

@@ -1,49 +1,21 @@
 
 import { defineConfig, loadEnv } from 'vite';
-import react from '@vitejs/plugin-react';
-import tailwindcss from '@tailwindcss/vite';
-import { nodePolyfills } from 'vite-plugin-node-polyfills';
+import react from '@vitejs/plugin-react-swc';
 import path from 'path';
-import fs from 'fs';
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
   return {
-    plugins: [
-      react(),
-      tailwindcss(),
-      nodePolyfills({
-        globals: {
-          Buffer: true,
-          global: true,
-          process: true,
-        },
-      }),
-      {
-        name: 'mock-data-interceptor',
-        configureServer(server) {
-          server.middlewares.use((req, res, next) => {
-            if (command === 'serve' && req.url && req.url.startsWith('/api/') && req.url.endsWith('.json')) {
-              const mockFilePath = path.join(__dirname, 'public', req.url);
-              if (fs.existsSync(mockFilePath)) {
-                res.setHeader('Content-Type', 'application/json');
-                fs.createReadStream(mockFilePath).pipe(res);
-                return;
-              }
-            }
-            next();
-          });
-        },
-      },
-    ],
+    plugins: [react()],
     define: {
-      'process.env': {},
-      global: 'globalThis',
+      'process.env': JSON.stringify(env),
+      'import.meta.env': JSON.stringify(env),
     },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),
+        '~': path.resolve(__dirname, '.'),
       },
       dedupe: ['ethers', '@web3modal/ethers', '@google/generative-ai']
     },
@@ -75,7 +47,7 @@ export default defineConfig(({ command, mode }) => {
       },
       proxy: {
         '/api': {
-          target: env.VITE_API_URL || 'http://localhost:8080',
+          target: env.VITE_API_BASE_URL || 'http://localhost:8082',
           changeOrigin: true,
           secure: false,
         },
