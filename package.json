@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "nodemon --ignore server/src/sent-emails.log server/src/index.js",
-    "predev": "npx kill-port 8082 || true && npx kill-port 9002 || true",
+    "predev": "npx kill-port 8080 || true && npx kill-port 9002 || true",
     "dev": "concurrently --kill-others-on-fail \"npm:start\" \"vite --host 0.0.0.0 --port 9002\"",
     "start:prod": "concurrently \"npm:start\" \"npm:preview\"",
     "build": "vite build",

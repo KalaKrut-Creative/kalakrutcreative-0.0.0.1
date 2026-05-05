@@ -35,8 +35,8 @@ router.get('/github', (req, res) => {
     const inCloudIDE = process.env.PROJECT_ID;
   
     const callbackHost = inCloudIDE
-      ? `https://${process.env.PROJECT_ID}-8082.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev`
-      : 'http://localhost:8082';
+      ? `https://${process.env.PROJECT_ID}-8080.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev`
+      : 'http://localhost:8080';
   
     const redirect_uri = `${callbackHost}/api/auth/github/callback`;
   
