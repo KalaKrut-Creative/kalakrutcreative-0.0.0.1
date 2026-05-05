@@ -1,17 +1,17 @@
 const express = require('express');
 const crypto = require('crypto');
 const { getPrisma } = require('../db.js');
-const ethers = require('ethers');
+const { JsonRpcProvider, Wallet, Contract, parseUnits, formatUnits } = require('ethers');
 const notificationService = require('../services/notificationService.js');
 
 const router = express.Router();
 const prismaClient = getPrisma();
 
 // Airdrop configuration
-const AIRDROP_AMOUNT = ethers.utils.parseUnits('100', 18); // 100 KALA tokens
+const AIRDROP_AMOUNT = parseUnits('100', 18); // 100 KALA tokens
 const KALA_TOKEN_ADDRESS = process.env.KALA_TOKEN_CONTRACT_ADDRESS;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
-const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);
+const provider = new JsonRpcProvider(process.env.RPC_URL);
 
 // Maps a frontend role label or enum-like role string to Prisma UserRole.
 const mapRoleToEnum = (roleString) => {
@@ -274,11 +274,11 @@ router.post('/admin/approve/:id', async (req, res) => {
         let airdropTx = null;
         if (joinRequest.walletAddress) {
             try {
-                const adminWallet = new ethers.Wallet(ADMIN_PRIVATE_KEY, provider);
-                const kalaToken = new ethers.Contract(KALA_TOKEN_ADDRESS, ['function transfer(address, uint256)'], adminWallet);
+                const adminWallet = new Wallet(ADMIN_PRIVATE_KEY, provider);
+                const kalaToken = new Contract(KALA_TOKEN_ADDRESS, ['function transfer(address, uint256)'], adminWallet);
                 const tx = await kalaToken.transfer(joinRequest.walletAddress, AIRDROP_AMOUNT);
                 airdropTx = tx.hash;
-                console.log(`Airdropped ${ethers.utils.formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
+                console.log(`Airdropped ${formatUnits(AIRDROP_AMOUNT, 18)} KALA to ${joinRequest.walletAddress} in tx: ${airdropTx}`);
 
                 await prismaClient.transaction.create({
                     data: {
