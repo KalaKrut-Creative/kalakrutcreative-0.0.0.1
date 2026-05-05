@@ -1,8 +1,18 @@
 const express = require('express');
 const crypto = require('crypto');
 const { getPrisma } = require('../db.js');
-const { JsonRpcProvider, Wallet, Contract, parseUnits, formatUnits } = require('ethers');
+const ethers = require('ethers');
 const notificationService = require('../services/notificationService.js');
+
+// Robustly define parseUnits and formatUnits for ethers v5/v6 compatibility
+const parseUnits = ethers.parseUnits || (ethers.utils && ethers.utils.parseUnits);
+const formatUnits = ethers.formatUnits || (ethers.utils && ethers.utils.formatUnits);
+
+if (typeof parseUnits !== 'function') {
+  throw new Error("Could not find a valid 'parseUnits' function in the 'ethers' library.");
+}
+
+const { JsonRpcProvider, Wallet, Contract } = ethers;
 
 const router = express.Router();
 const prismaClient = getPrisma();
