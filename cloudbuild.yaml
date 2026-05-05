@@ -6,7 +6,22 @@ steps:
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', 'gcr.io/$PROJECT_ID/kalakrut-server']
 
-  # Deploy the server to Cloud Run
+  # Step 1: Remove the problematic secret from the Cloud Run service
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'services'
+      - 'update'
+      - 'kalakrut-server'
+      - '--region'
+      - 'us-east4'
+      - '--platform'
+      - 'managed'
+      - '--remove-secrets'
+      - 'SENDGRID_FROM_EMAIL'
+
+  # Step 2: Deploy the server to Cloud Run with correct settings
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
@@ -22,8 +37,6 @@ steps:
       - '--allow-unauthenticated'
       - '--timeout=300'
       - '--port=8080'
-      - '--remove-secrets'
-      - 'SENDGRID_FROM_EMAIL'
       - '--set-secrets'
       - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest,PLATFORM_BANK_ACCOUNT=PLATFORM_BANK_ACCOUNT:latest,PLATFORM_BANK_IFSC=PLATFORM_BANK_IFSC:latest'
       - '--set-env-vars'
