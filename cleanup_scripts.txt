@@ -1,0 +1,46 @@
+
+# gcloud command to delete failed Cloud Build artifacts
+
+gcloud builds list --filter="status=FAILURE" \
+  --format="value(source.storageSource.bucket, source.storageSource.object)" | \
+  awk '{print "gs://" $1 "/" $2}' | \
+  xargs -I {} gcloud storage rm {}
+
+# Corrected Cloud Function script for automated cleanup
+
+const {CloudBuildClient} = require('@google-cloud/cloudbuild');
+const {Storage} = require('@google-cloud/storage');
+
+const cb = new CloudBuildClient();
+const storage = new Storage();
+const PROJECT_ID = 'kalakrutcreativekg1-3047-4bbf8';
+
+exports.cleanupFailedBuilds = async (event, context) => {
+  // Create a filter for failed builds older than 1 day
+  const oneDayAgo = new Date();
+  oneDayAgo.setDate(oneDayAgo.getDate() - 1);
+  const dateFilter = `create_time<"${oneDayAgo.toISOString()}"`;
+  
+  const [builds] = await cb.listBuilds({
+    projectId: PROJECT_ID,
+    filter: `status="FAILURE" AND ${dateFilter}`,
+  });
+
+  console.log(`Found ${builds.length} failed builds to clean up.`);
+
+  for (const build of builds) {
+    if (build.source?.storageSource) {
+      const { bucket, object } = build.source.storageSource;
+      if (bucket && object) {
+        console.log(`Deleting failed build source: gs://${bucket}/${object}`);
+        try {
+          await storage.bucket(bucket).file(object).delete();
+          console.log(`Successfully deleted gs://${bucket}/${object}`);
+        } catch (err) {
+          // It's possible the file was already deleted or there's another error.
+          console.error(`Error deleting gs://${bucket}/${object}: ${err.message}`);
+        }
+      }
+    }
+  }
+};
