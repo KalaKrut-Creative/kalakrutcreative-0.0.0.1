@@ -22,6 +22,8 @@ steps:
       - '--allow-unauthenticated'
       - '--timeout=300'
       - '--port=8080'
+      - '--remove-secrets'
+      - 'SENDGRID_FROM_EMAIL'
       - '--set-secrets'
       - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest,PLATFORM_BANK_ACCOUNT=PLATFORM_BANK_ACCOUNT:latest,PLATFORM_BANK_IFSC=PLATFORM_BANK_IFSC:latest'
       - '--set-env-vars'
