@@ -47,7 +47,7 @@ const rosterMemberRouter = require('./routes/roster-member.js');
 const walletRouter = require('./routes/wallet.js');
 
 const app = express();
-app.set('trust proxy', 1);
+app.set('trust proxy', 2);
 
 const limiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes

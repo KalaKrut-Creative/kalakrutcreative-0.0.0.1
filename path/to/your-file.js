@@ -1,1 +1,5 @@
-// This is the new, updated line of code.
+
+// new file content
+const newFunction = () => {
+  console.log("Hello from the new file!");
+};

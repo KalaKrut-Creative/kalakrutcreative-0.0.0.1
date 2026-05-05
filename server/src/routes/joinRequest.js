@@ -12,7 +12,8 @@ if (typeof parseUnits !== 'function') {
   throw new Error("Could not find a valid 'parseUnits' function in the 'ethers' library.");
 }
 
-const { JsonRpcProvider, Wallet, Contract } = ethers;
+const { Wallet, Contract } = ethers;
+const JsonRpcProvider = ethers.providers.JsonRpcProvider;
 
 const router = express.Router();
 const prismaClient = getPrisma();
