@@ -13,7 +13,7 @@ if (typeof parseUnits !== 'function') {
 }
 
 const { Wallet, Contract } = ethers;
-const JsonRpcProvider = ethers.providers.JsonRpcProvider;
+const JsonRpcProvider = ethers.JsonRpcProvider || ethers.providers.JsonRpcProvider;
 
 const router = express.Router();
 const prismaClient = getPrisma();

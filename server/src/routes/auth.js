@@ -142,8 +142,8 @@ router.post('/set-password', async (req, res) => {
         },
       });
   
-      await prisma.passwordResetToken.delete({
-        where: { id: passwordResetToken.id },
+      await prisma.passwordResetToken.deleteMany({
+        where: { identifier: email },
       });
   
       res.json({ message: 'Password has been set successfully.' });
@@ -193,7 +193,9 @@ router.post('/set-password', async (req, res) => {
     try {
       const user = await prisma.user.findUnique({ where: { email } });
   
-      if (user) {
+      // Only send a password reset if the user exists and is fully active.
+      // This prevents this flow from being triggered for new users who haven't set their password yet.
+      if (user && user.status === 'ACTIVE') {
         const token = crypto.randomBytes(32).toString('hex');
         const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
         const expiration = new Date();
@@ -240,7 +242,8 @@ router.post('/set-password', async (req, res) => {
         }
       }
   
-      res.json({ message: 'If an account with that email exists, a password reset link has been sent.' });
+      // Always return a generic message to prevent leaking information about which emails are registered.
+      res.json({ message: 'If an account with that email exists and is active, a password reset link has been sent.' });
     } catch (error) {
       console.error('Forgot password error:', error);
       res.status(500).json({ error: 'Internal server error.' });
@@ -279,8 +282,8 @@ router.post('/set-password', async (req, res) => {
         },
       });
   
-      await prisma.passwordResetToken.delete({
-        where: { id: passwordResetToken.id },
+      await prisma.passwordResetToken.deleteMany({
+        where: { identifier: email },
       });
   
       res.json({ message: 'Password has been reset successfully.' });
