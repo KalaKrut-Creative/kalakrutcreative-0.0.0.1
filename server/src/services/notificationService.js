@@ -1,129 +1,257 @@
+const { sendTemplatedEmail } = require('../utils/email');
 
-const prisma = require('../db.js').getPrisma();
-const { sendEmail } = require('../utils/email');
-
-// A robust function to get an email template by its type, with fallback.
-const getEmailTemplate = async (templateType, fallbackSubject, fallbackTextGenerator) => {
-    try {
-        const template = await prisma.emailTemplate.findUnique({
-            where: { type: templateType },
-        });
-        if (template) {
-            // Return a structured object with both subject and body
-            return {
-                subject: template.subject,
-                body: template.body
-            };
-        }
-    } catch (error) {
-        console.error(`Error fetching email template of type '${templateType}':`, error);
-    }
-    // Fallback if the template is not found or there's an error
-    return {
-        subject: fallbackSubject,
-        body: fallbackTextGenerator(), // The body here is plain text
-    };
-};
-
-
+/**
+ * A centralized service for sending all transactional emails.
+ * Each function is a lightweight wrapper around the sendTemplatedEmail utility,
+ * ensuring that all emails are sent and logged consistently.
+ */
 const notificationService = {
-    /**
-     * Sends a welcome email to a newly approved user with a link to set their password.
-     * @param {object} user The user object from Prisma.
-     * @param {string} setPasswordLink The unique link for the user to set their password.
-     * @returns {Promise<object>} A promise that resolves to the result from the sendEmail utility.
-     */
-     sendWelcomeEmail: async (user, setPasswordLink) => {
-        const fallbackSubject = `Welcome to KalaKrut, ${user.name}!`;
-        const fallbackText = () => 
-            `Welcome, ${user.name}! Your request to join KalaKrut as a/an ${String(user.role).toLowerCase().replace('_', ' ')} has been approved. To get started, please set a password for your account by visiting the following link. This link is valid for the next 24 hours: ${setPasswordLink}`;
 
-        const template = await getEmailTemplate('ACCOUNT_ACTIVATION', fallbackSubject, fallbackText);
-        
-        const htmlBody = template.body
-            .replace(/{{name}}/g, user.name)
-            .replace(/{{role}}/g, String(user.role).toLowerCase().replace('_', ' '))
-            .replace(/{{link}}/g, setPasswordLink);
+    // --- Account Management ---
 
-        const textBody = fallbackText(); // Always generate the plain text for the text part of the email
-
-        try {
-            const result = await sendEmail(
-                user.email,                         // to
-                process.env.SENDGRID_FROM_EMAIL,    // from
-                template.subject,                   // subject
-                textBody,                           // text
-                htmlBody                            // html
-            );
-            await prisma.emailLog.create({
-                data: {
-                    recipient: user.email,
-                    subject: template.subject,
-                    status: 'SENT',
-                },
-            });
-            return { success: true, ...result };
-        } catch (error) {
-            console.error(`Failed to send welcome email to ${user.email}:`, error);
-            const errorMessage = error.response ? JSON.stringify(error.response.body) : error.message;
-
-            await prisma.emailLog.create({
-                data: {
-                    recipient: user.email,
-                    subject: template.subject,
-                    status: 'FAILED',
-                    error: errorMessage,
-                },
-            });
-            return { success: false, error: `Email could not be sent. Reason: ${errorMessage}` };
-        }
+    sendWelcomeEmail(user, setPasswordLink) {
+        return sendTemplatedEmail('ACCOUNT_ACTIVATION', user.email, {
+            name: user.name,
+            role: String(user.role || '').toLowerCase().replace(/_/g, ' '),
+            link: setPasswordLink,
+        });
     },
 
-    /**
-     * Sends a denial email to a user whose join request has been denied.
-     * @param {object} joinRequest The join request object from Prisma.
-     * @returns {Promise<object>} A promise that resolves to the result from the sendEmail utility.
-     */
-    sendDenialEmail: async (joinRequest) => {
-        const fallbackSubject = 'Update on your KalaKrut Join Request';
-        const fallbackText = () => 
-            `Hello ${joinRequest.name},\n\nThank you for your interest in joining KalaKrut. After careful review, we regret to inform you that your recent join request has been denied. This could be due to incomplete information, a mismatch with our current needs, or other verification issues. You are welcome to submit a new request in the future if you believe there has been an error.\n\nThank you for your understanding.\n\nThe KalaKrut Team`;
-
-        const template = await getEmailTemplate('JOIN_REQUEST_DENIED', fallbackSubject, fallbackText);
-        
-        const htmlBody = template.body.replace(/{{name}}/g, joinRequest.name);
-        const textBody = fallbackText();
-
-        try {
-            const result = await sendEmail(
-                joinRequest.email,                  // to
-                process.env.SENDGRID_FROM_EMAIL,    // from
-                template.subject,                   // subject
-                textBody,                           // text
-                htmlBody                            // html
-            );
-            await prisma.emailLog.create({
-                data: {
-                    recipient: joinRequest.email,
-                    subject: template.subject,
-                    status: 'SENT',
-                },
-            });
-            return { success: true, ...result };
-        } catch (error) {
-            console.error(`Failed to send denial email to ${joinRequest.email}:`, error);
-            const errorMessage = error.response ? JSON.stringify(error.response.body) : error.message;
-            await prisma.emailLog.create({
-                data: {
-                    recipient: joinRequest.email,
-                    subject: template.subject,
-                    status: 'FAILED',
-                    error: errorMessage,
-                },
-            });
-            return { success: false, error: `Email could not be sent. Reason: ${errorMessage}` };
-        }
+    sendDenialEmail(joinRequest) {
+        return sendTemplatedEmail('JOIN_REQUEST_DENIED', joinRequest.email, {
+            name: joinRequest.name,
+        });
     },
+
+    sendPasswordResetEmail(user, resetLink) {
+        return sendTemplatedEmail('PASSWORD_RESET', user.email, {
+            name: user.name,
+            resetLink,
+        });
+    },
+
+    // --- Proposals ---
+
+    sendProposalSubmissionConfirmation(user, proposal) {
+        return sendTemplatedEmail('PROPOSAL_SUBMISSION', user.email, {
+            name: user.name,
+            proposalTitle: proposal.title,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        });
+    },
+
+    sendProposalApproved(user, proposal) {
+        return sendTemplatedEmail('PROPOSAL_APPROVED', user.email, {
+            name: user.name,
+            proposalTitle: proposal.title,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        });
+    },
+
+    sendProposalRejected(user, proposal) {
+        return sendTemplatedEmail('PROPOSAL_REJECTED', user.email, {
+            name: user.name,
+            proposalTitle: proposal.title,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        });
+    },
+
+    // --- Bookings ---
+
+    sendUrgentBookingSubmitted(requester, artist) {
+        return sendTemplatedEmail('URGENT_BOOKING_SUBMITTED', requester.email, {
+            requesterName: requester.name,
+            artistName: artist.name,
+        });
+    },
+
+    sendUrgentBookingRequestReceived(artist, requester, booking) {
+        return sendTemplatedEmail('URGENT_BOOKING_REQUEST_RECEIVED', artist.email, {
+            artistName: artist.name,
+            requesterName: requester.name,
+            bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
+        });
+    },
+
+    sendUrgentBookingApproved(requester, booking) {
+        return sendTemplatedEmail('URGENT_BOOKING_APPROVED', requester.email, {
+            requesterName: requester.name,
+            artistName: booking.artistName,
+            eventName: booking.eventType,
+            bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
+        });
+    },
+
+    sendUrgentBookingRejected(requester, booking) {
+        return sendTemplatedEmail('URGENT_BOOKING_REJECTED', requester.email, {
+            requesterName: requester.name,
+            artistName: booking.artistName,
+            eventName: booking.eventType,
+            bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
+        });
+    },
+
+    // --- DAO ---
+
+    sendDaoProposalSubmitted(user, proposal) {
+        return sendTemplatedEmail('DAO_PROPOSAL_SUBMITTED', user.email, {
+            proposerName: user.name,
+            proposalTitle: proposal.title,
+            proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
+        });
+    },
+
+    sendDaoProposalResult(user, proposal) {
+        return sendTemplatedEmail('DAO_PROPOSAL_RESULT', user.email, {
+            status: proposal.status, // e.g., 'EXECUTED', 'DEFEATED'
+            proposalTitle: proposal.title,
+            proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
+        });
+    },
+
+    // --- Subscriptions & Payments ---
+
+    sendLeadGeniusAiSubscriptionSuccess(user, details) {
+        return sendTemplatedEmail('LEADGENIUSAI_SUBSCRIPTION_SUCCESS', user.email, {
+            name: user.name,
+            transactionId: details.transactionId,
+            nextBillingDate: details.nextBillingDate,
+        });
+    },
+
+    sendRosterSubscriptionSuccess(user, details) {
+        return sendTemplatedEmail('ROSTER_SUBSCRIPTION_SUCCESS', user.email, {
+            name: user.name,
+            transactionId: details.transactionId,
+            nextBillingDate: details.nextBillingDate,
+        });
+    },
+
+    sendDaoMembershipSuccess(user, details) {
+        return sendTemplatedEmail('DAO_MEMBERSHIP_SUCCESS', user.email, {
+            name: user.name,
+            transactionId: details.transactionId,
+            nextBillingDate: details.nextBillingDate,
+        });
+    },
+
+    sendPaypalPaymentSuccess(user, paymentDetails) {
+        return sendTemplatedEmail('PAYPAL_PAYMENT_SUCCESS', user.email, {
+            name: user.name,
+            itemDescription: paymentDetails.itemDescription,
+            amount: paymentDetails.amount,
+            paypalOrderId: paymentDetails.paypalOrderId,
+        });
+    },
+
+    sendWalletTransactionConfirmed(user, txDetails) {
+        return sendTemplatedEmail('WALLET_TRANSACTION_CONFIRMED', user.email, {
+            name: user.name,
+            transactionType: txDetails.type,
+            transactionHash: txDetails.hash,
+            explorerLink: `${process.env.BLOCKCHAIN_EXPLORER_URL}/tx/${txDetails.hash}`,
+        });
+    },
+
+    // --- Marketplace ---
+
+    sendMarketplaceItemSubmitted(seller, item) {
+        return sendTemplatedEmail('MARKETPLACE_ITEM_SUBMITTED', seller.email, {
+            sellerName: seller.name,
+            itemName: item.title,
+        });
+    },
+
+    sendMarketplaceItemForApproval(admin, seller, item) {
+        return sendTemplatedEmail('MARKETPLACE_ITEM_FOR_APPROVAL', admin.email, {
+            sellerName: seller.name,
+            itemName: item.title,
+            itemLink: `${process.env.FRONTEND_URL}/admin/marketplace/${item.id}`,
+        });
+    },
+
+    sendMarketplaceItemApproved(seller, item) {
+        return sendTemplatedEmail('MARKETPLACE_ITEM_APPROVED', seller.email, {
+            sellerName: seller.name,
+            itemName: item.title,
+            itemLink: `${process.env.FRONTEND_URL}/marketplace/${item.id}`,
+        });
+    },
+
+    sendMarketplaceItemRejected(seller, item, rejectionReason) {
+        return sendTemplatedEmail('MARKETPLACE_ITEM_REJECTED', seller.email, {
+            sellerName: seller.name,
+            itemName: item.title,
+            rejectionReason: rejectionReason,
+        });
+    },
+
+    // --- Events & Tickets ---
+
+    sendEventCreated(user, event) {
+        return sendTemplatedEmail('EVENT_CREATED', user.email, {
+            userName: user.name,
+            eventName: event.name,
+            eventLink: `${process.env.FRONTEND_URL}/events/${event.id}`,
+        });
+    },
+
+    sendEventTicketPurchased(buyer, ticket, event) {
+        return sendTemplatedEmail('EVENT_TICKET_PURCHASED', buyer.email, {
+            userName: buyer.name,
+            eventName: event.name,
+            ticketId: ticket.id,
+            eventLink: `${process.env.FRONTEND_URL}/events/${event.id}`,
+        });
+    },
+
+    sendEventTicketSold(organizer, buyer, event) {
+        return sendTemplatedEmail('EVENT_TICKET_SOLD', organizer.email, {
+            organizerName: organizer.name,
+            buyerName: buyer.name,
+            eventName: event.name,
+        });
+    },
+
+    // --- NFTs ---
+
+    sendNftMinted(user, nft) {
+        return sendTemplatedEmail('NFT_MINTED', user.email, {
+            userName: user.name,
+            nftName: nft.name,
+            transactionHash: nft.txHash,
+            transactionLink: `${process.env.BLOCKCHAIN_EXPLORER_URL}/tx/${nft.txHash}`,
+        });
+    },
+
+    sendNftTransfer(recipient, sender, nft) {
+        return sendTemplatedEmail('NFT_TRANSFER', recipient.email, {
+            userName: recipient.name,
+            senderName: sender.name,
+            nftName: nft.name,
+            transactionHash: nft.txHash,
+            transactionLink: `${process.env.BLOCKCHAIN_EXPLORER_URL}/tx/${nft.txHash}`,
+        });
+    },
+
+    // --- Smart Contracts ---
+
+    sendContractFactoryCreated(admin, factory) {
+        return sendTemplatedEmail('CONTRACT_FACTORY_CREATED', admin.email, {
+            factoryName: factory.name,
+            factoryDescription: factory.description,
+        });
+    },
+
+    sendSmartContractDeployed(admin, contract, factory) {
+        return sendTemplatedEmail('SMART_CONTRACT_DEPLOYED', admin.email, {
+            contractName: contract.name,
+            contractAddress: contract.address,
+            contractVersion: contract.version,
+            factoryName: factory.name,
+        });
+    },
+
 };
 
 module.exports = notificationService;

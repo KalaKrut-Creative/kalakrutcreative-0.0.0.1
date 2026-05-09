@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { getPrisma } = require('../db');
-const { sendEmail } = require('../utils/email.js'); // Import the email utility
+const notificationService = require('../services/notificationService');
 
 const prisma = getPrisma();
 
@@ -10,7 +10,7 @@ router.get('/', async (req, res) => {
   try {
     const urgentBookings = await prisma.urgentBooking.findMany({
       include: {
-        user: true, // Changed from proposer to user to match the schema
+        user: true, // Match schema
       },
       orderBy: {
         createdAt: 'desc',
@@ -82,15 +82,13 @@ router.put('/:id/status', async (req, res) => {
             include: { user: true },
         });
 
-        // --- ADDING EMAIL NOTIFICATION ---
-        if (updatedBooking.user && updatedBooking.user.email) {
-            const subject = `Your Urgent Booking Request for "${updatedBooking.eventType}" has been ${status}`;
-            const text = `Hello ${updatedBooking.user.name},\n\nYour urgent booking request for the event "${updatedBooking.eventType}" has been ${status}.\n\nCheck the Roster section of the app for details.`;
-            const html = `<p>Hello ${updatedBooking.user.name},</p><p>Your urgent booking request for the event "<strong>${updatedBooking.eventType}</strong>" has been <strong>${status}</strong>.</p><p>Check the Roster section of the app for details.</p>`;
-            
-            await sendEmail(updatedBooking.user.email, subject, text, html);
+        if (updatedBooking.user) {
+            if (status === 'Approved') {
+                await notificationService.sendUrgentBookingApproved(updatedBooking.user, updatedBooking);
+            } else if (status === 'Rejected') {
+                await notificationService.sendUrgentBookingRejected(updatedBooking.user, updatedBooking);
+            }
         }
-        // --- END OF ADDITION ---
 
         res.json(updatedBooking);
     } catch (error) {

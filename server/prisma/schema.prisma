@@ -73,13 +73,18 @@ enum LogLevel {
   ERROR
 }
 
+enum MarketplaceItemStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SOLD
+}
 
 enum HRStatus {
   ACTIVE
   ON_LEAVE
   INACTIVE
 }
-
 
 enum LogCategory {
   SYSTEM
@@ -92,6 +97,38 @@ enum EmailStatus {
   SENT
   FAILED
   PENDING
+}
+
+enum EmailTemplateType {
+  ACCOUNT_ACTIVATION
+  JOIN_REQUEST_DENIED
+  PASSWORD_RESET
+  PROPOSAL_SUBMISSION
+  PROPOSAL_APPROVED
+  PROPOSAL_REJECTED
+  URGENT_BOOKING_SUBMITTED
+  URGENT_BOOKING_REQUEST_RECEIVED
+  URGENT_BOOKING_APPROVED
+  URGENT_BOOKING_REJECTED
+  DAO_PROPOSAL_SUBMITTED
+  DAO_PROPOSAL_RESULT
+  LEADGENIUSAI_SUBSCRIPTION_SUCCESS
+  ROSTER_SUBSCRIPTION_SUCCESS
+  DAO_MEMBERSHIP_SUCCESS
+  PAYPAL_PAYMENT_SUCCESS
+  PAYPAL_PAYMENT_FAILURE
+  WALLET_TRANSACTION_CONFIRMED
+  EVENT_CREATED
+  EVENT_TICKET_PURCHASED
+  EVENT_TICKET_SOLD
+  NFT_MINTED
+  NFT_TRANSFER
+  CONTRACT_FACTORY_CREATED
+  SMART_CONTRACT_DEPLOYED
+  MARKETPLACE_ITEM_SUBMITTED
+  MARKETPLACE_ITEM_FOR_APPROVAL
+  MARKETPLACE_ITEM_APPROVED
+  MARKETPLACE_ITEM_REJECTED
 }
 
 // ========= AUTH & CORE USER MODELS =========
@@ -410,14 +447,30 @@ model Vote {
 // ========= SMART CONTRACT & WEB3 MODELS =========
 
 model Event {
-  id        String   @id @default(cuid())
-  name      String
-  gig       Gig      @relation(fields: [gigId], references: [id])
-  gigId     String   @unique
-  tickets   EventTicket[]
-  
-  // Smart contract details
-  contractAddress String? @unique
+  id                       String    @id @default(cuid())
+  name                     String
+  description              String?   @db.Text
+  date                     DateTime
+  location                 String
+  image                    String?
+  venueName                String
+  organizedBy              String
+
+  gig                      Gig?      @relation(fields: [gigId], references: [id])
+  gigId                    String?   @unique
+
+  tickets                  EventTicket[]
+  contractAddress          String?   @unique
+
+  // Ticketing specific fields
+  totalTickets             Int       @default(0)
+  ticketPrice              Float     @default(0)
+  ticketCurrency           String    @default("USD")
+  areTicketsNft            Boolean   @default(false)
+  areTicketsFractionalized Boolean   @default(false)
+
+  createdAt                DateTime  @default(now())
+  updatedAt                DateTime  @updatedAt
 }
 
 model EventTicket {
@@ -553,7 +606,7 @@ model MarketplaceItem {
   currency    String   @default("USD")
   type        String
   image       String?
-  status      String   @default("AVAILABLE")
+  status      MarketplaceItemStatus   @default(PENDING)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   seller      User     @relation(fields: [sellerId], references: [id])
@@ -576,13 +629,13 @@ model ForumThread {
 }
 
 model EmailTemplate {
-  id        String   @id @default(cuid())
-  name      String   // User-friendly name for the admin panel, e.g., "Password Reset"
-  type      String   @unique // Programmatic identifier, e.g., "PASSWORD_RESET"
+  id        String            @id @default(cuid())
+  name      String            // User-friendly name for the admin panel, e.g., "Password Reset"
+  type      EmailTemplateType @unique // Programmatic identifier, e.g., "PASSWORD_RESET"
   subject   String
-  body      String   @db.Text
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  body      String            @db.Text
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
 }
 
 model EmailLog {

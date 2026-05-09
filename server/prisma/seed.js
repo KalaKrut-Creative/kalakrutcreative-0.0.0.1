@@ -1,13 +1,9 @@
-
 const { PrismaClient } = require('../src/generated/client');
 const prisma = new PrismaClient();
 
 async function main() {
     console.log('Starting the seeding process...');
 
-    // Use upsert to be idempotent. This will create the templates if they don't exist,
-    // or update them if they do. This is crucial for ensuring the database always
-    // reflects the correct template content defined in the code.
     const templates = [
         {
             name: 'Welcome & Account Activation',
@@ -31,6 +27,24 @@ async function main() {
             `
         },
         {
+            name: 'Join Request Denied',
+            type: 'JOIN_REQUEST_DENIED',
+            subject: 'Update on your KalaKrut Join Request',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Join Request Update</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Thank you for your interest in joining KalaKrut. After careful review, we regret to inform you that your recent join request has been denied. This could be due to incomplete information, a mismatch with our current needs, or other verification issues.</p>
+                    <p>You are welcome to submit a new request in the future if you believe there has been an error.</p>
+                    <p>Thank you for your understanding.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">The KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
             name: 'Password Reset',
             type: 'PASSWORD_RESET',
             subject: 'Your KalaKrut Password Reset Request',
@@ -51,6 +65,469 @@ async function main() {
             </div>
             `
         },
+        {
+            name: 'Proposal Submission Confirmation',
+            type: 'PROPOSAL_SUBMISSION',
+            subject: 'Your Proposal Has Been Submitted',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Proposal Submitted</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Thank you for submitting your proposal, "{{proposalTitle}}". We have received it and will review it shortly.</p>
+                    <p>You can view your proposal status here: <a href="{{proposalLink}}">View Proposal</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Proposal Approved',
+            type: 'PROPOSAL_APPROVED',
+            subject: 'Your Proposal "{{proposalTitle}}" Has Been Approved',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Proposal Approved</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Congratulations! Your proposal, "{{proposalTitle}}", has been approved.</p>
+                    <p>You can view the details here: <a href="{{proposalLink}}">View Proposal</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Proposal Rejected',
+            type: 'PROPOSAL_REJECTED',
+            subject: 'Update on Your Proposal "{{proposalTitle}}"',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Proposal Update</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Thank you for your interest. After careful consideration, we have decided not to move forward with your proposal, "{{proposalTitle}}", at this time.</p>
+                    <p>We appreciate you taking the time to submit your proposal. You can view the details here: <a href="{{proposalLink}}">View Proposal</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Urgent Booking Submitted',
+            type: 'URGENT_BOOKING_SUBMITTED',
+            subject: 'Your Urgent Booking Request for {{artistName}} is confirmed!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Urgent Booking Submitted</h1>
+                    <p>Hello {{requesterName}},</p>
+                    <p>Thank you for submitting your urgent booking request for <strong>{{artistName}}</strong>. We have notified the artist, and your payment has been processed.</p>
+                    <p>You will be notified once the artist accepts or declines the request. You can view the request details on your dashboard.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Urgent Booking Request Received',
+            type: 'URGENT_BOOKING_REQUEST_RECEIVED',
+            subject: 'New Urgent Booking Request from {{requesterName}}',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">New Urgent Booking Request</h1>
+                    <p>Hello {{artistName}},</p>
+                    <p>You have received a new urgent booking request from <strong>{{requesterName}}</strong>.</p>
+                    <p>Please review the details and respond within 24 hours.</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{{bookingLink}}" style="background-color: #ffc107; color: black; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">View Request</a>
+                    </div>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Urgent Booking Approved',
+            type: 'URGENT_BOOKING_APPROVED',
+            subject: 'Your Urgent Booking for {{artistName}} is Approved!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Urgent Booking Approved</h1>
+                    <p>Hello {{requesterName}},</p>
+                    <p>Great news! Your urgent booking request for <strong>{{artistName}}</strong> for the event <strong>"{{eventName}}"</strong> has been approved.</p>
+                    <p>You can view the booking details on your dashboard: <a href="{{bookingLink}}">View Booking</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Urgent Booking Rejected',
+            type: 'URGENT_BOOKING_REJECTED',
+            subject: 'Update on Your Urgent Booking for {{artistName}}',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Urgent Booking Update</h1>
+                    <p>Hello {{requesterName}},</p>
+                    <p>We're writing to inform you that your urgent booking request for <strong>{{artistName}}</strong> for the event <strong>"{{eventName}}"</strong> has been declined by the artist.</p>
+                    <p>We understand this is disappointing. Please check your dashboard for more details. Your payment has been refunded.</p>
+                    <p>You can view the booking details here: <a href="{{bookingLink}}">View Booking</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'DAO Proposal Submitted',
+            type: 'DAO_PROPOSAL_SUBMITTED',
+            subject: 'Your DAO Proposal "{{proposalTitle}}" has been submitted',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">DAO Proposal Submitted</h1>
+                    <p>Hello {{proposerName}},</p>
+                    <p>Your DAO proposal, <strong>"{{proposalTitle}}"</strong>, has been successfully submitted and is now open for voting.</p>
+                    <p>You can track its progress and view member votes here: <a href="{{proposalLink}}">View DAO Proposal</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">The KalaKrut DAO</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'DAO Proposal Result',
+            type: 'DAO_PROPOSAL_RESULT',
+            subject: 'DAO Proposal Update: "{{proposalTitle}}" has been {{status}}',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">DAO Proposal Result</h1>
+                    <p>Hello, member,</p>
+                    <p>The voting period for the DAO proposal <strong>"{{proposalTitle}}"</strong> has concluded. The proposal has been <strong>{{status}}</strong>.</p>
+                    <p>You can view the final results and rationale here: <a href="{{proposalLink}}">View Proposal Results</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">The KalaKrut DAO</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'LeadGeniusAI Subscription Success',
+            type: 'LEADGENIUSAI_SUBSCRIPTION_SUCCESS',
+            subject: 'Welcome to LeadGeniusAI! Your Subscription is Active',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">LeadGeniusAI Subscription Activated</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Your subscription to <strong>LeadGeniusAI</strong> is now active. You can now access advanced AI-powered lead generation tools to grow your network.</p>
+                    <p><strong>Transaction ID:</strong> {{transactionId}}</p>
+                    <p><strong>Next Billing Date:</strong> {{nextBillingDate}}</p>
+                    <p>Thank you for your payment. Start discovering new opportunities today!</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Roster Subscription Success',
+            type: 'ROSTER_SUBSCRIPTION_SUCCESS',
+            subject: 'You are now on the KalaKrut Roster!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Roster Subscription Activated</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Congratulations! Your <strong>KalaKrut Roster</strong> subscription is now active. You are now listed and discoverable by event organizers and collaborators on our platform.</p>
+                    <p><strong>Transaction ID:</strong> {{transactionId}}</p>
+                    <p><strong>Next Billing Date:</strong> {{nextBillingDate}}</p>
+                    <p>Make sure your profile is up-to-date to attract the best opportunities.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'DAO Membership Activated',
+            type: 'DAO_MEMBERSHIP_SUCCESS',
+            subject: 'Welcome to the KalaKrut DAO!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">DAO Membership Activated</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Your subscription for <strong>DAO Membership</strong> has been confirmed. Welcome to the KalaKrut Decentralized Autonomous Organization!</p>
+                    <p>You can now participate in governance, vote on proposals, and help shape the future of the KalaKrut ecosystem.</p>
+                    <p><strong>Transaction ID:</strong> {{transactionId}}</p>
+                    <p><strong>Next Billing Date:</strong> {{nextBillingDate}}</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">The KalaKrut DAO</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'One-Time Payment Success (PayPal)',
+            type: 'PAYPAL_PAYMENT_SUCCESS',
+            subject: 'Your Payment to KalaKrut was Successful (Receipt: #{{paypalOrderId}})',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Payment Receipt</h1>
+                    <p>Hello {{name}},</p>
+                    <p>We've received your payment. Thank you!</p>
+                    <p><strong>Payment for:</strong> {{itemDescription}}</p>
+                    <p><strong>Amount:</strong> {{amount}}</p>
+                    <p><strong>PayPal Order ID:</strong> {{paypalOrderId}}</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'PayPal Payment Failure',
+            type: 'PAYPAL_PAYMENT_FAILURE',
+            subject: 'Your KalaKrut Payment Failed',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #d9534f; text-align: center;">Payment Failed</h1>
+                    <p>Hello {{name}},</p>
+                    <p>We're sorry, but we were unable to process your recent payment for <strong>{{itemDescription}}</strong>.</p>
+                    <p>Please try again. If the problem persists, we recommend contacting your payment provider or our support team for assistance.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Wallet Transaction Confirmed',
+            type: 'WALLET_TRANSACTION_CONFIRMED',
+            subject: 'Blockchain Transaction Confirmed: {{transactionType}}',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Blockchain Transaction Confirmed</h1>
+                    <p>Hello {{name}},</p>
+                    <p>Your on-chain transaction for <strong>{{transactionType}}</strong> has been successfully confirmed on the blockchain.</p>
+                    <p><strong>Transaction Hash:</strong> <a href="{{explorerLink}}">{{transactionHash}}</a></p>
+                    <p>This may take a few moments to reflect in your account wallet history.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Event Created Confirmation',
+            type: 'EVENT_CREATED',
+            subject: 'Your New Event "{{eventName}}" has been Created!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Event Created!</h1>
+                    <p>Hello {{userName}},</p>
+                    <p>Your new event, <strong>"{{eventName}}"</strong>, has been successfully created on KalaKrut.</p>
+                    <p>You can now manage your event, create tickets, and start promoting it to the community.</p>
+                    <p><strong>Event Link:</strong> <a href="{{eventLink}}">View Your Event</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Event Ticket Purchase Confirmation',
+            type: 'EVENT_TICKET_PURCHASED',
+            subject: 'Your Ticket for {{eventName}} is Confirmed!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Ticket Confirmed!</h1>
+                    <p>Hello {{userName}},</p>
+                    <p>Thank you for your purchase! You now have a ticket for the event: <strong>"{{eventName}}"</strong>.</p>
+                    <p>Your ticket details can be found in your account dashboard. Please present this confirmation (or the ticket in your digital wallet) at the event.</p>
+                    <p><strong>Ticket ID:</strong> {{ticketId}}</p>
+                    <p><strong>Event Link:</strong> <a href="{{eventLink}}">View Event Details</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Event Ticket Sold Notification',
+            type: 'EVENT_TICKET_SOLD',
+            subject: 'You Sold a Ticket for {{eventName}}!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">New Ticket Sale!</h1>
+                    <p>Hello {{organizerName}},</p>
+                    <p>Great news! A ticket has just been sold for your event: <strong>"{{eventName}}"</strong>.</p>
+                    <p><strong>Buyer:</strong> {{buyerName}}</p>
+                    <p>You can view your event dashboard for updated attendance and sales information.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'NFT Minted Confirmation',
+            type: 'NFT_MINTED',
+            subject: 'Congratulations! Your NFT has been Minted.',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">NFT Minted!</h1>
+                    <p>Hello {{userName}},</p>
+                    <p>Congratulations! Your new NFT, <strong>"{{nftName}}"</strong>, has been successfully minted to the blockchain.</p>
+                    <p>You can view your new NFT in your wallet and on the KalaKrut marketplace.</p>
+                    <p><strong>Transaction Hash:</strong> <a href="{{transactionLink}}">{{transactionHash}}</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'NFT Transfer Notification',
+            type: 'NFT_TRANSFER',
+            subject: 'An NFT has been Transferred to Your Wallet',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">NFT Transfer</h1>
+                    <p>Hello {{userName}},</p>
+                    <p>An NFT, <strong>"{{nftName}}"</strong>, has been successfully transferred to your wallet from {{senderName}}.</p>
+                    <p>You can view the NFT in your KalaKrut portfolio.</p>
+                    <p><strong>Transaction Hash:</strong> <a href="{{transactionLink}}">{{transactionHash}}</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Contract Factory Created',
+            type: 'CONTRACT_FACTORY_CREATED',
+            subject: 'New Contract Factory "{{factoryName}}" Created',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">New Contract Factory</h1>
+                    <p>A new contract factory, <strong>"{{factoryName}}"</strong>, has been created and is now available for use.</p>
+                    <p><strong>Description:</strong> {{factoryDescription}}</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Admin</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Smart Contract Deployed',
+            type: 'SMART_CONTRACT_DEPLOYED',
+            subject: 'New Smart Contract "{{contractName}}" Deployed',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Smart Contract Deployed</h1>
+                    <p>A new smart contract, <strong>"{{contractName}}"</strong>, has been successfully deployed to the blockchain.</p>
+                    <p><strong>Address:</strong> {{contractAddress}}</p>
+                    <p><strong>Version:</strong> {{contractVersion}}</p>
+                    <p><strong>Based on Factory:</strong> {{factoryName}}</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Admin</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Marketplace Item Submitted',
+            type: 'MARKETPLACE_ITEM_SUBMITTED',
+            subject: 'Your Item "{{itemName}}" has been Submitted for Review',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Item Submitted for Review</h1>
+                    <p>Hello {{sellerName}},</p>
+                    <p>Thank you for submitting your item, <strong>"{{itemName}}"</strong>, to the KalaKrut Marketplace. Our team will review it shortly.</p>
+                    <p>You will be notified once the review is complete.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Marketplace Item Awaiting Approval',
+            type: 'MARKETPLACE_ITEM_FOR_APPROVAL',
+            subject: 'New Marketplace Item "{{itemName}}" Awaiting Approval',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">New Item for Approval</h1>
+                    <p>Hello Admin,</p>
+                    <p>A new item, <strong>"{{itemName}}"</strong>, has been submitted by {{sellerName}} and is awaiting your approval.</p>
+                    <p>Please review the item and take action from the admin dashboard.</p>
+                    <p><strong>Item Link:</strong> <a href="{{itemLink}}">Review Item</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Marketplace</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Marketplace Item Approved',
+            type: 'MARKETPLACE_ITEM_APPROVED',
+            subject: 'Congratulations! Your Item "{{itemName}}" is Now Live',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Item Approved!</h1>
+                    <p>Hello {{sellerName}},</p>
+                    <p>Great news! Your item, <strong>"{{itemName}}"</strong>, has been approved and is now live on the KalaKrut Marketplace.</p>
+                    <p><strong>Listing Link:</strong> <a href="{{itemLink}}">View Your Listing</a></p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Marketplace Item Rejected',
+            type: 'MARKETPLACE_ITEM_REJECTED',
+            subject: 'Update on Your Marketplace Item "{{itemName}}"',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #d9534f; text-align: center;">Item Submission Update</h1>
+                    <p>Hello {{sellerName}},</p>
+                    <p>Thank you for your submission. After careful review, we have decided not to approve your item, <strong>"{{itemName}}"</strong>, at this time.</p>
+                    <p><strong>Reason:</strong> {{rejectionReason}}</p>
+                    <p>Please review our guidelines and feel free to submit again.</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        }
     ];
 
     for (const template of templates) {

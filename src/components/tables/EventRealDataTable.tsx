@@ -18,6 +18,7 @@ import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import EventTicketABI from '@/abis/EventTicket.json';
 import { ethers } from 'ethers';
+import BuyTicketButton from '../ui/BuyTicketButton';
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
@@ -45,20 +46,25 @@ const TableActions: React.FC<{
   event: Event;
   role: UserRole; 
   onAction: (action: string, eventId: string) => void;
-}> = ({ event, role, onAction }) => {
+  onTicketPurchase: (eventId: string, userId: string, quantity: number) => void;
+  currentUserId: string;
+}> = ({ event, role, onAction, onTicketPurchase, currentUserId }) => {
   const handleAction = (action: string) => onAction(action, event.id);
   const isAdmin = role === UserRole.ADMIN || role === UserRole.SYSTEM_ADMIN_LIVE;
   
-  if (isAdmin) {
-    return (
-        <div className="space-x-2">
-           <ActionButton onClick={() => handleAction('view')} className="bg-blue-500/20 text-blue-300 hover:bg-blue-500/40">View</ActionButton>
-          <ActionButton onClick={() => handleAction('delete')} className="bg-red-500/20 text-red-300 hover:bg-red-500/40">Delete</ActionButton>
-        </div>
-      );
-  }
   return (
-    <ActionButton onClick={() => handleAction('view')} className="bg-gray-500/20 text-gray-300 hover:bg-gray-500/40">View</ActionButton>
+    <div className="space-x-2">
+      <ActionButton onClick={() => handleAction('view')} className="bg-blue-500/20 text-blue-300 hover:bg-blue-500/40">View</ActionButton>
+      {isAdmin && (
+          <ActionButton onClick={() => handleAction('delete')} className="bg-red-500/20 text-red-300 hover:bg-red-500/40">Delete</ActionButton>
+      )}
+      <BuyTicketButton 
+        eventId={event.id} 
+        currentUserId={currentUserId} 
+        onTicketPurchase={onTicketPurchase} 
+        quantity={1} 
+      />
+    </div>
   );
 };
 
@@ -112,15 +118,15 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
                     startTime: apiData.startTime || new Date(metadata.startTime * 1000).toISOString(),
                     endTime: apiData.endTime || new Date(metadata.endTime * 1000).toISOString(),
                     status: apiData.status || EventStatus.PENDING,
+                    venueName: apiData.venueName || 'N/A',
                     ...metadata,
                     ...apiData,
                 };
             } catch (e) {
                 addLog(`Failed to fetch metadata for event ${eventId}: ${(e as Error).message}`, LogLevel.WARN, LogCategory.DATA);
-                // Fallback to API or mock for this specific event
                 const apiResponse = await fetch(`${API_BASE_URL}/api/events/${eventId}`, { credentials: 'include' });
                 if (apiResponse.ok) return apiResponse.json();
-                return <></>;
+                return null;
             }
         });
 
@@ -138,7 +144,6 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
       }
     }
 
-    // Fallback to Off-Chain API
     try {
       let apiData;
       const response = await fetch(`${API_BASE_URL}/api/events`, { credentials: 'include' });
@@ -196,11 +201,30 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
       notify(`Action '${action}' for event '${eventId}' is not yet implemented.`, 'info');
     }
   };
+
+  const handleTicketPurchase = async (eventId: string, userId: string, quantity: number) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/event-tickets/buy`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventId, userId, quantity }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to purchase ticket.');
+      }
+      notify('Ticket purchased successfully!', 'success');
+      fetchData(); // Refresh data
+    } catch (err) {
+      notify((err as Error).message, 'error');
+    }
+  };
   
   const filteredEvents = useMemo(() => {
     return allEvents.filter(e => 
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.status.toLowerCase().includes(searchTerm.toLowerCase())
+      e.status.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (e.venueName && e.venueName.toLowerCase().includes(searchTerm.toLowerCase()))
     );
   }, [allEvents, searchTerm]);
 
@@ -226,7 +250,7 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
               <Search className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
               <input
                   type="text"
-                  placeholder="Search by name or status..."
+                  placeholder="Search by name, status, or venue..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
                   className="bg-kala-800 border border-kala-700 rounded-full pl-10 pr-4 py-2 text-sm text-white focus:ring-1 focus:ring-kala-secondary outline-none w-64"
@@ -250,6 +274,7 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         <TableHeader>
           <TableRow>
             <TableHead>Event Name</TableHead>
+            <TableHead>Venue</TableHead>
             <TableHead>Starts</TableHead>
             <TableHead>Ends</TableHead>
             <TableHead>Status</TableHead>
@@ -260,11 +285,18 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
           {displayedEvents.map((event) => (
             <TableRow key={event.id}>
               <TableCell>{event.name}</TableCell>
+              <TableCell>{event.venueName}</TableCell>
               <TableCell>{new Date(event.startTime).toLocaleString()}</TableCell>
               <TableCell>{new Date(event.endTime).toLocaleString()}</TableCell>
               <TableCell><StatusPill status={event.status} /></TableCell>
               <TableCell className="text-right">
-                <TableActions event={event} role={currentUserRole} onAction={handleAction} />
+                <TableActions 
+                  event={event} 
+                  role={currentUserRole} 
+                  onAction={handleAction} 
+                  onTicketPurchase={handleTicketPurchase} 
+                  currentUserId={currentUserId} 
+                />
               </TableCell>
             </TableRow>
           ))}

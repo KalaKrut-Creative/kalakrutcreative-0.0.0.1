@@ -1,5 +1,5 @@
 const express = require('express');
-const { sendEmail } = require('../utils/email.js'); 
+const notificationService = require('../services/notificationService.js'); 
 const { getPrisma } = require('../db.js');
 
 const router = express.Router();
@@ -110,8 +110,10 @@ router.post('/collab', async (req, res) => {
         }
 
         const artist = await prismaClient.user.findUnique({ where: { id: artistId } });
-        if (!artist) {
-            return res.status(404).json({ error: 'Artist not found.' });
+        const proposer = await prismaClient.user.findUnique({ where: { id: proposerId } });
+
+        if (!artist || !proposer) {
+            return res.status(404).json({ error: 'Artist or proposer not found.' });
         }
 
         if (isUrgent) {
@@ -132,10 +134,7 @@ router.post('/collab', async (req, res) => {
                 include: { user: true },
             });
 
-            const subject = `Urgent Booking Request: ${eventName}`;
-            const text = `You have received an urgent booking request for ${eventName} from ${newUrgentBooking.user.name}.`;
-            const html = `<p>You have received an urgent booking request for <strong>${eventName}</strong> from <strong>${newUrgentBooking.user.name}</strong>.</p><p>Details:</p><ul><li>Event: ${eventName}</li><li>Date: ${eventDate}</li><li>Venue: ${venue}</li><li>Budget: ${budget} ${currency}</li></ul><p>Message: ${receiverNote}</p>`;
-            await sendEmail(artist.email, subject, text, html);
+            await notificationService.sendUrgentBookingRequestReceived(artist, proposer, newUrgentBooking);
 
             return res.status(201).json(newUrgentBooking);
         }
@@ -193,10 +192,7 @@ router.post('/collab', async (req, res) => {
             });
         }
 
-        const subject = `New Collaboration Proposal: ${eventName}`;
-        const text = `You have received a new collaboration proposal for ${eventName} from ${newCollabProposal.proposer.name}.`;
-        const html = `<p>You have received a new collaboration proposal for <strong>${eventName}</strong> from <strong>${newCollabProposal.proposer.name}</strong>.</p><p>Please log in to your KalaKrut dashboard to review the details.</p>`;
-        await sendEmail(artist.email, subject, text, html);
+        await notificationService.sendProposalSubmissionConfirmation(proposer, newCollabProposal)
         
         res.status(201).json(newCollabProposal);
 
@@ -224,12 +220,12 @@ router.put('/collab/:id/status', async (req, res) => {
             include: { proposer: true, escrow: true },
         });
         
-        if (updatedProposal.proposer && updatedProposal.proposer.email) {
-            const subject = `Your Booking Proposal for "${updatedProposal.eventName}" has been ${status}`;
-            const text = `Hello ${updatedProposal.proposer.name},\n\nYour booking proposal for the event "${updatedProposal.eventName}" with ${updatedProposal.artistName} has been ${status}.\n\nYou can view the details on your KalaKrut dashboard.`;
-            const html = `<p>Hello ${updatedProposal.proposer.name},</p><p>Your booking proposal for the event "<strong>${updatedProposal.eventName}</strong>" with <strong>${updatedProposal.artistName}</strong> has been <strong>${status}</strong>.</p><p>You can view the details on your KalaKrut dashboard.</p>`;
-            
-            await sendEmail(updatedProposal.proposer.email, subject, text, html);
+        if (updatedProposal.proposer) {
+            if (status === 'Approved') {
+                await notificationService.sendProposalApproved(updatedProposal.proposer, updatedProposal);
+            } else if (status === 'Rejected') {
+                await notificationService.sendProposalRejected(updatedProposal.proposer, updatedProposal);
+            }
         }
         
         res.json(updatedProposal);
@@ -265,6 +261,12 @@ router.get('/:id', async (req, res) => {
 router.post('/', async (req, res) => {
   const { title, description, status, proposerId } = req.body;
   try {
+
+    const proposer = await prismaClient.user.findUnique({ where: { id: proposerId } });
+    if (!proposer) {
+        return res.status(404).json({ error: 'Proposer not found.' });
+    }
+
     const newProposal = await prismaClient.dAOProposal.create({ 
       data: {
         title,
@@ -275,10 +277,7 @@ router.post('/', async (req, res) => {
       include: { proposer: true },
     });
 
-    const subject = `New DAO Proposal Submitted: ${title}`;
-    const text = `A new DAO proposal titled "${title}" has been submitted by ${newProposal.proposer.name}.`;
-    const html = `<p>A new DAO proposal titled "<strong>${title}</strong>" has been submitted by <strong>${newProposal.proposer.name}</strong>.</p><p>Please review it in the admin dashboard.</p>`;
-    await sendEmail(ADMIN_EMAIL, subject, text, html);
+    await notificationService.sendDaoProposalSubmitted(proposer, newProposal);
 
     res.status(201).json(newProposal);
   } catch (error) {
@@ -301,12 +300,8 @@ router.put('/:id', async (req, res) => {
       include: { proposer: true },
     });
 
-    if (updatedProposal.proposer && updatedProposal.proposer.email && status) {
-        const subject = `Your DAO Proposal "${updatedProposal.title}" has been ${status}`;
-        const text = `Hello ${updatedProposal.proposer.name},\n\nYour DAO proposal titled "${updatedProposal.title}" has been updated to a status of ${status}.\n\nLog in to the platform to see more details and next steps.`;
-        const html = `<p>Hello ${updatedProposal.proposer.name},</p><p>Your DAO proposal titled "<strong>${updatedProposal.title}</strong>" has been updated to a status of <strong>${status}</strong>.</p><p>Log in to the platform to see more details and next steps.</p>`;
-        
-        await sendEmail(updatedProposal.proposer.email, subject, text, html);
+    if (updatedProposal.proposer && status) {
+        await notificationService.sendDaoProposalResult(updatedProposal.proposer, updatedProposal)
     }
 
     res.json(updatedProposal);

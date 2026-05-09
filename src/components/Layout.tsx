@@ -123,6 +123,7 @@ const Layout: React.FC<LayoutProps> = ({
 
   const mainNavItems = [
     { id: 'dashboard', icon: LayoutGrid, label: 'Dashboard' },
+    { id: 'events', icon: Calendar, label: 'Events' },
     { id: 'marketplace', icon: ShoppingBag, label: 'Marketplace' },
     { id: 'services', icon: Briefcase, label: 'Services Hub' },
     { id: 'booking', icon: Calendar, label: 'Proposals & Bookings' },

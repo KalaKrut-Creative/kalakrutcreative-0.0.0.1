@@ -45,6 +45,7 @@ const forumRouter = require('./routes/forum.js');
 const profileRouter = require('./routes/profile.js');
 const rosterMemberRouter = require('./routes/roster-member.js');
 const walletRouter = require('./routes/wallet.js');
+const venuesRouter = require('./routes/venues.js');
 
 const app = express();
 app.set('trust proxy', 2);
@@ -91,6 +92,7 @@ app.use('/api/forum-threads', forumRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/roster-member', rosterMemberRouter);
 app.use('/api/wallet', walletRouter);
+app.use('/api/venues', venuesRouter);
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });

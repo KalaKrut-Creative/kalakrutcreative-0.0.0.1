@@ -22,11 +22,12 @@ import { useTableState } from '@/hooks/useTableState';
 import { DataTablePagination } from '@/components/tables/DataTablePagination';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
+import BuyTicketButton from '@/components/ui/BuyTicketButton';
 
 const StatusPill: React.FC<{ status: string }> = ({ status }) => (
     <span
         className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-            status === 'Available'
+            status === 'Available' || status === 'APPROVED'
                 ? 'bg-green-500/20 text-green-300'
                 : status === 'Sold'
                 ? 'bg-yellow-500/20 text-yellow-300'
@@ -46,7 +47,8 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
     const fetchItems = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch(`${API_BASE_URL}/api/marketplace-items`);
+        // Corrected API endpoint
+        const response = await fetch(`${API_BASE_URL}/api/marketplace`);
         if (!response.ok) {
           throw new Error('Failed to fetch from API');
         }
@@ -54,13 +56,11 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
         if (data && data.length > 0) {
           setMarketItems(data);
         } else {
-          // API returned empty, so we fall back
           throw new Error('API returned no data, using fallback.');
         }
       } catch (error) {
-        console.warn(error);
+        console.warn('Live data fetch failed:', error);
         notify('Could not load live marketplace data. Using mock data instead.', 'warn');
-        // Fallback to local mock data
         try {
           const fallbackResponse = await fetch('/api/marketplace-items.json');
           const fallbackData = await fallbackResponse.json();
@@ -86,8 +86,6 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
   } = useTableState<MarketplaceItem>(marketItems, 10);
 
   const handleDelete = (itemId: string) => {
-    // In a real app, this would trigger an API call.
-    // For now, we just update the local state.
     setMarketItems(currentItems => currentItems.filter(item => item.id !== itemId));
     notify(`Item ${itemId} has been successfully deleted.`, 'success');
   };
@@ -150,16 +148,29 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
         <TableBody>
           {paginatedData.map((item) => {
             const canManage = currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE || item.sellerId === currentUserId;
+            
+            // Logic to extract eventId and clean description
+            let eventId: string | null = null;
+            let cleanDescription = item.description;
+            if (item.type === 'Event Ticket' && item.description) {
+                const match = item.description.match(/EVENT_ID::(.*?);;/);
+                if (match && match[1]) {
+                    eventId = match[1];
+                    cleanDescription = item.description.replace(/EVENT_ID::(.*?);;/, '').trim();
+                }
+            }
 
             return (
               <TableRow key={item.id}>
                 <TableCell className="font-medium">{item.title}</TableCell>
-                <TableCell>{item.sellerName || 'Unknown Seller'}</TableCell>
+                <TableCell>{item.seller?.name || 'Unknown Seller'}</TableCell>
                 <TableCell>{item.price} {item.currency}</TableCell>
                 <TableCell><StatusPill status={item.status} /></TableCell>
                 <TableCell>
                     <div className="flex items-center gap-2">
-                        {canManage && (
+                        {eventId && <BuyTicketButton eventId={eventId} currentUserId={currentUserId} />}
+
+                        {canManage && !eventId && (
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="ghost" className="h-8 w-8 p-0">

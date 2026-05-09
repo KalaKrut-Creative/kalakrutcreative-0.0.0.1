@@ -105,7 +105,7 @@ const AdminEmailTemplates: React.FC<{ isDemoMode: boolean }> = ({
 
   const handleSendTest = async () => {
     const toEmail = 'test-recipient@example.com';
-    const fromEmail = 'kalakrutconceptminers@gmail.com';
+    const fromEmail = 'kalakrutcreative+1@outlook.com';
     const emailText = renderPreview(editedBody).replace(/<br \/>/g, '\n');
     const emailHtml = renderPreview(editedBody);
 

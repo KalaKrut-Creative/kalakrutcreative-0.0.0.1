@@ -85,6 +85,7 @@ import HRDPage from '@/pages/HRDPage';
 import PendingPage from '@/pages/Pending';
 import UrgentBookingsPage from '@/pages/UrgentBookingsPage';
 import ResetPasswordPage from '@/pages/ResetPasswordPage';
+import EventPage from '@/pages/EventPage';
 
 const PageLoader = () => (
   <div className="h-[60vh] w-full flex flex-col items-center justify-center text-kala-400">
@@ -927,6 +928,8 @@ useEffect(() => {
                 return <MembershipPlans currentUser={currentUser} />;
               case 'my_network':
                 return <MyNetwork currentUser={currentUser} />;
+              case 'events':
+                return <EventPage currentUserRole={currentUser.role} currentUserId={currentUser.id}/>;
               case 'onboarding':
                 return (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
                   <OnboardingPage 

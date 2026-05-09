@@ -1,16 +1,19 @@
 const { PrismaClient } = require('./generated/client');
 
-// PrismaClient is attached to the `global` object in development to prevent
-// exhausting the database connection limit.
-//
-// learn more:
-// https://pris.ly/d/help/next-js-best-practices
-
 const globalForPrisma = global;
+
+console.log("Initializing Prisma Client...");
+
+if (globalForPrisma.prisma) {
+  console.log("Reusing existing Prisma Client instance.");
+} else {
+  console.log("Creating new Prisma Client instance.");
+}
 
 const prisma =
   globalForPrisma.prisma ||
   new PrismaClient({
+    log: ['query', 'info', 'warn', 'error'],
     datasources: {
       db: {
         url: process.env.DATABASE_URL,
@@ -18,7 +21,13 @@ const prisma =
     },
   });
 
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma;
+if (process.env.NODE_ENV !== 'production') {
+    if (!globalForPrisma.prisma) {
+        console.log("Storing new Prisma Client instance on global object.");
+    }
+    globalForPrisma.prisma = prisma;
+}
+
 
 const getPrisma = () => {
   return prisma;

@@ -10,8 +10,54 @@ if (process.env.SENDGRID_API_KEY) {
   console.warn('SENDGRID_API_KEY not found. Email sending will be disabled.');
 }
 
+/**
+ * A simple string interpolation function to replace placeholders like {{key}}
+ * with values from the data object.
+ * @param {string} templateString The string containing placeholders.
+ * @param {object} data The object with keys matching the placeholders.
+ * @returns {string} The interpolated string.
+ */
+function interpolate(templateString, data) {
+  if (!data) return templateString;
+  return templateString.replace(/{{(\w+)}}/g, (placeholder, key) => {
+    return data[key] !== undefined ? data[key] : placeholder;
+  });
+}
+
+/**
+ * Sends an email using a template from the database.
+ * @param {string} recipient The email address of the recipient.
+ * @param {string} emailType The 'type' of the email template to use.
+ * @param {object} data The data to interpolate into the template's subject and body.
+ * @returns {Promise<{success: boolean, error?: string}>} The result of the send operation.
+ */
+async function sendTemplatedEmail(recipient, emailType, data) {
+  try {
+    const template = await prisma.emailTemplate.findUnique({
+      where: { type: emailType },
+    });
+
+    if (!template) {
+      console.error(`Email template with type "${emailType}" not found.`);
+      return { success: false, error: `Template "${emailType}" not found.` };
+    }
+
+    const subject = interpolate(template.subject, data);
+    const html = interpolate(template.body, data);
+
+    // For the plain text version, we can strip HTML tags or create a simpler version.
+    // For now, we'll pass an empty string and rely on the HTML body.
+    const text = ''; 
+
+    return await sendEmail(recipient, subject, text, html);
+  } catch (error) {
+    console.error(`Failed to send templated email of type "${emailType}" to ${recipient}:`, error);
+    return { success: false, error: 'Failed to process and send templated email.' };
+  }
+}
+
 async function sendEmail(to, subject, text, html, retries = 3) {
-  const fromAddress = process.env.SENDGRID_FROM_EMAIL || '"KalaKrut <kalakrutconceptminers@gmail.com>"';
+  const fromAddress = process.env.SENDGRID_FROM_EMAIL || '\"KalaKrut <kalakrutcreative+1@outlook.com>\"';
 
   // Log the email attempt to the database
   const emailLog = await prisma.emailLog.create({
@@ -70,4 +116,4 @@ async function sendEmail(to, subject, text, html, retries = 3) {
   }
 }
 
-module.exports = { sendEmail };
+module.exports = { sendEmail, sendTemplatedEmail };
