@@ -15,6 +15,9 @@ import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Search } from 'lucide-react';
 
+// SURGICAL FIX: Import the mock data file directly.
+import mockSupportData from '@/../public/api/support-tickets.json';
+
 enum SupportTicketStatus {
     OPEN = 'Open',
     IN_PROGRESS = 'In Progress',
@@ -49,7 +52,6 @@ const PriorityPill: React.FC<{ priority: TicketPriority }> = ({ priority }) => {
     return <span className={`font-bold ${priorityStyle}`}>{priority}</span>;
 };
 
-
 const SupportRequestsRealDataTable: React.FC = () => {
   const [supportRequests, setSupportRequests] = useState<SupportTicket[]>([]);
   const [allSupportRequests, setAllSupportRequests] = useState<SupportTicket[]>([]);
@@ -80,21 +82,11 @@ const SupportRequestsRealDataTable: React.FC = () => {
         addLog('Fetched support tickets from API', LogLevel.INFO, LogCategory.API);
 
     } catch (apiError) {
-        addLog(`API fetch failed, falling back to mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
+        addLog(`API fetch failed, falling back to imported mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
-        try {
-            const mockResponse = await fetch('/api/support-tickets.json');
-            if (!mockResponse.ok) throw new Error('Failed to fetch mock data');
-            const mockData = await mockResponse.json();
-            setAllSupportRequests(mockData);
-            if (process.env.NODE_ENV === 'development') {
-              notify('Displaying mock data. Server not reachable.', 'warn');
-            }
-        } catch (mockError) {
-            const finalError = `Critical: Failed to fetch from API and mock data: ${(mockError as Error).message}`;
-            setError(finalError);
-            notify(finalError, 'error');
-            addLog(finalError, LogLevel.CRITICAL, LogCategory.API);
+        setAllSupportRequests(mockSupportData); // Use the directly imported data.
+        if (process.env.NODE_ENV === 'development') {
+          notify('Displaying mock data. Server not reachable.', 'warn');
         }
     } finally {
         setIsLoading(false);

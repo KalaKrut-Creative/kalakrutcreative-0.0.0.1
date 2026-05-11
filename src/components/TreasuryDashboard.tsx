@@ -1,6 +1,7 @@
-
-import React, { useState, useEffect } from 'react';
-import { TreasuryDashboardData } from '@/types/treasury';
+import React, { useState } from 'react';
+// DIRECT IMPORT: Bypass the API proxy by importing the mock data directly.
+import data from '@/../public/api/treasury_dashboard.json';
+import type { TreasuryDashboardData } from '@/types/treasury';
 import {
   Coins,
   TrendingUp,
@@ -17,37 +18,8 @@ import {
 
 const TreasuryDashboard: React.FC = () => {
   const [showBreakdown, setShowBreakdown] = useState(true);
-  const [data, setData] = useState<TreasuryDashboardData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true);
-      try {
-        const response = await fetch('/api/treasury_dashboard.json');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch treasury data: ${response.statusText}`);
-        }
-        const jsonData: TreasuryDashboardData = await response.json();
-        setData(jsonData);
-      } catch (e: any) {
-        setError(e.message);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  if (isLoading) {
-    return <div className="text-center p-8 text-kala-400">Loading Treasury Dashboard...</div>;
-  }
-
-  if (error || !data) {
-    return <div className="text-center p-8 text-red-500 bg-red-500/10 rounded-lg">Error: {error || 'Failed to load dashboard data.'}</div>;
-  }
-
+  // The data is now imported directly, so no loading or error state is needed.
   const totalOperational = data.expenseData.operational.reduce((sum, item) => sum + item.value, 0);
   const totalGrants = data.expenseData.grants.reduce((sum, item) => sum + item.value, 0);
 

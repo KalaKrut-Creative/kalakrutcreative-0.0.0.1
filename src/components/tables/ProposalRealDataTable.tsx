@@ -19,6 +19,9 @@ import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Download } from 'lucide-react';
 import { DataTablePagination } from './DataTablePagination';
 
+// SURGICAL FIX: Import the mock data file directly.
+import mockProposalData from '../../../public/api/proposals.json';
+
 const StatusPill: React.FC<{ status: any }> = ({ status }) => {
     const statusDisplay = (status ? String(status) : 'NO STATUS').toUpperCase();
     const statusStyle = {
@@ -62,15 +65,9 @@ const ProposalRealDataTable = () => {
       }
     } catch (e) {
       notify('Live data failed. Displaying static fallback data.', 'warn');
-      try {
-        const fallbackResponse = await fetch('/api/proposals.json');
-        finalData = await fallbackResponse.json();
-      } catch (fallbackError) {
-        const fallbackErrorMessage = 'Critical: Could not load any proposal data.';
-        setError(fallbackErrorMessage);
-        notify(fallbackErrorMessage, 'error');
-        addLog(fallbackErrorMessage, LogLevel.CRITICAL, LogCategory.API);
-      }
+      addLog(`Live API failed: ${(e as Error).message}. Using imported mock data.`, LogLevel.WARN, LogCategory.API);
+      // SURGICAL FIX: Use the directly imported mock data as a fallback.
+      finalData = mockProposalData;
     } finally {
       const sanitizedData = finalData
         .filter(p => p && p.id)
@@ -86,14 +83,12 @@ const ProposalRealDataTable = () => {
 
   const handleDelete = async (proposalId: string) => {
     if (!window.confirm('Are you sure you want to delete this proposal?')) return;
-    // Omitting API call for brevity in this example
     setData(currentData => currentData.filter(p => p.id !== proposalId));
     notify(`Proposal ${proposalId} deleted successfully.`, 'success');
   };
 
   const handleDownload = () => {
     const isAdmin = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE;
-    // Assuming a `proposerId` field on the proposal object
     const dataToDownload = isAdmin ? data : data.filter((p: any) => p.proposerId === currentUser?.id);
     
     if (dataToDownload.length === 0) {

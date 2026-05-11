@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { ethers } from 'ethers';
 import {
   ArrowLeft,
   BrainCircuit,
@@ -24,6 +25,8 @@ import {
   X,
   Network,
   Info,
+  GitCommit,
+  RefreshCw,
 } from 'lucide-react';
 import { useDrag, useDrop, DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -35,6 +38,12 @@ import {
   checkContentForViolation,
   MODERATION_WARNING_TEXT,
 } from '../services/moderationService';
+import { contractAddresses } from '../data/contractAddresses';
+import ContractFactory from '../abis/ContractFactory.json';
+import KalaKrutNFT from '../abis/KalaKrutNFT.json';
+import Fractionalizer from '../abis/Fractionalizer.json';
+import { uploadToIPFS } from '../utils/ipfs';
+
 
 // --- Mint Confirmation Modal ---
 interface MintConfirmationModalProps {
@@ -42,7 +51,6 @@ interface MintConfirmationModalProps {
   onClose: () => void;
   onConfirm: () => void;
   asset: IPFSAsset | null;
-  networkName?: string;
 }
 
 const MintConfirmationModal: React.FC<MintConfirmationModalProps> = ({
@@ -50,8 +58,17 @@ const MintConfirmationModal: React.FC<MintConfirmationModalProps> = ({
   onClose,
   onConfirm,
   asset,
-  networkName,
 }) => {
+  const { getChainId, switchNetwork } = useWallet();
+  const [networkName, setNetworkName] = useState<string | undefined>();
+
+  useEffect(() => {
+    const chainId = getChainId();
+    // Simple mapping for demonstration. You might want a more robust solution.
+    const name = chainId === 80002 ? 'Amoy' : chainId === 137 ? 'Polygon' : 'Other';
+    setNetworkName(name);
+  }, [getChainId]);
+
   if (!isOpen || !asset) return null;
 
   return (
@@ -89,19 +106,31 @@ const MintConfirmationModal: React.FC<MintConfirmationModalProps> = ({
                     <p className="text-sm text-kala-300">{networkName || 'Unknown'}</p>
                 </div>
             </div>
-            {networkName !== 'Sepolia' && (
-              <div className="bg-yellow-900/30 border border-yellow-500/50 rounded-lg p-3 flex items-start gap-3 mt-3">
-                <ShieldAlert className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
-                <p className="text-xs text-yellow-200">
-                  Warning: This app is configured for the Sepolia testnet. Transactions on other networks may fail or result in loss of funds.
-                </p>
+            {networkName !== 'Amoy' && (
+              <div className="bg-yellow-900/30 border border-yellow-500/50 rounded-lg p-4 flex flex-col items-start gap-3 mt-3">
+                <div className="flex items-start gap-3">
+                  <ShieldAlert className="w-5 h-5 text-yellow-400 shrink-0 mt-0.5" />
+                  <div className="flex-grow">
+                    <p className="text-sm font-semibold text-yellow-200">Incorrect Network</p>
+                    <p className="text-xs text-yellow-300 mt-1">
+                      This feature requires the Amoy testnet. Please switch your network to proceed.
+                    </p>
+                  </div>
+                </div>
+                <button 
+                  onClick={() => switchNetwork('80002')}
+                  className="ml-auto mt-2 flex items-center gap-2 text-xs bg-yellow-500/20 text-yellow-100 font-bold py-2 px-3 rounded-md hover:bg-yellow-500/40 transition-colors"
+                >
+                  <RefreshCw className="w-3 h-3" />
+                  Switch to Amoy
+                </button>
               </div>
             )}
             <div className="flex items-center gap-3 mt-3">
                 <Info className="w-5 h-5 text-kala-secondary" />
                 <div>
                     <p className="text-sm font-bold text-kala-200">Estimated Gas Fee</p>
-                    <p className="text-sm text-kala-300">~0.005 ETH (placeholder)</p>
+                    <p className="text-sm text-kala-300">~0.01 MATIC (placeholder)</p>
                 </div>
             </div>
           </div>
@@ -116,7 +145,8 @@ const MintConfirmationModal: React.FC<MintConfirmationModalProps> = ({
           </button>
           <button
             onClick={onConfirm}
-            className="px-6 py-2 bg-kala-secondary text-white font-bold rounded-lg hover:bg-cyan-400 transition-colors shadow-[0_0_20px_rgba(56,189,248,0.3)]"
+            disabled={networkName !== 'Amoy'}
+            className="px-6 py-2 bg-kala-secondary text-white font-bold rounded-lg hover:bg-cyan-400 transition-colors shadow-[0_0_20px_rgba(56,189,248,0.3)] disabled:bg-kala-700 disabled:cursor-not-allowed disabled:shadow-none"
           >
             Confirm Mint
           </button>
@@ -181,20 +211,14 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
   onBlockUser,
 }) => {
   const { notify } = useToast();
-
-  // State from new version
   const [canvasTools, setCanvasTools] = useState<CanvasToolProps[]>([]);
   const [projectName, setProjectName] = useState('My Awesome Project');
-
-  // State from old version
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const { isConnected, provider, open } = useWallet();
-  const [networkName, setNetworkName] = useState<string | undefined>();
-  
-  // Modal State
+  const { isConnected, provider, open, getChainId } = useWallet();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedAsset, setSelectedAsset] = useState<IPFSAsset | null>(null);
+  const [isFractionalizing, setIsFractionalizing] = useState<string | null>(null);
 
 
   const [assets, setAssets] = useState<IPFSAsset[]>([
@@ -217,21 +241,11 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
       url: '#',
       status: 'Minted',
       timestamp: '2023-10-12 09:15',
+      tokenId: 1,
+      contractAddress: contractAddresses.KalaKrutNFT
     },
   ]);
 
-  // Get Network
-  React.useEffect(() => {
-    const getNetwork = async () => {
-      if (provider) {
-        const network = await provider.getNetwork();
-        setNetworkName(network.name);
-      }
-    };
-    getNetwork();
-  }, [provider]);
-
-  // Drop handler for AI tools (from new version)
   const [, drop] = useDrop(() => ({
     accept: ItemTypes.TOOL,
     drop: (item: ToolProps) => {
@@ -241,7 +255,6 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
     },
   }));
 
-  // Handlers from new version
   const handleClearCanvas = () => {
     setCanvasTools([]);
     notify('Canvas cleared.', 'info');
@@ -251,7 +264,6 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
     notify(`Project "${projectName}" saved successfully!`, 'success');
   };
 
-  // Handlers from old version for file uploads
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -268,7 +280,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
         onBlockUser();
         return;
       }
-      simulateUpload(files[0]);
+      uploadAndPinAsset(files[0]);
     }
   };
 
@@ -279,31 +291,32 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
         onBlockUser();
         return;
       }
-      simulateUpload(files[0]);
+      uploadAndPinAsset(files[0]);
     }
   };
 
-  const simulateUpload = (file: File) => {
+  const uploadAndPinAsset = async (file: File) => {
     setIsUploading(true);
-    setTimeout(() => {
+    notify('Uploading to IPFS...', 'info');
+    try {
+      const url = await uploadToIPFS(file);
       const newAsset: IPFSAsset = {
         id: Date.now().toString(),
         name: file.name,
-        type: file.type.includes('image')
-          ? 'Image'
-          : file.type.includes('audio')
-            ? 'Audio'
-            : 'Document',
+        type: file.type.includes('image') ? 'Image' : file.type.includes('audio') ? 'Audio' : 'Document',
         size: `${(file.size / 1024 / 1024).toFixed(2)} MB`,
-        cid: `QmNew${Math.random().toString(36).substring(7)}...`,
-        url: '#',
+        cid: url.split('/').pop() || '',
+        url: url,
         status: 'Pinned',
         timestamp: new Date().toLocaleString(),
       };
       setAssets((prev) => [newAsset, ...prev]);
+      notify('File uploaded to IPFS and pinned!', 'success');
+    } catch (error: any) {
+      notify(`IPFS upload failed: ${error.message}`, 'error');
+    } finally {
       setIsUploading(false);
-      notify('File uploaded to IPFS', 'success');
-    }, 2500);
+    }
   };
 
   const handleMintRequest = (assetId: string) => {
@@ -315,27 +328,104 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
   };
   
   const handleConfirmMint = async () => {
-    if (!selectedAsset) return;
+    if (!selectedAsset || !provider) {
+      notify('Asset or provider not available', 'error');
+      return;
+    }
 
     if (!isConnected) {
       notify('Please connect your wallet to Mint NFTs.', 'warning');
       await open();
       return;
     }
+    
+    const chainId = getChainId();
+    if (chainId !== 80002) {
+        notify('Please switch to the Amoy testnet to mint.', 'error');
+        return;
+    }
 
-    // Close modal and proceed
     setIsModalOpen(false);
     notify('Minting transaction started...', 'info');
-    
-    // Simulate minting delay and update UI
-    setTimeout(() => {
-      setAssets((prev) =>
-        prev.map((a) => (a.id === selectedAsset.id ? { ...a, status: 'Minted' } : a))
-      );
+
+    try {
+      const signer = await provider.getSigner();
+      const metadata = { name: selectedAsset.name, description: selectedAsset.type, image: selectedAsset.url };
+      const metadataBlob = new Blob([JSON.stringify(metadata)], { type: 'application/json' });
+      const metadataUrl = await uploadToIPFS(metadataBlob);
+      notify('Metadata uploaded to IPFS', 'info');
+
+      const nftContract = new ethers.Contract(contractAddresses.KalaKrutNFT, KalaKrutNFT.abi, signer);
+      const userAddress = await signer.getAddress();
+      const tx = await nftContract.safeMint(userAddress, metadataUrl);
+      const receipt = await tx.wait();
+      const event = receipt.events?.find((e: any) => e.event === 'Transfer');
+      const tokenId = event?.args?.tokenId.toNumber();
+
+
+      await fetch('/api/nfts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ownerId: userAddress,
+          tokenId: tokenId,
+          contractAddress: contractAddresses.KalaKrutNFT,
+          metadataUrl: metadataUrl
+        }),
+      });
+
+      setAssets(prev => prev.map(a => a.id === selectedAsset.id ? { ...a, status: 'Minted', tokenId, contractAddress: contractAddresses.KalaKrutNFT } : a));
       notify(`${selectedAsset.name} successfully minted!`, 'success');
-      setSelectedAsset(null);
-    }, 3000);
+
+    } catch (error: any) {
+      console.error("Minting failed:", error);
+      notify(`Error minting NFT: ${error.message}`, 'error');
+    }
+
+    setSelectedAsset(null);
   };
+
+  const handleFractionalize = async (asset: IPFSAsset) => {
+    if (!asset.tokenId || !asset.contractAddress || !provider) {
+      notify('NFT data is incomplete for fractionalization.', 'error');
+      return;
+    }
+
+    setIsFractionalizing(asset.id);
+    notify('Starting fractionalization process...', 'info');
+
+    try {
+      const signer = await provider.getSigner();
+      const factory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactory.abi, signer);
+      const tx = await factory.createFractionalizer(
+        `${asset.name} Fractions`,
+        `FRAC-${asset.name.substring(0, 3).toUpperCase()}`,
+        asset.contractAddress,
+        asset.tokenId,
+        1000 // 1000 Fractions, can be made dynamic
+      );
+      const receipt = await tx.wait();
+      const fractionalizerAddress = receipt.events.find((e: any) => e.event === 'ContractCreated').args.contractAddress;
+      notify(`Fractionalizer contract created at: ${fractionalizerAddress}`, 'info');
+
+      const nftContract = new ethers.Contract(asset.contractAddress, KalaKrutNFT.abi, signer);
+      const approveTx = await nftContract.approve(fractionalizerAddress, asset.tokenId);
+      await approveTx.wait();
+      notify('NFT approved for fractionalizer.', 'info');
+
+      const fractionalizer = new ethers.Contract(fractionalizerAddress, Fractionalizer.abi, signer);
+      const depositTx = await fractionalizer.depositNFT();
+      await depositTx.wait();
+
+      setAssets(prev => prev.map(a => a.id === asset.id ? { ...a, status: 'Fractionalized', fractionalizerAddress } : a));
+      notify('NFT successfully fractionalized!', 'success');
+    } catch (error: any) {
+      console.error("Fractionalization failed:", error);
+      notify(`Error fractionalizing NFT: ${error.message}`, 'error');
+    }
+
+    setIsFractionalizing(null);
+  }
 
   const tools: ToolProps[] = [
     { name: 'AI Idea Gen', icon: BrainCircuit },
@@ -355,10 +445,8 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
         onClose={() => setIsModalOpen(false)}
         onConfirm={handleConfirmMint}
         asset={selectedAsset}
-        networkName={networkName}
       />
       <div className="max-w-7xl mx-auto">
-        {/* --- Merged Header --- */}
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -394,20 +482,17 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
           </div>
         </motion.div>
 
-        {/* Warning Banner from old version */}
         <div className="bg-red-900/20 border border-red-500/30 rounded-xl p-3 flex items-start gap-3 mb-8">
           <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
           <p className="text-xs text-red-200">{MODERATION_WARNING_TEXT}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* --- Left Column: Toolbox & Resources --- */}
           <motion.div
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             className="lg:col-span-1 bg-kala-950/70 p-6 rounded-xl border border-kala-800 space-y-8"
           >
-            {/* AI Toolbox */}
             <div>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                 <Wand2 className="text-kala-accent" /> AI Toolbox
@@ -419,7 +504,6 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
               </div>
             </div>
 
-            {/* My Resources / Upload Zone */}
             <div>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
                 <Layers className="text-kala-accent" /> My Resources
@@ -466,7 +550,6 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
               </div>
             </div>
 
-            {/* Asset List */}
             <div className="space-y-2">
               {assets.map((asset) => (
                 <div
@@ -495,17 +578,33 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-bold border ${asset.status === 'Minted' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-blue-500/10 text-blue-400 border-blue-500/20'}`}
-                    >
-                      {asset.status.toUpperCase()}
-                    </span>
-                    {asset.status !== 'Minted' && (
+                     <span
+                        className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                          asset.status === 'Minted' ? 'bg-green-500/10 text-green-400 border-green-500/20' : 
+                          asset.status === 'Fractionalized' ? 'bg-teal-500/10 text-teal-400 border-teal-500/20' : 
+                          'bg-blue-500/10 text-blue-400 border-blue-500/20'}`}
+                      >
+                        {asset.status.toUpperCase()}
+                      </span>
+                    {asset.status === 'Pinned' && (
                       <button
                         onClick={() => handleMintRequest(asset.id)}
                         className={`text-xs text-white font-bold px-2 py-1 rounded transition-colors flex items-center gap-1 ${isConnected ? 'bg-kala-secondary hover:bg-cyan-400' : 'bg-kala-500 hover:bg-kala-400'}`}
                       >
                         {!isConnected && <Wallet className="w-3 h-3" />} Mint
+                      </button>
+                    )}
+                    {asset.status === 'Minted' && (
+                       <button
+                        onClick={() => handleFractionalize(asset)}
+                        disabled={isFractionalizing === asset.id}
+                        className="text-xs text-white font-bold px-2 py-1 rounded transition-colors flex items-center gap-1 bg-kala-accent hover:bg-orange-400 disabled:bg-kala-700"
+                      >
+                        {isFractionalizing === asset.id ? 
+                          <Loader2 className="w-3 h-3 animate-spin" /> : 
+                          <GitCommit className="w-3 h-3" />
+                        }
+                        Fractionalize
                       </button>
                     )}
                   </div>
@@ -578,7 +677,6 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
   );
 };
 
-// Wrapper for DndProvider
 const CreativeStudioWrapper = (props: CreativeStudioProps) => (
   <DndProvider backend={HTML5Backend}>
     <CreativeStudio {...props} />

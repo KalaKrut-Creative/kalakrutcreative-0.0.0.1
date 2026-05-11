@@ -1,0 +1,10 @@
+./cloudbuild.yaml:      - 'NODE_ENV=production,PAYPAL_API_BASE_URL=https://api-m.sandbox.paypal.com,PLATFORM_WALLET_ADDRESS=${_PLATFORM_WALLET_ADDRESS},FRONTEND_URL=https://kalakrutcreativekg1-3047-4bbf8.web.app,SENDGRID_FROM_EMAIL=kalakrutcreative+1@outlook.com'
+./server/src/utils/email.js:  const fromAddress = process.env.SENDGRID_FROM_EMAIL || '\"KalaKrut <kalakrutcreative+1@outlook.com>\"';
+./server/.env:SENDGRID_FROM_EMAIL="kalakrutcreative+1@outlook.com"
+./grep_results.txt:./cloudbuild.yaml:      - 'NODE_ENV=production,PAYPAL_API_BASE_URL=https://api-m.sandbox.paypal.com,PLATFORM_WALLET_ADDRESS=${_PLATFORM_WALLET_ADDRESS},FRONTEND_URL=https://kalakrutcreativekg1-3047-4bbf8.web.app,SENDGRID_FROM_EMAIL=kalakrutcreative+1@outlook.com'
+./grep_results.txt:./server/src/utils/email.js:  const fromAddress = process.env.SENDGRID_FROM_EMAIL || '\"KalaKrut <kalakrutcreative+1@outlook.com>\"';
+./grep_results.txt:./server/.env:SENDGRID_FROM_EMAIL="kalakrutcreative+1@outlook.com"
+./grep_results.txt:./src/components/AdminEmailTemplates.tsx:    const fromEmail = 'kalakrutcreative+1@outlook.com';
+./grep_results.txt:./.env:SENDGRID_FROM_EMAIL="kalakrutcreative+1@outlook.com"
+./src/components/AdminEmailTemplates.tsx:    const fromEmail = 'kalakrutcreative+1@outlook.com';
+./.env:SENDGRID_FROM_EMAIL="kalakrutcreative+1@outlook.com"

@@ -26,6 +26,31 @@ const TOKEN_CONTRACT_ADDRESSES = {
   }
 };
 
+const networks: { [key: string]: any } = {
+  '80002': { // Amoy Testnet
+    chainId: '0x13882',
+    chainName: 'Amoy',
+    nativeCurrency: {
+        name: 'MATIC',
+        symbol: 'MATIC',
+        decimals: 18,
+    },
+    rpcUrls: ['https://rpc-amoy.polygon.technology/'],
+    blockExplorerUrls: ['https://www.oklink.com/amoy'],
+  },
+  '137': { // Polygon Mainnet
+    chainId: '0x89',
+    chainName: 'Polygon Mainnet',
+    nativeCurrency: {
+      name: 'MATIC',
+      symbol: 'MATIC',
+      decimals: 18,
+    },
+    rpcUrls: ['https://polygon-rpc.com/'],
+    blockExplorerUrls: ['https://polygonscan.com/'],
+  }
+};
+
 interface WalletContextType {
   isConnected: boolean;
   address?: string;
@@ -36,6 +61,7 @@ interface WalletContextType {
   signMessage: (message: string) => Promise<string | undefined>;
   balances: Balances;
   swap: (from: keyof Balances, to: keyof Balances, amount: number) => Promise<void>;
+  switchNetwork: (chainId: string) => Promise<void>;
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -207,6 +233,37 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         });
     }, []);
 
+    const switchNetwork = useCallback(async (chainId: string) => {
+        if (!walletProvider) {
+          console.error("Wallet provider is not available to switch network.");
+          return;
+        }
+        const hexChainId = `0x${parseInt(chainId, 10).toString(16)}`;
+        try {
+          await walletProvider.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: hexChainId }],
+          });
+        } catch (switchError: any) {
+          if (switchError.code === 4902) {
+            if (!networks[chainId]) {
+              console.error(`Configuration for network ${chainId} not found.`);
+              return;
+            }
+            try {
+              await walletProvider.request({
+                method: 'wallet_addEthereumChain',
+                params: [networks[chainId]],
+              });
+            } catch (addError) {
+              console.error(`Failed to add network ${chainId}:`, addError);
+            }
+          } else {
+              console.error(`Failed to switch to network ${chainId}:`, switchError);
+          }
+        }
+      }, [walletProvider]);
+
     const value: WalletContextType = {
         isConnected,
         address,
@@ -216,7 +273,8 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         getChainId: () => networkId,
         signMessage,
         balances,
-        swap
+        swap,
+        switchNetwork
     };
 
     return (

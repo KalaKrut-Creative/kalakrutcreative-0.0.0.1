@@ -3,6 +3,9 @@ import React, { useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { DataTablePagination } from './DataTablePagination';
 
+// SURGICAL FIX: Import the mock data file directly.
+import mockUrgentBookings from '../../../public/api/urgent-bookings.json';
+
 interface UrgentBookingsRealDataTableProps {
   currentUserRole: string;
   currentUserId: string;
@@ -15,7 +18,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   const [filter, setFilter] = useState('');
   const [useMockData, setUseMockData] = useState(false);
   
-  // State for pagination
+  // State for pagination is preserved.
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(5);
 
@@ -25,8 +28,17 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     const fetchData = async () => {
       setIsLoading(true);
       setError(null);
-      let endpoint = useMockData ? '/api/urgent-bookings.json' : '/api/urgent-bookings';
-      if (!isAdmin && !useMockData) {
+
+      // SURGICAL FIX: Use the imported mock data when useMockData is true.
+      if (useMockData) {
+        setBookings(mockUrgentBookings);
+        setIsLoading(false);
+        setPageIndex(0);
+        return;
+      }
+
+      let endpoint = '/api/urgent-bookings';
+      if (!isAdmin && currentUserId) {
         endpoint += `?userId=${currentUserId}`;
       }
 
@@ -40,6 +52,8 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
         setPageIndex(0); // Reset to first page on new data
       } catch (err: any) {
         setError(err.message);
+        // Fallback to mock data on API error
+        setBookings(mockUrgentBookings);
       }
       setIsLoading(false);
     };
@@ -52,7 +66,6 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   const handleDelete = async (id: string) => {
     if (!isAdmin) return;
 
-    // Optimistically remove the booking from the UI
     const originalBookings = [...bookings];
     setBookings(bookings.filter((booking) => booking.id !== id));
 
@@ -61,13 +74,11 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
         method: 'DELETE',
       });
       if (!response.ok) {
-        // If the delete fails, revert the change
         setBookings(originalBookings);
         throw new Error('Failed to delete booking');
       }
     } catch (err: any) {
       setError(err.message);
-      // Revert if there's an error
       setBookings(originalBookings);
     }
   };
@@ -116,7 +127,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
           value={filter}
           onChange={(e) => {
             setFilter(e.target.value)
-            setPageIndex(0) // Reset to first page on filter change
+            setPageIndex(0)
           }}
           className="bg-gray-700 text-white p-2 rounded"
         />

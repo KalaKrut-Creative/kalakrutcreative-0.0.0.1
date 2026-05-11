@@ -307,7 +307,6 @@ const AppContent: React.FC = () => {
         notify('An unexpected error occurred during login. Please try again.', 'error');
     } finally {
         setIsLoggingIn(false);
-        setWalletLoginAttempted(false);
         setTimeout(() => {
             processedWalletAddressRef.current = null;
         }, 1000);
@@ -315,15 +314,12 @@ const AppContent: React.FC = () => {
 }, [connectWallet, setCurrentUser, notify, addLog, navigate]);
 
 useEffect(() => {
-    const handleWalletConnect = async () => {
-        if (isWalletConnected && walletAddress && walletLoginAttempted) {
-            await processWalletLogin(walletAddress);
-        }
-    };
-
-    handleWalletConnect();
-}, [isWalletConnected, walletAddress, walletLoginAttempted, processWalletLogin]);
-
+    if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
+        addLog('Wallet connected, initiating user lookup.', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
+        setWalletLoginAttempted(true); // Set flag to prevent re-entry
+        processWalletLogin(walletAddress);
+    }
+}, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin, addLog]);
 
   
     useEffect(() => {
@@ -412,18 +408,16 @@ useEffect(() => {
     ) => {
       addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
       if (method === 'web3') {
-          addLog('Initiating Web3 login.', LogLevel.INFO, LogCategory.AUTH);
-          setWalletLoginAttempted(true);
-  
-          if (isWalletConnected && walletAddress) {
-              await processWalletLogin(walletAddress);
-          } else {
-              setShowDualLogin(true);
-              open();
-          }
-          return;
+        addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
+        if (!isWalletConnected) {
+            setShowDualLogin(true);
+            open(); 
+        }
+        // The actual login logic is now handled by the useEffect that depends on isWalletConnected
+        return;
       }
   
+      // --- WEB2 (EMAIL/PASSWORD) LOGIN --- 
       setIsLoggingIn(true);
   
       if (credentials?.isDemo) {
@@ -434,54 +428,41 @@ useEffect(() => {
   
       let userToLogin: RosterMember | null = null;
   
-      if (method === 'web3') { // This block is now largely handled by processWalletLogin
-        if (!walletAddress) {
-          addLog('Web3 login failed: wallet address not available', LogLevel.WARN, LogCategory.AUTH);
-          notify('Wallet is connected but address is not available. Please try reconnecting.', 'error');
-          setIsLoggingIn(false);
-          return;
-        }
-        userToLogin = findUserByWallet(walletAddress) || null;
-      } else { // web2 login
-        if (
-          credentials?.email === 'bhoominpandya@gmail.com' &&
-          credentials?.password === 'Creatkala!2'
-        ) {
-          addLog(`Bypassing live login for test role: ${role}`, LogLevel.INFO, LogCategory.AUTH);
-          notify(`Bypassing live login for test role: ${role}`, 'info');
-          userToLogin = MOCK_USERS_BY_ROLE[role!] as RosterMember;
-        } else {
-          try {
-            const response = await fetch(`${API_BASE_URL}/api/login`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(credentials),
-              credentials: 'include',
-            });
-            const data = await response.json();
-            if (!response.ok) {
-              addLog('Web2 login failed: invalid credentials or server error', LogLevel.WARN, LogCategory.AUTH, { email: credentials.email, message: data.message });
-              notify(data.message || 'Login failed.', 'error');
-              setIsLoggingIn(false);
-              return;
-            }
-            userToLogin = data.user;
-          } catch (error) {
-            addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });
-            notify('Login request failed. Is the server running?', 'error');
+      if (
+        credentials?.email === 'bhoominpandya@gmail.com' &&
+        credentials?.password === 'Creatkala!2'
+      ) {
+        addLog(`Bypassing live login for test role: ${role}`, LogLevel.INFO, LogCategory.AUTH);
+        notify(`Bypassing live login for test role: ${role}`, 'info');
+        userToLogin = MOCK_USERS_BY_ROLE[role!] as RosterMember;
+      } else {
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(credentials),
+            credentials: 'include',
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            addLog('Web2 login failed: invalid credentials or server error', LogLevel.WARN, LogCategory.AUTH, { email: credentials.email, message: data.message });
+            notify(data.message || 'Login failed.', 'error');
             setIsLoggingIn(false);
             return;
           }
+          userToLogin = data.user;
+        } catch (error) {
+          addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });
+          notify('Login request failed. Is the server running?', 'error');
+          setIsLoggingIn(false);
+          return;
         }
       }
   
       if (!userToLogin) {
-        addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: method === 'web3' ? walletAddress : credentials.email });
-        // The web3 case is handled by processWalletLogin, this part is more for web2
-        if (method !== 'web3') {
-          notify('User not found. Please register to join.', 'info');
-          navigate('join_request');
-        }
+        addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: credentials.email });
+        notify('User not found. Please register to join.', 'info');
+        navigate('join_request');
         setIsLoggingIn(false);
         return;
       }
@@ -703,8 +684,12 @@ useEffect(() => {
 
   const handleLogout = () => {
     addLog('User logging out', LogLevel.INFO, LogCategory.AUTH, { userId: currentUser?.id });
+    if (isWalletConnected) {
+        disconnect(); // Disconnect wallet if connected
+    }
     setCurrentUser(null);
     setSelectedProfile(MOCK_ARTIST_PROFILE);
+    setWalletLoginAttempted(false); // Reset for next login session
     navigate('home');
     setIsUserBlocked(false);
     notify('Logged out successfully.', 'info');
@@ -1036,7 +1021,7 @@ useEffect(() => {
             onClick={() => {
                 setShowDualLogin(false);
                 setIsLoggingIn(false);
-                setWalletLoginAttempted(false);
+                // Do not reset walletLoginAttempted here, as the useEffect might still be processing
             }}
             className="mt-6 px-4 py-2 bg-kala-700 text-white rounded-lg hover:bg-kala-600"
            >
