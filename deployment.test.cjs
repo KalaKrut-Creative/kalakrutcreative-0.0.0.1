@@ -1,10 +1,10 @@
-const { expect } = require("chai");
-const { exec } = require("child_process");
+import { expect } from "chai";
+import { exec } from "child_process";
 
 describe("Deployment script", function () {
   it("Should deploy all contracts successfully", function (done) {
     this.timeout(100000);
-    exec("npx hardhat run scripts/deploy.cjs", (error, stdout, stderr) => {
+    exec("npx hardhat run scripts/deploy.cjs", (error, stdout) => {
       if (error) {
         console.error(`exec error: ${error}`);
         return done(error);

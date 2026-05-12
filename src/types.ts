@@ -322,10 +322,10 @@ export interface Gig {
 
 export interface Contract {
   id: string;
-  title: string;
+  name: string;
   terms: string;
   status: ContractStatus;
-  contractType: ContractType;
+  type: ContractType;
   completionNote?: string | null;
   gig?: Gig | null;
   gigId?: string | null;
@@ -542,7 +542,7 @@ export interface RevenueStats {
 }
 
 export interface EquityOpportunity {
-  id: string;
+  id:string;
   title: string;
   type: 'Project Equity' | 'Career Equity' | 'Asset Fractionalization';
   description: string;
@@ -654,6 +654,15 @@ export interface UrgentBookingRequestDetails {
   milestones?: Milestone[];
   message?: string;
   artistName: string;
+}
+
+export interface UrgentBooking {
+    id: string;
+    artistName: string;
+    eventType: string;
+    eventDate: string;
+    venue: string;
+    budget: number;
 }
 
 export interface Booking {

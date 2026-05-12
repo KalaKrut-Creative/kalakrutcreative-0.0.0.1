@@ -305,8 +305,12 @@ const NftSettingsModal: React.FC<NftSettingsModalProps> = ({ isOpen, onClose, on
             areTicketsFractionalized 
         });
 
+        let tokenId: string | undefined;
+
         try {
             const signer = await provider.getSigner();
+            const userAddress = await signer.getAddress();
+
             // 1. Upload image to IPFS
             setMintingStep('Uploading image to IPFS...');
             const imageUrl = await uploadToIPFS(nftImage);
@@ -320,30 +324,59 @@ const NftSettingsModal: React.FC<NftSettingsModalProps> = ({ isOpen, onClose, on
             // 3. Mint NFT
             setMintingStep('Sending transaction to mint NFT...');
             const ticketContract = new ethers.Contract(contractAddresses.EventTicket, EventTicket.abi, signer);
-            const userAddress = await signer.getAddress();
             const tx = await ticketContract.mint(userAddress, 0, parseInt(totalTickets, 10), []);
             const receipt = await tx.wait();
-            const event = receipt.events?.find((e: any) => e.event === 'TransferSingle');
-            const tokenId = event?.args?.id.toNumber();
 
+            // Ethers v6 event parsing: Manually parse logs
+            const ticketInterface = new ethers.Interface(EventTicket.abi);
+            if (receipt && receipt.logs) {
+                for (const log of receipt.logs) {
+                    try {
+                        const parsedLog = ticketInterface.parseLog(log);
+                        if (parsedLog && parsedLog.name === 'TransferSingle') {
+                            // Found the event, get the tokenId
+                            tokenId = parsedLog.args.id.toString();
+                            break; 
+                        }
+                    } catch (e) {
+                        // This log is not from the EventTicket contract, so we can ignore it
+                    }
+                }
+            }
+
+            if (!tokenId) {
+                throw new Error("Minting transaction succeeded, but the Token ID could not be parsed from the receipt.");
+            }
 
             // 4. Save to DB
             setMintingStep('Saving NFT to database...');
-            await fetch('/api/nfts', {
+            const dbResponse = await fetch('/api/nfts', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ 
-                    ownerId: userAddress, 
+                    ownerId: userAddress, // The backend will handle resolving this to a user ID
                     tokenId, 
                     contractAddress: contractAddresses.EventTicket, 
                     metadataUrl 
                 }),
             });
 
-            setMintingStep(`Successfully minted! Token ID: ${tokenId}`)
+            if (!dbResponse.ok) {
+                const errorData = await dbResponse.json().catch(() => ({}));
+                throw new Error(errorData.error || 'The backend failed to save the NFT after minting.');
+            }
+
+            setMintingStep(`Minting successful! Token ID: ${tokenId}`)
         } catch (error: any) {
             console.error("Minting failed:", error);
-            setMintingStep(`Error: ${error.message}`)
+            let message = error.message;
+            // Try to extract a more user-friendly error from the transaction
+            if (error.reason) {
+                message = error.reason;
+            } else if (error.data?.message) {
+                message = error.data.message;
+            }
+            setMintingStep(`Error: ${message}`)
         } 
     };
 
@@ -361,7 +394,7 @@ const NftSettingsModal: React.FC<NftSettingsModalProps> = ({ isOpen, onClose, on
                         <Loader2 className="w-10 h-10 text-kala-secondary animate-spin mx-auto mb-4" />
                         <p className="text-white font-semibold mb-2">Minting in Progress...</p>
                         <p className="text-kala-300 text-sm">{mintingStep}</p>
-                        {mintingStep.includes('Successfully') && (
+                        {mintingStep.includes('successful!') && (
                             <button onClick={onClose} className="mt-4 bg-kala-secondary text-kala-900 font-bold px-4 py-2 rounded-lg hover:bg-cyan-400 transition-colors">Done</button>
                         )}
                     </div>

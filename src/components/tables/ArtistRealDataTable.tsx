@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Table,
   TableBody,
@@ -15,9 +15,7 @@ import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
-import { contractAddresses } from '@/data/contractAddresses';
-import KalaKrutNFTABI from '@/abis/KalaKrutNFT.json';
-import { ethers } from 'ethers';
+import { useArtists } from '@/hooks/data/useArtists';
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
@@ -45,87 +43,13 @@ const TableActions: React.FC<{
 };
 
 const ArtistRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
-  const [allArtists, setAllArtists] = useState<User[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { artists: allArtists, isLoading, error, refetch } = useArtists();
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isFallback, setIsFallback] = useState(false);
   const { notify } = useToast();
   const { addLog } = useLogger();
-  const { provider, isConnected } = useWallet();
+  const { isConnected } = useWallet();
   const PAGE_SIZE = 10;
-
-  const fetchData = useCallback(async () => {
-    setIsLoading(true);
-    setError(null);
-    setIsFallback(false);
-    addLog("Starting artist data fetch.", LogLevel.INFO, LogCategory.DATA);
-
-    if (provider && isConnected) {
-      try {
-        const nftContract = new ethers.Contract(contractAddresses.KalaKrutNFT, KalaKrutNFTABI.abi, provider);
-        const transferFilter = nftContract.filters.Transfer(null, null, null);
-        const transferEvents = await nftContract.queryFilter(transferFilter);
-
-        const artistAddresses = [...new Set(transferEvents.map(event => event.args.to))];
-        
-        const artistPromises = artistAddresses.map(async (address: string) => {
-          const response = await fetch(`${API_BASE_URL}/api/users?walletAddress=${address}&role=ARTIST`, { credentials: 'include' });
-          if (response.ok) return response.json();
-          return { id: address, walletAddress: address, name: 'On-Chain Artist', role: UserRole.ARTIST, artistProfile: { bio: 'N/A', genre: 'N/A' } };
-        });
-
-        const artists = (await Promise.all(artistPromises)).flat().filter(a => a);
-        setAllArtists(artists);
-        addLog(`Fetched ${artists.length} on-chain artists.`, LogLevel.SUCCESS, LogCategory.DATA);
-        setIsLoading(false);
-        return;
-      } catch (e: any) {
-        const onChainError = "Could not load on-chain artist data. Falling back to API.";
-        addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
-        setError(onChainError);
-        notify(onChainError, 'warn');
-        setIsFallback(true);
-      }
-    }
-
-    // Fallback to Off-Chain API
-    try {
-      let apiData;
-      const response = await fetch(`${API_BASE_URL}/api/users?role=ARTIST`, { credentials: 'include' });
-
-      if (response.ok) {
-        apiData = await response.json();
-        addLog(`Fetched ${apiData.length} artists from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
-      } else {
-        addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/artists.json');
-        if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
-        apiData = await mockResponse.json();
-        notify('Displaying mock data. Wallet not connected and API failed.', 'warn');
-      }
-      
-      if (Array.isArray(apiData)) {
-        setAllArtists(apiData);
-        setIsFallback(true);
-      } else {
-        throw new Error('Fetched off-chain data is not an array.');
-      }
-
-    } catch (e: any) {
-      const fallbackError = `Critical: Failed to load any artist data: ${e.message}`;
-      addLog(fallbackError, LogLevel.CRITICAL, LogCategory.API);
-      setError(fallbackError);
-      notify(fallbackError, 'error');
-    } finally {
-      setIsLoading(false);
-    }
-  }, [provider, isConnected, notify, addLog]);
-
-  useEffect(() => {
-    fetchData();
-  }, [fetchData]);
 
   const handleAction = async (action: string, artistId: string) => {
     if (action === 'delete') {
@@ -137,7 +61,7 @@ const ArtistRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRo
             const errorData = await response.json();
             throw new Error(errorData.error || 'Failed to delete artist via API.');
         }
-        setAllArtists(current => current.filter(a => a.id !== artistId));
+        refetch(); // Refetch data after deletion
         notify(`Artist ${artistId} was successfully deleted.`, 'success');
         addLog(`Artist ${artistId} successfully deleted by ${currentUserId}.`, LogLevel.INFO, LogCategory.ARTIST);
       } catch (err) {
@@ -185,7 +109,7 @@ const ArtistRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRo
         </div>
       </div>
       {error && <div className="p-4 mb-4 bg-yellow-500/10 text-yellow-400 text-center text-sm rounded-lg">Warning: {error}</div>}
-      {(!isConnected || isFallback) && (
+      {!isConnected && (
         <div className="p-2 mb-4 bg-kala-900/30 text-kala-500 text-center text-[10px] uppercase tracking-widest border-y border-kala-700">
           Note: Displaying fallback data. For real-time information, connect your wallet.
         </div>

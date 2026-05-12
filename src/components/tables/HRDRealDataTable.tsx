@@ -55,7 +55,7 @@ const HRDRealDataTable = () => {
 
     try {
         let data;
-        const response = await fetch(`${API_BASE_URL}/human-resources`);
+        const response = await fetch(`${API_BASE_URL}/api/human-resources`);
         if(response.ok) {
             data = await response.json();
             addLog("Successfully fetched HR data from API.", LogLevel.SUCCESS, LogCategory.API);
