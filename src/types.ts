@@ -1,4 +1,4 @@
-
+import { LogLevel, LogCategory } from './types/logs';
 // ========= ENUMS =========
 
 export enum UserRole {
@@ -359,6 +359,8 @@ export interface Proposal {
   contractData?: SmartContractDraft;
   isMock?: boolean;
 }
+
+export type DAOProposal = Proposal;
 
 export interface Vote {
   id: string;
@@ -818,29 +820,6 @@ export interface JoinRequest {
   location?: string;
 }
 
-export enum LogLevel {
-  INFO = 'info',
-  WARN = 'warn',
-  ERROR = 'error',
-  SUCCESS = 'success',
-  CRITICAL = 'critical',
-}
-
-export enum LogCategory {
-  AUTH = 'AUTH',
-  API = 'API',
-  DATA = 'DATA',
-  GENERAL = 'GENERAL',
-  NAVIGATION = 'NAVIGATION',
-  LEAD_MANAGEMENT = 'LEAD_MANAGEMENT',
-  ONBOARDING = 'ONBOARDING',
-  SECURITY = 'SECURITY',
-  PROFILE = 'PROFILE',
-  SYSTEM = 'SYSTEM',
-  EVENT = 'EVENT',
-  EVENT_TICKET = 'EVENT_TICKET',
-}
-
 export interface Log {
   id: string;
   timestamp: string;
@@ -850,3 +829,5 @@ export interface Log {
   userId?: string;
   data?: any;
 }
+
+export { LogLevel, LogCategory } from './types/logs';

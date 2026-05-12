@@ -63,7 +63,7 @@ const Layout: React.FC<LayoutProps> = ({
     } else {
       notify(
         'Global Settings are restricted to Administrators only.',
-        'warning'
+        'warn'
       );
     }
   };
@@ -72,7 +72,7 @@ const Layout: React.FC<LayoutProps> = ({
     /* if (isDemoMode) {
       notify(
         'System settings are read-only in Demo Mode. Login to Live Mode to make changes.',
-        'warning'
+        'warn'
       );
       return;
     } */
@@ -86,7 +86,7 @@ const Layout: React.FC<LayoutProps> = ({
 
   const handlePurge = () => {
     if (isDemoMode) {
-      notify('Cannot purge data in Demo Mode.', 'warning');
+      notify('Cannot purge data in Demo Mode.', 'warn');
       return;
     }
     purgeMockData();

@@ -22,58 +22,67 @@ import {
   ProposalStatus,
   ApprovalStatus,
   User,
-  CollabProposal,
-  DAOProposal
+  CollabProposal
 } from './types';
 
 const mockUser: User = {
   id: '1',
-  name: 'Bhoomin Pandya',
-  email: 'bhoominpandya@gmail.com',
-  avatar: 'https://i.pravatar.cc/150?u=bhoomin',
+  name: 'Test User',
+  email: 'testuser@example.com',
+  avatar: 'https://i.pravatar.cc/150?u=testuser',
   role: UserRole.ARTIST,
 };
 
 export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
     {
         id: 'lead-001',
-        user: mockUser,
-        userId: mockUser.id,
-        status: OnboardingStatus.PENDING,
-        submittedAt: new Date('2023-10-28T10:00:00Z'),
-        reviewNotes: 'Digital artist with a focus on generative art. Interested in learning about the NFT minting process.'
+        name: 'Test User',
+        email: 'testuser@example.com',
+        type: 'Lead',
+        date: new Date('2023-10-28T10:00:00Z'),
+        status: 'Pending',
+        requestedRole: UserRole.ARTIST,
+        notes: 'Digital artist with a focus on generative art. Interested in learning about the NFT minting process.'
     },
     {
         id: 'join-001',
-        user: mockUser,
-        userId: mockUser.id,
-        status: OnboardingStatus.PENDING,
-        submittedAt: new Date('2023-10-27T15:30:00Z'),
-        reviewNotes: 'Represents a major beverage company interested in sponsoring the main stage.'
+        name: 'Test User',
+        email: 'testuser@example.com',
+        type: 'Join Request',
+        date: new Date('2023-10-27T15:30:00Z'),
+        status: 'Pending',
+        requestedRole: UserRole.SPONSOR,
+        notes: 'Represents a major beverage company interested in sponsoring the main stage.'
     },
     {
         id: 'join-002',
-        user: mockUser,
-        userId: mockUser.id,
-        status: OnboardingStatus.PENDING,
-        submittedAt: new Date('2023-10-26T11:00:00Z'),
-        reviewNotes: 'Experienced event organizer, wants to help with logistics for the art installations.'
+        name: 'Test User',
+        email: 'testuser@example.com',
+        type: 'Join Request',
+        date: new Date('2023-10-26T11:00:00Z'),
+        status: 'Pending',
+        requestedRole: UserRole.ORGANIZER,
+        notes: 'Experienced event organizer, wants to help with logistics for the art installations.'
     },
     {
         id: 'lead-002',
-        user: mockUser,
-        userId: mockUser.id,
-        status: OnboardingStatus.APPROVED,
-        submittedAt: new Date('2023-10-25T09:00:00Z'),
-        reviewNotes: 'Enthusiastic festival-goer, wants to be kept in the loop about ticket sales.'
+        name: 'Test User',
+        email: 'testuser@example.com',
+        type: 'Lead',
+        date: new Date('2023-10-25T09:00:00Z'),
+        status: 'Approved',
+        requestedRole: UserRole.REVELLER,
+        notes: 'Enthusiastic festival-goer, wants to be kept in the loop about ticket sales.'
     },
     {
         id: 'join-003',
-        user: mockUser,
-        userId: mockUser.id,
-        status: OnboardingStatus.REJECTED,
-        submittedAt: new Date('2023-10-24T18:00:00Z'),
-        reviewNotes: 'Venue size is too small for the projected attendance numbers.'
+        name: 'Test User',
+        email: 'testuser@example.com',
+        type: 'Join Request',
+        date: new Date('2023-10-24T18:00:00Z'),
+        status: 'Denied',
+        requestedRole: UserRole.VENUE,
+        notes: 'Venue size is too small for the projected attendance numbers.'
     },
 ];
 
@@ -128,7 +137,7 @@ export const MOCK_ARTIST_PROFILE: ArtistProfile = {
   level: 2,
   password: 'password123', // Default mock password
   coverImage: 'https://picsum.photos/seed/gig1/1200/400',
-  bio: `Electronic synthesis meets classical composition. Based in Brooklyn, Luna Eclipse has been redefining the ambient techno scene since 2021.\n\nMy sets are an immersive journey through sound and light, perfect for intimate venues and large-scale festivals alike.`,
+  bio: `Electronic synthesis meets classical composition. Based in Brooklyn, Luna Eclipse has been redefining the ambient techno scene since 2021. My sets are an immersive journey through sound and light, perfect for intimate venues and large-scale festivals alike.`,
   location: 'Brooklyn, NY',
   genres: ['Techno', 'Ambient', 'Electronica'],
   verified: true,
@@ -158,7 +167,7 @@ export const MOCK_ARTIST_PROFILE: ArtistProfile = {
   equityOpportunities: [
     {
       id: 'eq-1',
-      title: 'Project: "Neon Horizons" Album',
+      title: 'Project: Neon Horizons Album',
       type: 'Project Equity',
       description:
         'Invest in the production and marketing of the upcoming sophomore album.',
@@ -298,7 +307,7 @@ export const MOCK_USERS_BY_ROLE: Record<UserRole, ArtistProfile> = {
     ...MOCK_ARTIST_PROFILE,
     id: 'u_sys_admin_live',
     name: 'Kala Owner',
-    user: {...mockUser, email:'kalakrutconceptminers@gmail.com'},
+    user: {...mockUser, email:'sysadmin@example.com'},
     role: UserRole.SYSTEM_ADMIN_LIVE,
     avatar: 'https://picsum.photos/seed/sysadmin/200',
     level: 100,
@@ -618,7 +627,7 @@ export const MOCK_LEADERBOARD: LeaderboardEntry[] = [
   },
 ];
 
-export const MOCK_DAOPROPOSALS: DAOProposal[] = [
+export const MOCK_DAOPROPOSALS: Proposal[] = [
   {
     id: 'PROP-101',
     title: 'Initialize Treasury',
@@ -639,8 +648,6 @@ export const MOCK_PROPOSALS: Proposal[] = [
     description: 'A proposal for Luna Eclipse to perform at the summer festival.',
     status: ProposalStatus.PENDING,
     proposer: MOCK_USERS_BY_ROLE[UserRole.ORGANIZER],
-    from: MOCK_USERS_BY_ROLE[UserRole.ORGANIZER],
-    to: MOCK_ARTIST_PROFILE,
     createdAt: new Date('2023-11-10T14:00:00Z'),
     updatedAt: new Date('2023-11-10T14:00:00Z'),
   },
@@ -650,8 +657,6 @@ export const MOCK_PROPOSALS: Proposal[] = [
     description: 'RedBull Music to sponsor the main stage for all three days.',
     status: ProposalStatus.ACTIVE,
     proposer: MOCK_USERS_BY_ROLE[UserRole.SPONSOR],
-    from: MOCK_USERS_BY_ROLE[UserRole.SPONSOR],
-    to: MOCK_USERS_BY_ROLE[UserRole.ORGANIZER],
     createdAt: new Date('2023-11-08T11:00:00Z'),
     updatedAt: new Date('2023-11-09T17:00:00Z'),
   },
@@ -661,8 +666,6 @@ export const MOCK_PROPOSALS: Proposal[] = [
       description: 'Proposal for a collaboration between two artists.',
       status: null, // Intentionally null to test the indestructible StatusPill
       proposer: MOCK_ARTIST_PROFILE,
-      from: MOCK_ARTIST_PROFILE,
-      to: MOCK_DAO_MEMBER_PROFILE,
       createdAt: new Date('2023-11-05T18:30:00Z'),
       updatedAt: new Date('2023-11-05T18:30:00Z'),
   },
@@ -699,8 +702,8 @@ export const MOCK_URGENT_BOOKINGS: CollabProposal[] = [
     sentDate: new Date().toISOString(),
     paymentType: 'Milestone Based',
     milestones: [
-      { id: 'm1', title: '50% upfront', percentage: 50, status: 'Pending' },
-      { id: 'm2', title: '50% on completion', percentage: 50, status: 'Pending' },
+      { id: 'm1', task: '50% upfront', percentage: 50, status: 'Pending' },
+      { id: 'm2', task: '50% on completion', percentage: 50, status: 'Pending' },
     ],
   },
 ];
@@ -726,7 +729,6 @@ export const MOCK_MARKETPLACE_ITEMS: MarketplaceItem[] = [
       avatar: MOCK_ARTIST_PROFILE.avatar || '',
       verified: MOCK_ARTIST_PROFILE.verified || false,
     },
-    name: 'Cyberpunk Guitar (Limited Ed.)',
   },
   {
     id: 'm2',
@@ -748,7 +750,6 @@ export const MOCK_MARKETPLACE_ITEMS: MarketplaceItem[] = [
       avatar: MOCK_USERS_BY_ROLE[UserRole.VENUE].avatar || '',
       verified: MOCK_USERS_BY_ROLE[UserRole.VENUE].verified || false,
     },
-    name: 'Lifetime Backstage Pass NFT',
   },
 ];
 
@@ -871,84 +872,83 @@ export const MOCK_TICKETS: SupportTicket[] = [
 export const MOCK_CONTRACTS: SmartContractDraft[] = [
     {
         id: 'scd-001',
-        contractType: 'KalaKrutToken',
-        content: `contract KalaKrutToken is ERC20 {\n    constructor() ERC20("KalaKrut Token", "KALA") {\n        _mint(msg.sender, 1000000 * 10 ** 18);\n    }\n}`,
+        contractType: 'IERC-20',
+        content: 'contract KalaKrutToken is ERC20 { constructor() ERC20("KalaKrut Token", "KALA") { _mint(msg.sender, 1000000 * 10 ** 18); } }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: [],
     },
     {
         id: 'scd-002',
-        contractType: 'TimelockController',
-        content: `contract TimelockController is TimelockController {\n    constructor(uint256 minDelay, address[] memory proposers, address[] memory executors) \n        TimelockController(minDelay, proposers, executors, msg.sender) {}\n}`,
+        contractType: 'Service Agreement',
+        content: 'contract TimelockController is TimelockController { constructor(uint256 minDelay, address[] memory proposers, address[] memory executors) TimelockController(minDelay, proposers, executors, msg.sender) {} }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['minDelay', 'proposers', 'executors'],
     },
     {
         id: 'scd-003',
-        contractType: 'KalaKrutGovernor',
-        content: `contract KalaKrutGovernor is Governor, GovernorVotes, GovernorVotesQuorumFraction, GovernorTimelockControl {\n    constructor(IVotes _token, TimelockController _timelock)\n        Governor(ERC20Votes.getPastTotalSupply, "KalaKrutGovernor")\n        GovernorVotes(_token)\n        GovernorVotesQuorumFraction(4)\n        GovernorTimelockControl(_timelock) {}\n}`,
+        contractType: 'Service Agreement',
+        content: 'contract KalaKrutGovernor is Governor, GovernorVotes, GovernorVotesQuorumFraction, GovernorTimelockControl { constructor(IVotes _token, TimelockController _timelock) Governor(ERC20Votes.getPastTotalSupply, "KalaKrutGovernor") GovernorVotes(_token) GovernorVotesQuorumFraction(4) GovernorTimelockControl(_timelock) {} }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['tokenAddress', 'timelockAddress'],
     },
     {
         id: 'scd-004',
-        contractType: 'Treasury',
-        content: `contract Treasury {\n    address public owner;\n    constructor() {\n        owner = msg.sender;\n    }\n    // Additional treasury logic here\n}`,
+        contractType: 'Service Agreement',
+        content: 'contract Treasury { address public owner; constructor() { owner = msg.sender; } }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: [],
     },
     {
         id: 'scd-005',
-        contractType: 'KalaKrutNFT',
-        content: `contract KalaKrutNFT is ERC721, Ownable {\n    constructor(string memory name, string memory symbol) ERC721(name, symbol) {}\n}`,
+        contractType: 'IERC-721',
+        content: 'contract KalaKrutNFT is ERC721, Ownable { constructor(string memory name, string memory symbol) ERC721(name, symbol) {} }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['nftName', 'nftSymbol'],
     },
     {
         id: 'scd-006',
-        contractType: 'EventTicket',
-        content: `contract EventTicket is ERC721, Ownable {\n    constructor(string memory uri) ERC721("EventTicket", "EVT") {\n        _safeMint(msg.sender, 1, uri);\n    }\n}`,
+        contractType: 'IERC-721',
+        content: 'contract EventTicket is ERC721, Ownable { constructor(string memory uri) ERC721("EventTicket", "EVT") { _safeMint(msg.sender, 1, uri); } }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['eventUri'],
     },
     {
         id: 'scd-007',
-        contractType: 'Fractionalizer',
-        content: `contract Fractionalizer is ERC20, Ownable {\n    constructor(string memory name, string memory symbol, address nftContract, uint256 nftId, uint256 totalSupply)\n        ERC20(name, symbol) {\n        // Logic to fractionalize the NFT\n    }\n}`,
+        contractType: 'IERC-20',
+        content: 'contract Fractionalizer is ERC20, Ownable { constructor(string memory name, string memory symbol, address nftContract, uint256 nftId, uint256 totalSupply) ERC20(name, symbol) { } }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['fractionalizerName', 'fractionalizerSymbol', 'nftContractAddress', 'nftId', 'totalSupply'],
     },
     {
         id: 'scd-008',
-        contractType: 'Escrow',
-        content: `contract Escrow {\n    address public beneficiary;\n    address public arbiter;\n    constructor(address _beneficiary, address _arbiter) {\n        beneficiary = _beneficiary;\n        arbiter = _arbiter;\n    }\n}`,
+        contractType: 'Service Agreement',
+        content: 'contract Escrow { address public beneficiary; address public arbiter; constructor(address _beneficiary, address _arbiter) { beneficiary = _beneficiary; arbiter = _arbiter; } }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['beneficiary', 'arbiter'],
     },
     {
         id: 'scd-009',
-        contractType: 'ServiceAgreement',
-        content: `contract ServiceAgreement is ReentrancyGuard {\n    address public provider; // The address of the service provider\n    address public client;   // The address of the client\n    address public arbiter;  // The address of the arbiter for dispute resolution\n\n    uint256 public paymentAmount; // The agreed payment amount in wei\n    string public terms;          // The terms of the service agreement\n\n    enum State { Created, Funded, Completed, Cancelled, InDispute }\n    State public currentState;\n
-    // ... (rest of the contract code) ...\n}`,
+        contractType: 'Service Agreement',
+        content: 'contract ServiceAgreement is ReentrancyGuard { address public provider; address public client; address public arbiter; uint256 public paymentAmount; string public terms; enum State { Created, Funded, Completed, Cancelled, InDispute } State public currentState; }',
         lastEditedBy: 'Admin',
         version: 1,
-        status: 'Active',
+        status: 'Published',
         parameters: ['provider', 'client', 'arbiter', 'terms', 'paymentAmount'],
     },
 ];
@@ -1049,10 +1049,10 @@ export const MOCK_SUPPORT_TICKETS: SupportTicket[] = [
     status: 'Open',
     user: {
         id: '1',
-        name: 'Bhoomin Pandya',
+        name: 'Test User',
     },
     userId: '1',
-    userName: 'Bhoomin Pandya',
+    userName: 'Test User',
     category: 'Account',
     priority: 'High',
     createdAt: new Date().toISOString(),
@@ -1062,13 +1062,13 @@ export const MOCK_SUPPORT_TICKETS: SupportTicket[] = [
   {
     id: '2',
     subject: 'How do I create an NFT?',
-    status: 'Closed',
+    status: 'Resolved',
     user: {
         id: '1',
-        name: 'Bhoomin Pandya',
+        name: 'Test User',
     },
     userId: '1',
-    userName: 'Bhoomin Pandya',
+    userName: 'Test User',
     category: 'Technical',
     priority: 'Medium',
     createdAt: new Date().toISOString(),

@@ -1,4 +1,4 @@
-'''/**
+/**
  * @file Centralized service for handling all outbound user notifications (e.g., email, push notifications).
  * This service is designed to be the single source of truth for sending notifications,
  * promoting consistency, and allowing for better error handling, logging, and retries.
@@ -83,4 +83,3 @@ const notificationService = {
 };
 
 export default notificationService;
-''

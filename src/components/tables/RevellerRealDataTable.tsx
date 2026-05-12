@@ -71,7 +71,7 @@ const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole 
       } catch (e: any) {
         console.error("API Error:", e.message);
         // Fallback to mock data
-        notify('Could not load real-time data. Displaying mock data instead.', 'warning');
+        notify('Could not load real-time data. Displaying mock data instead.', 'warn');
         const mockRevellers = Object.values(MOCK_USERS_BY_ROLE).filter(
           (user) => user.role === UserRole.REVELLER
         ) as RevellerProfile[];

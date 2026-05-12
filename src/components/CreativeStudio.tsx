@@ -240,7 +240,6 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
       cid: 'QmZ4tDuvesjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco',
       url: '#',
       status: 'Minted',
-      timestamp: '2023-10-12 09:15',
       tokenId: 1,
       contractAddress: contractAddresses.KalaKrutNFT
     },
@@ -334,7 +333,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
     }
 
     if (!isConnected) {
-      notify('Please connect your wallet to Mint NFTs.', 'warning');
+      notify('Please connect your wallet to Mint NFTs.', 'warn');
       await open();
       return;
     }

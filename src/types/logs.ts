@@ -3,21 +3,32 @@ export enum LogLevel {
   WARN = 'warn',
   ERROR = 'error',
   DEBUG = 'debug',
-  CRITICAL = 'critical'
+  CRITICAL = 'critical',
+  SUCCESS = 'success',
 }
 
 export enum LogCategory {
-  AUTH = 'auth',
-  API = 'api',
-  DATA = 'data',
-  GENERAL = 'general',
-  NAVIGATION = 'navigation',
-  ONBOARDING = 'onboarding',
-  PROFILE = 'profile',
-  SECURITY = 'security',
-  LEAD_MANAGEMENT = 'lead_management',
-  USER_MANAGEMENT = 'user_management',
-  SYSTEM = 'system' 
+  AUTH = 'AUTH',
+  API = 'API',
+  DATA = 'DATA',
+  GENERAL = 'GENERAL',
+  NAVIGATION = 'NAVIGATION',
+  ONBOARDING = 'ONBOARDING',
+  PROFILE = 'PROFILE',
+  SECURITY = 'SECURITY',
+  LEAD_MANAGEMENT = 'LEAD_MANAGEMENT',
+  USER_MANAGEMENT = 'USER_MANAGEMENT',
+  SYSTEM = 'SYSTEM',
+  EVENT = 'EVENT',
+  EVENT_TICKET = 'EVENT_TICKET',
+  GRAPH = 'GRAPH',
+  EMAIL = 'EMAIL',
+  GIG = 'GIG',
+  SPONSOR = 'SPONSOR',
+  SUPPORT = 'SUPPORT',
+  VENUE = 'VENUE',
+  DAO = 'DAO',
+  ARTIST = 'ARTIST',
 }
 
 export interface Log {

@@ -22,9 +22,7 @@ import { ethers } from 'ethers';
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
     onClick={onClick}
-    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>
-    {children}
-  </button>
+    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>{children}</button>
 );
 
 const TableActions: React.FC<{ 

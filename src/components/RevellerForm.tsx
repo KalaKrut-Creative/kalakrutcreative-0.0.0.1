@@ -35,7 +35,7 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
-      notify('Geolocation is not supported by your browser.', 'warning');
+      notify('Geolocation is not supported by your browser.', 'warn');
       return;
     }
 

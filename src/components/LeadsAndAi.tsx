@@ -18,7 +18,7 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
 
   const handleArtistSearch = async () => {
     if (!artistQuery) {
-      notify('Please enter an artist name to search.', 'warning');
+      notify('Please enter an artist name to search.', 'warn');
       return;
     }
     setIsSearching(true);

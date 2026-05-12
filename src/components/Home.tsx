@@ -188,7 +188,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
   const handleWeb2Login = async () => {
     if (selectedRoleForLogin) {
       if (!email || !password) {
-        notify('Please enter email and password.', 'warning');
+        notify('Please enter email and password.', 'warn');
         return;
       }
       setIsEmailLoginLoading(true);
