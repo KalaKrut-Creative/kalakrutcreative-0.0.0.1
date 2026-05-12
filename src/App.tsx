@@ -9,7 +9,7 @@ import { DataProvider, useData, transformRosterMemberToArtistProfile } from '@/c
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { LogProvider, useLogger } from './contexts/LogContext';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
-import { LogLevel, LogCategory, OnboardingStatus, ApprovalStatus } from '@/types';
+import { LogLevel, LogCategory } from '@/types';
 import SystemLogPage from '@/pages/SystemLogPage';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { API_BASE_URL } from '@/config';
@@ -372,6 +372,7 @@ useEffect(() => {
             type: 'Lead',
             date: new Date(lead.createdAt),
             status: lead.status,
+            requestedRole: lead.user.role,
             role: lead.user.role,
             location: lead.user.location,
             bio: lead.user.bio
@@ -384,6 +385,7 @@ useEffect(() => {
               type: 'Join Request',
               date: new Date(req.createdAt),
               status: req.status,
+              requestedRole: req.role,
               role: req.role,
               location: req.location,
               bio: req.bio
@@ -434,7 +436,7 @@ useEffect(() => {
       ) {
         addLog(`Bypassing live login for test role: ${role}`, LogLevel.INFO, LogCategory.AUTH);
         notify(`Bypassing live login for test role: ${role}`, 'info');
-        userToLogin = MOCK_USERS_BY_ROLE[role!] as RosterMember;
+        userToLogin = MOCK_USERS_BY_ROLE[role!] as unknown as RosterMember;
       } else {
         try {
           const response = await fetch(`${API_BASE_URL}/api/login`, {
@@ -502,14 +504,19 @@ useEffect(() => {
           updatedAt: new Date(),
         };
 
-        addLog('Added new lead', LogLevel.SUCCESS, LogLevel.LEAD_MANAGEMENT, { leadId: newAiLead.id, name: artist.name });
+        addLog('Added new lead', LogLevel.SUCCESS, LogCategory.LEAD_MANAGEMENT, { leadId: newAiLead.id, name: artist.name });
 
         setOnboardingRequests((prevOnboarding) => {
             const newOnboardingRequest: OnboardingRequest = {
                 id: artist.id,
+                name: artist.name,
+                email: '',
                 user: {id: artist.id, name: artist.name, role: UserRole.ARTIST},
                 userId: artist.id,
-                status: OnboardingStatus.PENDING,
+                type: 'Lead',
+                date: new Date(),
+                status: 'Pending',
+                requestedRole: UserRole.ARTIST,
                 submittedAt: new Date(),
             };
             if (prevOnboarding.some(r => r.id === newOnboardingRequest.id)) {
@@ -525,7 +532,7 @@ useEffect(() => {
     });
   };
 
-  const handleOnboardingStatusChange = async (id: string, newStatus: ApprovalStatus) => {
+  const handleOnboardingStatusChange = async (id: string, newStatus: 'Approved' | 'Denied') => {
     const request = onboardingRequests.find(r => r.id === id);
     if (!request) return;
 
@@ -556,7 +563,7 @@ useEffect(() => {
 
       setOnboardingRequests(currentRequests =>
         currentRequests.map(req =>
-          req.id === id ? { ...req, status: newStatus === ApprovalStatus.APPROVED ? OnboardingStatus.APPROVED : OnboardingStatus.REJECTED } : req
+          req.id === id ? { ...req, status: newStatus } : req
         )
       );
       addLog(`Onboarding status updated successfully for request ${id}`, LogLevel.SUCCESS, LogCategory.ONBOARDING, { requestId: id, newStatus });

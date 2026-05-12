@@ -5,25 +5,43 @@ import pluginReactConfig from "eslint-plugin-react/configs/recommended.js";
 export default tseslint.config(
   ...tseslint.configs.recommended,
   {
-    ignores: ["dist/**", "server/src/generated/**", "artifacts/**", "cache/**", "*.config.js", "*.config.cjs", "scripts/deploy.cjs", "hardhat.config.cjs", "deployment.test.cjs", "test/deployment.test.cjs"],
+    ignores: [
+      "dist/**",
+      "server/src/generated/**",
+      "artifacts/**",
+      "cache/**",
+      "home/**",
+      "*.config.js",
+      "*.config.cjs",
+      "scripts/deploy.cjs",
+      "hardhat.config.cjs",
+      "deployment.test.cjs",
+      "test/deployment.test.cjs",
+    ],
   },
   {
-    files: ['**/*.{jsx,tsx}'],
+    files: ["**/*.{js,cjs,mjs}"],
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
+  {
+    files: ["**/*.{jsx,tsx}"],
     ...pluginReactConfig,
     settings: {
-        react: {
-            version: 'detect'
-        }
+      react: {
+        version: "detect",
+      },
     },
     rules: {
-        ...pluginReactConfig.rules,
-        "react/react-in-jsx-scope": "off",
-        "react/prop-types": "off",
-    }
+      ...pluginReactConfig.rules,
+      "react/react-in-jsx-scope": "off",
+      "react/prop-types": "off",
+    },
   },
   {
-      languageOptions: {
-          globals: { ...globals.browser, ...globals.node },
-      }
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
   }
 );

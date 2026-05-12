@@ -172,6 +172,10 @@ class KnowledgeGraph {
     return this.connections.get(id) || [];
   }
 
+  public getAllNodes(): Node[] {
+    return this.nodes;
+  }
+
   private async fetchRosterMembers() {
     try {
       const response = await fetch('/api/roster-members.json');
@@ -201,7 +205,7 @@ class KnowledgeGraph {
         })),
       ];
     } catch (error) {
-      loggingService.log('Error fetching roster members', LogLevel.ERROR, LogCategory.SYSTEM, { error: error.message });
+      loggingService.log('Error fetching roster members', LogLevel.ERROR, LogCategory.SYSTEM, { error: error instanceof Error ? error.message : String(error) });
       this.rosterMembers = MOCK_ROSTER.map((member) => ({
         ...member,
         protected: member.role === UserRole.SPONSOR,

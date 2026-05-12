@@ -18,6 +18,5 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["src"],
-  "exclude": ["server"]
+  "include": ["src", "server"]
 }

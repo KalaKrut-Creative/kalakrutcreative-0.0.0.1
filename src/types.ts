@@ -141,6 +141,8 @@ export interface User {
   escrowsAsParty?: EscrowContract[];
   treasury?: TreasuryTransaction[];
   avatar?: string;
+  location?: string;
+  bio?: string;
   xp?: number;
   level?: number;
   password?: string;
@@ -161,10 +163,15 @@ export interface OnboardingRequest {
     email: string;
     type: 'Lead' | 'Join Request';
     date: Date;
-    status: 'Pending' | 'Approved' | 'Denied';
+    status: 'Pending' | 'Approved' | 'Denied' | OnboardingStatus;
     requestedRole: UserRole;
+    role?: UserRole;
     location?: string;
+    bio?: string;
     notes?: string;
+    user?: Pick<User, 'id' | 'name' | 'role'> | null;
+    userId?: string;
+    submittedAt?: Date;
   }
 
 // ========= USER PROFILES =========
@@ -453,6 +460,8 @@ export interface Lead {
   status: string;
   createdAt: Date;
   updatedAt: Date;
+  name?: string;
+  bio?: string;
 }
 
 export interface MarketplaceItem {
@@ -478,6 +487,7 @@ export interface MarketplaceItem {
   updatedAt?: Date;
   category?: string;
   isMock?: boolean;
+  className?: string;
 }
 
 export interface HumanResources {
@@ -518,7 +528,7 @@ export interface SmartContractDraft {
   content: string;
   lastEditedBy: 'User' | 'Admin';
   version: number;
-  status: 'Draft' | 'Pending Review' | 'Negotiation' | 'Active' | 'Rejected' | 'Published';
+  status: 'Draft' | 'Pending Review' | 'Negotiation' | 'Active' | 'Approved' | 'Rejected' | 'Published';
   adminNotes?: string;
   parameters?: string[];
 }
@@ -582,16 +592,16 @@ export interface RosterMember {
   verified: boolean;
   walletAddress?: string;
   assets: {
-    ips: any[];
-    contents: any[];
-    events: any[];
-    products: any[];
-    services: any[];
-    equipment: any[];
-    instruments: any[];
-    tickets: any[];
-    productions?: any[];
-    nfts?: any[];
+    ips: unknown[];
+    contents: unknown[];
+    events: unknown[];
+    products: unknown[];
+    services: unknown[];
+    equipment: unknown[];
+    instruments: unknown[];
+    tickets: unknown[];
+    productions?: unknown[];
+    nfts?: unknown[];
   };
   rating: number;
   subscriberOnly: {
@@ -728,8 +738,11 @@ export interface IPFSAsset {
   size: string;
   cid: string;
   url: string;
-  status: 'Uploading' | 'Pinned' | 'Minted';
-  timestamp: string;
+  status: 'Uploading' | 'Pinned' | 'Minted' | 'Fractionalized';
+  timestamp?: string;
+  contractAddress?: string;
+  tokenId?: string | number;
+  fractionalizerAddress?: string;
 }
 
 export interface SupportTicket {
@@ -819,6 +832,7 @@ export interface Artist {
   id: string;
   name: string;
   bio: string;
+  genres?: string[];
 }
 
 export interface JoinRequest {

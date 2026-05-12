@@ -266,45 +266,45 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                     Verifiable Assets from Knowledge Graph
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    {member.assets.ips > 0 && (
+                    {(member.assets.ips?.length ?? 0) > 0 && (
                       <Badge
                         icon={Layers}
-                        label={`${member.assets.ips} IPs`}
+                        label={`${member.assets.ips?.length ?? 0} IPs`}
                         color="purple"
                       />
                     )}
-                    {member.assets.events > 0 && (
+                    {(member.assets.events?.length ?? 0) > 0 && (
                       <Badge
                         icon={Calendar}
-                        label={`${member.assets.events} Events`}
+                        label={`${member.assets.events?.length ?? 0} Events`}
                         color="pink"
                       />
                     )}
-                    {member.assets.services > 0 && (
+                    {(member.assets.services?.length ?? 0) > 0 && (
                       <Badge
                         icon={Briefcase}
-                        label={`${member.assets.services} Services`}
+                        label={`${member.assets.services?.length ?? 0} Services`}
                         color="blue"
                       />
                     )}
-                    {member.assets.productions > 0 && (
+                    {(member.assets.productions?.length ?? 0) > 0 && (
                       <Badge
                         icon={Headphones}
-                        label={`${member.assets.productions} Productions`}
+                        label={`${member.assets.productions?.length ?? 0} Productions`}
                         color="orange"
                       />
                     )}
-                    {member.assets.nfts > 0 && (
+                    {(member.assets.nfts?.length ?? 0) > 0 && (
                       <Badge
                         icon={Ticket}
-                        label={`${member.assets.nfts} NFTs`}
+                        label={`${member.assets.nfts?.length ?? 0} NFTs`}
                         color="green"
                       />
                     )}
-                    {member.assets.ips === 0 &&
-                      member.assets.events === 0 &&
-                      member.assets.services === 0 &&
-                      member.assets.productions === 0 && (
+                    {(member.assets.ips?.length ?? 0) === 0 &&
+                      (member.assets.events?.length ?? 0) === 0 &&
+                      (member.assets.services?.length ?? 0) === 0 &&
+                      (member.assets.productions?.length ?? 0) === 0 && (
                         <span className="text-xs text-kala-600 italic">
                           No public assets linked in the Knowledge Graph.
                         </span>

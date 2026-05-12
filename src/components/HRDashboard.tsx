@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 
-const HRDashboard: React.FC = () => {
+const HRDashboard: React.FC<{ onNavigate?: (view: string) => void }> = () => {
   const { notify } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [activeTab, setActiveTab] = useState<'directory' | 'payroll'>(

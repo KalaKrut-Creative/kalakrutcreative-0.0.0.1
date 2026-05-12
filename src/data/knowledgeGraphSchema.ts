@@ -36,6 +36,7 @@ export interface Artist {
   musicBrainzId?: string;
   name: string;
   bio: string;
+  genres?: string[];
   type: 'person' | 'group' | 'producer'; // Expanded type
 }
 

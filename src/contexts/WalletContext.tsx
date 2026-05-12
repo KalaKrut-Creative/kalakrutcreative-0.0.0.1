@@ -1,7 +1,7 @@
 import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
 import { AppKitProvider, useAppKit } from '@reown/appkit/react';
 import { web3Modal } from '../wallet/web3modal';
-import { BrowserProvider, ethers } from 'ethers';
+import { BrowserProvider, JsonRpcSigner, ethers } from 'ethers';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 
 // --- Types and Interfaces ---
@@ -55,7 +55,9 @@ interface WalletContextType {
   isConnected: boolean;
   address?: string;
   provider?: BrowserProvider;
+  signer?: JsonRpcSigner;
   open: () => Promise<void>;
+  connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   getChainId: () => number | undefined;
   signMessage: (message: string) => Promise<string | undefined>;
@@ -110,6 +112,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { address, networkId, isConnected, provider: walletProvider, open, disconnect } = useAppKit();
 
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
+    const [signer, setSigner] = useState<JsonRpcSigner | undefined>();
     const [balances, setBalances] = useState<Balances>(initialBalances);
 
     const openModal = useCallback(async () => {
@@ -124,9 +127,11 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
       if (isConnected && walletProvider) {
         const ethersProvider = new BrowserProvider(walletProvider);
         setProvider(ethersProvider);
+        ethersProvider.getSigner().then(setSigner).catch(() => setSigner(undefined));
       } else {
         // If wallet is disconnected, revert to initial mock balances.
         setProvider(undefined);
+        setSigner(undefined);
         setBalances(initialBalances);
       }
     }, [isConnected, walletProvider]);
@@ -268,7 +273,9 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         isConnected,
         address,
         provider,
+        signer,
         open: openModal,
+        connect: openModal,
         disconnect,
         getChainId: () => networkId,
         signMessage,

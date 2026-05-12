@@ -4,12 +4,12 @@ import { Contract, parseEther } from 'ethers';
 import { useWallet } from "../contexts/WalletContext"; // <-- Import the new hook
 import contractABI from "../abis/ContractFactory.json";
 import { MOCK_CONTRACTS } from "../mockData";
-import { SmartContractDraft } from "@/types";
+import { SmartContractDraft, UserRole } from "@/types";
 
 // The address of the deployed ContractFactory
 const contractAddress = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9";
 
-const ContractFactory: React.FC = () => {
+const ContractFactory: React.FC<{ currentUserRole?: UserRole }> = () => {
     // Get wallet state and functions from context
     const { signer, isConnected, open } = useWallet();
 

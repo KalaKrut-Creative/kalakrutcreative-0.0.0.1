@@ -395,7 +395,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({
 
     try {
       const signer = await provider.getSigner();
-      const factory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactory.abi, signer);
+      const factory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactory, signer);
       const tx = await factory.createFractionalizer(
         `${asset.name} Fractions`,
         `FRAC-${asset.name.substring(0, 3).toUpperCase()}`,

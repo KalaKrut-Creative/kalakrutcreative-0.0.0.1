@@ -75,7 +75,7 @@ const AdminContracts: React.FC<AdminContractsProps> = ({ currentUserRole }) => {
             DAO_GOVERNOR: () => mockContractListings.filter(c => c.type === 'DAO'),
             DAO_MEMBER: () => mockContractListings.filter(c => c.assignedTo === 'DAO_MEMBER' && c.status === 'Voting Active'),
         };
-        return roles[currentUserRole as keyof typeof roles] ? roles[currentUserRole as keyof typeof roles]() : [];
+        return roles[currentUserRole as unknown as keyof typeof roles] ? roles[currentUserRole as unknown as keyof typeof roles]() : [];
     }, [currentUserRole]);
 
     const renderRoleIcon = (role: string) => {
