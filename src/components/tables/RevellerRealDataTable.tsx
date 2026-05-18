@@ -12,7 +12,6 @@ import { RevellerProfile, UserRole } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { useTableState } from '@/hooks/useTableState';
 import { DataTablePagination } from '@/components/tables/DataTablePagination';
-import { MOCK_USERS_BY_ROLE } from '@/mockData'; // Import mock data
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
@@ -61,21 +60,30 @@ const RevellerRealDataTable = ({ currentUserRole, currentUserId }: { currentUser
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/roster-members.json');
-        if (!response.ok) {
-          throw new Error(`Failed to fetch revellers: ${response.statusText}`);
+        // First, try to fetch from the live API
+        const response = await fetch('/api/revellers');
+        if (response.ok) {
+          const data: RevellerProfile[] = await response.json();
+          setRevellers(data);
+          notify('Successfully loaded real-time reveller data.', 'success');
+        } else {
+          // If the live API fails, throw an error to fall back to the mock data file
+          throw new Error('Live API not available. Trying mock data.');
         }
-        const data: RevellerProfile[] = await response.json();
-        setRevellers(data.filter((user: any) => user.role === UserRole.REVELLER));
-        notify('Successfully loaded real-time reveller data.', 'success');
-      } catch (e: any) {
-        console.error("API Error:", e.message);
-        // Fallback to mock data
-        notify('Could not load real-time data. Displaying mock data instead.', 'warn');
-        const mockRevellers = Object.values(MOCK_USERS_BY_ROLE).filter(
-          (user) => user.role === UserRole.REVELLER
-        ) as unknown as RevellerProfile[];
-        setRevellers(mockRevellers);
+      } catch (e) {
+        // If the live API fetch fails, try to fetch from the mock data file
+        try {
+          const response = await fetch('/revellers.json');
+          if (!response.ok) {
+            throw new Error(`Failed to fetch revellers: ${response.statusText}`);
+          }
+          const data: RevellerProfile[] = await response.json();
+          setRevellers(data);
+          notify('Could not load real-time data. Displaying mock data instead.', 'warn');
+        } catch (error: any) {
+          console.error("API Error:", error.message);
+          notify('Failed to load both live and mock data for revellers.', 'error');
+        }
       } finally {
         setIsLoading(false);
       }
