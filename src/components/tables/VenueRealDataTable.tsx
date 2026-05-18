@@ -19,6 +19,11 @@ import { contractAddresses } from '@/data/contractAddresses';
 import KalaKrutTokenABI from '@/abis/KalaKrutToken.json';
 import { ethers } from 'ethers';
 
+interface VenueRealDataTableProps {
+  currentUserRole: UserRole;
+  currentUserId: string;
+}
+
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
     onClick={onClick}
@@ -46,7 +51,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const VenueRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
+const VenueRealDataTable: React.FC<VenueRealDataTableProps> = ({ currentUserRole, currentUserId }) => {
   const [allVenues, setAllVenues] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +75,7 @@ const VenueRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         const transferFilter = tokenContract.filters.Transfer(null, null, null);
         const transferEvents = await tokenContract.queryFilter(transferFilter);
 
-        const venueAddresses = [...new Set(transferEvents.map(event => event.args.to))];
+        const venueAddresses = [...new Set(transferEvents.map((event: any) => event.args.to))];
         
         const venuePromises = venueAddresses.map(async (address: string) => {
           const response = await fetch(`${API_BASE_URL}/api/users?walletAddress=${address}&role=VENUE`, { credentials: 'include' });
@@ -102,7 +107,7 @@ const VenueRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         addLog(`Fetched ${apiData.length} venues from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
       } else {
         addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/venues.json');
+        const mockResponse = await fetch('/venues.json');
         if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
         apiData = await mockResponse.json();
         notify('Displaying mock data. Wallet not connected and API failed.', 'warn');

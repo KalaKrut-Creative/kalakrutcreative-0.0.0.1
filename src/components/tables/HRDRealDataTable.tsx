@@ -54,23 +54,25 @@ const HRDRealDataTable = () => {
     addLog("Fetching HR data.", LogLevel.INFO, LogCategory.DATA);
 
     try {
-        let data;
         const response = await fetch(`${API_BASE_URL}/api/human-resources`);
-        if(response.ok) {
-            data = await response.json();
+        if (response.ok) {
+            const data = await response.json();
+            setStaff(data);
             addLog("Successfully fetched HR data from API.", LogLevel.SUCCESS, LogCategory.API);
         } else {
             throw new Error('API fetch failed, attempting fallback.');
         }
-        setStaff(data);
     } catch (apiError: any) {
         addLog(apiError.message, LogLevel.WARN, LogCategory.API);
         try {
-            const fallbackResponse = await fetch('/api/human-resources.json');
-            if (!fallbackResponse.ok) throw new Error('Fallback data not available.');
-            const data = await fallbackResponse.json();
-            setStaff(data);
-            notify('Could not reach server. Displaying local data.', 'warn');
+            const fallbackResponse = await fetch('/human-resources.json');
+            if (fallbackResponse.ok) {
+                const data = await fallbackResponse.json();
+                setStaff(data);
+                notify('Could not reach server. Displaying local data.', 'warn');
+            } else {
+                throw new Error('Fallback data not available.');
+            }
         } catch (fallbackError: any) {
             const finalError = `Critical: Failed to load any HR data: ${fallbackError.message}`;
             addLog(finalError, LogLevel.CRITICAL, LogCategory.DATA);
@@ -89,8 +91,6 @@ const HRDRealDataTable = () => {
   const handleAction = (staffMember: HumanResources) => {
     addLog(`Viewing details for staff: ${staffMember.name}`, LogLevel.INFO, LogCategory.GENERAL);
     notify(`Displaying details for ${staffMember.name}.`, 'info');
-    // In a real app, this would likely navigate to a user detail page
-    // e.g., router.push(`/staff/${staffMember.id}`);
   };
 
   const filteredStaff = useMemo(() => {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { MOCK_TICKETS } from '@/mockData';
+import { MOCK_SUPPORT_TICKETS } from '@/mockData';
 import { useAuth } from '@/contexts/AuthContext';
-import { SupportTicket } from '@/types';
+import { SupportTicket, SupportTicketStatus, TicketPriority } from '@/types';
 import { Button } from '@/components/ui/Button';
 
 const MySupportTickets = () => {
@@ -11,7 +11,7 @@ const MySupportTickets = () => {
   useEffect(() => {
     if (currentUser) {
       // In a real app, you'd fetch this from an API endpoint like /api/support/my-tickets
-      const userTickets = MOCK_TICKETS.filter(ticket => ticket.userId === currentUser.id);
+      const userTickets = MOCK_SUPPORT_TICKETS.filter(ticket => ticket.userId === currentUser.id);
       setMyTickets(userTickets);
     }
   }, [currentUser]);
@@ -20,6 +20,37 @@ const MySupportTickets = () => {
     // Placeholder for ticket creation logic
     alert('Redirecting to new ticket creation form...');
   };
+
+  const getStatusClass = (status: SupportTicketStatus) => {
+    switch (status) {
+      case SupportTicketStatus.OPEN:
+        return 'bg-green-500/20 text-green-300';
+      case SupportTicketStatus.IN_PROGRESS:
+        return 'bg-blue-500/20 text-blue-300';
+      case SupportTicketStatus.RESOLVED:
+        return 'bg-purple-500/20 text-purple-300';
+      case SupportTicketStatus.CLOSED:
+        return 'bg-gray-500/20 text-gray-300';
+      default:
+        return 'bg-gray-500/20 text-gray-300';
+    }
+  };
+
+  const getPriorityClass = (priority: TicketPriority) => {
+    switch (priority) {
+      case TicketPriority.CRITICAL:
+        return 'text-red-500';
+      case TicketPriority.HIGH:
+        return 'text-red-400';
+      case TicketPriority.MEDIUM:
+        return 'text-yellow-400';
+      case TicketPriority.LOW:
+        return 'text-blue-400';
+      default:
+        return 'text-gray-400';
+    }
+  };
+
 
   return (
     <div className="bg-kala-900 text-white p-8 rounded-lg shadow-lg animate-in fade-in">
@@ -39,15 +70,14 @@ const MySupportTickets = () => {
                 </div>
                 <div className="text-right">
                     <span
-                        className={`px-3 py-1 text-xs font-bold rounded-full ${ticket.status === 'Open' ? 'bg-green-500/20 text-green-300' : ticket.status === 'Closed' ? 'bg-red-500/20 text-red-300' : 'bg-blue-500/20 text-blue-300'}`}>
+                        className={`px-3 py-1 text-xs font-bold rounded-full ${getStatusClass(ticket.status)}`}>
                         {ticket.status}
                     </span>
-                    <p className={`text-sm font-bold mt-2 ${ticket.priority === 'High' ? 'text-red-400' : ticket.priority === 'Medium' ? 'text-yellow-400' : 'text-gray-400'}`}>
+                    <p className={`text-sm font-bold mt-2 ${getPriorityClass(ticket.priority)}`}>
                         {ticket.priority} Priority
                     </p>
                 </div>
               </div>
-              <p className="text-kala-300 mt-4">{ticket.description}</p>
             </div>
           ))}
         </div>

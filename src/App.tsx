@@ -19,6 +19,7 @@ import {
   ArtistProfile as IArtistProfile,
   Artist,
   OnboardingRequest,
+  OnboardingStatus,
   Lead,
   RosterMember
 } from '@/types';
@@ -290,8 +291,8 @@ const AppContent: React.FC = () => {
                     addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
                     navigate('pending');
                     break;
-                case 'DENIED':
-                    addLog('Join request was denied, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
+                case 'REJECTED':
+                    addLog('Join request was rejected, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
                     notify('Your previous join request was not approved. You may submit a new one.', 'info');
                     navigate('join_request');
                     break;
@@ -515,7 +516,7 @@ useEffect(() => {
                 userId: artist.id,
                 type: 'Lead',
                 date: new Date(),
-                status: 'Pending',
+                status: OnboardingStatus.PENDING,
                 requestedRole: UserRole.ARTIST,
                 submittedAt: new Date(),
             };
@@ -536,7 +537,9 @@ useEffect(() => {
     const request = onboardingRequests.find(r => r.id === id);
     if (!request) return;
 
-    addLog(`Updating onboarding status for request ${id} to ${newStatus}`, LogLevel.INFO, LogCategory.ONBOARDING, { requestId: id, newStatus });
+    const newOnboardingStatus = newStatus === 'Approved' ? OnboardingStatus.APPROVED : OnboardingStatus.REJECTED;
+
+    addLog(`Updating onboarding status for request ${id} to ${newOnboardingStatus}`, LogLevel.INFO, LogCategory.ONBOARDING, { requestId: id, newStatus: newOnboardingStatus });
 
     let url = '';
     let options: RequestInit = { method: 'POST', credentials: 'include' }; 
@@ -563,10 +566,10 @@ useEffect(() => {
 
       setOnboardingRequests(currentRequests =>
         currentRequests.map(req =>
-          req.id === id ? { ...req, status: newStatus } : req
+          req.id === id ? { ...req, status: newOnboardingStatus } : req
         )
       );
-      addLog(`Onboarding status updated successfully for request ${id}`, LogLevel.SUCCESS, LogCategory.ONBOARDING, { requestId: id, newStatus });
+      addLog(`Onboarding status updated successfully for request ${id}`, LogLevel.SUCCESS, LogCategory.ONBOARDING, { requestId: id, newStatus: newOnboardingStatus });
       notify(`Request ${id} has been ${newStatus.toLowerCase()}.`, 'success');
     } catch (error) {
         let message = 'An unknown error occurred.';
@@ -949,7 +952,7 @@ useEffect(() => {
                 return (currentUser.role === UserRole.ADMIN ||
                   currentUser.role === UserRole.DAO_GOVERNOR ||
                   currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <TreasuryPage />
+                    <TreasuryPage currentUserRole={currentUser.role} currentUserId={currentUser.id} />
                 ) : (
                   <div>Access Denied</div>
                 );

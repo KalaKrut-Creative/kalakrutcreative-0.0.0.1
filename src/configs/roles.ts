@@ -1,4 +1,3 @@
-
 import { UserRole } from '../types';
 
 interface NavItem {
@@ -92,6 +91,30 @@ export const ROLE_NAV_CONFIG: Record<UserRole, NavItem[]> = {
     { label: 'Leads & AI', view: 'leads_and_ai', icon: 'BrainCircuit' },
     { label: 'Contracts', view: 'contracts_dashboard', icon: 'FileText' },
     { label: 'Services Hub', view: 'services', icon: 'Briefcase' },
+  ],
+
+  [UserRole.VENUE]: [
+    { label: 'Booking Hub', view: 'booking', icon: 'Calendar' },
+    { label: 'My Profile', view: 'profile', icon: 'User' },
+    { label: 'Contracts', view: 'contracts_dashboard', icon: 'FileText' },
+  ],
+
+  [UserRole.SPONSOR]: [
+    { label: 'Marketplace', view: 'marketplace', icon: 'ShoppingCart' },
+    { label: 'My Profile', view: 'profile', icon: 'User' },
+    { label: 'Contracts', view: 'contracts_dashboard', icon: 'FileText' },
+  ],
+
+  [UserRole.ORGANIZER]: [
+    { label: 'Booking Hub', view: 'booking', icon: 'Calendar' },
+    { label: 'Creative Studio', view: 'studio', icon: 'Paintbrush' },
+    { label: 'Contracts', view: 'contracts_dashboard', icon: 'FileText' },
+  ],
+
+  [UserRole.SERVICE_PROVIDER]: [
+    { label: 'Services Hub', view: 'services', icon: 'Briefcase' },
+    { label: 'My Profile', view: 'profile', icon: 'User' },
+    { label: 'Contracts', view: 'contracts_dashboard', icon: 'FileText' },
   ],
 
   [UserRole.DAO_MEMBER]: [

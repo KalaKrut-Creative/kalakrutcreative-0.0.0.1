@@ -1,7 +1,7 @@
 import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
 import { AppKitProvider, useAppKit } from '@reown/appkit/react';
 import { web3Modal } from '../wallet/web3modal';
-import { BrowserProvider, JsonRpcSigner, ethers } from 'ethers';
+import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers } from 'ethers';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 
 // --- Types and Interfaces ---
@@ -88,7 +88,7 @@ function timeout<T>(ms: number, promise: Promise<T>): Promise<T> {
 // --- Main Provider Component ---
 export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <AppKitProvider config={web3Modal}>
+    <AppKitProvider {...web3Modal}>
       <WalletLogic>{children}</WalletLogic>
     </AppKitProvider>
   );
@@ -109,23 +109,37 @@ const platformWallet = { kala: 0, matic: 0 }; // Mock platform wallet for collec
 
 // --- WalletLogic Component ---
 const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { address, networkId, isConnected, provider: walletProvider, open, disconnect } = useAppKit();
+    const { state, disconnect, open } = useAppKit();
+    const { address, networkId, isConnected } = state || {};
+    const walletProvider = state?.provider;
 
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
     const [signer, setSigner] = useState<JsonRpcSigner | undefined>();
     const [balances, setBalances] = useState<Balances>(initialBalances);
 
     const openModal = useCallback(async () => {
-      try {
-        await open();
-      } catch (err) {
-        console.error('Modal open error:', err);
-      }
+        if(open) {
+            try {
+                await open();
+            } catch (err) {
+                console.error('Modal open error:', err);
+            }
+        }
     }, [open]);
+
+    const disconnectWallet = useCallback(async () => {
+        if(disconnect) {
+            try {
+                await disconnect();
+            } catch (err) {
+                console.error('Modal disconnect error:', err);
+            }
+        }
+    }, [disconnect]);
 
     useEffect(() => {
       if (isConnected && walletProvider) {
-        const ethersProvider = new BrowserProvider(walletProvider);
+        const ethersProvider = new BrowserProvider(walletProvider as Eip1193Provider);
         setProvider(ethersProvider);
         ethersProvider.getSigner().then(setSigner).catch(() => setSigner(undefined));
       } else {
@@ -245,7 +259,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         }
         const hexChainId = `0x${parseInt(chainId, 10).toString(16)}`;
         try {
-          await walletProvider.request({
+          await (walletProvider as Eip1193Provider).request({
             method: 'wallet_switchEthereumChain',
             params: [{ chainId: hexChainId }],
           });
@@ -256,7 +270,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
               return;
             }
             try {
-              await walletProvider.request({
+              await (walletProvider as Eip1193Provider).request({
                 method: 'wallet_addEthereumChain',
                 params: [networks[chainId]],
               });
@@ -270,13 +284,13 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
       }, [walletProvider]);
 
     const value: WalletContextType = {
-        isConnected,
+        isConnected: isConnected || false,
         address,
         provider,
         signer,
         open: openModal,
         connect: openModal,
-        disconnect,
+        disconnect: disconnectWallet,
         getChainId: () => networkId,
         signMessage,
         balances,

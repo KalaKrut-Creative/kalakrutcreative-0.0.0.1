@@ -20,7 +20,7 @@ import { Loader2, Download } from 'lucide-react';
 import { DataTablePagination } from './DataTablePagination';
 
 // SURGICAL FIX: Import the mock data file directly.
-import mockProposalData from '../../../public/api/proposals.json';
+import mockProposalData from '../../../public/proposals.json';
 
 const StatusPill: React.FC<{ status: any }> = ({ status }) => {
     const statusDisplay = (status ? String(status) : 'NO STATUS').toUpperCase();

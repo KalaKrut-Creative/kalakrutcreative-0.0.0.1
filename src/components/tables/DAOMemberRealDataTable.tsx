@@ -99,7 +99,7 @@ const DAOMemberRealDataTable = ({ currentUserRole, currentUserId }: { currentUse
         addLog(`Fetched ${apiData.length} members from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
       } else {
         addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/dao-members.json');
+        const mockResponse = await fetch('/dao-members.json');
         if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
         apiData = await mockResponse.json();
         notify('Displaying mock data. Wallet not connected and API failed.', 'warn');

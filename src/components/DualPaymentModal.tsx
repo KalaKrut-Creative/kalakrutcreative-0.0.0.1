@@ -4,6 +4,7 @@ import { X, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import TokenExchange from './TokenExchange'; 
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT } from '@/config';
+import blockchainService from '../services/blockchainService';
 
 interface DualPaymentModalProps {
   isOpen: boolean;
@@ -18,14 +19,46 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
   const [cryptoDetails, setCryptoDetails] = useState<any>(null);
   const platformFee = ((serviceCost * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
 
-  const handleCryptoTransactionStart = (details: any) => {
+  const handleCryptoTransactionStart = async (details: any) => {
     setCryptoDetails(details);
     setTransactionState('pending');
-    // Simulate crypto transaction
-    setTimeout(() => {
-      // In a real app, you would interact with a wallet/blockchain here
-      setTransactionState('success');
-    }, 3000);
+
+    // In a real app, this would be a treasury or service provider address
+    const recipientAddress = '0x000000000000000000000000000000000000dEaD';
+
+    // Mock rates for conversion. In a real app, this should come from a reliable price feed.
+    const RATES: Record<string, number> = {
+        eth: 2200,
+        kala: 0.15,
+        usd: 1,
+        eur: 1.09,
+        inr: 0.012,
+        matic: 0.55,
+    };
+
+    try {
+      // We need to convert the amount to ETH because sendTransaction expects it.
+      const fromRate = RATES[details.fromCurrency as keyof typeof RATES] || 0;
+      const amountInUsd = parseFloat(details.amount) * fromRate;
+      const ethRate = RATES['eth'] || 2200; // fallback
+      const amountInEth = amountInUsd / ethRate;
+
+      if (amountInEth <= 0) {
+        throw new Error("Calculated amount is zero or negative.");
+      }
+
+      const receipt = await blockchainService.sendTransaction(recipientAddress, amountInEth.toString());
+
+      if (receipt) {
+        console.log('Transaction successful:', receipt);
+        setTransactionState('success');
+      } else {
+        throw new Error('Transaction failed to return a receipt.');
+      }
+    } catch (error) {
+      console.error('Crypto transaction failed:', error);
+      setTransactionState('error');
+    }
   };
 
   if (!isOpen) return null;
@@ -37,7 +70,7 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
           <div className="flex flex-col items-center justify-center h-48">
             <Loader2 className="w-12 h-12 text-kala-secondary animate-spin" />
             <p className="mt-4 text-lg text-white font-semibold">Processing Transaction...</p>
-            <p className="text-sm text-kala-400">Please wait</p>
+            <p className="text-sm text-kala-400">Please wait for wallet confirmation</p>
           </div>
         );
       case 'success':

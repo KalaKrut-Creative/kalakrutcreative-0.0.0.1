@@ -7,7 +7,7 @@ const AdminSupportPage: React.FC = () => {
       <h1 className="text-2xl font-bold mb-4">Admin Support Dashboard</h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        <SupportRequestsExamplesTable />
+        <SupportRequestsRealDataTable />
         <SupportRequestsRealDataTable />
       </div>
     </div>

@@ -12,8 +12,8 @@ import {
   Unlock,
   ShieldCheck,
 } from 'lucide-react';
-import { SupportTicket, ModerationCase } from '../types';
-import { MOCK_TICKETS } from '../mockData'; // Fallback if no props
+import { SupportTicket, ModerationCase, SupportTicketStatus, TicketPriority } from '@/types';
+import { MOCK_SUPPORT_TICKETS } from '@/mockData'; // Fallback if no props
 
 interface AdminSupportProps {
   moderationCases?: ModerationCase[];
@@ -35,7 +35,7 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
   // Moderation State
   const [modFilterStatus, setModFilterStatus] = useState('All');
 
-  const filteredTickets = MOCK_TICKETS.filter((t) => {
+  const filteredTickets = MOCK_SUPPORT_TICKETS.filter((t) => {
     return (
       (filterTier === 'All' || t.tier === filterTier) &&
       (filterStatus === 'All' || t.status === filterStatus)
@@ -156,9 +156,9 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
                   onChange={(e) => setFilterStatus(e.target.value)}
                 >
                   <option value="All">All Status</option>
-                  <option value="Open">Open</option>
-                  <option value="In Progress">In Progress</option>
-                  <option value="Resolved">Resolved</option>
+                  <option value={SupportTicketStatus.OPEN}>Open</option>
+                  <option value={SupportTicketStatus.IN_PROGRESS}>In Progress</option>
+                  <option value={SupportTicketStatus.RESOLVED}>Resolved</option>
                 </select>
               </div>
             </div>
@@ -175,9 +175,9 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
                       </span>
                       <span
                         className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase border ${
-                          ticket.status === 'Open'
+                          ticket.status === SupportTicketStatus.OPEN
                             ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                            : ticket.status === 'In Progress'
+                            : ticket.status === SupportTicketStatus.IN_PROGRESS
                               ? 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
                               : 'bg-green-500/10 text-green-400 border-green-500/20'
                         }`}
@@ -203,11 +203,15 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
                   <div className="flex items-center gap-4">
                     <div
                       className={`px-2 py-1 rounded text-xs font-bold ${
-                        ticket.priority === 'Critical'
+                        ticket.priority === TicketPriority.CRITICAL
                           ? 'text-red-500 bg-red-500/10'
-                          : ticket.priority === 'High'
+                          : ticket.priority === TicketPriority.HIGH
                             ? 'text-orange-500 bg-orange-500/10'
-                            : 'text-blue-500 bg-blue-500/10'
+                            : ticket.priority === TicketPriority.MEDIUM
+                              ? 'text-yellow-500 bg-yellow-500/10'
+                              : ticket.priority === TicketPriority.LOW
+                                ? 'text-blue-500 bg-blue-500/10'
+                                : 'text-gray-400 bg-gray-500/10'
                       }`}
                     >
                       {ticket.priority}

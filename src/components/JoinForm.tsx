@@ -19,23 +19,34 @@ const JoinForm: React.FC<JoinFormProps> = ({ onComplete, onBlockUser }) => {
   const { address: walletAddress } = useWallet();
 
   const renderFormForRole = () => {
-    const initialData = {
+    // Create a base user object that satisfies the required fields of the User type.
+    const baseUser = {
+      id: '', // Dummy ID for type compliance on creation
+      role: selectedRole,
       walletAddress: walletAddress || ''
+    };
+
+    // ArtistProfile extends User, so it expects the properties directly.
+    const artistInitialData = baseUser;
+
+    // Other profiles have a nested `user` object.
+    const nestedInitialData = {
+      user: baseUser
     };
     
     switch (selectedRole) {
       case UserRole.ARTIST:
-        return <ArtistForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
+        return <ArtistForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={artistInitialData} />;
       case UserRole.VENUE:
-        return <VenueForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
+        return <VenueForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={nestedInitialData} />;
       case UserRole.ORGANIZER:
-        return <OrganizerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
+        return <OrganizerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={nestedInitialData} />;
       case UserRole.REVELLER:
-        return <RevellerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
+        return <RevellerForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={nestedInitialData} />;
       case UserRole.SPONSOR:
-        return <SponsorForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
+        return <SponsorForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={nestedInitialData} />;
       case UserRole.SERVICE_PROVIDER:
-          return <ServiceProviderForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={initialData} />;
+          return <ServiceProviderForm onComplete={onComplete} onBlockUser={onBlockUser} role={selectedRole} initialData={nestedInitialData} />;
       default:
         return <p className="text-red-400">Please select a valid role.</p>;
     }

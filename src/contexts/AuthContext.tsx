@@ -158,6 +158,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             email,
             password,
             role,
+            avatar: '', 
+            xp: 0, 
+            level: 1, 
+            coverImage: '', 
+            bio: '', 
+            description: '', // Added description property
+            location: '', 
+            genres: [], 
+            verified: false, 
+            pressKit: { photos: [], topTracks: [], techRiderUrl: '', socials: [] }, 
+            stats: { gigsCompleted: 0, activeGigs: 0, rating: 0, responseTime: 'N/A' },
             onboardingComplete: false,
           };
           await addUser(newProfile);

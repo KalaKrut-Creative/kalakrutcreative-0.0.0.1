@@ -8,7 +8,7 @@ import {
   TableRow,
 } from "./Table";
 import { Button } from '@/components/ui/Button';
-import { SupportTicket } from '@/types';
+import { SupportTicket, TicketPriority, SupportTicketStatus } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
@@ -16,21 +16,7 @@ import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Search } from 'lucide-react';
 
 // SURGICAL FIX: Import the mock data file directly.
-import mockSupportData from '@/../public/api/support-tickets.json';
-
-enum SupportTicketStatus {
-    OPEN = 'Open',
-    IN_PROGRESS = 'In Progress',
-    RESOLVED = 'Resolved',
-    CLOSED = 'Closed',
-}
-
-enum TicketPriority {
-    LOW = 'Low',
-    MEDIUM = 'Medium',
-    HIGH = 'High',
-    CRITICAL = 'Critical',
-}
+import mockSupportData from '@/../public/support-tickets.json';
 
 const StatusPill: React.FC<{ status: SupportTicketStatus }> = ({ status }) => {
     const statusStyle = {
@@ -84,7 +70,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
     } catch (apiError) {
         addLog(`API fetch failed, falling back to imported mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
-        setAllSupportRequests(mockSupportData); // Use the directly imported data.
+        setAllSupportRequests(mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: 'Technical', tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as any);
         if (process.env.NODE_ENV === 'development') {
           notify('Displaying mock data. Server not reachable.', 'warn');
         }
@@ -207,8 +193,8 @@ const SupportRequestsRealDataTable: React.FC = () => {
               <TableCell className="font-mono text-xs">{request.id}</TableCell>
               <TableCell className="font-medium">{request.userName}</TableCell>
               <TableCell>{request.subject}</TableCell>
-              <TableCell><StatusPill status={request.status} /></TableCell>
-              <TableCell><PriorityPill priority={request.priority} /></TableCell>
+              <TableCell><StatusPill status={request.status as SupportTicketStatus} /></TableCell>
+              <TableCell><PriorityPill priority={request.priority as TicketPriority} /></TableCell>
               <TableCell className="text-right">
                 <div className="flex gap-2 justify-end">
                     {request.status !== SupportTicketStatus.CLOSED && (

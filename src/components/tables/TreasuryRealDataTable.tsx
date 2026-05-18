@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
-import TreasuryABI from '@/../artifacts/contracts/Treasury.sol/Treasury.json';
+import TreasuryABI from '@/abis/Treasury.json';
 import { ethers } from 'ethers';
 import { API_BASE_URL } from '@/config';
 import { Loader2, Search } from 'lucide-react';
@@ -85,7 +85,7 @@ const TreasuryRealDataTable: React.FC = () => {
           addLog(`Fetched ${apiData.length} off-chain transactions from REAL API.`, LogLevel.INFO, LogCategory.API);
         } else {
           addLog(`Real API failed or did not return JSON. Falling back to mock data.`, LogLevel.WARN, LogCategory.API);
-          const mockResponse = await fetch('/api/treasury_transactions.json');
+          const mockResponse = await fetch('/treasury_transactions.json');
           if (mockResponse.ok) {
             apiData = await mockResponse.json();
             addLog(`Loaded ${apiData.length} transactions from MOCK file.`, LogLevel.INFO, LogCategory.DATA);

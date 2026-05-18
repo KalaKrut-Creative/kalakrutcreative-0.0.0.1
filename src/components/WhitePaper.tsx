@@ -13,11 +13,11 @@ const WhitePaper: React.FC = () => {
   const handleDownload = () => {
     const element = document.getElementById('whitepaper-content');
     const opt = {
-      margin: [0.5, 0.5, 0.5, 0.5],
+      margin: [0.5, 0.5, 0.5, 0.5] as [number, number, number, number],
       filename: 'KalaKrut_Litepaper_v3.0.1.pdf',
-      image: { type: 'jpeg', quality: 0.98 },
+      image: { type: 'jpeg' as 'jpeg', quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' },
+      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' as 'portrait' },
     };
 
     // Temporarily adjust styles for PDF generation
@@ -95,7 +95,7 @@ const WhitePaper: React.FC = () => {
           <p className="text-slate-700 leading-relaxed">
             Unlike traditional agencies that take 15-20% commissions, KalaKrut
             operates as a social enterprise, utilizing smart contracts to
-            enforce transparent, low-fee (&lt; 6%) transactions while
+            enforce transparent, low-fee ({'< 6%'}) transactions while
             empowering the community to govern the platform's treasury.
           </p>
         </section>

@@ -22,7 +22,10 @@ import {
   ProposalStatus,
   ApprovalStatus,
   User,
-  CollabProposal
+  CollabProposal,
+  TicketPriority,
+  SupportTicketStatus,
+  TransactionStatus,
 } from './types';
 
 const mockUser: User = {
@@ -40,7 +43,7 @@ export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
         email: 'testuser@example.com',
         type: 'Lead',
         date: new Date('2023-10-28T10:00:00Z'),
-        status: 'Pending',
+        status: OnboardingStatus.PENDING,
         requestedRole: UserRole.ARTIST,
         notes: 'Digital artist with a focus on generative art. Interested in learning about the NFT minting process.'
     },
@@ -50,7 +53,7 @@ export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
         email: 'testuser@example.com',
         type: 'Join Request',
         date: new Date('2023-10-27T15:30:00Z'),
-        status: 'Pending',
+        status: OnboardingStatus.PENDING,
         requestedRole: UserRole.SPONSOR,
         notes: 'Represents a major beverage company interested in sponsoring the main stage.'
     },
@@ -60,7 +63,7 @@ export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
         email: 'testuser@example.com',
         type: 'Join Request',
         date: new Date('2023-10-26T11:00:00Z'),
-        status: 'Pending',
+        status: OnboardingStatus.PENDING,
         requestedRole: UserRole.ORGANIZER,
         notes: 'Experienced event organizer, wants to help with logistics for the art installations.'
     },
@@ -70,7 +73,7 @@ export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
         email: 'testuser@example.com',
         type: 'Lead',
         date: new Date('2023-10-25T09:00:00Z'),
-        status: 'Approved',
+        status: OnboardingStatus.APPROVED,
         requestedRole: UserRole.REVELLER,
         notes: 'Enthusiastic festival-goer, wants to be kept in the loop about ticket sales.'
     },
@@ -80,7 +83,7 @@ export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
         email: 'testuser@example.com',
         type: 'Join Request',
         date: new Date('2023-10-24T18:00:00Z'),
-        status: 'Denied',
+        status: OnboardingStatus.REJECTED,
         requestedRole: UserRole.VENUE,
         notes: 'Venue size is too small for the projected attendance numbers.'
     },
@@ -138,6 +141,7 @@ export const MOCK_ARTIST_PROFILE: ArtistProfile = {
   password: 'password123', // Default mock password
   coverImage: 'https://picsum.photos/seed/gig1/1200/400',
   bio: `Electronic synthesis meets classical composition. Based in Brooklyn, Luna Eclipse has been redefining the ambient techno scene since 2021. My sets are an immersive journey through sound and light, perfect for intimate venues and large-scale festivals alike.`,
+  description: `Electronic synthesis meets classical composition. Based in Brooklyn, Luna Eclipse has been redefining the ambient techno scene since 2021. My sets are an immersive journey through sound and light, perfect for intimate venues and large-scale festivals alike.`,
   location: 'Brooklyn, NY',
   genres: ['Techno', 'Ambient', 'Electronica'],
   verified: true,
@@ -247,6 +251,7 @@ export const MOCK_DAO_GOVERNOR_PROFILE: ArtistProfile = {
   avatar: 'https://picsum.photos/seed/dao/200',
   level: 15,
   bio: 'Founding member of the KalaKrut DAO. Focused on sustainable growth and artist empowerment.',
+  description: 'Founding member of the KalaKrut DAO. Focused on sustainable growth and artist empowerment.',
   stats: { ...MOCK_ARTIST_PROFILE.stats, rating: 5.0 },
 };
 
@@ -259,6 +264,7 @@ export const MOCK_DAO_MEMBER_PROFILE: ArtistProfile = {
   level: 8,
   xp: 2500,
   bio: 'Sound engineer and long-time community member. Recently accepted nomination to join the DAO.',
+  description: 'Sound engineer and long-time community member. Recently accepted nomination to join the DAO.',
   stats: { ...MOCK_ARTIST_PROFILE.stats, rating: 4.8 },
 };
 
@@ -850,7 +856,7 @@ export const MOCK_STAFF: StaffMember[] = [
 
 export const MOCK_MODERATION_CASES: ModerationCase[] = [];
 
-export const MOCK_TICKETS: SupportTicket[] = [
+export const MOCK_SUPPORT_TICKETS: SupportTicket[] = [
   {
     id: 'TK-1001',
     user: {
@@ -861,13 +867,46 @@ export const MOCK_TICKETS: SupportTicket[] = [
     userName: 'Luna Eclipse',
     subject: 'Profile Verification',
     category: 'Account',
-    priority: 'Low',
-    status: 'Open',
+    priority: TicketPriority.LOW,
+    status: SupportTicketStatus.OPEN,
     tier: 'Tier 1',
     createdAt: '2023-10-14 09:00',
     lastUpdate: '2h ago',
   },
+  {
+    id: 'TK-1002',
+    subject: 'Cannot connect my wallet',
+    status: SupportTicketStatus.OPEN,
+    user: {
+        id: '1',
+        name: 'Test User',
+    },
+    userId: '1',
+    userName: 'Test User',
+    category: 'Account',
+    priority: TicketPriority.HIGH,
+    createdAt: new Date().toISOString(),
+    lastUpdate: new Date().toISOString(),
+    tier: 'Tier 1',
+  },
+  {
+    id: 'TK-1003',
+    subject: 'How do I create an NFT?',
+    status: SupportTicketStatus.RESOLVED,
+    user: {
+        id: '1',
+        name: 'Test User',
+    },
+    userId: '1',
+    userName: 'Test User',
+    category: 'Technical',
+    priority: TicketPriority.MEDIUM,
+    createdAt: new Date().toISOString(),
+    lastUpdate: new Date().toISOString(),
+    tier: 'Tier 2',
+  },
 ];
+
 
 export const MOCK_CONTRACTS: SmartContractDraft[] = [
     {
@@ -960,7 +999,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     description: 'Ticket Purchase: Luna Eclipse Live',
     amount: '-25.00',
     currency: 'USDC',
-    status: 'Completed',
+    status: TransactionStatus.COMPLETED,
     type: 'Outgoing',
     hash: '0x123',
   },
@@ -970,7 +1009,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     description: 'Merch Sale: Neon Nights T-Shirt',
     amount: '35.00',
     currency: 'USDC',
-    status: 'Completed',
+    status: TransactionStatus.COMPLETED,
     type: 'Incoming',
     hash: '0x123',
   },
@@ -980,7 +1019,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     description: 'Gig Payout: The Warehouse Performance',
     amount: '250.00',
     currency: 'USDC',
-    status: 'Completed',
+    status: TransactionStatus.COMPLETED,
     type: 'Incoming',
     hash: '0x123',
   },
@@ -990,7 +1029,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     description: 'Service Fee: Graphic Design',
     amount: '-75.00',
     currency: 'USDC',
-    status: 'Completed',
+    status: TransactionStatus.COMPLETED,
     type: 'Outgoing',
     hash: '0x123',
   },
@@ -1000,7 +1039,7 @@ export const MOCK_TRANSACTIONS: Transaction[] = [
     description: 'Subscription: Kalakrut Pro',
     amount: '-15.00',
     currency: 'USDC',
-    status: 'Completed',
+    status: TransactionStatus.COMPLETED,
     type: 'Outgoing',
     hash: '0x123',
   }
@@ -1041,38 +1080,3 @@ export const MOCK_GIGS: Gig[] = [
         contracts: [],
     },
 ]
-
-export const MOCK_SUPPORT_TICKETS: SupportTicket[] = [
-  {
-    id: '1',
-    subject: 'Cannot connect my wallet',
-    status: 'Open',
-    user: {
-        id: '1',
-        name: 'Test User',
-    },
-    userId: '1',
-    userName: 'Test User',
-    category: 'Account',
-    priority: 'High',
-    createdAt: new Date().toISOString(),
-    lastUpdate: new Date().toISOString(),
-    tier: 'Tier 1',
-  },
-  {
-    id: '2',
-    subject: 'How do I create an NFT?',
-    status: 'Resolved',
-    user: {
-        id: '1',
-        name: 'Test User',
-    },
-    userId: '1',
-    userName: 'Test User',
-    category: 'Technical',
-    priority: 'Medium',
-    createdAt: new Date().toISOString(),
-    lastUpdate: new Date().toISOString(),
-    tier: 'Tier 2',
-  },
-];

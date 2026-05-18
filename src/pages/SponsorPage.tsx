@@ -1,11 +1,14 @@
 import React from 'react';
 import SponsorRealDataTable from '@/components/tables/SponsorRealDataTable';
+import { UserRole } from '@/types';
 
 interface SponsorPageProps {
   onNavigate: (view: string) => void;
+  currentUserRole: UserRole;
+  currentUserId: string;
 }
 
-const SponsorPage: React.FC<SponsorPageProps> = ({ onNavigate }) => {
+const SponsorPage: React.FC<SponsorPageProps> = ({ onNavigate, currentUserRole, currentUserId }) => {
   return (
     <div className="space-y-8 animate-in fade-in">
       <div className="flex justify-between items-center">
@@ -18,7 +21,7 @@ const SponsorPage: React.FC<SponsorPageProps> = ({ onNavigate }) => {
         </button>
       </div>
       <div id="sponsor-tables" className="grid grid-cols-1 gap-8 mt-8">
-        <SponsorRealDataTable />
+        <SponsorRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />
       </div>
     </div>
   );

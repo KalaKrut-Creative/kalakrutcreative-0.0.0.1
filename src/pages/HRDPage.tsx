@@ -18,7 +18,7 @@ const HRDPage: React.FC<HRDPageProps> = ({ onNavigate }) => {
         </button>
       </div>
       <div id="hrd-tables" className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
-        <HRDRealDataTable data={[]} />
+        <HRDRealDataTable />
       </div>
     </div>
   );

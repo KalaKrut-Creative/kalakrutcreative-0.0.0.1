@@ -1,8 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { format } from 'date-fns';
-import { Log, LogLevel, LogCategory, UserRole } from '@/types';
+import { Log, LogLevel, LogCategory, UserRole, User } from '@/types';
 import { useLogger } from '@/contexts/LogContext';
-import { useAuth } from '@/contexts/AuthContext';
 import {
   Table,
   TableBody,
@@ -12,6 +11,10 @@ import {
   TableRow,
 } from "@/components/tables/Table";
 import { Loader2, Search, Download } from 'lucide-react';
+
+interface SystemLogRealDataTableProps {
+  currentUser: User;
+}
 
 const LogLevelBadge: React.FC<{ level: LogLevel }> = ({ level }) => {
     const badgeStyle = {
@@ -30,9 +33,8 @@ const LogCategoryBadge: React.FC<{ category: LogCategory }> = ({ category }) => 
     return <span className={`px-2 py-1 text-xs font-semibold rounded-full ${categoryStyle}`}>{category}</span>;
 };
 
-const SystemLogRealDataTable = () => {
+const SystemLogRealDataTable: React.FC<SystemLogRealDataTableProps> = ({ currentUser }) => {
     const { logs, isLoading: isLogsLoading } = useLogger();
-    const { currentUser } = useAuth();
     const [searchTerm, setSearchTerm] = useState('');
     const [page, setPage] = useState(1);
     const PAGE_SIZE = 15;

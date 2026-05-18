@@ -82,7 +82,8 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
 
           onChainGovernors = Array.from(governorAddresses).map(address => ({
             id: address,
-            user: { name: `${address.substring(0, 6)}...${address.substring(address.length - 4)}` }, // Placeholder name
+            userId: address,
+            user: { id: address, name: `${address.substring(0, 6)}...${address.substring(address.length - 4)}`, role: UserRole.DAO_GOVERNOR },
             proposals_created: 0, // This would require more detailed event processing
             votes_cast: 0, // This would require more detailed event processing
             verified: true, // Assumed verified if they interacted with the contract
@@ -98,34 +99,39 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
       }
 
       try {
-        let apiData;
         const response = await fetch(`${API_BASE_URL}/api/dao-governors`, { credentials: 'include' });
-
         if (response.ok) {
-          apiData = await response.json();
-          addLog(`Fetched ${apiData.length} off-chain governors from REAL API.`, LogLevel.INFO, LogCategory.API);
-        } else {
-          addLog(`Real API failed, falling back to mock data.`, LogLevel.WARN, LogCategory.API);
-          const mockResponse = await fetch('/api/dao-governors.json');
-          if (mockResponse.ok) {
-            apiData = await mockResponse.json();
-            notify('Displaying mock data. Could not connect to the real API.', 'warn');
-          } else {
-            throw new Error('Real API and mock data both failed.');
-          }
-        }
-        
-        if (Array.isArray(apiData)) {
+          const apiData = await response.json();
+          if (Array.isArray(apiData)) {
             offChainGovernors = apiData;
+            addLog(`Fetched ${apiData.length} off-chain governors from REAL API.`, LogLevel.INFO, LogCategory.API);
+          } else {
+            throw new Error('Live API did not return an array');
+          }
         } else {
-            throw new Error('Fetched off-chain data is not an array.');
+            throw new Error('Live API failed or returned non-200 status');
         }
-
       } catch (e: any) {
-        const offChainError = `Critical: Failed to load off-chain governor data: ${e.message}`;
-        addLog(offChainError, LogLevel.CRITICAL, LogCategory.API);
-        setError(prev => prev ? `${prev} | ${offChainError}` : offChainError);
-        notify(offChainError, 'error');
+        addLog(`Live API failed: ${(e as Error).message}. Falling back to mock data.`, LogLevel.WARN, LogCategory.API);
+        notify('Live data failed. Displaying static fallback data.', 'warn');
+        try {
+            const mockResponse = await fetch('/dao-governors.json');
+            if (mockResponse.ok) {
+                const mockData = await mockResponse.json();
+                if (Array.isArray(mockData)) {
+                    offChainGovernors = mockData;
+                } else {
+                    throw new Error('Mock data is not an array');
+                }
+            } else {
+                throw new Error('Failed to fetch mock data');
+            }
+        } catch (mockError: any) {
+             const finalError = `Critical: Failed to load any off-chain governor data: ${mockError.message}`;
+             addLog(finalError, LogLevel.CRITICAL, LogCategory.API);
+             setError(prev => prev ? `${prev} | ${finalError}` : finalError);
+             notify(finalError, 'error');
+        }
       }
       
       // Merge and deduplicate

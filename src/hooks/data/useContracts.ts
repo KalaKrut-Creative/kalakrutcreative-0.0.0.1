@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { ethers } from 'ethers';
-import { Contract } from '@/types';
+import { Contract, ContractStatus, ContractType, User, UserRole } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
@@ -9,6 +9,13 @@ import { LogLevel, LogCategory } from '@/types/logs';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import ContractFactoryABI from '@/abis/ContractFactory.json';
+
+const mockUser: User = {
+  id: 'mock-user',
+  name: 'Mock User',
+  role: UserRole.GUEST,
+  email: 'mock@user.com'
+}
 
 export const useContracts = () => {
   const [contracts, setContracts] = useState<Contract[]>([]);
@@ -29,15 +36,20 @@ export const useContracts = () => {
 
       if (provider && isConnected) {
         try {
-          const contractFactory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactoryABI.abi, provider);
+          const contractFactory = new ethers.Contract(contractAddresses.ContractFactory, (ContractFactoryABI as any).abi, provider);
           const contractCreatedEvents = await contractFactory.queryFilter(contractFactory.filters.ContractCreated());
 
           onChainContracts = contractCreatedEvents.map((event: any) => ({
             id: event.args.contractAddress,
             name: event.args.contractType,
-            type: event.args.contractType,
-            status: 'Active',
-            // Additional details might be available in the event logs
+            type: event.args.contractType as ContractType,
+            status: ContractStatus.ACTIVE,
+            terms: 'On-chain contract',
+            initiator: mockUser,
+            initiatorId: mockUser.id,
+            parties: [mockUser],
+            createdAt: new Date(),
+            updatedAt: new Date(),
           }));
           addLog(`Fetched ${onChainContracts.length} on-chain contracts.`, LogLevel.INFO, LogCategory.DATA);
         } catch (e: any) {
@@ -67,6 +79,12 @@ export const useContracts = () => {
                 name: contract.name,
                 type: contract.type,
                 status: contract.status,
+                terms: contract.terms,
+                initiator: contract.initiator,
+                initiatorId: contract.initiatorId,
+                parties: contract.parties,
+                createdAt: new Date(contract.createdAt),
+                updatedAt: new Date(contract.updatedAt),
             }));
         } else {
             throw new Error('Fetched off-chain data is not an array.');

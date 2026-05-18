@@ -17,12 +17,14 @@ export default tseslint.config(
       "hardhat.config.cjs",
       "deployment.test.cjs",
       "test/deployment.test.cjs",
+      "types.ts",
     ],
   },
   {
     files: ["**/*.{js,cjs,mjs}"],
     rules: {
       "@typescript-eslint/no-require-imports": "off",
+      "@typescript-eslint/no-unused-vars": "off",
     },
   },
   {

@@ -1,6 +1,5 @@
 import React from 'react';
 import MarketplaceRealDataTable from '@/components/tables/MarketplaceRealDataTable';
-import { useData } from '@/contexts/DataContext';
 import { UserRole } from '@/types';
 
 interface MarketplacePageProps {
@@ -10,7 +9,6 @@ interface MarketplacePageProps {
 }
 
 const MarketplacePage: React.FC<MarketplacePageProps> = ({ onNavigate, currentUserId, currentUserRole }) => {
-  const { marketItems } = useData();
   return (
     <div className="space-y-8 animate-in fade-in">
       <div className="flex justify-between items-center">
@@ -23,7 +21,7 @@ const MarketplacePage: React.FC<MarketplacePageProps> = ({ onNavigate, currentUs
         </button>
       </div>
       <div id="marketplace-tables" className="grid grid-cols-1 gap-8 mt-8">
-        <MarketplaceRealDataTable data={marketItems} currentUserId={currentUserId} currentUserRole={currentUserRole} />
+        <MarketplaceRealDataTable currentUserId={currentUserId} currentUserRole={currentUserRole} />
       </div>
     </div>
   );

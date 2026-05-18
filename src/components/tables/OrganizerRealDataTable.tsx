@@ -44,7 +44,7 @@ const TableActions: React.FC<{
   return <></>; // Return an empty fragment instead of null
 };
 
-const OrganizerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
+const OrganizerRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
   const [organizers, setOrganizers] = useState<OrganizerProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { notify } = useToast();
@@ -61,12 +61,12 @@ const OrganizerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/roster-members.json');
+        const response = await fetch('/roster-members.json');
         if (!response.ok) {
           throw new Error(`Failed to fetch organizers: ${response.statusText}`);
         }
         const data: OrganizerProfile[] = await response.json();
-        setOrganizers(data.filter(user => user.role === UserRole.ORGANIZER));
+        setOrganizers(data.filter((user: any) => user.role === UserRole.ORGANIZER));
         notify('Successfully loaded real-time organizer data.', 'success');
       } catch (e: any) {
         console.error("API Error:", e.message);
@@ -74,7 +74,7 @@ const OrganizerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole
         notify('Could not load real-time data. Displaying mock data instead.', 'warn');
         const mockOrganizers = Object.values(MOCK_USERS_BY_ROLE).filter(
           (user) => user.role === UserRole.ORGANIZER
-        ) as OrganizerProfile[];
+        ) as unknown as OrganizerProfile[];
         setOrganizers(mockOrganizers);
       } finally {
         setIsLoading(false);
@@ -113,8 +113,8 @@ const OrganizerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole
           {paginatedOrganizers.map((organizer) => (
             <TableRow key={organizer.id}>
               <TableCell>{organizer.user?.name || 'N/A'}</TableCell>
-              <TableCell>{organizer.events_managed}</TableCell>
-              <TableCell>{organizer.verified_organizer ? 'Yes' : 'No'}</TableCell>
+              <TableCell>{organizer.pastEvents?.length || 0}</TableCell>
+              <TableCell>{organizer.verified ? 'Yes' : 'No'}</TableCell>
               <TableCell className="text-right">
                   <TableActions organizer={organizer} role={currentUserRole} onAction={handleAction} />
               </TableCell>

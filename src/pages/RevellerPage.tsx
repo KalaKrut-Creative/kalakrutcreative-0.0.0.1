@@ -1,30 +1,13 @@
 import React from 'react';
 import RevellerRealDataTable from '@/components/tables/RevellerRealDataTable';
-import { MOCK_USERS_BY_ROLE } from '@/mockData';
-import { UserRole, ItemStatus } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface RevellerPageProps {
   onNavigate: (view: string) => void;
 }
 
 const RevellerPage: React.FC<RevellerPageProps> = ({ onNavigate }) => {
-  const revellerData = Object.values(MOCK_USERS_BY_ROLE).filter(
-    (user) => user.role === UserRole.REVELLER
-  );
-
-  // Since MOCK_USERS_BY_ROLE gives us ArtistProfile, we need to adapt it
-  // to the User type. In a real application, the API would return the correct User objects.
-  const revellersForTable = revellerData.map(profile => ({
-      id: profile.id,
-      name: profile.name,
-      email: `${profile.id}@kalakrut.com`, // mock email
-      role: profile.role,
-      ownedTickets: [], // mock data
-      ownedNFTs: [], // mock data
-      ownedFractions: [], // mock data
-      // other User fields would be here
-  }));
-
+  const { currentUser } = useAuth();
 
   return (
     <div className="space-y-8 animate-in fade-in">
@@ -38,7 +21,11 @@ const RevellerPage: React.FC<RevellerPageProps> = ({ onNavigate }) => {
         </button>
       </div>
       <div id="reveller-tables" className="grid grid-cols-1 gap-8 mt-8">
-        <RevellerRealDataTable data={revellersForTable} />
+        {currentUser ? (
+            <RevellerRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
+        ) : (
+            <p>Loading user data...</p>
+        )}
       </div>
     </div>
   );

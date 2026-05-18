@@ -1,0 +1,19 @@
+Hello,
+
+We are facing a persistent issue with TypeScript errors in `src/pages/DashboardPage.tsx`. The errors are related to the `currentUserRole` and `currentUserId` props being passed to several components.
+
+The errors indicate that for some components, the `currentUserId` prop is not expected, while for others, both `currentUserRole` and `currentUserId` are missing.
+
+Here is a summary of the errors from `errors.txt`:
+
+- `Property 'currentUserId' does not exist on type 'IntrinsicAttributes & { currentUserRole: UserRole; }'` for `VenueRealDataTable`, `ServiceProviderRealDataTable`, `SponsorRealDataTable`, and `TransactionRealDataTable`.
+- `Property 'currentUser' does not exist on type 'IntrinsicAttributes'` for `SystemLogRealDataTable`.
+
+I have attempted several fixes, including:
+1.  Adding `currentUserId` to all components that require it.
+2.  Removing `currentUserId` from the components that do not expect it.
+3.  Removing all props from all components in `DashboardPage.tsx`.
+
+None of these attempts have been successful, and the number of errors has fluctuated. The file has been reverted to a state where the error count is 124.
+
+Please investigate the props expected by each of the `...RealDataTable` components in `DashboardPage.tsx` and apply the correct props to resolve the TypeScript errors.

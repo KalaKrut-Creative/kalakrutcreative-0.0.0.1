@@ -1,8 +1,8 @@
-import { ethers } from 'ethers';
+import { ethers, Eip1193Provider, TransactionReceipt } from 'ethers';
 
 const getProvider = () => {
   if (window.ethereum) {
-    return new ethers.BrowserProvider(window.ethereum);
+    return new ethers.BrowserProvider(window.ethereum as unknown as Eip1193Provider);
   } else {
     console.warn('No Ethereum provider found. Please install a wallet like MetaMask.');
     return null;
@@ -33,7 +33,7 @@ const connectWallet = async () => {
   }
 };
 
-const sendTransaction = async (to: string, value: string) => {
+const sendTransaction = async (to: string, value: string): Promise<TransactionReceipt | null> => {
   const signer = await getSigner();
   if (signer) {
     try {
@@ -41,7 +41,8 @@ const sendTransaction = async (to: string, value: string) => {
         to: to,
         value: ethers.parseEther(value),
       });
-      return tx;
+      const receipt = await tx.wait();
+      return receipt;
     } catch (error) {
       console.error('Transaction failed:', error);
       return null;

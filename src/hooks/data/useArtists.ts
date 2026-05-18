@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { ethers } from 'ethers';
+import { ethers, EventLog } from 'ethers';
 import { User, UserRole } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
@@ -29,7 +29,9 @@ export const useArtists = () => {
         const transferFilter = nftContract.filters.Transfer(null, null, null);
         const transferEvents = await nftContract.queryFilter(transferFilter);
 
-        const artistAddresses = [...new Set(transferEvents.map(event => event.args.to))];
+        const artistAddresses = [...new Set(
+          transferEvents.map(event => (event as EventLog).args?.to).filter(Boolean)
+        )];
         
         const artistPromises = artistAddresses.map(async (address: string) => {
           const response = await fetch(`${API_BASE_URL}/api/users?walletAddress=${address}&role=ARTIST`, { credentials: 'include' });
@@ -60,7 +62,7 @@ export const useArtists = () => {
         addLog(`Fetched ${apiData.length} artists from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
       } else {
         addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/artists.json');
+        const mockResponse = await fetch('/artists.json');
         if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
         apiData = await mockResponse.json();
         notify('Displaying mock data. Wallet not connected and API failed.', 'warn');

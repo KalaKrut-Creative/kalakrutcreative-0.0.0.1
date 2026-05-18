@@ -1,21 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './Table';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/tables/Table';
 import { useToast } from '@/contexts/ToastContext';
 import { useLogger } from '@/contexts/LogContext';
-import { RosterMember, LogLevel, LogCategory } from '@/types';
+import { RosterMember, LogLevel, LogCategory, UserRole } from '@/types';
 import { Button } from '@/components/ui/Button';
 import ProfileModal from '@/components/modals/ProfileModal';
 import { useData } from '@/contexts/DataContext';
 import { API_BASE_URL } from '@/config';
+import mockRosterData from '../../../public/roster-members.json';
 
-// SURGICAL FIX: Correcting the relative path to the mock data file.
-import mockRosterData from '../../../public/api/roster-members.json';
-
-const RosterRealDataTable = () => {
+const RosterRealDataTable = ({ currentUserId }: { currentUserId: string }) => {
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedMember, setSelectedMember] = useState<RosterMember | null>(null);
-  const { currentUser } = useData();
+  const { getUserById } = useData();
   const { notify } = useToast();
   const { addLog } = useLogger();
 
@@ -33,7 +31,18 @@ const RosterRealDataTable = () => {
       } catch (apiError) {
         addLog(`Roster API fetch failed: ${(apiError as Error).message}. Falling back to imported mock data.`, LogLevel.WARN, LogCategory.API);
         notify('Live roster data unavailable. Displaying static fallback data.', 'warn');
-        setRoster(mockRosterData);
+        setRoster(
+          (mockRosterData as any[]).map((member) => ({
+            ...member,
+            role: member.role as UserRole,
+            assets: { ips: [], contents: [], events: [], products: [], services: [], equipment: [], instruments: [], tickets: [] },
+            subscriberOnly: {
+              email: member.subscriberOnly?.email || 'Not Available',
+              phone: 'Not Available',
+              agentContact: 'Not Available',
+            },
+          }))
+        );
       } finally {
         setIsLoading(false);
       }
@@ -79,7 +88,7 @@ const RosterRealDataTable = () => {
             {roster.map((member) => (
               <TableRow key={member.id} className="border-kala-800 hover:bg-kala-800/50">
                 <TableCell className="flex items-center gap-3">
-                  <img src={member.avatarUrl} alt={member.name} className="w-10 h-10 rounded-full object-cover" />
+                  <img src={member.avatar} alt={member.name} className="w-10 h-10 rounded-full object-cover" />
                   <span className="font-bold">{member.name}</span>
                 </TableCell>
                 <TableCell>{member.role}</TableCell>
@@ -105,7 +114,7 @@ const RosterRealDataTable = () => {
           onClose={handleCloseModal}
           onChat={() => handleChat()} // Placeholder
           onBook={() => handleBook()} // Placeholder
-          isOwnProfile={selectedMember.id === currentUser?.id}
+          isOwnProfile={selectedMember.id === currentUserId}
         />
       )}
     </div>

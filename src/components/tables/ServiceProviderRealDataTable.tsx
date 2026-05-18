@@ -14,6 +14,11 @@ import { useTableState } from '@/hooks/useTableState';
 import { DataTablePagination } from '@/components/tables/DataTablePagination';
 import { MOCK_USERS_BY_ROLE } from '@/mockData'; // Import mock data
 
+interface ServiceProviderRealDataTableProps {
+  currentUserRole: UserRole;
+  currentUserId: string;
+}
+
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
     onClick={onClick}
@@ -21,9 +26,9 @@ const ActionButton: React.FC<{ onClick: () => void; className: string; children:
   </button>
 );
 
-const TableActions: React.FC<{ 
+const TableActions: React.FC<{
   serviceProvider: ServiceProviderProfile;
-  role: UserRole; 
+  role: UserRole;
   onAction: (action: string, serviceProviderId: string) => void;
 }> = ({ serviceProvider, role, onAction }) => {
 
@@ -39,11 +44,11 @@ const TableActions: React.FC<{
         </div>
       );
   }
-  
+
   return <></>;
 };
 
-const ServiceProviderRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
+const ServiceProviderRealDataTable: React.FC<ServiceProviderRealDataTableProps> = ({ currentUserRole, currentUserId }) => {
   const [serviceProviders, setServiceProviders] = useState<ServiceProviderProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { notify } = useToast();
@@ -60,20 +65,19 @@ const ServiceProviderRealDataTable = ({ currentUserRole }: { currentUserRole: Us
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/roster-members.json');
+        const response = await fetch('/service-providers.json');
         if (!response.ok) {
           throw new Error(`Failed to fetch service providers: ${response.statusText}`);
         }
         const data: ServiceProviderProfile[] = await response.json();
-        setServiceProviders(data.filter(user => user.role === UserRole.SERVICE_PROVIDER));
+        setServiceProviders(Array.isArray(data) ? data : [data]);
         notify('Successfully loaded real-time service provider data.', 'success');
       } catch (e: any) {
         console.error("API Error:", e.message);
         // Fallback to mock data
         notify('Could not load real-time data. Displaying mock data instead.', 'warn');
-        const mockServiceProviders = Object.values(MOCK_USERS_BY_ROLE).filter(
-          (user) => user.role === UserRole.SERVICE_PROVIDER
-        ) as ServiceProviderProfile[];
+        const mockData = MOCK_USERS_BY_ROLE[UserRole.SERVICE_PROVIDER];
+        const mockServiceProviders = (Array.isArray(mockData) ? mockData : [mockData].filter(Boolean)) as unknown as ServiceProviderProfile[];
         setServiceProviders(mockServiceProviders);
       } finally {
         setIsLoading(false);
@@ -111,8 +115,8 @@ const ServiceProviderRealDataTable = ({ currentUserRole }: { currentUserRole: Us
           {paginatedServiceProviders.map((serviceProvider) => (
             <TableRow key={serviceProvider.id}>
               <TableCell>{serviceProvider.user?.name || 'N/A'}</TableCell>
-              <TableCell>{serviceProvider.service}</TableCell>
-              <TableCell>{serviceProvider.rating}</TableCell>
+              <TableCell>{serviceProvider.serviceType}</TableCell>
+              <TableCell>{(serviceProvider as any).rating || (serviceProvider as any).stats?.rating || 'N/A'}</TableCell>
               <TableCell className="text-right">
                   <TableActions serviceProvider={serviceProvider} role={currentUserRole} onAction={handleAction} />
               </TableCell>

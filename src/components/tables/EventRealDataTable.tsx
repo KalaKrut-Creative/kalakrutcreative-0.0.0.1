@@ -99,8 +99,8 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         ]);
 
         const eventIds = [...new Set([
-            ...singleEvents.map(e => e.args.id.toString()),
-            ...batchEvents.flatMap(e => e.args.ids.map((id: any) => id.toString()))
+            ...singleEvents.map((e: any) => e.args.id.toString()),
+            ...batchEvents.flatMap((e: any) => e.args.ids.map((id: any) => id.toString()))
         ])];
 
         const eventPromises = eventIds.map(async (eventId) => {
@@ -153,7 +153,7 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         addLog(`Fetched ${apiData.length} events from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
       } else {
         addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/events.json');
+        const mockResponse = await fetch('/events.json');
         if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
         apiData = await mockResponse.json();
         notify('Displaying mock data. Wallet not connected and API failed.', 'warn');

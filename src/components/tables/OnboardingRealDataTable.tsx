@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@/components/tables/Table";
 import { Button } from '@/components/ui/Button';
-import { OnboardingRequest } from '@/types';
+import { OnboardingRequest, OnboardingStatus } from '@/types';
 import { CheckCircle, XCircle, Clock, Search, ShieldCheck, ChevronDown, Calendar, FileText, MapPin } from 'lucide-react';
 
 const StatusBadge = ({ status }: { status: 'Pending' | 'Approved' | 'Denied' }) => {
@@ -32,6 +32,15 @@ interface OnboardingRealDataTableProps {
   requests: OnboardingRequest[];
   onStatusChange: (id: string, newStatus: 'Approved' | 'Denied') => void;
 }
+
+const toDisplayStatus = (status: OnboardingStatus): 'Pending' | 'Approved' | 'Denied' => {
+    switch (status) {
+        case OnboardingStatus.PENDING: return 'Pending';
+        case OnboardingStatus.APPROVED: return 'Approved';
+        case OnboardingStatus.REJECTED: return 'Denied';
+        default: return 'Pending';
+    }
+};
 
 const OnboardingRealDataTable: React.FC<OnboardingRealDataTableProps> = ({ requests, onStatusChange }) => {
   const [expandedRows, setExpandedRows] = useState<string[]>([]);
@@ -85,9 +94,9 @@ const OnboardingRealDataTable: React.FC<OnboardingRealDataTableProps> = ({ reque
                           </span>
                       </TableCell>
                       <TableCell className="text-kala-200">{request.requestedRole}</TableCell>
-                      <TableCell><StatusBadge status={request.status} /></TableCell>
+                      <TableCell><StatusBadge status={toDisplayStatus(request.status)} /></TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
-                        {request.status === 'Pending' ? (
+                        {request.status === OnboardingStatus.PENDING ? (
                             <div className="flex items-center justify-end gap-2">
                                 <Button onClick={() => onStatusChange(request.id, 'Approved')} className="px-3 py-1.5 bg-green-500/10 hover:bg-green-500/20 text-green-300 text-xs font-bold rounded-md transition">Approve</Button>
                                 <Button onClick={() => onStatusChange(request.id, 'Denied')} className="px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 text-red-300 text-xs font-bold rounded-md transition">Deny</Button>

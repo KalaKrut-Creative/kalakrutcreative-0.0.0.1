@@ -178,7 +178,7 @@ class KnowledgeGraph {
 
   private async fetchRosterMembers() {
     try {
-      const response = await fetch('/api/roster-members.json');
+      const response = await fetch('/roster-members.json');
       if (!response.ok) {
         throw new Error(`Failed to fetch roster members with status: ${response.status}`);
       }

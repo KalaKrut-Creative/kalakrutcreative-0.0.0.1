@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Contract, ContractStatus, User, ContractType } from '../types/types';
+import { Contract, ContractStatus, User, ContractType } from '../types';
 import {
   Table,
   TableBody,
@@ -29,8 +29,8 @@ const ServiceContracts: React.FC<ServiceContractsProps> = ({ currentUser, contra
     console.log(`Marking contract ${contractId} as complete with note: ${note}`);
   };
 
-  const servicesProvided = contracts.filter(c => c.initiatorId === currentUser.id && c.contractType === ContractType.SERVICE);
-  const servicesReceived = contracts.filter(c => c.parties.some(p => p.id === currentUser.id) && c.initiatorId !== currentUser.id && c.contractType === ContractType.SERVICE);
+  const servicesProvided = contracts.filter(c => c.initiatorId === currentUser.id && c.type === ContractType.SERVICE);
+  const servicesReceived = contracts.filter(c => c.parties.some(p => p.id === currentUser.id) && c.initiatorId !== currentUser.id && c.type === ContractType.SERVICE);
 
   console.log("servicesProvided:", servicesProvided);
   console.log("servicesReceived:", servicesReceived);
@@ -39,7 +39,7 @@ const ServiceContracts: React.FC<ServiceContractsProps> = ({ currentUser, contra
     console.log("Rendering contract:", contract);
     return (
       <TableRow key={contract.id}>
-        <TableCell>{contract.title}</TableCell>
+        <TableCell>{contract.name}</TableCell>
         <TableCell>{contract.status}</TableCell>
         <TableCell>
           {contract.status !== ContractStatus.FULFILLED && (

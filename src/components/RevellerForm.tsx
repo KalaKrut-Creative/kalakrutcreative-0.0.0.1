@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import { Star, Mail, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
-import { users } from '../data/users';
 import { API_BASE_URL } from '@/config';
-import { UserRole } from '@/types';
+import { UserRole, RevellerProfile } from '@/types';
 
 interface RevellerFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<users>;
+  initialData?: Partial<RevellerProfile>;
   mode?: 'join' | 'edit';
 }
 
@@ -26,11 +25,11 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formData, setFormData] = useState({
-    name: initialData.name || '',
-    email: initialData.email || '',
-    location: initialData.location || '',
-    interests: initialData.interests?.join(', ') || '',
-    walletAddress: initialData.walletAddress || ''
+    name: initialData.user?.name || '',
+    email: initialData.user?.email || '',
+    location: initialData.user?.location || '',
+    interests: '', // 'interests' is not a property of RevellerProfile
+    walletAddress: initialData.user?.walletAddress || ''
   });
 
   const handleAutoDetectLocation = () => {

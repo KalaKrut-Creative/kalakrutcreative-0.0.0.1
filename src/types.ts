@@ -83,6 +83,25 @@ export enum ApprovalStatus {
   REJECTED = 'Rejected',
 }
 
+export enum TicketPriority {
+    LOW = 'Low',
+    MEDIUM = 'Medium',
+    HIGH = 'High',
+    CRITICAL = 'Critical',
+}
+
+export enum TransactionStatus {
+    COMPLETED = 'Completed',
+    PENDING = 'Pending',
+    FAILED = 'Failed',
+}
+
+export enum SupportTicketStatus {
+    OPEN = 'Open',
+    IN_PROGRESS = 'In Progress',
+    RESOLVED = 'Resolved',
+    CLOSED = 'Closed',
+}
 
 // ========= AUTH & CORE USER MODELS =========
 
@@ -147,6 +166,9 @@ export interface User {
   level?: number;
   password?: string;
   walletAddress?: string;
+  phone?: string;
+  instagram?: string;
+  x?: string;
 }
 
 export interface VerificationToken {
@@ -163,7 +185,7 @@ export interface OnboardingRequest {
     email: string;
     type: 'Lead' | 'Join Request';
     date: Date;
-    status: 'Pending' | 'Approved' | 'Denied' | OnboardingStatus;
+    status: OnboardingStatus;
     requestedRole: UserRole;
     role?: UserRole;
     location?: string;
@@ -184,7 +206,7 @@ export interface ArtistProfile extends User {
   level: number;
   password?: string;
   coverImage: string;
-  bio: string;
+  description: string;
   location: string;
   genres: string[];
   verified: boolean;
@@ -235,7 +257,7 @@ export interface ArtistProfile extends User {
   source?: string;
   generatedDate?: string;
   notes?: string;
-  leadStatus?: 'New' | 'Contacted' | 'Closed';
+  leadStatus?: 'New' | 'Contacted' | 'Closed' | 'Converted';
   genre?: string | null;
   techRiderUrl?: string | null;
   portfolioUrl?: string | null;
@@ -253,6 +275,10 @@ export interface VenueProfile {
   capacity?: number | null;
   amenities: string[];
   verified: boolean;
+  website?: string;
+  venueType?: string;
+  companyName?: string;
+  companyRegistrationDetails?: string;
 }
 
 export interface SponsorProfile {
@@ -393,6 +419,7 @@ export interface TreasuryTransaction {
 export interface Event {
   id: string;
   name: string;
+  venueName?: string;
   gig?: Gig;
   gigId?: string;
   tickets?: EventTicket[];
@@ -470,7 +497,7 @@ export interface MarketplaceItem {
   title: string;
   type: 'NFT' | 'Physical Art' | 'Ticket' | 'Instrument' | 'Equipment';
   price: number;
-  currency: 'ETH' | 'USD' | 'KALA' | 'USDC';
+  currency: 'ETH' | 'USD' | 'KALA' | 'USDC' | 'EUR' | 'MATIC' | 'INR';
   image: string;
   seller: {
     name: string;
@@ -591,6 +618,7 @@ export interface RosterMember {
   location: string;
   verified: boolean;
   walletAddress?: string;
+  bio?: string;
   assets: {
     ips: unknown[];
     contents: unknown[];
@@ -646,7 +674,7 @@ export interface CollabProposal {
   artistName: string;
   status: 'Pending' | 'Accepted' | 'Rejected' | 'Funded' | 'Negotiation';
   budget: string;
-  currency: 'USD' | 'ETH' | 'KALA';
+  currency: 'USD' | 'ETH' | 'KALA' | 'INR' | 'EUR' | 'MATIC';
   receiverNote?: string;
   sentDate: string;
   paymentType: 'Lump Sum' | 'Milestone Based';
@@ -659,7 +687,7 @@ export interface UrgentBookingRequestDetails {
   eventName: string;
   daysUntilEvent: string;
   totalRate: number;
-  currency: 'USD' | 'ETH' | 'KALA';
+  currency: 'USD' | 'ETH' | 'KALA' | 'INR' | 'EUR' | 'MATIC';
   paymentType: 'Lump Sum' | 'Milestone Based';
   milestones?: Milestone[];
   message?: string;
@@ -693,7 +721,8 @@ export interface ServiceListing {
     | 'Grant Writing'
     | 'Legal'
     | 'Marketing'
-    | 'Production';
+    | 'Production'
+    | 'Platform';
   rate: string;
   rating: number;
   reviews: number;
@@ -717,9 +746,9 @@ export interface Transaction {
   type: 'Incoming' | 'Outgoing' | 'Mint' | 'Gas' | 'Swap';
   description: string;
   amount: string;
-  currency: 'ETH' | 'KALA' | 'USDC';
+  currency: 'ETH' | 'KALA' | 'USDC' | 'EUR' | 'MATIC' | 'INR';
   date: string;
-  status: 'Completed' | 'Pending' | 'Failed';
+  status: TransactionStatus;
   hash: string;
   contractId?: string;
   contract?: Contract;
@@ -755,8 +784,8 @@ export interface SupportTicket {
   }
   subject: string;
   category: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
-  priority: 'Low' | 'Medium' | 'High' | 'Critical';
-  status: 'Open' | 'In Progress' | 'Resolved' | 'Closed';
+  priority: TicketPriority;
+  status: SupportTicketStatus;
   tier: 'Tier 1' | 'Tier 2' | 'Tier 3';
   createdAt: string;
   lastUpdate: string;

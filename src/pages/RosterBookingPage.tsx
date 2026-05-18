@@ -1,11 +1,14 @@
 import React from 'react';
 import RosterBookingRealDataTable from '@/components/tables/RosterBookingRealDataTable';
+import { UserRole } from '@/types';
 
 interface RosterBookingPageProps {
   onNavigate: (view: string) => void;
+  currentUserRole: UserRole;
+  currentUserId: string;
 }
 
-const RosterBookingPage: React.FC<RosterBookingPageProps> = ({ onNavigate }) => {
+const RosterBookingPage: React.FC<RosterBookingPageProps> = ({ onNavigate, currentUserRole, currentUserId }) => {
   return (
     <div className="space-y-8 animate-in fade-in">
       <div className="flex justify-between items-center">
@@ -18,7 +21,7 @@ const RosterBookingPage: React.FC<RosterBookingPageProps> = ({ onNavigate }) => 
         </button>
       </div>
       <div id="roster-booking-tables" className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
-        <RosterBookingRealDataTable />
+        <RosterBookingRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />
       </div>
     </div>
   );

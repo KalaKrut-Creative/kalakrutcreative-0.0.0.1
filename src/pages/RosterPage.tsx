@@ -45,11 +45,11 @@ const RosterPage: React.FC<RosterPageProps> = ({ onNavigate, currentUserRole, cu
         </div>
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">Revellers</h2>
-          <RevellerRealDataTable currentUserRole={currentUserRole} />
+          <RevellerRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />
         </div>
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">Organizers</h2>
-          <OrganizerRealDataTable currentUserRole={currentUserRole} />
+          <OrganizerRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />
         </div>
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">DAO Members</h2>
@@ -57,7 +57,7 @@ const RosterPage: React.FC<RosterPageProps> = ({ onNavigate, currentUserRole, cu
         </div>
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">Service Providers</h2>
-          <ServiceProviderRealDataTable currentUserRole={currentUserRole} />
+          <ServiceProviderRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />
         </div>
         <div>
           <h2 className="text-2xl font-bold text-white mb-4">DAO Governance</h2>

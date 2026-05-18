@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { ServiceListing, UserRole } from '../types';
 import {
@@ -184,7 +183,7 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
                   /* User: Paid Service Options */
                   <div className="flex gap-4">
                     <button
-                       onClick={() => openDualPaymentModal({ id: 'autosync', title: 'LeadGeniusAI Auto-Sync', rate: '7', provider: 'KalaKrut Platform' })}
+                      onClick={() => openDualPaymentModal({ id: 'autosync', title: 'LeadGeniusAI Auto-Sync', rate: '7', provider: 'KalaKrut Platform', category: 'Platform', rating: 5, reviews: 999 })}
                       className="bg-kala-800 hover:bg-kala-700 text-white font-bold px-6 py-3 rounded-lg transition-colors border border-kala-600 flex items-center gap-2"
                     >
                        <CreditCard className="w-4 h-4" /> Activate Auto-Sync ($7/mo)

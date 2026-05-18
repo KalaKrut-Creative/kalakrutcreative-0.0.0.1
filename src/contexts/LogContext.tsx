@@ -21,7 +21,7 @@ export const LogProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const addLog = useCallback((message: string, level: LogLevel, category: LogCategory, data?: any) => {
     const newLog: Log = {
       id: Date.now().toString(),
-      timestamp: new Date().toISOString(),
+      timestamp: Date.now(),
       message,
       level,
       category,

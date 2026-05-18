@@ -1,5 +1,5 @@
 import React from 'react';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/tables';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/tables/Table';
 
 const RosterExamplesTable: React.FC = () => {
   return (

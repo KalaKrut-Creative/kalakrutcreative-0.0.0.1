@@ -22,7 +22,6 @@ import { useCanManage } from '@/hooks/usePermissions';
 import { useData } from '@/contexts/DataContext';
 import { API_BASE_URL } from '@/config';
 
-// CORRECTED: Mock data now aligns with the updated ForumThread type
 const getMockThreads = (currentUserId: string): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
   {
     id: '1',
@@ -123,10 +122,10 @@ const ForumThreadRow: React.FC<{
               </span>
               <span className="flex items-center gap-1">
                 <img
-                  src={author?.avatar || 'https://picsum.photos/seed/placeholder/50'}
+                  src={thread.authorAvatar || 'https://picsum.photos/seed/placeholder/50'}
                   className="w-4 h-4 rounded-full"
                 />
-                {author?.name || 'Unknown User'}
+                {thread.author || 'Unknown User'}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" /> {thread.lastActive}
@@ -181,6 +180,7 @@ const ForumThreadRow: React.FC<{
 
 const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUserId }) => {
   const { notify } = useToast();
+  const { getUserById } = useData();
   const [filter, setFilter] = useState('All');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -192,6 +192,15 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
   const filters = ['All', 'Collaboration', 'Gear Swap', 'General', 'Showcase'];
 
   useEffect(() => {
+    const enrich = (thread: Omit<ForumThread, 'author' | 'authorAvatar'>) => {
+      const author = getUserById(thread.authorId);
+      return {
+        ...thread,
+        author: author?.name || 'Unknown User',
+        authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
+      };
+    };
+
     const fetchThreads = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/api/forum-threads`, { credentials: 'include' });
@@ -199,19 +208,19 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
         const apiThreads = await response.json();
         if (Array.isArray(apiThreads) && apiThreads.length > 0) {
           const normalized = apiThreads.map((thread: any) => ({
-            ...thread,
+            ...enrich(thread),
             lastActive: thread.lastActive ? new Date(thread.lastActive).toLocaleString() : 'Just now',
           }));
           setThreads(normalized);
         } else {
-          setThreads(getMockThreads(currentUserId) as ForumThread[]);
+          setThreads(getMockThreads(currentUserId).map(enrich));
         }
       } catch (_error) {
-        setThreads(getMockThreads(currentUserId) as ForumThread[]);
+        setThreads(getMockThreads(currentUserId).map(enrich));
       }
     };
-    fetchThreads();
-  }, [currentUserId]);
+    if (getUserById) fetchThreads();
+  }, [currentUserId, getUserById]);
 
   const handleCreateTopic = async () => {
     if (checkContentForViolation(`${newTitle} ${newContent}`)) {
@@ -222,9 +231,12 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
 
     if (!newTitle || !newContent) return;
 
+    const currentUser = getUserById(currentUserId);
     const newThread: ForumThread = {
       id: Date.now().toString(),
       authorId: currentUserId,
+      author: currentUser?.name || 'You',
+      authorAvatar: currentUser?.avatar || 'https://picsum.photos/seed/placeholder/50',
       title: newTitle,
       category: newCategory as any,
       replies: 0,
@@ -246,8 +258,11 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
       });
       if (!response.ok) throw new Error('Failed to persist forum thread.');
       const created = await response.json();
+      const author = getUserById(created.authorId);
       setThreads([{
         ...created,
+        author: author?.name || "You",
+        authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
         lastActive: created.lastActive ? new Date(created.lastActive).toLocaleString() : 'Just now',
       }, ...threads]);
     } catch (_error) {

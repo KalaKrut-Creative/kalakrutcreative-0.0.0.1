@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Info } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
-import { users } from '../data/users';
 import { API_BASE_URL } from '@/config';
-import { UserRole } from '@/types';
+import { UserRole, SponsorProfile } from '@/types';
 
 interface SponsorFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<users>;
+  initialData?: Partial<SponsorProfile>;
   mode?: 'join' | 'edit';
 }
 
@@ -26,18 +25,18 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formData, setFormData] = useState({
-    sponsorName: initialData.sponsorName || '',
-    contactPerson: initialData.contactPerson || '',
-    email: initialData.email || '',
-    phone: initialData.phone || '',
+    sponsorName: initialData.user?.name || '',
+    contactPerson: initialData.user?.name || '',
+    email: initialData.user?.email || '',
+    phone: '', // This field is not in SponsorProfile
     website: initialData.website || '',
-    location: initialData.location || '',
-    sponsorshipInterests: initialData.sponsorshipInterests?.join(', ') || '',
-    budgetRange: initialData.budgetRange || '',
-    walletAddress: initialData.walletAddress || '',
-    sponsorType: initialData.sponsorType || 'Individual', // new field
+    location: '', // This field is not in SponsorProfile
+    sponsorshipInterests: initialData.focusAreas?.join(', ') || '',
+    budgetRange: '', // This field is not in SponsorProfile
+    walletAddress: initialData.user?.walletAddress || '',
+    sponsorType: 'Individual', // new field
     companyName: initialData.companyName || '',
-    companyRegistrationDetails: initialData.companyRegistrationDetails || '', // new field
+    companyRegistrationDetails: '', // new field
   });
 
   const handleAutoDetectLocation = () => {
@@ -95,7 +94,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
 
     try {
       if (mode === 'edit') {
-        const response = await fetch('/api/profile', {
+        const response = await fetch('/sponsors.json', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData),

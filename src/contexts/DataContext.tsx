@@ -14,6 +14,7 @@ import {
   Artist,
   Notification,
   ApprovalStatus,
+  ProposalStatus,
 } from '../types';
 import {
   MOCK_ROSTER,
@@ -84,6 +85,7 @@ export const transformRosterMemberToArtistProfile = (
     walletAddress: rosterMember.walletAddress,
     email: rosterMember.subscriberOnly?.email || '',
     bio: `A member of the KalaKrut community since ${new Date().getFullYear()}`,
+    description: `A member of the KalaKrut community since ${new Date().getFullYear()}`,
     coverImage: `https://picsum.photos/seed/${rosterMember.id}/1200/400`,
     genres: fallbackProfile.genres,
     pressKit: fallbackProfile.pressKit,
@@ -318,6 +320,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         id: artist.id,
         name: artist.name,
         bio: artist.bio,
+        description: artist.bio,
         email: '',
         location: '',
         status: ApprovalStatus.PENDING,
@@ -382,7 +385,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const stats = {
     totalMembers: visibleUsers.length,
-    activeGigs: visibleProposals.filter((p) => p.status === 'Active').length,
+    activeGigs: visibleProposals.filter((p) => p.status === ProposalStatus.ACTIVE).length,
     totalTransactions: isDemoMode ? (12 + visibleUsers.filter((u) => !u.isMock).length).toString() : '0',
   };
 

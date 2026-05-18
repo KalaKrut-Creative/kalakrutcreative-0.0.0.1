@@ -95,7 +95,7 @@ const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, current
     case 'event-tickets':
       return <EventTicketPage {...passProps} />;
     case 'hrds':
-      return <HRDPage {...passProps} />;
+      return <HRDPage onNavigate={onNavigate} />;
     case 'organizers':
       return <OrganizerPage {...passProps} />;
     case 'revellers':
@@ -121,7 +121,7 @@ const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, current
     case 'roster':
         return <RosterPage {...passProps} />;
     case 'roster_management':
-        return <RosterRealDataTable {...passProps} />;
+        return <RosterRealDataTable currentUserId={currentUserId} />;
     case 'contractfactory':
         return <ContractFactoryRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />;
     case 'contracts':

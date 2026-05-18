@@ -5,7 +5,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
-import mockUrgentBookings from '../../../public/api/urgent-bookings.json';
+import mockUrgentBookings from '@/../public/urgent-bookings.json';
 
 export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMockData: boolean) => {
   const [bookings, setBookings] = useState<UrgentBooking[]>([]);

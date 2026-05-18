@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import { Wrench, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
-import { users } from '../data/users';
 import { API_BASE_URL } from '@/config';
-import { UserRole } from '@/types';
+import { UserRole, ServiceProviderProfile } from '@/types';
 
 interface ServiceProviderFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<users>;
+  initialData?: Partial<ServiceProviderProfile>;
   mode?: 'join' | 'edit';
 }
 
@@ -25,18 +24,21 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  
+  // Correctly initialize form state from the potentially nested initialData prop
   const [formData, setFormData] = useState({
-    serviceName: initialData.serviceName || '',
-    contactPerson: initialData.contactPerson || '',
-    email: initialData.email || '',
-    phone: initialData.phone || '',
-    website: initialData.website || '',
-    location: initialData.location || '',
-    servicesOffered: initialData.servicesOffered?.join(', ') || '',
-    portfolioUrl: initialData.portfolioUrl || '',
-    walletAddress: initialData.walletAddress || '',
-    companyName: initialData.companyName || '',
-    companyRegistrationDetails: initialData.companyRegistrationDetails || '',
+    serviceName: initialData.user?.name || '',
+    contactPerson: initialData.user?.name || '',
+    email: initialData.user?.email || '',
+    location: initialData.user?.location || '',
+    walletAddress: initialData.user?.walletAddress || '',
+    servicesOffered: initialData.serviceType || '',
+    // These fields do not exist on the ServiceProviderProfile type, so they are initialized as empty.
+    phone: '',
+    website: '',
+    portfolioUrl: '',
+    companyName: '',
+    companyRegistrationDetails: '',
   });
 
   const handleAutoDetectLocation = () => {

@@ -35,9 +35,7 @@ const StatusPill: React.FC<{ status: ProposalStatus }> = ({ status }) => {
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
     onClick={onClick}
-    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>
-    {children}
-  </button>
+    className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors ${className}`}>{children}</button>
 );
 
 const TableActions: React.FC<{ 
@@ -104,9 +102,10 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
           return {
             id: proposalId,
             title: event.args.description,
-            proposer: { id: event.args.proposer, name: `${event.args.proposer.substring(0, 6)}...${event.args.proposer.substring(event.args.proposer.length - 4)}` },
+            description: event.args.description, // Added this line
+            proposer: { id: event.args.proposer, name: `${event.args.proposer.substring(0, 6)}...${event.args.proposer.substring(event.args.proposer.length - 4)}`, role: UserRole.DAO_MEMBER },
             status: Object.values(ProposalStatus)[state] || ProposalStatus.PENDING,
-            createdAt: new Date(Number(event.args.voteStart) * 1000).toISOString(),
+            createdAt: new Date(Number(event.args.voteStart) * 1000),
             votes: [], // Placeholder, as we have counts directly
             votesFor: Number(ethers.formatUnits(forVotes, 0)),
             votesAgainst: Number(ethers.formatUnits(againstVotes, 0)),
@@ -135,7 +134,7 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         addLog(`Fetched ${apiData.length} proposals from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
       } else {
         addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/dao-proposals.json');
+        const mockResponse = await fetch('/dao-proposals.json');
         if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
         apiData = await mockResponse.json();
         notify('Displaying mock data. Wallet not connected and API failed.', 'warn');

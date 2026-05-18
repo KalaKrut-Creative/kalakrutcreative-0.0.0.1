@@ -1,31 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import UrgentBookingsRealDataTable from '@/components/tables/UrgentBookingsRealDataTable';
-import { MOCK_URGENT_BOOKINGS } from '@/mockData';
-import { CollabProposal } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
-import { API_BASE_URL } from '@/config';
 
 const UrgentBookingsPage = ({ onNavigate }) => {
   const { currentUser } = useAuth();
-  const [bookings, setBookings] = useState<CollabProposal[]>([]);
-
-  useEffect(() => {
-    const fetchBookings = async () => {
-      try {
-        const response = await fetch(`${API_BASE_URL}/api/urgent-bookings`);
-        if (!response.ok) {
-          throw new Error('Failed to fetch urgent bookings');
-        }
-        const data = await response.json();
-        setBookings(data);
-      } catch (error) {
-        console.error(error);
-        setBookings(MOCK_URGENT_BOOKINGS);
-      }
-    };
-
-    fetchBookings();
-  }, []);
+  
+  // The UrgentBookingsRealDataTable is self-contained and fetches its own data.
+  // We just need to provide it with the current user's information for permission handling.
 
   return (
     <div className="space-y-8 animate-in fade-in">
@@ -39,7 +20,12 @@ const UrgentBookingsPage = ({ onNavigate }) => {
         </button>
       </div>
       <div id="urgent-booking-tables" className="grid grid-cols-1 gap-8 mt-8">
-        <UrgentBookingsRealDataTable data={bookings} />
+        {currentUser ? (
+          <UrgentBookingsRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
+        ) : (
+          // Handle the case where currentUser is not yet available
+          <p>Loading user information...</p>
+        )}
       </div>
     </div>
   );

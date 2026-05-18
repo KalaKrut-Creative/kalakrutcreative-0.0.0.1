@@ -37,7 +37,7 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
 }) => {
   const { isConnected, connect } = useWallet();
   const { notify } = useToast();
-  const [proposals, setProposals] = useState<DAOProposal[]>(MOCK_DAOPROPOSALS);
+  const [proposals, setProposals] = useState<DAOProposal[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProposal, setEditingProposal] = useState<DAOProposal | null>(null);
 
@@ -80,11 +80,15 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
         }));
         setProposals(normalized);
       } else {
-        setProposals(MOCK_DAOPROPOSALS);
+        const mockResponse = await fetch('/dao-proposals.json');
+        const mockData = await mockResponse.json();
+        setProposals(mockData);
       }
     } catch (error) {
       console.warn((error as Error).message, 'Falling back to mock data.');
-      setProposals(MOCK_DAOPROPOSALS); // Fallback to mock data if API fails
+      const mockResponse = await fetch('/dao-proposals.json');
+      const mockData = await mockResponse.json();
+      setProposals(mockData); // Fallback to mock data if API fails
     }
   };
 
@@ -94,10 +98,21 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
   }, []);
 
   const handleArtistSearch = () => {
-    const artists = knowledgeGraph
-      .getAllNodes('artists')
-      .filter((a) => a.name.toLowerCase().includes(artistSearch.toLowerCase()));
-    setSearchedArtists(artists as Artist[]);
+    const artistNodes = knowledgeGraph
+      .getAllNodes()
+      .filter(
+        (node) =>
+          node.type === 'Artist' &&
+          node.label.toLowerCase().includes(artistSearch.toLowerCase())
+      );
+
+    const artists: Artist[] = artistNodes.map((node) => ({
+      id: node.id,
+      name: node.label,
+      bio: 'Bio not available for this artist in the knowledge graph.',
+    }));
+
+    setSearchedArtists(artists);
   };
 
   const handleAttachArtist = (artist: Artist) => {

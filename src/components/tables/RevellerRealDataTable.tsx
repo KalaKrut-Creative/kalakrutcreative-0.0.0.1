@@ -44,7 +44,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
+const RevellerRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
   const [revellers, setRevellers] = useState<RevellerProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { notify } = useToast();
@@ -66,7 +66,7 @@ const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole 
           throw new Error(`Failed to fetch revellers: ${response.statusText}`);
         }
         const data: RevellerProfile[] = await response.json();
-        setRevellers(data.filter(user => user.role === UserRole.REVELLER));
+        setRevellers(data.filter((user: any) => user.role === UserRole.REVELLER));
         notify('Successfully loaded real-time reveller data.', 'success');
       } catch (e: any) {
         console.error("API Error:", e.message);
@@ -74,7 +74,7 @@ const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole 
         notify('Could not load real-time data. Displaying mock data instead.', 'warn');
         const mockRevellers = Object.values(MOCK_USERS_BY_ROLE).filter(
           (user) => user.role === UserRole.REVELLER
-        ) as RevellerProfile[];
+        ) as unknown as RevellerProfile[];
         setRevellers(mockRevellers);
       } finally {
         setIsLoading(false);

@@ -89,7 +89,7 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
 
     // 1. Fetch baseline data from local JSON
     try {
-        const response = await fetch('/api/event-tickets.json');
+        const response = await fetch('/event-tickets.json');
         if (!response.ok) throw new Error('Local ticket data file not found.');
         const localData = await response.json();
         
@@ -141,8 +141,8 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         };
         
         for (const event of [...singleEvents, ...batchEvents]) {
-            const args = event.args;
-            if (event.event === 'TransferBatch') {
+            const args = (event as any).args;
+            if ((event as any).event === 'TransferBatch') {
                 await Promise.all(args.ids.map((id: bigint, i: number) => processOnChainEvent(id, args.to, args.values[i])));
             } else {
                 await processOnChainEvent(args.id, args.to, args.value);

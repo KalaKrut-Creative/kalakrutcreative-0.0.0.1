@@ -1,0 +1,35 @@
+
+[
+  {
+    "id": "evt-1",
+    "name": "Synthwave Dreams",
+    "startTime": "2024-08-15T20:00:00Z",
+    "endTime": "2024-08-15T23:00:00Z",
+    "status": "SCHEDULED",
+    "venueName": "The Grid"
+  },
+  {
+    "id": "evt-2",
+    "name": "Acoustic Evening",
+    "startTime": "2024-09-01T18:00:00Z",
+    "endTime": "2024-09-01T21:00:00Z",
+    "status": "SCHEDULED",
+    "venueName": "The Cozy Corner"
+  },
+  {
+    "id": "evt-3",
+    "name": "Rock the Block Fest",
+    "startTime": "2024-07-20T15:00:00Z",
+    "endTime": "2024-07-20T23:00:00Z",
+    "status": "CANCELLED",
+    "venueName": "Downtown Square"
+  },
+    {
+    "id": "evt-4",
+    "name": "Jazz Night",
+    "startTime": "2024-10-05T21:00:00Z",
+    "endTime": "2024-10-06T00:00:00Z",
+    "status": "PENDING",
+    "venueName": "The Blue Note"
+  }
+]

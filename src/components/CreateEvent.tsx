@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
-import { Venue, User } from '@/types';
+import { User } from '@/types';
 import { useWallet } from '../contexts/WalletContext';
 import { contractAddresses } from '../data/contractAddresses';
 import EventTicket from '../abis/EventTicket.json';
@@ -27,7 +27,7 @@ const CreateEvent = () => {
     nftImage: null as File | null,
   });
 
-  const [venues, setVenues] = useState<Venue[]>([]);
+  const [venues, setVenues] = useState<any[]>([]);
   const [organizers, setOrganizers] = useState<User[]>([]);
   const [isNftModalOpen, setIsNftModalOpen] = useState(false);
   const { provider } = useWallet();

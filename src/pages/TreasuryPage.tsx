@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import TreasuryRealDataTable from '@/components/tables/TreasuryRealDataTable';
 import TreasuryDashboard from '@/components/TreasuryDashboard';
-import { useAuth } from '@/contexts/AuthContext';
 import { UserRole } from '@/types';
 
-const TreasuryPage: React.FC = () => {
+interface TreasuryPageProps {
+    currentUserRole: UserRole;
+    currentUserId: string;
+}
+
+const TreasuryPage: React.FC<TreasuryPageProps> = ({ currentUserRole, currentUserId }) => {
   const [activeView, setActiveView] = useState('management');
-  const { user } = useAuth();
 
   return (
     <div className="container mx-auto px-4 py-8">

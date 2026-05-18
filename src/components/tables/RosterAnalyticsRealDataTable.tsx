@@ -43,7 +43,7 @@ const RosterAnalyticsRealDataTable: React.FC = () => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/roster-analytics.json');
+        const response = await fetch('/roster-analytics.json');
         const data = await response.json();
         setAnalyticsData(data);
       } catch (error) {

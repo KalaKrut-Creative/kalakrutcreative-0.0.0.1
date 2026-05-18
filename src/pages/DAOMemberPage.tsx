@@ -1,11 +1,13 @@
 import React from 'react';
 import DAOMemberRealDataTable from '@/components/tables/DAOMemberRealDataTable';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DAOMemberPageProps {
   onNavigate: (view: string) => void;
 }
 
 const DAOMemberPage: React.FC<DAOMemberPageProps> = ({ onNavigate }) => {
+  const { currentUser } = useAuth();
   return (
     <div className="space-y-8 animate-in fade-in">
       <div className="flex justify-between items-center">
@@ -18,7 +20,7 @@ const DAOMemberPage: React.FC<DAOMemberPageProps> = ({ onNavigate }) => {
         </button>
       </div>
       <div id="dao-member-tables" className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
-        <DAOMemberRealDataTable />
+        <DAOMemberRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
       </div>
     </div>
   );

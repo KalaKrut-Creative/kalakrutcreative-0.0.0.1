@@ -5,9 +5,10 @@ import { UserRole } from '@/types';
 interface OrganizerPageProps {
   onNavigate: (view: string) => void;
   currentUserRole: UserRole;
+  currentUserId: string;
 }
 
-const OrganizerPage: React.FC<OrganizerPageProps> = ({ onNavigate, currentUserRole }) => {
+const OrganizerPage: React.FC<OrganizerPageProps> = ({ onNavigate, currentUserRole, currentUserId }) => {
   return (
     <div className="space-y-8 animate-in fade-in">
       <div className="flex justify-between items-center">
@@ -20,7 +21,7 @@ const OrganizerPage: React.FC<OrganizerPageProps> = ({ onNavigate, currentUserRo
         </button>
       </div>
       <div id="organizer-tables" className="grid grid-cols-1 gap-8 mt-8">
-        <OrganizerRealDataTable currentUserRole={currentUserRole} />
+        <OrganizerRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />
       </div>
     </div>
   );

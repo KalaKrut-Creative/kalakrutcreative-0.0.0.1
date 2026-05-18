@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/tables/Table";
-import { Gig, UserRole } from '@/types';
+import { Gig, UserRole, VenueProfile, User, ArtistProfile } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
@@ -130,6 +130,16 @@ const RosterBookingRealDataTable = ({ currentUserRole, currentUserId }: { curren
     console.log(`Booking ${id} has been ${decision}`);
   };
 
+  const getVenueName = (venue: User | ArtistProfile | VenueProfile) => {
+    if ('companyName' in venue && venue.companyName) {
+        return venue.companyName;
+    }
+    if ('name' in venue && venue.name) {
+        return venue.name;
+    }
+    return 'N/A';
+  };
+
   if (isLoading && showRealData) return <div className="text-center p-8 text-kala-400">Loading gig data...</div>;
   if (error && showRealData) return <div className="text-center p-8 text-red-500 bg-red-500/10 rounded-lg">Error: {error}</div>;
 
@@ -159,7 +169,7 @@ const RosterBookingRealDataTable = ({ currentUserRole, currentUserId }: { curren
                     <TableRow key={gig.id}>
                         <TableCell>{gig.title}</TableCell>
                         <TableCell>{gig.artist?.name || 'N/A'}</TableCell>
-                        <TableCell>{gig.venue?.name || 'N/A'}</TableCell>
+                        <TableCell>{gig.venue ? getVenueName(gig.venue) : 'N/A'}</TableCell>
                         <TableCell>{new Date(gig.date).toLocaleDateString()}</TableCell>
                         <TableCell>{gig.status}</TableCell>
                         <TableCell className="text-right">

@@ -5,18 +5,17 @@ import OrganizerForm from './OrganizerForm';
 import SponsorForm from './SponsorForm';
 import ServiceProviderForm from './ServiceProviderForm';
 import RevellerForm from './RevellerForm';
-import { UserRole } from '../types';
-import { IUser } from '../data/users';
+import { UserRole, User } from '../types';
 
 interface JoinFormEditorProps {
-  user: IUser;
+  user: User;
   onComplete: () => void;
   onBlockUser: () => void;
 }
 
 const JoinFormEditor: React.FC<JoinFormEditorProps> = ({ user, onComplete, onBlockUser }) => {
 
-  const getOriginalRole = (user: IUser): UserRole | null => {
+  const getOriginalRole = (user: User): UserRole | null => {
     // Check for properties that uniquely identify a user's original role.
     if (user.hasOwnProperty('artistName')) return UserRole.ARTIST;
     if (user.hasOwnProperty('venueName')) return UserRole.VENUE;
@@ -30,10 +29,10 @@ const JoinFormEditor: React.FC<JoinFormEditorProps> = ({ user, onComplete, onBlo
   const renderFormForRole = () => {
     const props = { 
       onComplete,
-      // @ts-ignore 
       initialData: user, 
       mode: 'edit' as const,
       onBlockUser,
+      role: user.role,
     };
     
     let effectiveRole = user.role;

@@ -27,7 +27,7 @@ import BuyTicketButton from '@/components/ui/BuyTicketButton';
 const StatusPill: React.FC<{ status: string }> = ({ status }) => (
     <span
         className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
-            status === 'Available' || status === 'APPROVED'
+            status === 'Available'
                 ? 'bg-green-500/20 text-green-300'
                 : status === 'Sold'
                 ? 'bg-yellow-500/20 text-yellow-300'
@@ -42,6 +42,10 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
   const { notify } = useToast();
   const [marketItems, setMarketItems] = useState<MarketplaceItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const handleTicketPurchase = (eventId: string, userId: string, quantity: number) => {
+    notify(`Ticket purchase for event ${eventId} for user ${userId} with quantity ${quantity} is being processed.`, 'info');
+  };
 
   useEffect(() => {
     const fetchItems = async () => {
@@ -62,7 +66,7 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
         console.warn('Live data fetch failed:', error);
         notify('Could not load live marketplace data. Using mock data instead.', 'warn');
         try {
-          const fallbackResponse = await fetch('/api/marketplace-items.json');
+          const fallbackResponse = await fetch('/marketplace-items.json');
           const fallbackData = await fallbackResponse.json();
           setMarketItems(fallbackData);
         } catch (fallbackError) {
@@ -152,7 +156,7 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
             // Logic to extract eventId and clean description
             let eventId: string | null = null;
             let cleanDescription = item.description;
-            if (item.type === 'Event Ticket' && item.description) {
+            if (item.type === 'Ticket' && item.description) {
                 const match = item.description.match(/EVENT_ID::(.*?);;/);
                 if (match && match[1]) {
                     eventId = match[1];
@@ -168,7 +172,7 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
                 <TableCell><StatusPill status={item.status} /></TableCell>
                 <TableCell>
                     <div className="flex items-center gap-2">
-                        {eventId && <BuyTicketButton eventId={eventId} currentUserId={currentUserId} />}
+                        {eventId && <BuyTicketButton eventId={eventId} currentUserId={currentUserId} onTicketPurchase={handleTicketPurchase} quantity={1} />}
 
                         {canManage && !eventId && (
                             <DropdownMenu>

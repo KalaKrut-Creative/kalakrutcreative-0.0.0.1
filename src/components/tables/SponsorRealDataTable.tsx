@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "./Table";
-import { User, UserRole } from '@/types';
+import { User, UserRole, SponsorProfile } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
@@ -17,7 +17,12 @@ import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import KalaKrutTokenABI from '@/abis/KalaKrutToken.json';
-import { ethers } from 'ethers';
+import { ethers, EventLog } from 'ethers';
+
+interface SponsorRealDataTableProps {
+  currentUserRole: UserRole;
+  currentUserId: string;
+}
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
@@ -46,7 +51,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
+const SponsorRealDataTable: React.FC<SponsorRealDataTableProps> = ({ currentUserRole, currentUserId }) => {
   const [allSponsors, setAllSponsors] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -70,12 +75,12 @@ const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserR
         const transferFilter = tokenContract.filters.Transfer(null, null, null);
         const transferEvents = await tokenContract.queryFilter(transferFilter);
 
-        const sponsorAddresses = [...new Set(transferEvents.map(event => event.args.to))];
+        const sponsorAddresses = [...new Set(transferEvents.map(event => (event as EventLog).args.to))];
         
         const sponsorPromises = sponsorAddresses.map(async (address: string) => {
           const response = await fetch(`${API_BASE_URL}/api/users?walletAddress=${address}&role=SPONSOR`, { credentials: 'include' });
           if (response.ok) return response.json();
-          return { id: address, walletAddress: address, name: 'On-Chain Sponsor', role: UserRole.SPONSOR, sponsorProfile: { sponsorshipTier: 'N/A' } };
+          return { id: address, walletAddress: address, name: 'On-Chain Sponsor', role: UserRole.SPONSOR, sponsorProfile: { companyName: 'N/A' } as SponsorProfile };
         });
 
         const sponsors = (await Promise.all(sponsorPromises)).flat().filter(a => a);
@@ -102,7 +107,7 @@ const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserR
         addLog(`Fetched ${apiData.length} sponsors from REAL API as fallback.`, LogLevel.INFO, LogCategory.API);
       } else {
         addLog(`Real API fallback failed, using mock data.`, LogLevel.WARN, LogCategory.API);
-        const mockResponse = await fetch('/api/sponsors.json');
+        const mockResponse = await fetch('/sponsors.json');
         if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
         apiData = await mockResponse.json();
         notify('Displaying mock data. Wallet not connected and API failed.', 'warn');
@@ -154,7 +159,7 @@ const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserR
   const filteredSponsors = useMemo(() => {
     return allSponsors.filter(a => 
       (a.name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (a.sponsorProfile?.sponsorshipTier || '').toLowerCase().includes(searchTerm.toLowerCase())
+      ((a.sponsorProfile as SponsorProfile)?.companyName || '').toLowerCase().includes(searchTerm.toLowerCase())
     );
   }, [allSponsors, searchTerm]);
 
@@ -179,7 +184,7 @@ const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserR
             <Search className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
             <input
                 type="text"
-                placeholder="Search by name or tier..."
+                placeholder="Search by name or company..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 className="bg-kala-800 border border-kala-700 rounded-full pl-10 pr-4 py-2 text-sm text-white focus:ring-1 focus:ring-kala-secondary outline-none w-64"
@@ -198,7 +203,7 @@ const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserR
         <TableHeader>
           <TableRow>
             <TableHead>Name</TableHead>
-            <TableHead>Sponsorship Tier</TableHead>
+            <TableHead>Company</TableHead>
             <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
@@ -206,7 +211,7 @@ const SponsorRealDataTable = ({ currentUserRole, currentUserId }: { currentUserR
           {displayedSponsors.map((sponsor) => (
             <TableRow key={sponsor.id}>
               <TableCell>{sponsor.name || 'N/A'}</TableCell>
-              <TableCell>{sponsor.sponsorProfile?.sponsorshipTier || 'N/A'}</TableCell>
+              <TableCell>{(sponsor.sponsorProfile as SponsorProfile)?.companyName || 'N/A'}</TableCell>
               <TableCell className="text-right">
                 <TableActions sponsor={sponsor} role={currentUserRole} onAction={handleAction} />
               </TableCell>

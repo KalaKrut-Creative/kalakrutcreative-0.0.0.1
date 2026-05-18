@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
-import { users } from '../data/users';
+import { VenueProfile, UserRole } from '@/types';
 import { API_BASE_URL } from '@/config';
-import { UserRole } from '@/types';
 
 interface VenueFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<users>;
+  initialData?: Partial<VenueProfile>;
   mode?: 'join' | 'edit';
 }
 
@@ -26,18 +25,18 @@ const VenueForm: React.FC<VenueFormProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formData, setFormData] = useState({
-    venueName: initialData.venueName || '',
-    email: initialData.email || '',
-    phone: initialData.phone || '',
+    venueName: initialData.user?.name || '',
+    email: initialData.user?.email || '',
+    phone: initialData.user?.phone || '',
     website: initialData.website || '',
     capacity: initialData.capacity || '',
-    venueType: initialData.venueType || '',
+    venueType: '',
     location: initialData.location || '',
-    walletAddress: initialData.walletAddress || '',
-    instagram: initialData.instagram || '',
-    x: initialData.x || '',
-    companyName: initialData.companyName || '', // new field
-    companyRegistrationDetails: initialData.companyRegistrationDetails || '', // new field
+    walletAddress: initialData.user?.walletAddress || '',
+    instagram: initialData.user?.instagram || '',
+    x: initialData.user?.x || '',
+    companyName: '', // new field
+    companyRegistrationDetails: '', // new field
     amenities: initialData.amenities?.join(', ') || '',
   });
 

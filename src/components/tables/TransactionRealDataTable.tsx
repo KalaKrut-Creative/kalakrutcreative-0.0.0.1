@@ -15,6 +15,11 @@ import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Search } from 'lucide-react';
 
+interface TransactionRealDataTableProps {
+  currentUserRole: UserRole;
+  currentUserId: string;
+}
+
 const StatusPill: React.FC<{ status: TransactionStatus }> = ({ status }) => {
     const statusStyle = {
         [TransactionStatus.PENDING]: 'bg-yellow-500/20 text-yellow-300',
@@ -55,7 +60,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const TransactionRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
+const TransactionRealDataTable: React.FC<TransactionRealDataTableProps> = ({ currentUserRole, currentUserId }) => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -88,7 +93,7 @@ const TransactionRealDataTable = ({ currentUserRole }: { currentUserRole: UserRo
         addLog(`API fetch failed, falling back to mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
         try {
-            const mockResponse = await fetch('/api/transactions.json');
+            const mockResponse = await fetch('/transactions.json');
             if (!mockResponse.ok) throw new Error('Failed to fetch mock data');
             const mockData = await mockResponse.json();
             setAllTransactions(mockData);

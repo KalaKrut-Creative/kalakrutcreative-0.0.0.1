@@ -1,13 +1,15 @@
 import React from 'react';
 import DAOProposalRealDataTable from '@/components/tables/DAOProposalRealDataTable';
 import { UserRole, ItemStatus } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface DAOProposalPageProps {
   onNavigate: (view: string) => void;
-  currentUserRole: UserRole;
 }
 
-const DAOProposalPage: React.FC<DAOProposalPageProps> = ({ onNavigate, currentUserRole }) => {
+const DAOProposalPage: React.FC<DAOProposalPageProps> = ({ onNavigate }) => {
+  const { currentUser } = useAuth();
+
   return (
     <div className="space-y-8 animate-in fade-in">
       <div className="flex justify-between items-center">
@@ -20,7 +22,7 @@ const DAOProposalPage: React.FC<DAOProposalPageProps> = ({ onNavigate, currentUs
         </button>
       </div>
       <div id="dao-proposal-tables" className="grid grid-cols-1 gap-8 mt-8">
-        <DAOProposalRealDataTable currentUserRole={currentUserRole} />
+        <DAOProposalRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
       </div>
     </div>
   );

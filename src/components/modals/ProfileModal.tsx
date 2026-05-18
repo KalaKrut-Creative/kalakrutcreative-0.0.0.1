@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { Button } from '../ui/Button'; // Corrected relative path
 import ArtistProfile from '@/components/ArtistProfile';
-import { RosterMember, IArtistProfile, UserRole } from '@/types';
+import { RosterMember, ArtistProfile as IArtistProfile, UserRole } from '@/types';
 import { useData } from '@/contexts/DataContext';
 
 interface ProfileModalProps {
@@ -24,7 +24,7 @@ export const transformRosterMemberToArtistProfile = (
       ...fallbackProfile, // Start with the fallback
       id: member.id,
       name: member.name,
-      avatar: member.avatarUrl || fallbackProfile.avatar,
+      avatar: member.avatar || fallbackProfile.avatar,
       role: member.role || UserRole.ARTIST,
       description: member.bio || fallbackProfile.description,
       location: member.location || fallbackProfile.location,
@@ -45,14 +45,23 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose, onChat, on
     description: 'Bio not available.',
     location: 'Location not set',
     genres: ['Genre'],
-    rating: 0,
-    isVerified: false,
-    socials: { twitter: '@', instagram: '@', soundcloud: '' },
-    gallery: [],
-    upcomingEvents: [],
-    pastEvents: [],
-    dossier: '',
-    heroImage: ''
+    verified: false,
+    pressKit: {
+      photos: [],
+      topTracks: [],
+      techRiderUrl: '',
+      socials: [],
+    },
+    stats: {
+        gigsCompleted: 0,
+        activeGigs: 0,
+        rating: 0,
+        responseTime: ''
+    },
+    isMock: true,
+    xp: 0,
+    level: 0,
+    coverImage: ''
   };
 
   // Use the transformation utility to create the profile object
