@@ -1,7 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { Calendar, Plus, Search, X } from 'lucide-react';
+import React, { useState } from 'react';
+import { Calendar, Plus, X } from 'lucide-react';
 import CreateEvent from '../components/CreateEvent'; // Assuming CreateEvent is in the components folder
-import { API_BASE_URL } from '@/config';
 import EventRealDataTable from '../components/tables/EventRealDataTable';
 import { UserRole } from '@/types';
 

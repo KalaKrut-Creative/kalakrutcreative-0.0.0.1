@@ -12,7 +12,6 @@ import {
   BarChart3,
   Bot,
   FileText,
-  File,
 } from 'lucide-react';
 
 interface SitemapProps {

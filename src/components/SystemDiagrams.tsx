@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import {
   Download,
-  Database,
   GitMerge,
   Trash2,
-  BrainCircuit,
 } from 'lucide-react';
 import { useData } from '../contexts/DataContext';
 

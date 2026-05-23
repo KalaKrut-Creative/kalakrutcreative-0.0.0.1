@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { knowledgeGraph } from '@/services/knowledgeGraphService';
 import PaymentGateway from '@/components/PaymentGateway';
 import {
@@ -9,19 +9,17 @@ import {
   MapPin,
   Star,
   Briefcase,
-  Music,
   Calendar,
   Headphones,
   Ticket,
   Layers,
   Search,
-  ShieldAlert,
   BarChart2,
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import UrgentBookingForm from '@/components/UrgentBookingForm';
 import { Button } from '@/components/ui/Button';
-import { UrgentBookingRequestDetails } from '@/types';
+import { UrgentBookingRequestDetails, RosterMember } from '@/types';
 import { API_BASE_URL } from '@/config';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 
@@ -38,7 +36,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
   const [showUrgentBookingPayment, setShowUrgentBookingPayment] = useState(false);
   const [showUrgentBookingForm, setShowUrgentBookingForm] = useState(false);
-  const [selectedMember, setSelectedMember] = useState<any>(null);
+  const [selectedMember, setSelectedMember] = useState<RosterMember | null>(null);
   const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
 
   const rosterMembers = knowledgeGraph.getRosterMembers();
@@ -49,7 +47,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       m.role.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleBookNow = (member: any) => {
+  const handleBookNow = (member: RosterMember) => {
     if (!isSubscribed) {
       setShowSubscriptionPayment(true);
     } else {
@@ -59,8 +57,8 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   };
 
   const handleUrgentBookingSubmit = async (details: UrgentBookingRequestDetails) => {
-    if (!currentUserId) {
-      notify('Please login to submit urgent bookings.', 'error');
+    if (!currentUserId || !selectedMember) {
+      notify('Please login and select a member to submit urgent bookings.', 'error');
       return;
     }
     try {
@@ -109,7 +107,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
     }
   };
 
-  const handleSubscriptionSuccess = async (method: 'crypto' | 'fiat') => {
+  const handleSubscriptionSuccess = async () => {
     await activateSubscription();
     setShowSubscriptionPayment(false);
     notify('Roster Access Unlocked! You can now view contacts and ratings.', 'success');
@@ -398,7 +396,7 @@ const Badge = ({
   label,
   color,
 }: {
-  icon: any;
+  icon: React.ElementType;
   label: string;
   color: string;
 }) => {

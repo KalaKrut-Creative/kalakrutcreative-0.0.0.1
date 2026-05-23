@@ -1,17 +1,16 @@
-
 import React, { useState, useEffect } from "react";
 import { Contract, parseEther } from 'ethers';
 import { useWallet } from "../contexts/WalletContext"; // <-- Import the new hook
 import contractABI from "../abis/ContractFactory.json";
 import { MOCK_CONTRACTS } from "../mockData";
-import { SmartContractDraft, UserRole } from "@/types";
+import { SmartContractDraft } from "@/types";
 
 // The address of the deployed ContractFactory
 const contractAddress = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9";
 
-const ContractFactory: React.FC<{ currentUserRole?: UserRole }> = () => {
+const ContractFactory: React.FC = () => {
     // Get wallet state and functions from context
-    const { signer, isConnected, open } = useWallet();
+    const { signer } = useWallet();
 
     const [factoryContract, setFactoryContract] = useState<Contract | null>(null);
     const [formValues, setFormValues] = useState<Record<string, Record<string, string>>>({});
@@ -60,7 +59,7 @@ const ContractFactory: React.FC<{ currentUserRole?: UserRole }> = () => {
             }
 
             let txOptions = {};
-            let processedArgs = [ ...args ];
+            const processedArgs = [ ...args ];
 
             if (contractType === 'ServiceAgreement') {
                 const paymentAmount = processedArgs.pop(); // Last param is paymentAmount

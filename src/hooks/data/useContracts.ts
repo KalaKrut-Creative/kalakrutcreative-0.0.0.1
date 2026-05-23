@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { ethers } from 'ethers';
+import { ethers, EventLog, Result } from 'ethers';
 import { Contract, ContractStatus, ContractType, User, UserRole } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
@@ -15,6 +15,19 @@ const mockUser: User = {
   name: 'Mock User',
   role: UserRole.GUEST,
   email: 'mock@user.com'
+}
+
+interface ApiContract {
+    id: string;
+    name: string;
+    type: ContractType;
+    status: ContractStatus;
+    terms: string;
+    initiator: User;
+    initiatorId: string;
+    parties: User[];
+    createdAt: string;
+    updatedAt: string;
 }
 
 export const useContracts = () => {
@@ -36,27 +49,30 @@ export const useContracts = () => {
 
       if (provider && isConnected) {
         try {
-          const contractFactory = new ethers.Contract(contractAddresses.ContractFactory, (ContractFactoryABI as any).abi, provider);
+          const contractFactory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactoryABI.abi, provider);
           const contractCreatedEvents = await contractFactory.queryFilter(contractFactory.filters.ContractCreated());
 
-          onChainContracts = contractCreatedEvents.map((event: any) => ({
-            id: event.args.contractAddress,
-            name: event.args.contractType,
-            type: event.args.contractType as ContractType,
-            status: ContractStatus.ACTIVE,
-            terms: 'On-chain contract',
-            initiator: mockUser,
-            initiatorId: mockUser.id,
-            parties: [mockUser],
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          }));
+          onChainContracts = (contractCreatedEvents as EventLog[]).map((event) => {
+            const args = event.args as Result;
+            return {
+              id: args.contractAddress,
+              name: args.contractType,
+              type: args.contractType as ContractType,
+              status: ContractStatus.ACTIVE,
+              terms: 'On-chain contract',
+              initiator: mockUser,
+              initiatorId: mockUser.id,
+              parties: [mockUser],
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            };
+          });
           addLog(`Fetched ${onChainContracts.length} on-chain contracts.`, LogLevel.INFO, LogCategory.DATA);
-        } catch (e: any) {
+        } catch (e: unknown) {
           const onChainError = "Could not load on-chain data. Check wallet connection or contract status.";
-          addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+          addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
           setError(onChainError);
-          notify(onChainError, 'error');
+          notify(onChainError, 'warn');
         }
       }
 
@@ -74,15 +90,8 @@ export const useContracts = () => {
         }
         
         if (Array.isArray(apiData)) {
-            offChainContracts = apiData.map((contract: any): Contract => ({
-                id: contract.id,
-                name: contract.name,
-                type: contract.type,
-                status: contract.status,
-                terms: contract.terms,
-                initiator: contract.initiator,
-                initiatorId: contract.initiatorId,
-                parties: contract.parties,
+            offChainContracts = apiData.map((contract: ApiContract): Contract => ({
+                ...contract,
                 createdAt: new Date(contract.createdAt),
                 updatedAt: new Date(contract.updatedAt),
             }));
@@ -90,8 +99,8 @@ export const useContracts = () => {
             throw new Error('Fetched off-chain data is not an array.');
         }
 
-      } catch (e: any) {
-        const offChainError = `Critical: Failed to load off-chain contract data: ${e.message}`;
+      } catch (e: unknown) {
+        const offChainError = `Critical: Failed to load off-chain contract data: ${(e as Error).message}`;
         addLog(offChainError, LogLevel.CRITICAL, LogCategory.API);
         setError(prev => prev ? `${prev} | ${offChainError}` : offChainError);
         notify(offChainError, 'error');
@@ -100,8 +109,8 @@ export const useContracts = () => {
       const all = [...onChainContracts, ...offChainContracts].sort((a, b) => a.name.localeCompare(b.name));
       setContracts(all);
 
-    } catch (e: any) {
-      const genericError = `Failed to load contract data: ${e.message}`;
+    } catch (e: unknown) {
+      const genericError = `Failed to load contract data: ${(e as Error).message}`;
       setError(genericError);
       addLog(genericError, LogLevel.ERROR, LogCategory.DATA);
     } finally {

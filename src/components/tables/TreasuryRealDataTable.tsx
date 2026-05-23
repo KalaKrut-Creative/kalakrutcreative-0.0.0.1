@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import TreasuryABI from '@/abis/Treasury.json';
-import { ethers } from 'ethers';
+import { ethers, EventLog, Result } from 'ethers';
 import { API_BASE_URL } from '@/config';
 import { Loader2, Search } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
@@ -49,26 +49,27 @@ const TreasuryRealDataTable: React.FC = () => {
               treasuryContract.queryFilter(treasuryContract.filters.FundsWithdrawn())
           ]);
 
-          const processEvents = (events: any[], type: 'Deposit' | 'Withdrawal'): Promise<Transaction[]> => 
-            Promise.all(events.map(async (event: any) => {
+          const processEvents = (events: EventLog[], type: 'Deposit' | 'Withdrawal'): Promise<Transaction[]> => 
+            Promise.all(events.map(async (event: EventLog) => {
               const block = await event.getBlock();
+              const args = event.args as Result;
               return {
                 id: event.transactionHash,
                 type,
                 description: type === 'Deposit' ? 'On-chain deposit' : 'On-chain withdrawal',
-                from: type === 'Deposit' ? event.args.from : contractAddresses.Treasury,
-                to: type === 'Withdrawal' ? event.args.to : contractAddresses.Treasury,
-                amount: ethers.formatEther(event.args.amount),
+                from: args.from,
+                to: type === 'Withdrawal' ? args.to : contractAddresses.Treasury,
+                amount: ethers.formatEther(args.amount),
                 currency: 'ETH',
                 timestamp: new Date(block.timestamp * 1000),
               };
             }));
           
-          onChainTxs = [...await processEvents(depositEvents, 'Deposit'), ...await processEvents(withdrawalEvents, 'Withdrawal')];
+          onChainTxs = [...await processEvents(depositEvents as EventLog[], 'Deposit'), ...await processEvents(withdrawalEvents as EventLog[], 'Withdrawal')];
           addLog(`Fetched ${onChainTxs.length} on-chain transactions.`, LogLevel.INFO, LogCategory.DATA);
-        } catch (e: any) {
+        } catch (e: unknown) {
           const onChainError = "Could not load on-chain data. Check wallet connection or contract status.";
-          addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+          addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
           setError(onChainError);
           notify(onChainError, 'error');
         }
@@ -96,22 +97,32 @@ const TreasuryRealDataTable: React.FC = () => {
         }
         
         if (Array.isArray(apiData)) {
-            offChainTxs = apiData.map((tx: any): Transaction => ({
-                id: tx.id || `json-${Math.random()}`,
-                type: tx.type === 'INCOME' ? (tx.description?.toLowerCase().includes('grant') ? 'Grant' : 'Deposit') : (tx.description?.toLowerCase().includes('withdraw') ? 'Withdrawal' : 'Operational'),
-                description: tx.description || 'Fiat Transaction',
-                from: tx.type === 'INCOME' ? 'External' : 'Treasury',
-                to: tx.type === 'EXPENSE' ? 'External' : 'Treasury',
-                amount: tx.amount.toString(),
-                currency: tx.currency || 'USD',
-                timestamp: new Date(tx.createdAt || tx.timestamp),
-            }));
+            offChainTxs = apiData.map((tx: Record<string, unknown>): Transaction => {
+                const description = (tx.description as string || '').toLowerCase();
+                let type: Transaction['type'];
+                if (tx.type === 'INCOME') {
+                    type = description.includes('grant') ? 'Grant' : 'Deposit';
+                } else {
+                    type = description.includes('withdraw') ? 'Withdrawal' : 'Operational';
+                }
+
+                return {
+                    id: (tx.id as string) || `json-${Math.random()}`,
+                    type,
+                    description: (tx.description as string) || 'Fiat Transaction',
+                    from: tx.type === 'INCOME' ? 'External' : 'Treasury',
+                    to: tx.type === 'EXPENSE' ? 'External' : 'Treasury',
+                    amount: String(tx.amount),
+                    currency: (tx.currency as string) || 'USD',
+                    timestamp: new Date(tx.createdAt as string || tx.timestamp as string),
+                };
+            });
         } else {
             throw new Error('Fetched off-chain data is not an array.');
         }
 
-      } catch (e: any) {
-        const offChainError = `Critical: Failed to load off-chain ledger data: ${e.message}`;
+      } catch (e: unknown) {
+        const offChainError = `Critical: Failed to load off-chain ledger data: ${(e as Error).message}`;
         addLog(offChainError, LogLevel.CRITICAL, LogCategory.API);
         setError(prev => prev ? `${prev} | ${offChainError}` : offChainError);
         notify(offChainError, 'error');
@@ -120,8 +131,8 @@ const TreasuryRealDataTable: React.FC = () => {
       const all = [...onChainTxs, ...offChainTxs].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
       setAllTransactions(all);
 
-    } catch (e: any) {
-      const genericError = `Failed to load ledger data: ${e.message}`;
+    } catch (e: unknown) {
+      const genericError = `Failed to load ledger data: ${(e as Error).message}`;
       setError(genericError);
       addLog(genericError, LogLevel.ERROR, LogCategory.DATA);
     } finally {

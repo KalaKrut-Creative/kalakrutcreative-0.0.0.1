@@ -8,7 +8,6 @@ import {
   Save,
   DollarSign,
   Briefcase,
-  ShieldAlert,
   Search,
   BrainCircuit,
   Loader2,
@@ -27,7 +26,7 @@ interface ArtistFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: any; 
+  initialData?: Partial<Artist>; 
   mode?: 'join' | 'edit';
 }
 
@@ -81,13 +80,13 @@ const ArtistForm: React.FC<ArtistFormProps> = ({
           const locationString = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
           setFormData(prev => ({ ...prev, location: locationString }));
           console.log('Location detected. You might want to format it to City, Country.');
-        } catch (error) {
+        } catch {
           console.error('Could not fetch city and country from coordinates.');
         } finally {
           setIsDetectingLocation(false);
         }
       },
-      (error) => {
+      () => {
         console.error('Unable to retrieve your location. Please check your browser permissions.');
         setIsDetectingLocation(false);
       }

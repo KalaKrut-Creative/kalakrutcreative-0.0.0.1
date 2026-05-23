@@ -6,7 +6,6 @@ import {
   ShieldCheck,
   AlertTriangle,
   DollarSign,
-  Lock,
   ShieldAlert,
 } from 'lucide-react';
 import {

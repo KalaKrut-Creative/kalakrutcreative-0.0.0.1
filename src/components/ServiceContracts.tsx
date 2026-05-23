@@ -69,7 +69,7 @@ const ServiceContracts: React.FC<ServiceContractsProps> = ({ currentUser, contra
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-2xl font-bold text-white mb-4">Services I'm Providing</h2>
+        <h2 className="text-2xl font-bold text-white mb-4">Services I&apos;m Providing</h2>
         <Table>
           <TableHeader>
             <TableRow>
@@ -92,7 +92,7 @@ const ServiceContracts: React.FC<ServiceContractsProps> = ({ currentUser, contra
       </div>
 
       <div>
-        <h2 className="text-2xl font-bold text-white mb-4">Services I'm Receiving</h2>
+        <h2 className="text-2xl font-bold text-white mb-4">Services I&apos;m Receiving</h2>
         <Table>
           <TableHeader>
             <TableRow>

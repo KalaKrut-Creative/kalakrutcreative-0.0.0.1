@@ -3,11 +3,7 @@ import { ArtistProfile as IArtistProfile, LeadQuery, UserRole } from '../types';
 import { searchArtist } from '../services/musicBrainzService';
 import { Artist } from '../types';
 import {
-  //... other icons
   Search,
-  //... other icons
-} from 'lucide-react';
-import {
   MapPin,
   CheckCircle,
   Play,
@@ -27,12 +23,9 @@ import {
   Trash2,
   Copy,
   DollarSign,
-  Download,
   X,
-  Check,
   Bot,
   RefreshCw,
-  FileText,
   BookOpen,
   AlertTriangle,
   Network,
@@ -40,7 +33,6 @@ import {
   Image,
   Link,
   Upload,
-  Lock,
   KeyRound,
   Trash,
 } from 'lucide-react';
@@ -68,7 +60,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
 }) => {
   const { notify } = useToast();
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'invest' | 'settings' | 'financials' | 'leads' | 'guide'
+    'overview' | 'invest' | 'financials' | 'leads' | 'guide' | 'settings'
   >('overview');
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [localArtist, setLocalArtist] = useState(artist);
@@ -89,7 +81,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
     if (!isOwnProfile) {
       setActiveTab('overview');
     } else {
-      setActiveTab(initialTab as any);
+      setActiveTab(initialTab as 'overview' | 'invest' | 'financials' | 'leads' | 'guide' | 'settings');
     }
   }, [artist, isOwnProfile, initialTab]);
 
@@ -334,7 +326,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                           {m.label}
                         </div>
                         <div className="text-xs text-kala-500">
-                          {m.type} â€¢â€¢â€¢â€¢ {m.last4}
+                          {m.type} &bull;&bull;&bull;&bull; {m.last4}
                         </div>
                       </div>
                     </div>
@@ -356,7 +348,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                           {m.label}
                         </div>
                         <div className="text-xs text-kala-500">
-                          {m.network} â€¢ {m.address.substring(0, 6)}...
+                          {m.network} &bull; {m.address.substring(0, 6)}...
                         </div>
                       </div>
                     </div>
@@ -423,7 +415,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                 </h1>
                 <div className="flex items-center gap-2 text-kala-300 text-sm mt-1">
                   <MapPin className="w-4 h-4" /> {localArtist.location}
-                  <span className="mx-1">â€¢</span>
+                  <span className="mx-1">&bull;</span>
                   {localArtist.genres?.join(', ') || 'No genres specified'}
                 </div>
               </div>
@@ -470,7 +462,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
             onClick={() => setActiveTab('invest')}
             className={`pb-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'invest' ? 'text-white border-kala-secondary' : 'text-kala-500 border-transparent hover:text-white'}`}
           >
-            <TrendingUp className="w-4 h-4" /> Equity & Invest
+            <TrendingUp className="w-4 h-4" /> Equity &amp; Invest
           </button>
 
           {/* Private Tabs: Only show if it's the user's own profile */}
@@ -492,7 +484,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                 onClick={() => setActiveTab('guide')}
                 className={`pb-3 text-sm font-bold border-b-2 transition-colors flex items-center gap-2 whitespace-nowrap ${activeTab === 'guide' ? 'text-white border-kala-secondary' : 'text-kala-500 border-transparent hover:text-white'}`}
               >
-                <BookOpen className="w-4 h-4" /> Resources & Guide
+                <BookOpen className="w-4 h-4" /> Resources &amp; Guide
               </button>
               <button
                 onClick={() => setActiveTab('settings')}
@@ -619,7 +611,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white mb-2">
-                  Invest in {localArtist.name}'s Future
+                  Invest in {localArtist.name}&#39;s Future
                 </h3>
                 <p className="text-kala-300 text-sm max-w-2xl">
                   Purchase equity tokens to support upcoming projects and share
@@ -770,7 +762,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                         ${payout.amount.toLocaleString()}
                       </div>
                       <div className="text-xs text-kala-500">
-                        {payout.date} â€¢ {payout.method}
+                        {payout.date} &bull; {payout.method}
                       </div>
                     </div>
                     <span
@@ -838,7 +830,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
             <div className="space-y-3">
               <input
                 type="text"
-                placeholder="Query used (e.g. 'Techno venues in London')"
+                placeholder="Query used (e.g. &#39;Techno venues in London&#39;)"
                 value={manualQuery}
                 onChange={(e) => setManualQuery(e.target.value)}
                 className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white text-sm outline-none focus:border-kala-secondary"
@@ -962,7 +954,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                     Query
                   </div>
                   <div className="text-white font-medium text-sm">
-                    "{lead.query}"
+                    &quot;{lead.query}&quot;
                   </div>
                 </div>
                 <div className="bg-kala-900/50 p-3 rounded-lg border border-kala-700/50">
@@ -1052,7 +1044,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
           {/* Security & Login */}
           <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-6">
             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-yellow-400" /> Security & Login
+              <KeyRound className="w-5 h-5 text-yellow-400" /> Security &amp; Login
             </h3>
             <div className="space-y-4 max-w-md">
               <div>
@@ -1105,7 +1097,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
           {/* Social Media Management */}
           <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-6">
             <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-              <Link className="w-5 h-5 text-blue-400" /> Social Media & Presence
+              <Link className="w-5 h-5 text-blue-400" /> Social Media &amp; Presence
             </h3>
             <div className="space-y-3">
               {localArtist.pressKit.socials.map((social, index) => (
@@ -1299,7 +1291,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                           <span className="text-kala-500">
                             {wallet.network}
                           </span>{' '}
-                          â€¢ {wallet.address}
+                          &bull; {wallet.address}
                         </div>
                       </div>
                     </div>

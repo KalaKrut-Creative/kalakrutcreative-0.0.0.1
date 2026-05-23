@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { MOCK_STAFF } from '@/mockData';
 import { StaffMember } from '@/types';
-import { ItemStatus } from '@/types';
 import {
-  Users,
   UserPlus,
   Mail,
   MoreHorizontal,

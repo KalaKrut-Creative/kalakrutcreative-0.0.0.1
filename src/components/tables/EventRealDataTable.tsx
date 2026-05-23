@@ -99,8 +99,8 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         ]);
 
         const eventIds = [...new Set([
-            ...singleEvents.map((e: any) => e.args.id.toString()),
-            ...batchEvents.flatMap((e: any) => e.args.ids.map((id: any) => id.toString()))
+            ...singleEvents.map((e: { args: { id: { toString: () => string; }; }; }) => e.args.id.toString()),
+            ...batchEvents.flatMap((e: { args: { ids: { map: (arg0: (id: { toString: () => string; }) => string) => string[]; }; }; }) => e.args.ids.map((id: { toString: () => string; }) => id.toString()))
         ])];
 
         const eventPromises = eventIds.map(async (eventId) => {
@@ -135,9 +135,9 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         addLog(`Fetched ${events.length} on-chain events.`, LogLevel.SUCCESS, LogCategory.DATA);
         setIsLoading(false);
         return;
-      } catch (e: any) {
+      } catch (e: unknown) {
         const onChainError = "Could not load on-chain event data. Falling back to API.";
-        addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+        addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
         setError(onChainError);
         notify(onChainError, 'warn');
         setIsFallback(true);
@@ -166,8 +166,8 @@ const EventRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRol
         throw new Error('Fetched off-chain data is not an array.');
       }
 
-    } catch (e: any) {
-      const fallbackError = `Critical: Failed to load any event data: ${e.message}`;
+    } catch (e: unknown) {
+      const fallbackError = `Critical: Failed to load any event data: ${(e as Error).message}`;
       addLog(fallbackError, LogLevel.CRITICAL, LogCategory.API);
       setError(fallbackError);
       notify(fallbackError, 'error');

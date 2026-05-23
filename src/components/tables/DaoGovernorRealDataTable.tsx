@@ -17,7 +17,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import KalaKrutGovernorABI from '@/abis/KalaKrutGovernor.json';
-import { ethers } from 'ethers';
+import { ethers, EventLog } from 'ethers';
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
@@ -77,8 +77,8 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
           const voteEvents = await governorContract.queryFilter(governorContract.filters.VoteCast());
           
           const governorAddresses = new Set<string>();
-          proposalEvents.forEach((event: any) => governorAddresses.add(event.args.proposer));
-          voteEvents.forEach((event: any) => governorAddresses.add(event.args.voter));
+          (proposalEvents as EventLog[]).forEach((event) => governorAddresses.add(event.args.proposer));
+          (voteEvents as EventLog[]).forEach((event) => governorAddresses.add(event.args.voter));
 
           onChainGovernors = Array.from(governorAddresses).map(address => ({
             id: address,
@@ -90,9 +90,9 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
           }));
 
           addLog(`Fetched ${onChainGovernors.length} unique on-chain governors.`, LogLevel.INFO, LogCategory.DATA);
-        } catch (e: any) {
+        } catch (e) {
           const onChainError = "Could not load on-chain governor data. Check wallet connection or contract status.";
-          addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+          addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
           setError(onChainError);
           notify(onChainError, 'error');
         }
@@ -101,7 +101,7 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
       try {
         const response = await fetch(`${API_BASE_URL}/api/dao-governors`, { credentials: 'include' });
         if (response.ok) {
-          const apiData = await response.json();
+          const apiData: DaoGovernorProfile[] = await response.json();
           if (Array.isArray(apiData)) {
             offChainGovernors = apiData;
             addLog(`Fetched ${apiData.length} off-chain governors from REAL API.`, LogLevel.INFO, LogCategory.API);
@@ -111,13 +111,13 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         } else {
             throw new Error('Live API failed or returned non-200 status');
         }
-      } catch (e: any) {
+      } catch (e) {
         addLog(`Live API failed: ${(e as Error).message}. Falling back to mock data.`, LogLevel.WARN, LogCategory.API);
         notify('Live data failed. Displaying static fallback data.', 'warn');
         try {
             const mockResponse = await fetch('/dao-governors.json');
             if (mockResponse.ok) {
-                const mockData = await mockResponse.json();
+                const mockData: DaoGovernorProfile[] = await mockResponse.json();
                 if (Array.isArray(mockData)) {
                     offChainGovernors = mockData;
                 } else {
@@ -126,8 +126,8 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
             } else {
                 throw new Error('Failed to fetch mock data');
             }
-        } catch (mockError: any) {
-             const finalError = `Critical: Failed to load any off-chain governor data: ${mockError.message}`;
+        } catch (mockError) {
+             const finalError = `Critical: Failed to load any off-chain governor data: ${(mockError as Error).message}`;
              addLog(finalError, LogLevel.CRITICAL, LogCategory.API);
              setError(prev => prev ? `${prev} | ${finalError}` : finalError);
              notify(finalError, 'error');
@@ -139,8 +139,8 @@ const DaoGovernorRealDataTable = ({ currentUserRole, currentUserId }: { currentU
       const uniqueGovernors = Array.from(new Map(all.map(g => [g.id, g])).values());
       setAllGovernors(uniqueGovernors.sort((a, b) => (a.user?.name || '').localeCompare(b.user?.name || '')));
 
-    } catch (e: any) {
-      const genericError = `Failed to load governor data: ${e.message}`;
+    } catch (e) {
+      const genericError = `Failed to load governor data: ${(e as Error).message}`;
       setError(genericError);
       addLog(genericError, LogLevel.ERROR, LogCategory.DATA);
     } finally {

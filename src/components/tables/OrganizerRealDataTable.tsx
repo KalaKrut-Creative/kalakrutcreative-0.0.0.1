@@ -44,7 +44,7 @@ const TableActions: React.FC<{
   return <></>; // Return an empty fragment instead of null
 };
 
-const OrganizerRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
+const OrganizerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
   const [organizers, setOrganizers] = useState<OrganizerProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { notify } = useToast();
@@ -66,10 +66,10 @@ const OrganizerRealDataTable = ({ currentUserRole, currentUserId }: { currentUse
           throw new Error(`Failed to fetch organizers: ${response.statusText}`);
         }
         const data: OrganizerProfile[] = await response.json();
-        setOrganizers(data.filter((user: any) => user.role === UserRole.ORGANIZER));
+        setOrganizers(data.filter((user: OrganizerProfile) => user.role === UserRole.ORGANIZER));
         notify('Successfully loaded real-time organizer data.', 'success');
-      } catch (e: any) {
-        console.error("API Error:", e.message);
+      } catch (e) {
+        console.error("API Error:", (e as Error).message);
         // Fallback to mock data
         notify('Could not load real-time data. Displaying mock data instead.', 'warn');
         const mockOrganizers = Object.values(MOCK_USERS_BY_ROLE).filter(

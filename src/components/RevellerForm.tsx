@@ -48,13 +48,13 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
 
           setFormData(prev => ({ ...prev, location: locationString }));
           notify('Location detected. You might want to format it to City, Country.', 'info');
-        } catch (error) {
+        } catch {
           notify('Could not fetch city and country from coordinates.', 'error');
         } finally {
           setIsDetectingLocation(false);
         }
       },
-      (error) => {
+      () => {
         notify('Unable to retrieve your location. Please check your browser permissions.', 'error');
         setIsDetectingLocation(false);
       }

@@ -1,7 +1,7 @@
 
 import React, { useState, useMemo } from 'react';
 import { OnboardingRequest } from '@/types';
-import { Check, X, Shield } from 'lucide-react';
+import { Shield } from 'lucide-react';
 
 interface AdminReviewProps {
   requests: OnboardingRequest[];

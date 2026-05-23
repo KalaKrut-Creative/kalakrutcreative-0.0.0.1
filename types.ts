@@ -110,6 +110,10 @@ export interface Artist {
   bio: string; // from MusicBrainz 'disambiguation'
 }
 
+export interface Lead extends Artist {
+ status: string;
+}
+
 export interface ArtistProfile extends User {
   coverImage: string;
   bio: string;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LifeBuoy, X, Send, AlertCircle, MessageSquare } from 'lucide-react';
+import { LifeBuoy, X, Send, AlertCircle } from 'lucide-react';
 
 const SupportWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);

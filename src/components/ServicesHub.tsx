@@ -9,8 +9,6 @@ import {
   Bot,
   ExternalLink,
   ShieldCheck,
-  Lock,
-  FileSpreadsheet,
   X,
   MessageSquare,
   ShieldAlert,

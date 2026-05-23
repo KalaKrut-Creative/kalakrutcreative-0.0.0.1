@@ -60,9 +60,10 @@ const ResetPasswordPage: React.FC = () => {
       setSuccess(data.message);
       notify('Password reset successfully! You can now log in with your new password.', 'success');
       setTimeout(() => navigate('/'), 3000);
-    } catch (err: any) {
-      setError(err.message);
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'An unknown error occurred.';
+      setError(message);
+      notify(message, 'error');
     } finally {
       setIsSubmitting(false);
     }

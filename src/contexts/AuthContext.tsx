@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { useToast } from '../contexts/ToastContext';
 import { RosterMember, UserRole, ArtistProfile } from '../types';
-import { useWallet } from './WalletContext';
 import { API_BASE_URL } from '@/config';
 import { useData } from './DataContext';
 import { loggingService } from '@/services/loggingService';
@@ -21,7 +20,7 @@ const createSafeStorage = () => {
     window.localStorage.setItem('__test', '1');
     window.localStorage.removeItem('__test');
     return window.localStorage;
-  } catch (e) {
+  } catch {
     console.warn('localStorage is not available. Using in-memory storage.');
     return {
       getItem: (key: string) => inMemoryStore[key] || null,
@@ -43,7 +42,7 @@ interface AuthContextType {
   login: (
     role: UserRole,
     method: 'web2' | 'web3',
-    credentials: any
+    credentials?: { email: string; password: string }
   ) => Promise<void>;
   logout: () => void;
   signup: (profile: ArtistProfile) => Promise<void>;
@@ -124,9 +123,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [notify]);
 
   const login = useCallback(
-    async (role: UserRole, method: 'web2' | 'web3', credentials: any) => {
+    async (role: UserRole, method: 'web2' | 'web3', credentials?: { email: string; password: string }) => {
       if (method === 'web3') {
         // Wallet connection is handled by the App.tsx useEffect which calls connectWallet
+        return;
+      }
+
+      if (!credentials) {
+        notify('Credentials required for this login method.', 'error');
         return;
       }
       

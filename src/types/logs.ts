@@ -38,5 +38,5 @@ export interface Log {
   timestamp: number;
   level: LogLevel;
   category: LogCategory;
-  data?: any;
+  data?: Record<string, unknown>;
 }

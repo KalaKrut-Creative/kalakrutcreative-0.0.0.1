@@ -22,7 +22,7 @@ const metricDisplayNames: Record<string, string> = {
   sponsorConversionRate: 'Sponsor Conversion Rate',
 };
 
-const formatMetricValue = (key: string, value: any): string => {
+const formatMetricValue = (key: keyof AnalyticsData, value: number | string): string => {
   switch (key) {
     case 'projectedMonthlyRevenue':
       return `$${Number(value).toLocaleString()}`;
@@ -44,7 +44,7 @@ const RosterAnalyticsRealDataTable: React.FC = () => {
       setIsLoading(true);
       try {
         const response = await fetch('/roster-analytics.json');
-        const data = await response.json();
+        const data: AnalyticsData = await response.json();
         setAnalyticsData(data);
       } catch (error) {
         console.error('Error fetching roster analytics:', error);
@@ -72,10 +72,10 @@ const RosterAnalyticsRealDataTable: React.FC = () => {
               <TableCell colSpan={2} className="text-center">Loading data...</TableCell>
             </TableRow>
           ) : analyticsData ? (
-            Object.entries(analyticsData).map(([key, value]) => (
+            (Object.keys(analyticsData) as Array<keyof AnalyticsData>).map((key) => (
               <TableRow key={key}>
                 <TableCell>{metricDisplayNames[key] || key}</TableCell>
-                <TableCell>{formatMetricValue(key, value)}</TableCell>
+                <TableCell>{formatMetricValue(key, analyticsData[key])}</TableCell>
               </TableRow>
             ))
           ) : (

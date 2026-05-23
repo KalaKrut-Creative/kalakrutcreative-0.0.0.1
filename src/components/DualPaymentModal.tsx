@@ -13,14 +13,17 @@ interface DualPaymentModalProps {
   serviceCost: number;
 }
 
+interface CryptoDetails {
+    fromCurrency: string;
+    amount: string;
+}
+
 const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, serviceName, serviceCost }) => {
   const [paymentMethod, setPaymentMethod] = useState<'fiat' | 'crypto'>('fiat');
   const [transactionState, setTransactionState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
-  const [cryptoDetails, setCryptoDetails] = useState<any>(null);
   const platformFee = ((serviceCost * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
 
-  const handleCryptoTransactionStart = async (details: any) => {
-    setCryptoDetails(details);
+  const handleCryptoTransactionStart = async (details: CryptoDetails) => {
     setTransactionState('pending');
 
     // In a real app, this would be a treasury or service provider address
@@ -152,6 +155,7 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
         {renderContent()}
       </div>
     </div>
+
   );
 };
 

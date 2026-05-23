@@ -1,7 +1,7 @@
 import React from 'react';
 import { FileText } from 'lucide-react';
 import SystemLogRealDataTable from '@/components/tables/SystemLogRealDataTable';
-import { UserRole, RosterMember } from '@/types';
+import { RosterMember } from '@/types';
 
 interface SystemLogPageProps {
   currentUser: RosterMember | null;

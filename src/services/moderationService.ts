@@ -23,8 +23,7 @@ export const FORBIDDEN_TERMS = [
 export const checkContentForViolation = (text: string): boolean => {
   if (!text) return false;
   const lower = text.toLowerCase();
-  // return FORBIDDEN_TERMS.some(term => lower.includes(term));
-  return false;
+  return FORBIDDEN_TERMS.some(term => lower.includes(term));
 };
 
 export const MODERATION_WARNING_TEXT =

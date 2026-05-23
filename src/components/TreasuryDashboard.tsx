@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 // DIRECT IMPORT: Bypass the API proxy by importing the mock data directly.
 import data from '@/../public/treasury_dashboard.json';
-import type { TreasuryDashboardData } from '@/types/treasury';
 import {
   Coins,
   TrendingUp,

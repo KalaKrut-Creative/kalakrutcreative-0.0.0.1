@@ -5,7 +5,7 @@ import { useAuth } from './AuthContext'; // Correctly import useAuth
 
 interface LogContextType {
   logs: Log[];
-  addLog: (message: string, level: LogLevel, category: LogCategory, data?: any) => void;
+  addLog: (message: string, level: LogLevel, category: LogCategory, data?: Record<string, unknown>) => void;
   isLoading: boolean;
   error: string | null;
 }
@@ -15,10 +15,10 @@ const LogContext = createContext<LogContextType | undefined>(undefined);
 export const LogProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [logs, setLogs] = useState<Log[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error] = useState<string | null>(null);
   const { currentUser } = useAuth(); // Get the current user from AuthProvider
 
-  const addLog = useCallback((message: string, level: LogLevel, category: LogCategory, data?: any) => {
+  const addLog = useCallback((message: string, level: LogLevel, category: LogCategory, data?: Record<string, unknown>) => {
     const newLog: Log = {
       id: Date.now().toString(),
       timestamp: Date.now(),
@@ -57,7 +57,7 @@ const fallbackLogger: LogContextType = {
   logs: [],
   isLoading: false,
   error: 'Logger not initialized',
-  addLog: (message, level, category, data) => {
+  addLog: (message: string, level: LogLevel, category: LogCategory, data?: Record<string, unknown>) => {
     console.warn(
       `[LOGGER-FALLBACK] A log was triggered before the LogProvider was ready. ` +
       `This may be due to a circular dependency or incorrect component nesting. ` +

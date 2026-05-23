@@ -57,7 +57,14 @@ const allTableNavItems = [
     { view: 'dao-governors', label: 'DAO Governors', icon: <Users size={28}/>, roles: [UserRole.DAO_GOVERNOR, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
   ];
 
-  const ActionCard = ({ icon, title, subtitle, onClick }: any) => (
+  interface ActionCardProps {
+    icon: React.ReactNode;
+    title: string;
+    subtitle: string;
+    onClick: () => void;
+  }
+
+  const ActionCard: React.FC<ActionCardProps> = ({ icon, title, subtitle, onClick }) => (
     <div
       onClick={onClick}
       className="bg-kala-800/50 border border-kala-700 rounded-xl p-5 text-center flex flex-col items-center justify-center gap-3 cursor-pointer group hover:bg-kala-800 transition-colors transform hover:-translate-y-1 duration-300"

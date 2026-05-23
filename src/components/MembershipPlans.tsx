@@ -9,8 +9,6 @@ import {
   Star,
   Lock,
   Unlock,
-  TrendingUp,
-  AlertCircle,
   CreditCard, 
   Radio
 } from 'lucide-react';

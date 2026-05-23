@@ -4,8 +4,13 @@ import { User } from '@/types';
 import { useWallet } from '../contexts/WalletContext';
 import { contractAddresses } from '../data/contractAddresses';
 import EventTicket from '../abis/EventTicket.json';
-import { X, Sparkles, UploadCloud, Loader2, CheckCircle, Network, Info, ShieldAlert, RefreshCw } from 'lucide-react';
+import { X, Sparkles, UploadCloud, Loader2, Network, ShieldAlert, RefreshCw } from 'lucide-react';
 import { uploadToIPFS } from '../utils/ipfs';
+
+interface Venue {
+  id: string;
+  venueName: string;
+}
 
 const CreateEvent = () => {
   const [formData, setFormData] = useState({
@@ -27,10 +32,9 @@ const CreateEvent = () => {
     nftImage: null as File | null,
   });
 
-  const [venues, setVenues] = useState<any[]>([]);
+  const [venues, setVenues] = useState<Venue[]>([]);
   const [organizers, setOrganizers] = useState<User[]>([]);
   const [isNftModalOpen, setIsNftModalOpen] = useState(false);
-  const { provider } = useWallet();
 
   useEffect(() => {
     const fetchVenues = async () => {
@@ -338,7 +342,7 @@ const NftSettingsModal: React.FC<NftSettingsModalProps> = ({ isOpen, onClose, on
                             tokenId = parsedLog.args.id.toString();
                             break; 
                         }
-                    } catch (e) {
+                    } catch {
                         // This log is not from the EventTicket contract, so we can ignore it
                     }
                 }
@@ -367,14 +371,18 @@ const NftSettingsModal: React.FC<NftSettingsModalProps> = ({ isOpen, onClose, on
             }
 
             setMintingStep(`Minting successful! Token ID: ${tokenId}`)
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Minting failed:", error);
-            let message = error.message;
-            // Try to extract a more user-friendly error from the transaction
-            if (error.reason) {
-                message = error.reason;
-            } else if (error.data?.message) {
-                message = error.data.message;
+            let message = 'An unknown error occurred.';
+            if (error instanceof Error) {
+                const ethersError = error as { reason?: string; data?: { message?: string } };
+                if (ethersError.reason) {
+                    message = ethersError.reason;
+                } else if (ethersError.data?.message) {
+                    message = ethersError.data.message;
+                } else {
+                    message = error.message;
+                }
             }
             setMintingStep(`Error: ${message}`)
         } 

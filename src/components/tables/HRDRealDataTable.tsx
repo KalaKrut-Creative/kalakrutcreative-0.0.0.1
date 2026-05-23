@@ -62,8 +62,8 @@ const HRDRealDataTable = () => {
         } else {
             throw new Error('API fetch failed, attempting fallback.');
         }
-    } catch (apiError: any) {
-        addLog(apiError.message, LogLevel.WARN, LogCategory.API);
+    } catch (apiError: unknown) {
+        addLog((apiError as Error).message, LogLevel.WARN, LogCategory.API);
         try {
             const fallbackResponse = await fetch('/human-resources.json');
             if (fallbackResponse.ok) {
@@ -73,8 +73,8 @@ const HRDRealDataTable = () => {
             } else {
                 throw new Error('Fallback data not available.');
             }
-        } catch (fallbackError: any) {
-            const finalError = `Critical: Failed to load any HR data: ${fallbackError.message}`;
+        } catch (fallbackError: unknown) {
+            const finalError = `Critical: Failed to load any HR data: ${(fallbackError as Error).message}`;
             addLog(finalError, LogLevel.CRITICAL, LogCategory.DATA);
             setError(finalError);
             notify(finalError, 'error');

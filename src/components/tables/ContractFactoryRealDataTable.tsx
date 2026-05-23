@@ -8,7 +8,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/tables/Table";
-import { Contract, UserRole } from '@/types';
+import { Contract } from '@/types';
 import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { useContracts } from '@/hooks/data/useContracts';
@@ -23,9 +23,8 @@ const ActionButton: React.FC<{ onClick: () => void; className: string; children:
 
 const TableActions: React.FC<{ 
   contract: Contract;
-  role: UserRole; 
   onAction: (action: string, contractId: string) => void;
-}> = ({ contract, role, onAction }) => {
+}> = ({ contract, onAction }) => {
 
   const handleAction = (action: string) => {
     onAction(action, contract.id);
@@ -38,7 +37,7 @@ const TableActions: React.FC<{
     );
 };
 
-const ContractFactoryRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
+const ContractFactoryRealDataTable = () => {
   const { contracts: allContracts, isLoading, error } = useContracts();
   const [page, setPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
@@ -106,7 +105,7 @@ const ContractFactoryRealDataTable = ({ currentUserRole, currentUserId }: { curr
                       <TableCell>{contract.type}</TableCell>
                       <TableCell>{contract.status}</TableCell>
                       <TableCell className="text-right">
-                        <TableActions contract={contract} role={currentUserRole} onAction={() => {}} />
+                        <TableActions contract={contract} onAction={() => {}} />
                       </TableCell>
                     </TableRow>
                   ))}

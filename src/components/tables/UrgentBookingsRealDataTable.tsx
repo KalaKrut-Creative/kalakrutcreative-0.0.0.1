@@ -11,7 +11,6 @@ import {
   TableRow,
 } from "@/components/tables/Table";
 import { UrgentBooking, UserRole } from '@/types';
-import { useToast } from '@/contexts/ToastContext';
 import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Search } from 'lucide-react';
@@ -37,7 +36,6 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   const [filter, setFilter] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(5);
-  const { notify } = useToast();
   const { addLog } = useLogger();
 
   const handleDelete = async (id: string) => {
@@ -69,7 +67,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
       headers.join(','),
       ...paginatedBookings.map(row =>
         headers.map(header =>
-          `"${String((row as any)[header]).replace(/"/g, '""')}"`
+          `"${String((row as Record<string, unknown>)[header]).replace(/"/g, '""')}"`
         ).join(',')
       )
     ].join('\n');

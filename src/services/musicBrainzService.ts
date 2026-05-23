@@ -1,6 +1,12 @@
-import { Artist } from '../knowledgeGraphSchema';
+import { Artist } from '../types';
 
 const BASE_URL = 'https://musicbrainz.org/ws/2';
+
+interface MusicBrainzArtist {
+    id: string;
+    name: string;
+    disambiguation?: string;
+}
 
 export const searchArtist = async (artistName: string): Promise<Artist[]> => {
   try {
@@ -18,7 +24,7 @@ export const searchArtist = async (artistName: string): Promise<Artist[]> => {
       );
     }
     const data = await response.json();
-    return data.artists.map((artist: any) => ({
+    return data.artists.map((artist: MusicBrainzArtist) => ({
       id: artist.id,
       name: artist.name,
       bio: artist.disambiguation || '',

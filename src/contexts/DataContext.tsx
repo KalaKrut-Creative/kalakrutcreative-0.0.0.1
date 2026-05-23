@@ -20,7 +20,6 @@ import {
   MOCK_ROSTER,
   MOCK_MARKETPLACE_ITEMS,
   MOCK_PROPOSALS,
-  MOCK_ARTIST_PROFILE,
 } from '../mockData';
 import { useLogger } from './LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
@@ -97,7 +96,7 @@ export const transformRosterMemberToArtistProfile = (
   };
 };
 
-const tagMocks = (data: any[]) =>
+const tagMocks = <T extends object>(data: T[]): (T & { isMock: boolean })[] =>
   data.map((item) => ({ ...item, isMock: true }));
 
 const SYSTEM_ADMIN: RosterMember = {
@@ -363,7 +362,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const getUserById = (id: string) => allUsers.find((u) => u.id === id);
 
   const visibleUsers = allUsers.filter(u => u.status === ApprovalStatus.APPROVED && !u.isMock);
-  const visibleLeads = isDemoMode ? allLeads.filter(l => l.status === ApprovalStatus.PENDING) : allLeads.filter(l => l.status === ApprovalStatus.PENDING && !l.isMock);
   const visibleProposals = isDemoMode ? allProposals : allProposals.filter((p) => !p.isMock);
   
   const visibleMarket = allMarketItems.map(item => {
@@ -395,7 +393,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         users: visibleUsers,
         marketItems: visibleMarket,
         proposals: visibleProposals,
-        leads: visibleLeads,
+        leads: allLeads,
         notifications,
         addUser,
         updateUser,

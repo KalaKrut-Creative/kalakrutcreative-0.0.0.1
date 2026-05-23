@@ -65,7 +65,7 @@ const SystemLogRealDataTable: React.FC<SystemLogRealDataTableProps> = ({ current
         const logsToDownload = isAdmin ? filteredLogs : filteredLogs.filter(log => log.userId === currentUser?.id);
         const csvContent = "data:text/csv;charset=utf-8,"
             + "Timestamp,Level,Category,Message\n"
-            + logsToDownload.map(log => 
+            + logsToDownload.map((log: Log) => 
                 `"${format(new Date(log.timestamp), 'Pp')}","${log.level}","${log.category}","${log.message.replace(/"/g, '""')}"`
             ).join("\n");
 
@@ -119,7 +119,7 @@ const SystemLogRealDataTable: React.FC<SystemLogRealDataTableProps> = ({ current
                     </TableRow>
                 </TableHeader>
                 <TableBody>
-                    {paginatedLogs.map((log) => (
+                    {paginatedLogs.map((log: Log) => (
                         <TableRow key={`${log.id}-${Math.random()}`}>
                             <TableCell>{format(new Date(log.timestamp), 'Pp')}</TableCell>
                             <TableCell><LogLevelBadge level={log.level} /></TableCell>

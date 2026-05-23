@@ -12,11 +12,11 @@ import DAOMemberRealDataTable from '@/components/tables/DAOMemberRealDataTable';
 import EventTicketRealDataTable from '@/components/tables/EventTicketRealDataTable';
 import TransactionRealDataTable from '@/components/tables/TransactionRealDataTable';
 import SystemLogRealDataTable from '@/components/tables/SystemLogRealDataTable';
-import { UserRole, ItemStatus } from '@/types';
+import { UserRole } from '@/types';
 
 const DashboardPage: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
   const { currentUser } = useAuth();
-  const { users, proposals, marketItems } = useData();
+  useData();
 
   return (
     <div className="container mx-auto px-4 py-8">

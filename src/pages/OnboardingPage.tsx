@@ -10,8 +10,10 @@ interface OnboardingPageProps {
   currentUserRole: UserRole;
 }
 
+type FilterType = 'all' | 'Lead' | 'Join Request';
+
 const OnboardingPage: React.FC<OnboardingPageProps> = ({ requests, onStatusChange, onDelete, initialFilter = 'all', currentUserRole }) => {
-  const [filter, setFilter] = useState<'all' | 'Lead' | 'Join Request'>(initialFilter);
+  const [filter, setFilter] = useState<FilterType>(initialFilter);
 
   const filteredRequests = useMemo(() => {
     if (filter === 'all') return requests;
@@ -43,7 +45,7 @@ const OnboardingPage: React.FC<OnboardingPageProps> = ({ requests, onStatusChang
           <Filter className="text-kala-400" />
           <select 
             value={filter} 
-            onChange={e => setFilter(e.target.value as any)}
+            onChange={e => setFilter(e.target.value as FilterType)}
             className="bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-white outline-none focus:border-kala-secondary"
           >
             <option value="all">All Requests</option>

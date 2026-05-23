@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { Coins, CreditCard, Loader2, Lock, ShieldCheck } from 'lucide-react';
+import { Coins, CreditCard, Loader2, ShieldCheck } from 'lucide-react';
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 import { useWallet } from '@/contexts/WalletContext'; // Import the useWallet hook

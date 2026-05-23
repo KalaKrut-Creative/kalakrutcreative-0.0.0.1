@@ -83,7 +83,7 @@ const MySupportTickets = () => {
         </div>
       ) : (
         <div className="text-center py-12 border-2 border-dashed border-kala-700 rounded-lg">
-            <p className="text-kala-400">You haven't submitted any support tickets yet.</p>
+            <p className="text-kala-400">You haven&apos;t submitted any support tickets yet.</p>
             <Button onClick={handleCreateTicket} className="mt-4">Create Your First Ticket</Button>
         </div>
       )}

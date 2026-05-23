@@ -1,18 +1,24 @@
 import React, { useState, useEffect, memo } from 'react';
-import { BarChart3, Users, DollarSign, Activity, AlertTriangle } from 'lucide-react';
+import { BarChart3, Users, DollarSign, Activity, AlertTriangle, LucideIcon } from 'lucide-react';
 import { API_BASE_URL } from '@/config';
 import { useToast } from '@/contexts/ToastContext';
 import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 
-interface AnalyticsData {
-  totalUsers: { value: number; change: string };
-  volume30d: { value: string; change: string };
-  activeDaos: { value: number; change: string };
-  gigsBooked: { value: number; change: string };
-  userGrowth: number[];
-  recentTransactions: any[];
-}
+interface Transaction {
+    description: string;
+    time: string;
+    amount: string;
+  }
+  
+  interface AnalyticsData {
+    totalUsers: { value: number; change: string };
+    volume30d: { value: string; change: string };
+    activeDaos: { value: number; change: string };
+    gigsBooked: { value: number; change: string };
+    userGrowth: number[];
+    recentTransactions: Transaction[];
+  }
 
 const AnalyticsDashboard: React.FC = () => {
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -35,11 +41,11 @@ const AnalyticsDashboard: React.FC = () => {
         } else {
           throw new Error('Real API failed, attempting to fall back to mock data.');
         }
-      } catch (apiError: any) {
-        addLog(apiError.message, LogLevel.WARN, LogCategory.API);
+      } catch (apiError: unknown) {
+        addLog((apiError as Error).message, LogLevel.WARN, LogCategory.API);
         // If the real API fails, fall back to the mock JSON file
         try {
-          const mockResponse = await fetch('/api/analytics.json');
+          const mockResponse = await fetch('/analytics.json');
           if (mockResponse.ok) {
             const mockData = await mockResponse.json();
             setData(mockData);
@@ -48,8 +54,8 @@ const AnalyticsDashboard: React.FC = () => {
           } else {
             throw new Error('Both real API and mock data file failed.');
           }
-        } catch (mockError: any) {
-          const errorMessage = `Critical: Failed to load analytics data: ${mockError.message}`;
+        } catch (mockError: unknown) {
+          const errorMessage = `Critical: Failed to load analytics data: ${(mockError as Error).message}`;
           setError(errorMessage);
           notify(errorMessage, 'error');
           addLog(errorMessage, LogLevel.CRITICAL, LogCategory.API);
@@ -158,19 +164,26 @@ const AnalyticsDashboard: React.FC = () => {
   );
 };
 
-const StatCard = ({ label, value, change, icon: Icon }: any) => (
-  <div className="bg-kala-800 border border-kala-700 rounded-xl p-4">
-    <div className="flex justify-between items-start mb-2">
-      <div className="p-2 bg-kala-700/50 rounded-lg text-kala-400">
-        <Icon className="w-5 h-5" />
+interface StatCardProps {
+    label: string;
+    value: number | string;
+    change: string;
+    icon: LucideIcon;
+  }
+  
+  const StatCard: React.FC<StatCardProps> = ({ label, value, change, icon: Icon }) => (
+    <div className="bg-kala-800 border border-kala-700 rounded-xl p-4">
+      <div className="flex justify-between items-start mb-2">
+        <div className="p-2 bg-kala-700/50 rounded-lg text-kala-400">
+          <Icon className="w-5 h-5" />
+        </div>
+        <span className={`text-xs font-medium ${change.startsWith('+') ? 'text-green-400 bg-green-400/10' : 'text-red-400 bg-red-400/10'} px-2 py-0.5 rounded-full`}>
+          {change}
+        </span>
       </div>
-      <span className={`text-xs font-medium ${change.startsWith('+') ? 'text-green-400 bg-green-400/10' : 'text-red-400 bg-red-400/10'} px-2 py-0.5 rounded-full`}>
-        {change}
-      </span>
+      <div className="text-2xl font-bold text-white">{value}</div>
+      <div className="text-xs text-kala-500">{label}</div>
     </div>
-    <div className="text-2xl font-bold text-white">{value}</div>
-    <div className="text-xs text-kala-500">{label}</div>
-  </div>
-);
+  );
 
 export default memo(AnalyticsDashboard);

@@ -4,7 +4,6 @@ import { X } from 'lucide-react';
 import { Button } from '../ui/Button'; // Corrected relative path
 import ArtistProfile from '@/components/ArtistProfile';
 import { RosterMember, ArtistProfile as IArtistProfile, UserRole } from '@/types';
-import { useData } from '@/contexts/DataContext';
 
 interface ProfileModalProps {
   member: RosterMember | null;

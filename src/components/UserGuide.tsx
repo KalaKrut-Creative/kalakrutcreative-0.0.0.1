@@ -6,7 +6,6 @@ import {
   ChevronDown,
   ChevronUp,
   CheckCircle,
-  FileText,
   Scale,
   ShieldAlert,
 } from 'lucide-react';
@@ -82,7 +81,7 @@ const UserGuide: React.FC<UserGuideProps> = ({ isSubscribed, onSubscribe }) => {
     const textContent =
       'KALAKRUT CREATIVE - OFFICIAL USER GUIDE\n\n' +
       GUIDE_CONTENT.map(
-        (section, i) =>
+        (section) =>
           `${section.title}\n${'-'.repeat(section.title.length)}\n${section.content}\n\n`
       ).join('');
 
@@ -106,7 +105,7 @@ const UserGuide: React.FC<UserGuideProps> = ({ isSubscribed, onSubscribe }) => {
             Subscriber-Only Resource
           </h3>
           <p className="text-kala-400 max-w-md mx-auto">
-            The "Mastering KalaKrut" guide contains step-by-step strategies for
+            The &quot;Mastering KalaKrut&quot; guide contains step-by-step strategies for
             maximizing earnings, securing gigs, and navigating Web3 features
             safely.
           </p>

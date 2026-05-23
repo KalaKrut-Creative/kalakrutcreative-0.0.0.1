@@ -26,7 +26,7 @@ interface ContractEditorProps {
     notes?: string
   ) => void;
   onBlockUser: () => void;
-  isReadOnly: boolean; // <-- ADDED PROP
+  isReadOnly: boolean;
 }
 
 const ContractEditor: React.FC<ContractEditorProps> = ({
@@ -36,15 +36,13 @@ const ContractEditor: React.FC<ContractEditorProps> = ({
   onSave,
   onStatusChange,
   onBlockUser,
-  isReadOnly, // <-- DESTRUCTURED PROP
+  isReadOnly,
 }) => {
   const [content, setContent] = useState(contract.content);
   const [isEditing, setIsEditing] = useState(false);
-  const [adminNotes, setAdminNotes] = useState(contract.adminNotes || '');
 
   const isAdmin = userRole === UserRole.ADMIN;
   
-  // Combine passed-in read-only flag with existing logic
   const canEdit = !isReadOnly && (isAdmin || (contract.status === 'Negotiation' && contract.lastEditedBy === 'Admin'));
 
   const handleSave = () => {
@@ -153,7 +151,7 @@ const ContractEditor: React.FC<ContractEditorProps> = ({
                   <Save className="w-4 h-4" /> Save & Submit Changes
                 </button>
                 <p className="text-xs text-kala-500 mt-2 text-center">
-                  This will notify the other party and update the contract's
+                  This will notify the other party and update the contract&apos;s
                   state.
                 </p>
               </div>

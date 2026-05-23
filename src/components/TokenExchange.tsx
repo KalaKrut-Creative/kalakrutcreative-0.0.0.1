@@ -67,7 +67,7 @@ const TokenExchange: React.FC<TokenExchangeProps> = ({ onClose, isDualMode = fal
       await swap(fromCurrency, toCurrency, val);
       notify('Swap executed successfully!', 'success');
       setAmount('');
-    } catch (e) {
+    } catch {
       notify('Swap failed. Please try again.', 'error');
     } finally {
       setIsSwapping(false);

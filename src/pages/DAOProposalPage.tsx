@@ -1,6 +1,7 @@
 import React from 'react';
 import DAOProposalRealDataTable from '@/components/tables/DAOProposalRealDataTable';
-import { UserRole, ItemStatus } from '@/types';
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+import { UserRole } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 
 interface DAOProposalPageProps {

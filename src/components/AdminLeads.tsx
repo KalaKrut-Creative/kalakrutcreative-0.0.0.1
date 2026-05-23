@@ -3,7 +3,6 @@ import {
   Bot,
   RefreshCw,
   FileSpreadsheet,
-  Send,
   Search,
   UserPlus,
 } from 'lucide-react';
@@ -19,27 +18,9 @@ interface AdminLeadsProps {
 
 const AdminLeads: React.FC<AdminLeadsProps> = ({ leads, addLead }) => {
   const { notify } = useToast();
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [query, setQuery] = useState(
-    'Find artists with releases but no upcoming events.'
-  );
   const [artistQuery, setArtistQuery] = useState('');
   const [artistResults, setArtistResults] = useState<Artist[]>([]);
   const [isSearching, setIsSearching] = useState(false);
-  const [aiLeads, setAiLeads] = useState<any[]>([]);
-
-  const handleRunQuery = () => {
-    setIsSyncing(true);
-    const foundLeads = knowledgeGraph.findLeads(query);
-    setTimeout(() => {
-      setAiLeads(foundLeads);
-      setIsSyncing(false);
-      notify(
-        `LeadGeniusAI found ${foundLeads.length} new potential leads.`,
-        'success'
-      );
-    }, 1500);
-  };
 
   const handleArtistSearch = async () => {
     if (!artistQuery) {
@@ -56,6 +37,7 @@ const AdminLeads: React.FC<AdminLeadsProps> = ({ leads, addLead }) => {
   const handleAddLead = (artist: Artist) => {
     const wasAdded = addLead(artist);
     if (wasAdded) {
+      knowledgeGraph.addLead({ ...artist, status: 'New' });
       notify(`${artist.name} has been added as a new lead.`, 'success');
     } else {
       notify(`${artist.name} is already in your leads list.`, 'info');

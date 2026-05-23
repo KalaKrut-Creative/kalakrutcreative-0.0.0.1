@@ -1,15 +1,8 @@
 
 import React, { useState, useEffect, useMemo } from 'react';
-// Correct Ethers v6 imports
-import { BrowserProvider, Contract } from 'ethers';
 import { contractAddresses as oldContractAddresses } from '../data/contractAddresses';
-import contractFactoryAbi from '../../artifacts/contracts/ContractFactory.sol/ContractFactory.json';
 import { MOCK_CONTRACTS } from '../mockData';
-import { SmartContractDraft } from '../types';
 import { FileSignature, Search, AlertTriangle, CheckCircle, ExternalLink } from 'lucide-react';
-
-// This will be replaced with the real address once the factory is deployed.
-const contractFactoryAddress = "0x0000000000000000000000000000000000000000"; // Using a placeholder
 
 interface DeployedContract {
     type: string;
@@ -86,7 +79,7 @@ const ContractsDashboard: React.FC = () => {
             ) : (
                 <div className="text-kala-500 text-center py-8">
                     <p className="text-lg">No contracts found.</p>
-                    {searchTerm && <p className="text-sm mt-1">Your search for "{searchTerm}" did not match any contracts in this list.</p>}
+                    {searchTerm && <p className="text-sm mt-1">Your search for &quot;{searchTerm}&quot; did not match any contracts in this list.</p>}
                 </div>
             )}
         </div>

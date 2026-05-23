@@ -39,8 +39,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       const data = await response.json();
       setBookings(data as UrgentBooking[]);
       addLog(`Fetched ${data.length} urgent bookings from REAL API.`, LogLevel.SUCCESS, LogCategory.API);
-    } catch (err: any) {
-      const errorMessage = `Failed to load urgent bookings: ${err.message}`;
+    } catch (err: unknown) {
+      const errorMessage = `Failed to load urgent bookings: ${(err as Error).message}`;
       setError("Could not load real data. Falling back to mock data.");
       addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
       notify("Could not load real data. Falling back to mock data.", 'warn');
@@ -76,8 +76,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       }
       addLog(`Booking ${id} deleted successfully.`, LogLevel.INFO, LogCategory.DATA);
       notify('Booking deleted successfully', 'success');
-    } catch (err: any) {
-      const errorMessage = `Failed to delete booking: ${err.message}`;
+    } catch (err: unknown) {
+      const errorMessage = `Failed to delete booking: ${(err as Error).message}`;
       setError(errorMessage);
       addLog(errorMessage, LogLevel.ERROR, LogCategory.DATA);
       notify(errorMessage, 'error');

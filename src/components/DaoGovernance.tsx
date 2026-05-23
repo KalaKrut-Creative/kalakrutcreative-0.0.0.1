@@ -1,38 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { DAOProposal, UserRole, ProposalStatus } from '@/types';
-import { MOCK_DAOPROPOSALS } from '@/mockData';
+import { DAOProposal, UserRole, ProposalStatus, Artist } from '@/types';
 import {
-  FileText,
   ThumbsUp,
   ThumbsDown,
   Clock,
-  Lock,
   ShieldAlert,
-  CheckCircle,
-  Zap,
-  Ban,
   Plus,
   X,
-  RefreshCw,
-  DollarSign,
   BrainCircuit,
   Search,
 } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { useToast } from '@/contexts/ToastContext';
 import { knowledgeGraph } from '@/services/knowledgeGraphService';
-import { Artist } from '@/types';
 import { API_BASE_URL } from '@/config'; // Import API_BASE_URL
 
 interface DaoGovernanceProps {
   currentUserRole?: UserRole;
-  onOpenExchange?: () => void;
   currentUserId?: string;
 }
 
 const DaoGovernance: React.FC<DaoGovernanceProps> = ({
   currentUserRole,
-  onOpenExchange,
   currentUserId,
 }) => {
   const { isConnected, connect } = useWallet();
@@ -67,7 +56,7 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
       }
       const data = await response.json();
       if (data && data.length > 0) {
-        const normalized = data.map((proposal: any) => ({
+        const normalized = data.map((proposal: DAOProposal) => ({
           ...proposal,
           creator: proposal.proposer?.name || 'System',
           votesFor: proposal.votesFor ?? 0,
@@ -116,12 +105,7 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
   };
 
   const handleAttachArtist = (artist: Artist) => {
-    const artistData = `
---- [Verified Artist Attachment] ---
-Artist: ${artist.name}
-Bio: ${artist.bio}
---- [End of Attachment] ---
-`;
+    const artistData = `\n--- [Verified Artist Attachment] ---\nArtist: ${artist.name}\nBio: ${artist.bio}\n--- [End of Attachment] ---\n`;
     setNewDesc(newDesc + artistData);
     setArtistSearch('');
     setSearchedArtists([]);

@@ -18,7 +18,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import KalaKrutGovernorABI from '@/abis/KalaKrutGovernor.json';
-import { ethers } from 'ethers';
+import { ethers, EventLog } from 'ethers';
 
 const StatusPill: React.FC<{ status: ProposalStatus }> = ({ status }) => {
     const statusStyle = {
@@ -93,7 +93,7 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         const governorContract = new ethers.Contract(contractAddresses.KalaKrutGovernor, KalaKrutGovernorABI.abi, provider);
         const proposalEvents = await governorContract.queryFilter(governorContract.filters.ProposalCreated());
 
-        const proposals = await Promise.all(proposalEvents.map(async (event: any) => {
+        const proposals = await Promise.all((proposalEvents as EventLog[]).map(async (event) => {
           const proposalId = event.args.proposalId.toString();
           const state = await governorContract.state(proposalId);
           // Fetch votes for and against from the contract
@@ -109,15 +109,15 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
             votes: [], // Placeholder, as we have counts directly
             votesFor: Number(ethers.formatUnits(forVotes, 0)),
             votesAgainst: Number(ethers.formatUnits(againstVotes, 0)),
-          };
+          } as Proposal;
         }));
         setAllProposals(proposals.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         addLog(`Fetched ${proposals.length} on-chain proposals.`, LogLevel.SUCCESS, LogCategory.DATA);
         setIsLoading(false);
         return;
-      } catch (e: any) {
+      } catch (e) {
         const onChainError = "Could not load on-chain proposal data. Falling back to API.";
-        addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+        addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
         setError(onChainError);
         notify(onChainError, 'warn');
         setIsFallback(true); // Trigger fallback
@@ -141,15 +141,15 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
       }
       
       if (Array.isArray(apiData)) {
-        const formattedProposals = apiData.map(p => ({ ...p, votesFor: 0, votesAgainst: 0 }));
+        const formattedProposals: Proposal[] = apiData.map(p => ({ ...p, votesFor: 0, votesAgainst: 0 }));
         setAllProposals(formattedProposals.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()));
         setIsFallback(true);
       } else {
         throw new Error('Fetched off-chain data is not an array.');
       }
 
-    } catch (e: any) {
-      const fallbackError = `Critical: Failed to load any proposal data: ${e.message}`;
+    } catch (e) {
+      const fallbackError = `Critical: Failed to load any proposal data: ${(e as Error).message}`;
       addLog(fallbackError, LogLevel.CRITICAL, LogCategory.API);
       setError(fallbackError);
       notify(fallbackError, 'error');

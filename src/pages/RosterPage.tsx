@@ -7,7 +7,6 @@ import OrganizerRealDataTable from '@/components/tables/OrganizerRealDataTable';
 import DAOMemberRealDataTable from '@/components/tables/DAOMemberRealDataTable';
 import DaoGovernorRealDataTable from '@/components/tables/DaoGovernorRealDataTable';
 import ServiceProviderRealDataTable from '@/components/tables/ServiceProviderRealDataTable';
-import { MOCK_ROSTER, MOCK_PROPOSALS } from '@/mockData';
 import { UserRole } from '@/types';
 import { Button } from '@/components/ui/Button';
 
@@ -18,12 +17,6 @@ interface RosterPageProps {
 }
 
 const RosterPage: React.FC<RosterPageProps> = ({ onNavigate, currentUserRole, currentUserId }) => {
-  const artists = MOCK_ROSTER.filter((member) => member.role === UserRole.ARTIST);
-  const sponsors = MOCK_ROSTER.filter((member) => member.role === UserRole.SPONSOR);
-  const revellers = MOCK_ROSTER.filter((member) => member.role === UserRole.REVELLER);
-  const organizers = MOCK_ROSTER.filter((member) => member.role === UserRole.ORGANIZER);
-  const daoMembers = MOCK_ROSTER.filter((member) => member.role === UserRole.DAO_MEMBER);
-  const serviceProviders = MOCK_ROSTER.filter((member) => member.role === UserRole.SERVICE_PROVIDER);
 
   return (
     <div className="space-y-8 animate-in fade-in">

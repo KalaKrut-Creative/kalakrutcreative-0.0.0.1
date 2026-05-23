@@ -56,7 +56,7 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
         if (!response.ok) {
           throw new Error('Failed to fetch from API');
         }
-        const data = await response.json();
+        const data: MarketplaceItem[] = await response.json();
         if (data && data.length > 0) {
           setMarketItems(data);
         } else {
@@ -67,7 +67,7 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
         notify('Could not load live marketplace data. Using mock data instead.', 'warn');
         try {
           const fallbackResponse = await fetch('/marketplace-items.json');
-          const fallbackData = await fallbackResponse.json();
+          const fallbackData: MarketplaceItem[] = await fallbackResponse.json();
           setMarketItems(fallbackData);
         } catch (fallbackError) {
           console.error("Failed to load fallback mock data", fallbackError);
@@ -153,14 +153,11 @@ const MarketplaceRealDataTable = ({ currentUserId, currentUserRole }: { currentU
           {paginatedData.map((item) => {
             const canManage = currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE || item.sellerId === currentUserId;
             
-            // Logic to extract eventId and clean description
             let eventId: string | null = null;
-            let cleanDescription = item.description;
             if (item.type === 'Ticket' && item.description) {
                 const match = item.description.match(/EVENT_ID::(.*?);;/);
                 if (match && match[1]) {
                     eventId = match[1];
-                    cleanDescription = item.description.replace(/EVENT_ID::(.*?);;/, '').trim();
                 }
             }
 

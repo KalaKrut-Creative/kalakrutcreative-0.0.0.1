@@ -10,7 +10,7 @@ import { LogLevel, LogCategory } from '@/types';
 // In a real app, this would be imported from a central logging service.
 // For now, we'll use a placeholder.
 const FAKE_LOGGER = {
-  add: (message: string, level: LogLevel, category: LogCategory, details: any) => {
+  add: (message: string, level: LogLevel, category: LogCategory, details: Record<string, unknown>) => {
     console.log(`[${level}] [${category}] ${message}`, details);
   }
 };
@@ -25,7 +25,7 @@ export interface NotificationPayload {
   subject: string;
   htmlBody: string;
   textBody: string; // A plain-text version of the email for compatibility
-  metadata?: Record<string, any>; // For logging and tracking purposes
+  metadata?: Record<string, unknown>; // For logging and tracking purposes
 }
 
 /**
@@ -72,7 +72,7 @@ export const sendNotification = async (payload: NotificationPayload): Promise<bo
       `Failed to send notification to ${payload.to}: ${errorMessage}`,
       LogLevel.ERROR,
       LogCategory.EMAIL,
-      { error, payload }
+      { payload }
     );
     return false;
   }

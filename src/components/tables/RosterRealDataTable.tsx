@@ -5,7 +5,6 @@ import { useLogger } from '@/contexts/LogContext';
 import { RosterMember, LogLevel, LogCategory, UserRole } from '@/types';
 import { Button } from '@/components/ui/Button';
 import ProfileModal from '@/components/modals/ProfileModal';
-import { useData } from '@/contexts/DataContext';
 import { API_BASE_URL } from '@/config';
 import mockRosterData from '../../../public/roster-members.json';
 
@@ -13,7 +12,6 @@ const RosterRealDataTable = ({ currentUserId }: { currentUserId: string }) => {
   const [roster, setRoster] = useState<RosterMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedMember, setSelectedMember] = useState<RosterMember | null>(null);
-  const { getUserById } = useData();
   const { notify } = useToast();
   const { addLog } = useLogger();
 
@@ -32,7 +30,7 @@ const RosterRealDataTable = ({ currentUserId }: { currentUserId: string }) => {
         addLog(`Roster API fetch failed: ${(apiError as Error).message}. Falling back to imported mock data.`, LogLevel.WARN, LogCategory.API);
         notify('Live roster data unavailable. Displaying static fallback data.', 'warn');
         setRoster(
-          (mockRosterData as any[]).map((member) => ({
+          (mockRosterData as RosterMember[]).map((member) => ({
             ...member,
             role: member.role as UserRole,
             assets: { ips: [], contents: [], events: [], products: [], services: [], equipment: [], instruments: [], tickets: [] },

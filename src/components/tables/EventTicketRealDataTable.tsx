@@ -17,7 +17,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import EventTicketABI from '@/abis/EventTicket.json';
-import { ethers } from 'ethers';
+import { ethers, EventLog } from 'ethers';
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
   <button
@@ -29,7 +29,7 @@ const ActionButton: React.FC<{ onClick: () => void; className: string; children:
 
 const StatusPill: React.FC<{ status: EventTicketStatus }> = ({ status }) => (
     <span
-        className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${
+        className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${ 
             status === EventTicketStatus.VALID
                 ? 'bg-green-500/20 text-green-300'
                 : status === EventTicketStatus.CHECKED_IN
@@ -87,23 +87,33 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
 
     const combinedTickets = new Map<string, EventTicket>();
 
-    // 1. Fetch baseline data from local JSON
+    // 1. Fetch baseline data from API or Mock
     try {
-        const response = await fetch('/event-tickets.json');
-        if (!response.ok) throw new Error('Local ticket data file not found.');
-        const localData = await response.json();
+        const response = await fetch(`${API_BASE_URL}/api/event-tickets`, { credentials: 'include' });
+        let apiData;
+
+        if (response.ok) {
+            apiData = await response.json();
+            addLog(`Loaded ${apiData.length} tickets from REAL API.`, LogLevel.INFO, LogCategory.API);
+        } else {
+            addLog(`Real API failed, falling back to mock data.`, LogLevel.WARN, LogCategory.API);
+            const mockResponse = await fetch('/event-tickets.json');
+            if (!mockResponse.ok) throw new Error('Real API and mock data both failed.');
+            apiData = await mockResponse.json();
+            notify('Displaying mock data. API failed.', 'warn');
+        }
         
-        if (Array.isArray(localData)) {
-            localData.forEach(ticket => {
+        if (Array.isArray(apiData)) {
+            apiData.forEach(ticket => {
                 const id = `${ticket.eventId}-${ticket.ownerId}`;
                 combinedTickets.set(id, { ...ticket, id, onChain: false });
             });
-            addLog(`Loaded ${combinedTickets.size} tickets from local file.`, LogLevel.INFO, LogCategory.DATA);
+            addLog(`Loaded ${combinedTickets.size} tickets from off-chain source.`, LogLevel.INFO, LogCategory.DATA);
         } else {
-          throw new Error('Local ticket data is not an array.');
+          throw new Error('Fetched off-chain data is not an array.');
         }
-    } catch (e: any) {
-        const localDataError = `Could not load local ticket data: ${e.message}`;
+    } catch (e: unknown) {
+        const localDataError = `Could not load off-chain ticket data: ${(e as Error).message}`;
         addLog(localDataError, LogLevel.ERROR, LogCategory.API);
         setError(localDataError);
         // We can continue to try on-chain fetch even if local fails
@@ -141,17 +151,17 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         };
         
         for (const event of [...singleEvents, ...batchEvents]) {
-            const args = (event as any).args;
-            if ((event as any).event === 'TransferBatch') {
+            const args = (event as EventLog).args;
+            if ((event as EventLog).eventName === 'TransferBatch') {
                 await Promise.all(args.ids.map((id: bigint, i: number) => processOnChainEvent(id, args.to, args.values[i])));
             } else {
                 await processOnChainEvent(args.id, args.to, args.value);
             }
         }
         addLog(`Merged on-chain data. Total tickets: ${combinedTickets.size}`, LogLevel.SUCCESS, LogCategory.DATA);
-      } catch (e: any) {
+      } catch (e: unknown) {
         const onChainError = "Could not load on-chain ticket data. Displaying local data only.";
-        addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+        addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
         setError(onChainError);
         notify(onChainError, 'warn');
         setIsFallback(true);
@@ -210,8 +220,8 @@ const EventTicketRealDataTable = ({ currentUserRole, currentUserId }: { currentU
         await tx.wait();
         notify(`Ticket ${ticket.id} was successfully burned.`, 'success');
         fetchData();
-      } catch (err: any) {
-          notify(err.message || 'An error occurred while burning the ticket.', 'error');
+      } catch (err: unknown) {
+          notify((err as Error).message || 'An error occurred while burning the ticket.', 'error');
       }
     }
   };

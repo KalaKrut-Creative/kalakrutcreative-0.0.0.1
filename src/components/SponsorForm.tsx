@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Info } from 'lucide-react';
+import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
@@ -55,13 +55,13 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
 
           setFormData(prev => ({ ...prev, location: locationString }));
           notify('Location detected. You might want to format it to City, Country.', 'info');
-        } catch (error) {
+        } catch {
           notify('Could not fetch city and country from coordinates.', 'error');
         } finally {
           setIsDetectingLocation(false);
         }
       },
-      (error) => {
+      () => {
         notify('Unable to retrieve your location. Please check your browser permissions.', 'error');
         setIsDetectingLocation(false);
       }

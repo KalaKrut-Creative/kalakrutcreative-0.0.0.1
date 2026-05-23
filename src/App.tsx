@@ -15,7 +15,6 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { API_BASE_URL } from '@/config';
 import {
   UserRole,
-  ModerationCase,
   ArtistProfile as IArtistProfile,
   Artist,
   OnboardingRequest,
@@ -28,30 +27,25 @@ import {
   Search,
   LogOut,
   Loader2,
-  UploadCloud,
-  MessageSquare,
-  CreditCard,
   CheckCircle,
   ShieldAlert,
   AlertTriangle,
-  X,
   RefreshCw,
   ArrowLeft,
 } from 'lucide-react';
 import {
-  MOCK_LEADERBOARD,
   MOCK_ARTIST_PROFILE,
   MOCK_ROSTER,
   MOCK_USERS_BY_ROLE,
-  MOCK_MODERATION_CASES,
 } from '@/mockData';
-import { useNavigate, BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { DndProvider } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
 
 
 // Statically Imported Components
 import Announcements from '@/components/Announcements';
 import ChatOverlay from '@/components/ChatOverlay';
-import WalletHistory from '@/components/WalletHistory';
 import SearchResults from '@/components/SearchResults';
 import Sitemap from '@/components/Sitemap';
 import SystemDiagrams from '@/components/SystemDiagrams';
@@ -67,7 +61,6 @@ import Roster from '@/components/Roster';
 import JoinForm from '@/components/JoinForm';
 import LeadsAndAi from '@/components/LeadsAndAi';
 import AdminEmailTemplates from '@/components/AdminEmailTemplates';
-import AdminSupport from '@/components/AdminSupport';
 import TreasuryPage from '@/pages/TreasuryPage';
 import HRDashboard from '@/components/HRDashboard';
 import Forum from '@/components/Forum';
@@ -180,15 +173,11 @@ const AppContent: React.FC = () => {
   const [showDualLogin, setShowDualLogin] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
-  const [isProfileComplete, setIsProfileComplete] = useState(true);
-  const [showWalletHistory, setShowWalletHistory] = useState(false);
   const [showTokenExchange, setShowTokenExchange] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProfile, setSelectedProfile] = useState<RosterMember | IArtistProfile>(MOCK_ARTIST_PROFILE);
   const [isUserBlocked, setIsUserBlocked] = useState(false);
-  const [moderationCases, setModerationCases] = useState<ModerationCase[]>(
-    MOCK_MODERATION_CASES
-  );
+  // const [moderationCases, setModerationCases] = useState<ModerationCase[]>([]);
   const [onboardingRequests, setOnboardingRequests] = useState<OnboardingRequest[]>([]);
   const [aiLeads, setAiLeads] = useState<Lead[]>([]);
   const [onboardingFilter, setOnboardingFilter] = useState<'all' | 'Lead' | 'Join Request'>('all');
@@ -199,11 +188,8 @@ const AppContent: React.FC = () => {
 
   const { isConnected: isWalletConnected, address: walletAddress, open, disconnect } = useWallet();
   const { notify } = useToast();
-  const { addUser, findUserByEmail, findUserByWallet, updateUser } =
-    useData();
-  const { currentUser, loading: authLoading, login, logout, connectWallet, setCurrentUser, isNewWeb3User, setIsNewWeb3User } = useAuth();
-
-  const reactNavigate = useNavigate();
+  const { updateUser } = useData();
+  const { currentUser, loading: authLoading, login, connectWallet, setCurrentUser, setIsNewWeb3User } = useAuth();
 
   const navigate = (view: string) => {
     addLog(`Navigating to view: ${view}`, LogLevel.INFO, LogCategory.NAVIGATION, { newView: view });
@@ -336,7 +322,7 @@ useEffect(() => {
             fetch(`${API_BASE_URL}/api/join-requests/admin/all`, { credentials: 'include' })
           ]);
   
-          let leadsData = [];
+          let leadsData: Lead[] = [];
           if (leadsResponse.ok) {
             leadsData = await leadsResponse.json();
             addLog('Successfully fetched leads data', LogLevel.INFO, LogCategory.DATA, { count: leadsData.length });
@@ -346,7 +332,7 @@ useEffect(() => {
             notify('Failed to fetch leads data.', 'error');
           }
   
-          let joinRequestsData = [];
+          let joinRequestsData: OnboardingRequest[] = [];
           if (joinRequestsResponse.ok) {
             joinRequestsData = await joinRequestsResponse.json();
             addLog('Successfully fetched join requests data', LogLevel.INFO, LogCategory.DATA, { count: joinRequestsData.length });
@@ -356,7 +342,7 @@ useEffect(() => {
             notify('Failed to fetch join requests data.', 'error');
           }
   
-          const transformedAiLeads = leadsData.map((lead: any) => ({
+          const transformedAiLeads = leadsData.map((lead) => ({
             id: lead.id,
             user: lead.user,
             userId: lead.userId,
@@ -366,20 +352,20 @@ useEffect(() => {
           }));
           setAiLeads(transformedAiLeads);
   
-          const transformedOnboardingLeads: OnboardingRequest[] = leadsData.map((lead: any) => ({
+          const transformedOnboardingLeads: OnboardingRequest[] = leadsData.map((lead) => ({
             id: lead.id,
-            name: lead.user.name,
-            email: lead.user.email,
+            name: lead.user ? lead.user.name ?? 'Unknown' : 'Unknown',
+            email: lead.user ? lead.user.email ?? '' : '',
             type: 'Lead',
             date: new Date(lead.createdAt),
-            status: lead.status,
-            requestedRole: lead.user.role,
-            role: lead.user.role,
-            location: lead.user.location,
-            bio: lead.user.bio
+            status: lead.status as OnboardingStatus,
+            requestedRole: lead.user ? lead.user.role : UserRole.GUEST,
+            role: lead.user ? lead.user.role : UserRole.GUEST,
+            location: lead.user ? lead.user.location ?? '' : '',
+            bio: lead.user ? lead.user.bio ?? '' : ''
         }));
   
-          const transformedJoinRequests: OnboardingRequest[] = joinRequestsData.map((req: any) => ({
+          const transformedJoinRequests: OnboardingRequest[] = joinRequestsData.map((req) => ({
               id: req.id,
               name: req.name,
               email: req.email,
@@ -407,7 +393,7 @@ useEffect(() => {
     const handleLogin = async (
       role: UserRole | null,
       method: 'web2' | 'web3',
-      credentials?: any
+      credentials?: { email?: string; password?: string; isDemo?: boolean; }
     ) => {
       addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
       if (method === 'web3') {
@@ -628,53 +614,19 @@ useEffect(() => {
     addLog('User blocked due to policy violation', LogLevel.CRITICAL, LogCategory.SECURITY, { userId: currentUser.id, userName: currentUser.name });
     setIsUserBlocked(true);
     setShowChat(false);
-    const newCase: ModerationCase = {
-      id: `MOD-${Date.now()}`,
-      userId: currentUser.id,
-      userName: currentUser.name || '',
-      userRole: currentUser.role,
-      violationType: 'Automated Flag (Zero Tolerance)',
-      contentSnippet: 'User content triggered global moderation filter.',
-      status: 'Blocked',
-      timestamp: new Date().toLocaleString(),
-    };
-    setModerationCases((prev) => [newCase, ...prev]);
     notify('Account suspended due to policy violation.', 'error');
   };
 
   const handleAppeal = (reason: string) => {
     if (!currentUser) return;
     addLog('User appeal submitted', LogLevel.WARN, LogCategory.SECURITY, { userId: currentUser.id, reason });
-    setModerationCases((prev) =>
+    /* setModerationCases((prev) =>
       prev.map((c) =>
         c.userId === currentUser.id && c.status === 'Blocked'
           ? { ...c, status: 'Appeal Pending', appealReason: reason }
           : c
       )
-    );
-  };
-
-  const handleAdminDecision = (
-    caseId: string,
-    decision: 'Unblock' | 'Reject'
-  ) => {
-    addLog('Admin moderation decision', LogLevel.WARN, LogCategory.SECURITY, { caseId, decision });
-    setModerationCases((prev) =>
-      prev.map((c) => {
-        if (c.id === caseId) {
-          const newStatus =
-            decision === 'Unblock'
-              ? 'Resolved - Unblocked'
-              : 'Resolved - Ban Upheld';
-          if (decision === 'Unblock' && c.userId === currentUser?.id) {
-            setIsUserBlocked(false);
-          }
-          return { ...c, status: newStatus };
-        }
-        return c;
-      })
-    );
-    notify(`Case ${caseId} updated: ${decision}`, 'success');
+    ); */
   };
 
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -1108,6 +1060,7 @@ useEffect(() => {
   }
 
   return (
+    <DndProvider backend={HTML5Backend}>
     <Layout
       currentView={currentView}
       userRole={currentUser?.role || UserRole.GUEST}
@@ -1132,6 +1085,7 @@ useEffect(() => {
       {currentView !== 'dashboard' && <UserWidget />}
       {renderAppContent()}
     </Layout>
+    </DndProvider>
   );
 };
 

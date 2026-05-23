@@ -1,6 +1,6 @@
 import React from 'react';
 import { LeaderboardEntry, UserRole } from '../types';
-import { Trophy, TrendingUp, TrendingDown, Medal } from 'lucide-react';
+import { Trophy, TrendingUp, TrendingDown } from 'lucide-react';
 
 interface LeaderboardProps {
   entries: LeaderboardEntry[];

@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { X, Calendar, DollarSign, MessageSquare, Zap } from 'lucide-react';
+import { X, DollarSign, Zap } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { Milestone, UrgentBookingRequestDetails } from '../types';
 import PaymentGateway from './PaymentGateway';
@@ -43,7 +43,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
     setShowPayment(true);
   };
 
-  const handlePaymentSuccess = (method: 'crypto' | 'fiat') => {
+  const handlePaymentSuccess = () => {
     const defaultMilestones: Milestone[] = [
       { id: 'u1', task: 'Advance Booking', percentage: 50, status: 'Pending' },
       { id: 'u2', task: 'Final Payout', percentage: 50, status: 'Pending' },

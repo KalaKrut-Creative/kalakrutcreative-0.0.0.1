@@ -70,7 +70,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
     } catch (apiError) {
         addLog(`API fetch failed, falling back to imported mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
-        setAllSupportRequests(mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: 'Technical', tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as any);
+        setAllSupportRequests(mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: 'Technical', tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as unknown as SupportTicket[]);
         if (process.env.NODE_ENV === 'development') {
           notify('Displaying mock data. Server not reachable.', 'warn');
         }

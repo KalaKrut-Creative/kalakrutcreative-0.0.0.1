@@ -22,7 +22,7 @@ import { useCanManage } from '@/hooks/usePermissions';
 import { useData } from '@/contexts/DataContext';
 import { API_BASE_URL } from '@/config';
 
-const getMockThreads = (currentUserId: string): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
+const getMockThreads = (): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
   {
     id: '1',
     authorId: 'user-1',
@@ -124,6 +124,7 @@ const ForumThreadRow: React.FC<{
                 <img
                   src={thread.authorAvatar || 'https://picsum.photos/seed/placeholder/50'}
                   className="w-4 h-4 rounded-full"
+                  alt={author?.name}
                 />
                 {thread.author || 'Unknown User'}
               </span>
@@ -205,18 +206,19 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
       try {
         const response = await fetch(`${API_BASE_URL}/api/forum-threads`, { credentials: 'include' });
         if (!response.ok) throw new Error('Could not fetch forum threads.');
-        const apiThreads = await response.json();
+        const apiThreads: ForumThread[] = await response.json();
         if (Array.isArray(apiThreads) && apiThreads.length > 0) {
-          const normalized = apiThreads.map((thread: any) => ({
+          const normalized = apiThreads.map((thread) => ({
             ...enrich(thread),
             lastActive: thread.lastActive ? new Date(thread.lastActive).toLocaleString() : 'Just now',
           }));
           setThreads(normalized);
         } else {
-          setThreads(getMockThreads(currentUserId).map(enrich));
+          setThreads(getMockThreads().map(enrich));
         }
-      } catch (_error) {
-        setThreads(getMockThreads(currentUserId).map(enrich));
+      } catch (error) {
+        console.error(error);
+        setThreads(getMockThreads().map(enrich));
       }
     };
     if (getUserById) fetchThreads();
@@ -238,7 +240,7 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
       author: currentUser?.name || 'You',
       authorAvatar: currentUser?.avatar || 'https://picsum.photos/seed/placeholder/50',
       title: newTitle,
-      category: newCategory as any,
+      category: newCategory,
       replies: 0,
       views: 0,
       lastActive: 'Just now',
@@ -257,7 +259,7 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
         }),
       });
       if (!response.ok) throw new Error('Failed to persist forum thread.');
-      const created = await response.json();
+      const created: ForumThread = await response.json();
       const author = getUserById(created.authorId);
       setThreads([{
         ...created,
@@ -265,7 +267,8 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
         authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
         lastActive: created.lastActive ? new Date(created.lastActive).toLocaleString() : 'Just now',
       }, ...threads]);
-    } catch (_error) {
+    } catch (error) {
+      console.error(error);
       setThreads([newThread, ...threads]);
     }
     setIsModalOpen(false);
@@ -281,7 +284,8 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to delete thread.');
-    } catch (_error) {
+    } catch (error) {
+      console.error(error);
       // Fallback to local delete.
     }
     setThreads(threads.filter(t => t.id !== threadId));

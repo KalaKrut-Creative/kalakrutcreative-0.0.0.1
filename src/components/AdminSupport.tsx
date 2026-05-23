@@ -12,7 +12,7 @@ import {
   Unlock,
   ShieldCheck,
 } from 'lucide-react';
-import { SupportTicket, ModerationCase, SupportTicketStatus, TicketPriority } from '@/types';
+import { ModerationCase, SupportTicketStatus, TicketPriority } from '@/types';
 import { MOCK_SUPPORT_TICKETS } from '@/mockData'; // Fallback if no props
 
 interface AdminSupportProps {
@@ -71,7 +71,7 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
             onClick={() => setActiveTab('moderation')}
             className={`px-4 py-2 rounded-md text-sm font-bold transition-all flex items-center gap-2 ${activeTab === 'moderation' ? 'bg-red-500 text-white' : 'text-kala-400 hover:text-white'}`}
           >
-            <ShieldAlert className="w-4 h-4" /> Moderation & Appeals
+            <ShieldAlert className="w-4 h-4" /> Moderation &amp; Appeals
           </button>
         </div>
       </div>
@@ -249,7 +249,7 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white">
-                  Blacklist & Moderation
+                  Blacklist &amp; Moderation
                 </h3>
                 <p className="text-sm text-kala-400">
                   Review automated blocks and user appeals.
@@ -331,7 +331,7 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
                       Flagged Content Snippet
                     </div>
                     <div className="text-sm text-kala-300 font-mono">
-                      "{c.contentSnippet}"
+                      &quot;{c.contentSnippet}&quot;
                     </div>
                   </div>
 
@@ -341,7 +341,7 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
                         User Appeal
                       </div>
                       <div className="text-sm text-yellow-200 italic">
-                        "{c.appealReason}"
+                        &quot;{c.appealReason}&quot;
                       </div>
                     </div>
                   )}
@@ -360,7 +360,7 @@ const AdminSupport: React.FC<AdminSupportProps> = ({
                           onClick={() => onDecision(c.id, 'Unblock')}
                           className="px-4 py-2 bg-green-600 hover:bg-green-500 text-white text-xs font-bold rounded-lg flex items-center gap-2"
                         >
-                          <Unlock className="w-4 h-4" /> Approve & Unblock
+                          <Unlock className="w-4 h-4" /> Approve &amp; Unblock
                           Account
                         </button>
                       </div>

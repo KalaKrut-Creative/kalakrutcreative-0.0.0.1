@@ -1,7 +1,7 @@
 import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
 import { AppKitProvider, useAppKit } from '@reown/appkit/react';
 import { web3Modal } from '../wallet/web3modal';
-import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers } from 'ethers';
+import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers, BigNumberish } from 'ethers';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 
 // --- Types and Interfaces ---
@@ -11,7 +11,25 @@ export interface Balances {
   usd: number;
   eur: number;
   inr: number;
-  matic: number; // For Polygon Mainnet & Amoy Testnet
+  matic: number;
+}
+
+interface NativeCurrency {
+    name: string;
+    symbol: string;
+    decimals: number;
+}
+
+interface NetworkConfig {
+    chainId: string;
+    chainName: string;
+    nativeCurrency: NativeCurrency;
+    rpcUrls: string[];
+    blockExplorerUrls: string[];
+}
+
+interface SwitchChainError extends Error {
+    code: number;
 }
 
 const TOKEN_CONTRACT_ADDRESSES = {
@@ -26,7 +44,7 @@ const TOKEN_CONTRACT_ADDRESSES = {
   }
 };
 
-const networks: { [key: string]: any } = {
+const networks: { [key: string]: NetworkConfig } = {
   '80002': { // Amoy Testnet
     chainId: '0x13882',
     chainName: 'Amoy',
@@ -85,7 +103,6 @@ function timeout<T>(ms: number, promise: Promise<T>): Promise<T> {
   });
 }
 
-// --- Main Provider Component ---
 export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   return (
     <AppKitProvider {...web3Modal}>
@@ -94,20 +111,17 @@ export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   );
 };
 
-// Default balances are for mock/demonstration purposes only.
-// They simulate a "welcome airdrop" for new users on the testnet.
 const initialBalances: Balances = {
-    eth: 0, // Sepolia ETH
-    kala: 500, // Mock TestnetKALA airdrop
-    usd: 1000, // Mock fiat for testing
-    eur: 1000, // Mock fiat for testing
-    inr: 80000, // Mock fiat for testing
-    matic: 10 // Mock Amoy MATIC airdrop for testnet gas fees
+    eth: 0,
+    kala: 500,
+    usd: 1000,
+    eur: 1000,
+    inr: 80000,
+    matic: 10
 };
 
-const platformWallet = { kala: 0, matic: 0 }; // Mock platform wallet for collecting fees
+const platformWallet = { kala: 0, matic: 0 };
 
-// --- WalletLogic Component ---
 const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { state, disconnect, open } = useAppKit();
     const { address, networkId, isConnected } = state || {};
@@ -119,21 +133,13 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     const openModal = useCallback(async () => {
         if(open) {
-            try {
-                await open();
-            } catch (err) {
-                console.error('Modal open error:', err);
-            }
+            try { await open(); } catch (err) { console.error('Modal open error:', err); }
         }
     }, [open]);
 
     const disconnectWallet = useCallback(async () => {
         if(disconnect) {
-            try {
-                await disconnect();
-            } catch (err) {
-                console.error('Modal disconnect error:', err);
-            }
+            try { await disconnect(); } catch (err) { console.error('Modal disconnect error:', err); }
         }
     }, [disconnect]);
 
@@ -143,7 +149,6 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         setProvider(ethersProvider);
         ethersProvider.getSigner().then(setSigner).catch(() => setSigner(undefined));
       } else {
-        // If wallet is disconnected, revert to initial mock balances.
         setProvider(undefined);
         setSigner(undefined);
         setBalances(initialBalances);
@@ -152,7 +157,6 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     useEffect(() => {
         const updateBalances = async () => {
-            // If no wallet is connected, use the initial mock balances for demonstration.
             if (!provider || !address || !networkId) {
                 setBalances(initialBalances);
                 return;
@@ -163,18 +167,16 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
             let maticBalance = 0;
 
             try {
-                // Fetch the native token balance (ETH or MATIC).
                 const balance = await provider.getBalance(address);
-                if (networkId === 80002 || networkId === 137) { // Amoy Testnet or Polygon Mainnet
+                if (networkId === 80002 || networkId === 137) {
                     maticBalance = parseFloat(ethers.formatEther(balance));
-                } else { // Assuming Sepolia or other ETH-based testnet
+                } else { 
                     ethBalance = parseFloat(ethers.formatEther(balance));
                 }
             } catch (error) {
                 console.error("Failed to fetch native on-chain balance:", error);
             }
 
-            // Determine the current network for fetching token balances.
             const networkName = networkId === 11155111 ? 'sepolia' : networkId === 80002 ? 'amoy' : null;
             if (networkName) {
                 try {
@@ -182,15 +184,12 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                     const abi = ["function balanceOf(address) view returns (uint256)"];
                     const contract = new ethers.Contract(kalaContractAddress, abi, provider);
 
-                    // Fetch the KALA token balance.
-                    const balance = await timeout(5000, contract.balanceOf(address));
-                    kalaBalance = parseFloat(ethers.formatUnits(balance as any, 18));
+                    const balance: BigNumberish = await timeout(5000, contract.balanceOf(address));
+                    kalaBalance = parseFloat(ethers.formatUnits(balance, 18));
                 } catch (error) {
                     console.error(`Failed to fetch KALA balance on chain ${networkId}:`, error);
                 }
             }
-
-            // Update the state with the REAL on-chain balances, overriding the mock ones.
             setBalances(prev => ({ ...prev, eth: ethBalance, kala: kalaBalance, matic: maticBalance }));
         };
 
@@ -208,12 +207,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     const swap = useCallback(async (from: keyof Balances, to: keyof Balances, amount: number) => {
         const RATES: Record<string, number> = {
-            eth: 2200, // USD
-            kala: 0.15, // USD
-            usd: 1,
-            eur: 1.09, // USD
-            inr: 0.012, // USD
-            matic: 0.55, // USD
+            eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55, 
         };
 
         console.log(`Processing mock swap of ${amount} ${from} to ${to}`);
@@ -263,7 +257,8 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
             method: 'wallet_switchEthereumChain',
             params: [{ chainId: hexChainId }],
           });
-        } catch (switchError: any) {
+        } catch (error: unknown) {
+          const switchError = error as SwitchChainError;
           if (switchError.code === 4902) {
             if (!networks[chainId]) {
               console.error(`Configuration for network ${chainId} not found.`);

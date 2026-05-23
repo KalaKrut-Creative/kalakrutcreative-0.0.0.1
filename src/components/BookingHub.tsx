@@ -1,23 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Calendar,
-  MapPin,
   DollarSign,
   Sparkles,
   CheckCircle,
   Loader2,
-  Users,
   Briefcase,
-  Ticket,
   Send,
   FileText,
   AlertCircle,
-  XCircle,
   Plus,
   Trash2,
-  ListChecks,
-  Lock,
-  Unlock,
   ShieldAlert,
   Coins,
   RefreshCw,
@@ -145,10 +137,10 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
     }
   };
 
-  const handleMilestoneChange = (index: number, field: keyof Milestone, value: any) => {
+  const handleMilestoneChange = (index: number, field: keyof Milestone, value: string | number) => {
     const newMilestones = [...milestones];
     if (field === 'percentage') {
-        newMilestones[index] = { ...newMilestones[index], [field]: parseFloat(value) || 0 };
+        newMilestones[index] = { ...newMilestones[index], [field]: parseFloat(value as string) || 0 };
     } else {
         newMilestones[index] = { ...newMilestones[index], [field]: value };
     }
@@ -269,7 +261,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
     notify('Contract draft updated.', 'info');
   };
 
-  const handleContractStatusChange = (status: any, notes?: string) => {
+  const handleContractStatusChange = (status: 'Active' | 'Negotiation' | 'Rejected', notes?: string) => {
     setMyProposals((prev) =>
       prev.map((p) => {
         if (p.id === currentProposalId && p.contractData) {
@@ -686,7 +678,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
                   <p className="text-kala-400 font-medium flex items-center gap-2">
                     <MessageSquare className="w-4 h-4 text-kala-500" /> Note from sender:
                   </p>
-                  <p className="text-kala-300 pl-6 italic">"{prop.receiverNote}"</p>
+                  <p className="text-kala-300 pl-6 italic">{`"${prop.receiverNote}"`}</p>
                 </div>
               )}
 

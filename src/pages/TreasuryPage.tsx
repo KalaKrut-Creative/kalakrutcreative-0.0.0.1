@@ -8,7 +8,7 @@ interface TreasuryPageProps {
     currentUserId: string;
 }
 
-const TreasuryPage: React.FC<TreasuryPageProps> = ({ currentUserRole, currentUserId }) => {
+const TreasuryPage: React.FC<TreasuryPageProps> = () => {
   const [activeView, setActiveView] = useState('management');
 
   return (

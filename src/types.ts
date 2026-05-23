@@ -1,4 +1,6 @@
 import { LogLevel, LogCategory } from './types/logs';
+import { FC } from 'react';
+
 // ========= ENUMS =========
 
 export enum UserRole {
@@ -251,7 +253,7 @@ export interface ArtistProfile extends User {
     }[];
   };
   revenue?: RevenueStats;
-  leadQueries?: any[];
+  leadQueries?: LeadQuery[];
   status?: ApprovalStatus;
   musicBrainzId?: string;
   source?: string;
@@ -610,6 +612,19 @@ export interface CircleMember {
   role: string;
 }
 
+export interface RosterMemberAsset {
+  ips: string[];
+  contents: string[];
+  events: string[];
+  products: string[];
+  services: string[];
+  equipment: string[];
+  instruments: string[];
+  tickets: string[];
+  productions?: string[];
+  nfts?: string[];
+}
+
 export interface RosterMember {
   id: string;
   name: string;
@@ -619,18 +634,7 @@ export interface RosterMember {
   verified: boolean;
   walletAddress?: string;
   bio?: string;
-  assets: {
-    ips: unknown[];
-    contents: unknown[];
-    events: unknown[];
-    products: unknown[];
-    services: unknown[];
-    equipment: unknown[];
-    instruments: unknown[];
-    tickets: unknown[];
-    productions?: unknown[];
-    nfts?: unknown[];
-  };
+  assets: RosterMemberAsset;
   rating: number;
   subscriberOnly: {
     email: string;
@@ -782,7 +786,7 @@ export interface SupportTicket {
     id: string;
     name: string;
   }
-  subject: string;
+  subject: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
   category: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
   priority: TicketPriority;
   status: SupportTicketStatus;
@@ -854,7 +858,7 @@ export interface ModerationCase {
 export interface NavItem {
     label: string;
     view: string;
-    icon: any; 
+    icon: FC<{ className: string }>; 
 }
 
 export interface Artist {
@@ -874,12 +878,20 @@ export interface JoinRequest {
 
 export interface Log {
   id: string;
-  timestamp: string;
+  timestamp: number;
   level: LogLevel;
   category: LogCategory;
   message: string;
   userId?: string;
-  data?: any;
+  data?: Record<string, unknown>;
+}
+
+export interface UiComponent {
+    name: string;
+    type: string;
+    filePath: string;
+    description?: string;
+    subComponents?: UiComponent[];
 }
 
 export { LogLevel, LogCategory } from './types/logs';

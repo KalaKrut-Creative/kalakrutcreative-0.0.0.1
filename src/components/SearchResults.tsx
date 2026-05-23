@@ -66,8 +66,8 @@ const SearchResults: React.FC<SearchResultsProps> = ({ query, onNavigate }) => {
             <Search className="text-kala-secondary" /> Search Results
           </h2>
           <p className="text-kala-400 text-sm mt-1">
-            Found {totalResults} matches for "
-            <span className="text-white font-bold">{query}</span>"
+            Found {totalResults} matches for &quot;
+            <span className="text-white font-bold">{query}</span>&quot;
           </p>
         </div>
         <button
@@ -83,7 +83,7 @@ const SearchResults: React.FC<SearchResultsProps> = ({ query, onNavigate }) => {
           <Search className="w-16 h-16 mx-auto mb-4 opacity-20" />
           <p className="text-lg">No results found.</p>
           <p className="text-sm">
-            Try searching for "Artist", "NFT", "Grant" or "Music".
+            Try searching for &quot;Artist&quot;, &quot;NFT&quot;, &quot;Grant&quot; or &quot;Music&quot;.
           </p>
         </div>
       )}

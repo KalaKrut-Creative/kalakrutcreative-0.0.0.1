@@ -1,6 +1,6 @@
 import React from 'react';
 import { Users, Briefcase, Mic, MapPin, Handshake, Shield, Mail } from 'lucide-react';
-import { User, UserRole, ItemStatus } from '@/types';
+import { User, UserRole } from '@/types';
 import { MOCK_GIGS, MOCK_USERS_BY_ROLE } from '@/mockData';
 
 const NetworkMemberCard = ({ name, role }: { name: string | null | undefined; role: string }) => {

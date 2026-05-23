@@ -1,5 +1,5 @@
 import { MOCK_ROSTER } from '../mockData';
-import { UserRole, RosterMember } from '../types';
+import { UserRole, RosterMember, Lead } from '../types';
 import { loggingService } from './loggingService';
 import { LogLevel, LogCategory } from '@/types/logs';
 
@@ -15,7 +15,8 @@ interface Node {
     | 'Sponsor'
     | 'DAO Governor'
     | 'Service'
-    | 'Treasury';
+    | 'Treasury'
+    | 'Lead';
 }
 
 // Define Edge interface for clarity
@@ -165,6 +166,23 @@ class KnowledgeGraph {
     });
   }
 
+  public addLead(lead: Lead): void {
+    if (this.nodes.some(node => node.id === lead.id)) {
+      loggingService.log('Attempted to add a duplicate lead to the knowledge graph', LogLevel.WARN, LogCategory.GRAPH, { leadId: lead.id });
+      return;
+    }
+
+    const newNode: Node = {
+      id: lead.id,
+      label: lead.name,
+      type: 'Lead',
+    };
+
+    this.nodes.push(newNode);
+    loggingService.log('Added new lead to the knowledge graph', LogLevel.INFO, LogCategory.GRAPH, { leadId: lead.id, name: lead.name });
+  }
+
+
   /**
    * Retrieves all connections for a given entity ID.
    */
@@ -182,7 +200,7 @@ class KnowledgeGraph {
       if (!response.ok) {
         throw new Error(`Failed to fetch roster members with status: ${response.status}`);
       }
-      const realMembers = await response.json();
+      const realMembers: RosterMember[] = await response.json();
       
       if (!Array.isArray(realMembers)) {
         loggingService.log('Expected an array of roster members', LogLevel.WARN, LogCategory.SYSTEM, { received: realMembers });
@@ -225,7 +243,7 @@ class KnowledgeGraph {
    * Simulates running a complex query against the knowledge graph to find leads.
    * In a real system, this would involve graph traversal and pattern matching.
    */
-  public findLeads(query: string): any[] {
+  public findLeads(query: string): Lead[] {
     // Mock implementation based on query keywords
     if (query.includes('releases') && query.includes('no upcoming events')) {
       loggingService.log('Finding leads for new releases with no upcoming events', LogLevel.INFO, LogCategory.GRAPH, { query });
@@ -234,11 +252,13 @@ class KnowledgeGraph {
           id: 'ai-l1',
           name: 'DJ Quantum',
           reason: 'Has 3 new tracks, zero upcoming gigs.',
+          status: 'New'
         },
         {
           id: 'ai-l2',
           name: 'The Vinylists',
           reason: 'Album dropped last month, no tour dates.',
+          status: 'New'
         },
       ];
     }

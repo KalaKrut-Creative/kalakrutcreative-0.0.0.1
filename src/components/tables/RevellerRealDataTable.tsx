@@ -43,7 +43,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const RevellerRealDataTable = ({ currentUserRole, currentUserId }: { currentUserRole: UserRole, currentUserId: string }) => {
+const RevellerRealDataTable = ({ currentUserRole }: { currentUserRole: UserRole }) => {
   const [revellers, setRevellers] = useState<RevellerProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { notify } = useToast();
@@ -70,7 +70,7 @@ const RevellerRealDataTable = ({ currentUserRole, currentUserId }: { currentUser
           // If the live API fails, throw an error to fall back to the mock data file
           throw new Error('Live API not available. Trying mock data.');
         }
-      } catch (e) {
+      } catch {
         // If the live API fetch fails, try to fetch from the mock data file
         try {
           const response = await fetch('/revellers.json');
@@ -80,8 +80,8 @@ const RevellerRealDataTable = ({ currentUserRole, currentUserId }: { currentUser
           const data: RevellerProfile[] = await response.json();
           setRevellers(data);
           notify('Could not load real-time data. Displaying mock data instead.', 'warn');
-        } catch (error: any) {
-          console.error("API Error:", error.message);
+        } catch (error) {
+          console.error("API Error:", (error as Error).message);
           notify('Failed to load both live and mock data for revellers.', 'error');
         }
       } finally {

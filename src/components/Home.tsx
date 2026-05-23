@@ -12,7 +12,6 @@ import {
   Newspaper,
   Mail,
   Wallet,
-  Lock,
   X,
   Loader2,
   ShoppingBag,
@@ -22,15 +21,12 @@ import {
   Facebook,
   Eye,
   MapPin,
-  PlayCircle,
-  Radio,
-  KeyRound,
   Info,
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 
 interface HomeProps {
-  onLogin: (role: UserRole, method: 'web2' | 'web3', credentials?: any) => void;
+  onLogin: (role: UserRole, method: 'web2' | 'web3', credentials?: { email: string, password: string }) => void;
   onViewNews: () => void;
   onJoin: () => void;
 }
@@ -164,8 +160,8 @@ const LinktreeIcon = ({ className }: { className?: string }) => (
 
 const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
   const { notify } = useToast();
-  const { users, stats } = useData();
-  const [isPending, startTransition] = useTransition();
+  const { stats } = useData();
+  const [, startTransition] = useTransition();
   const [selectedRoleForLogin, setSelectedRoleForLogin] =
     useState<UserRole | null>(null);
   const [showMembersPreview, setShowMembersPreview] = useState(false);
@@ -177,8 +173,6 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
   // Login Form State
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  const previewMembers = users.slice(0, 5);
 
   const handleWeb3Login = () => {
     setIsWeb3LoginLoading(true);
@@ -212,7 +206,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
     desc,
   }: {
     role: UserRole;
-    icon: any;
+    icon: React.ElementType;
     desc: string;
   }) => (
     <button
@@ -350,7 +344,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
                 <span className="text-white font-bold bg-blue-500/20 px-1 rounded border border-blue-500/30">
                   Join
                 </span>{' '}
-                button on the "Active Members" chart below.
+                button on the &quot;Active Members&quot; chart below.
               </span>
             </div>
           </div>

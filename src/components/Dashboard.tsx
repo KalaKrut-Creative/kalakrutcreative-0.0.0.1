@@ -3,8 +3,8 @@ import { useWallet } from '@/contexts/WalletContext';
 import { ArtistProfile, UserRole } from '@/types';
 import {
   DollarSign, Calendar, TrendingUp, Search, Tag, Upload, MessageSquare,
-  CheckCircle, Rss, Wallet as WalletIcon, Bell, Table, Users, FileSignature,
-  Landmark, Ticket, MapPin, Store, UserPlus, ArrowLeft, CreditCard, Radio, AlertTriangle
+  CheckCircle, Wallet as WalletIcon, Bell, Table, Users, FileSignature,
+  Landmark, Ticket, MapPin, Store, UserPlus, ArrowLeft
 } from 'lucide-react';
 import WalletHistory from '@/components/WalletHistory';
 import JoinFormEditor from '@/components/JoinFormEditor';
@@ -14,7 +14,7 @@ interface DashboardProps {
   onNavigate: (view: string) => void;
 }
 
-const StatCard = ({ icon, title, value, sub, trend, primary = false }: any) => (
+const StatCard = ({ icon, title, value, sub, trend, primary = false }: { icon: React.ReactNode, title: string, value: string, sub: React.ReactNode, trend: string, primary?: boolean }) => (
     <div
       className={`rounded-xl p-5 ${primary ? 'bg-green-500/10 border-green-500/30' : 'bg-kala-800/50 border-kala-700'} border transform transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:shadow-kala-900/50`}
     >
@@ -32,7 +32,7 @@ const StatCard = ({ icon, title, value, sub, trend, primary = false }: any) => (
     </div>
   );
 
-  const ActionCard = ({ icon, title, subtitle, onClick, disabled = false }: any) => (
+  const ActionCard = ({ icon, title, subtitle, onClick, disabled = false }: { icon: React.ReactNode, title: string, subtitle: string, onClick: () => void, disabled?: boolean }) => (
     <div
       onClick={!disabled ? onClick : () => {}}
       className={`bg-kala-800/50 border border-kala-700 rounded-xl p-5 text-center flex flex-col items-center justify-center gap-3 ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer group hover:bg-kala-800 transition-colors transform hover:-translate-y-1 duration-300'}`}
@@ -100,7 +100,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
     { view: 'contractfactory', label: 'Contracts & Agreements', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES },
     { view: 'proposals', label: 'Proposals', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES },
     { view: 'roster-bookings', label: 'Roster Bookings', icon: <Calendar size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'urgent-bookings', label: 'Urgent Bookings', icon: <AlertTriangle size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR, UserRole.VENUE, UserRole.ORGANIZER, UserRole.REVELLER, UserRole.SPONSOR, UserRole.SERVICE_PROVIDER] },
+    { view: 'urgent-bookings', label: 'Urgent Bookings', icon: <Calendar size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR, UserRole.VENUE, UserRole.ORGANIZER, UserRole.REVELLER, UserRole.SPONSOR, UserRole.SERVICE_PROVIDER] },
     // Admin/DAO specific tables below
     { view: 'roster', label: 'Roster', icon: <Users size={28}/>, roles: [UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
     { view: 'onboarding', label: 'Onboarding', icon: <UserPlus size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
@@ -240,7 +240,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
         <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-6 flex flex-col">
           <h4 className="font-bold text-white">Platform News</h4>
           <p className="text-sm text-kala-400 mt-1 flex-grow">Stay updated with the latest features and community stories.</p>
-          <button onClick={() => handleNavigation('announcements_internal')} className="mt-4 w-full px-4 py-2 bg-kala-700 hover:bg-kala-600 border border-kala-600 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2"><Rss size={16} /> Read Announcements</button>
+          <button onClick={() => handleNavigation('announcements_internal')} className="mt-4 w-full px-4 py-2 bg-kala-700 hover:bg-kala-600 border border-kala-600 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2">Read Announcements</button>
         </div>
       </div>
     </div>

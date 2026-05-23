@@ -17,7 +17,7 @@ import { Loader2, Search } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { contractAddresses } from '@/data/contractAddresses';
 import KalaKrutTokenABI from '@/abis/KalaKrutToken.json';
-import { ethers } from 'ethers';
+import { ethers, EventLog } from 'ethers';
 
 interface VenueRealDataTableProps {
   currentUserRole: UserRole;
@@ -75,7 +75,7 @@ const VenueRealDataTable: React.FC<VenueRealDataTableProps> = ({ currentUserRole
         const transferFilter = tokenContract.filters.Transfer(null, null, null);
         const transferEvents = await tokenContract.queryFilter(transferFilter);
 
-        const venueAddresses = [...new Set(transferEvents.map((event: any) => event.args.to))];
+        const venueAddresses = [...new Set(transferEvents.map((event: EventLog) => event.args.to))];
         
         const venuePromises = venueAddresses.map(async (address: string) => {
           const response = await fetch(`${API_BASE_URL}/api/users?walletAddress=${address}&role=VENUE`, { credentials: 'include' });
@@ -83,14 +83,14 @@ const VenueRealDataTable: React.FC<VenueRealDataTableProps> = ({ currentUserRole
           return { id: address, walletAddress: address, name: 'On-Chain Venue', role: UserRole.VENUE, venueProfile: { capacity: 'N/A' } };
         });
 
-        const venues = (await Promise.all(venuePromises)).flat().filter(a => a);
+        const venues = (await Promise.all(venuePromises)).flat().filter((a: User) => a);
         setAllVenues(venues);
         addLog(`Fetched ${venues.length} on-chain venues.`, LogLevel.SUCCESS, LogCategory.DATA);
         setIsLoading(false);
         return;
-      } catch (e: any) {
+      } catch (e) {
         const onChainError = "Could not load on-chain venue data. Falling back to API.";
-        addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+        addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
         setError(onChainError);
         notify(onChainError, 'warn');
         setIsFallback(true);
@@ -120,8 +120,8 @@ const VenueRealDataTable: React.FC<VenueRealDataTableProps> = ({ currentUserRole
         throw new Error('Fetched off-chain data is not an array.');
       }
 
-    } catch (e: any) {
-      const fallbackError = `Critical: Failed to load any venue data: ${e.message}`;
+    } catch (e) {
+      const fallbackError = `Critical: Failed to load any venue data: ${(e as Error).message}`;
       addLog(fallbackError, LogLevel.CRITICAL, LogCategory.API);
       setError(fallbackError);
       notify(fallbackError, 'error');

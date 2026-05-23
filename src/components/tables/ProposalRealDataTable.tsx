@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/tables/Table";
 import { Button } from '@/components/ui/Button';
-import { Proposal, UserRole } from '@/types';
+import { Proposal, UserRole, ProposalStatus } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
@@ -22,7 +22,7 @@ import { DataTablePagination } from './DataTablePagination';
 // SURGICAL FIX: Import the mock data file directly.
 import mockProposalData from '../../../public/proposals.json';
 
-const StatusPill: React.FC<{ status: any }> = ({ status }) => {
+const StatusPill: React.FC<{ status: ProposalStatus }> = ({ status }) => {
     const statusDisplay = (status ? String(status) : 'NO STATUS').toUpperCase();
     const statusStyle = {
         'ACCEPTED': 'bg-green-500/20 text-green-300',
@@ -52,12 +52,12 @@ const ProposalRealDataTable = () => {
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    let finalData: any[] = [];
+    let finalData: Proposal[] = [];
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/proposals`, { credentials: 'include' });
       if (!response.ok) throw new Error('Live API failed');
-      const apiData = await response.json();
+      const apiData: Proposal[] = await response.json();
       if (Array.isArray(apiData) && apiData.length > 0) {
         finalData = apiData;
       } else {
@@ -67,12 +67,12 @@ const ProposalRealDataTable = () => {
       notify('Live data failed. Displaying static fallback data.', 'warn');
       addLog(`Live API failed: ${(e as Error).message}. Using imported mock data.`, LogLevel.WARN, LogCategory.API);
       // SURGICAL FIX: Use the directly imported mock data as a fallback.
-      finalData = mockProposalData;
+      finalData = mockProposalData as Proposal[];
     } finally {
       const sanitizedData = finalData
         .filter(p => p && p.id)
         .sort((a, b) => new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime());
-      setData(sanitizedData as unknown as Proposal[]);
+      setData(sanitizedData);
       setIsLoading(false);
     }
   }, [notify, addLog]);
@@ -89,7 +89,7 @@ const ProposalRealDataTable = () => {
 
   const handleDownload = () => {
     const isAdmin = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE;
-    const dataToDownload = isAdmin ? data : data.filter((p: any) => p.proposerId === currentUser?.id);
+    const dataToDownload = isAdmin ? data : data.filter((p: Proposal) => p.proposerId === currentUser?.id);
     
     if (dataToDownload.length === 0) {
       notify("You have no data to download.", "info");
@@ -147,7 +147,7 @@ const ProposalRealDataTable = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedData.map((proposal: any) => (
+          {paginatedData.map((proposal: Proposal) => (
             <TableRow key={proposal.id}>
               <TableCell className="font-medium">{proposal.eventName || 'N/A'}</TableCell>
               <TableCell>{proposal.proposerId || 'N/A'}</TableCell>

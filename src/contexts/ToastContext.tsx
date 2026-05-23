@@ -33,7 +33,6 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({ children }) => {
         closeOnClick: true,
         pauseOnHover: true,
         draggable: true,
-        progress: undefined,
         theme: 'dark',
       };
 

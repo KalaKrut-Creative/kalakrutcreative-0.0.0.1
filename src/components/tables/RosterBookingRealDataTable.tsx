@@ -15,7 +15,14 @@ import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import { Button } from '@/components/ui/Button';
 
-const mockBookings = [
+interface MockBooking {
+    id: string;
+    artist: string;
+    event: string;
+    status: 'Pending' | 'Confirmed' | 'Cancelled';
+}
+
+const mockBookings: MockBooking[] = [
     {
       id: 'RB-101',
       artist: 'Artist B',
@@ -78,9 +85,10 @@ const RosterBookingRealDataTable = ({ currentUserRole, currentUserId }: { curren
           }
           const data: Gig[] = await response.json();
           setGigs(data);
-        } catch (e: any) {
-          setError(e.message);
-          notify(e.message, 'error');
+        } catch (e) {
+          const errorMessage = (e as Error).message;
+          setError(errorMessage);
+          notify(errorMessage, 'error');
         } finally {
           setIsLoading(false);
         }
@@ -113,13 +121,14 @@ const RosterBookingRealDataTable = ({ currentUserRole, currentUserId }: { curren
                 const errorData = await response.json().catch(() => ({ error: 'Failed to delete gig' }));
                 throw new Error(errorData.error || 'Failed to delete gig');
             }
-        } catch (err: any) {
-            notify(err.message || 'An error occurred while deleting the gig.', 'error');
+        } catch (err) {
+            const errorMessage = (err as Error).message;
+            notify(errorMessage || 'An error occurred while deleting the gig.', 'error');
             addLog(
               `Failed to delete gig ${gigId}`,
               LogLevel.ERROR,
               LogCategory.GIG,
-              { gigId, error: err.message }
+              { gigId, error: errorMessage }
             );
         }
     }

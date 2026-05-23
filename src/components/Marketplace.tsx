@@ -7,12 +7,10 @@ import {
   Clock,
   Search,
   X,
-  CheckCircle,
   Plus,
   ShieldAlert,
   UploadCloud,
   MessageCircle,
-  Eye,
   Tag,
   AlertCircle,
   MoreVertical,
@@ -73,11 +71,12 @@ const Marketplace: React.FC<MarketplaceProps> = ({
       try {
         const response = await fetch(`${API_BASE_URL}/api/marketplace-items`, { credentials: 'include' });
         if (!response.ok) throw new Error('Could not fetch marketplace items.');
-        const apiItems = await response.json();
+        const apiItems: MarketplaceItem[] = await response.json();
         if (Array.isArray(apiItems) && apiItems.length > 0) {
           setMarketItems(apiItems);
         }
-      } catch (_error) {
+      } catch (error) {
+        console.error(error);
         // Keep mock/default data as fallback.
       }
     };
@@ -101,7 +100,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({
       description: 'No description provided.',
       price: parseFloat(newItemPrice),
       currency: 'USD',
-      type: newItemType as any,
+      type: newItemType as 'NFT' | 'Physical Art' | 'Instrument' | 'Ticket' | 'Equipment',
       image: 'https://picsum.photos/seed/' + Date.now() + '/400/400',
       seller: {
         name: 'You', // This should be updated to reflect the current user's name
@@ -129,10 +128,11 @@ const Marketplace: React.FC<MarketplaceProps> = ({
       });
 
       if (!response.ok) throw new Error('Failed to persist marketplace item.');
-      const created = await response.json();
+      const created: MarketplaceItem = await response.json();
       setMarketItems([created, ...marketItems]);
       addMarketItemToContext(created);
-    } catch (_error) {
+    } catch (error) {
+      console.error(error);
       // Fallback to local behavior if API persistence fails.
       setMarketItems([newItem, ...marketItems]);
       addMarketItemToContext(newItem);

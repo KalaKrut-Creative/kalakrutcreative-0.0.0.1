@@ -44,9 +44,9 @@ export const useArtists = () => {
         addLog(`Fetched ${fetchedArtists.length} on-chain artists.`, LogLevel.SUCCESS, LogCategory.DATA);
         setIsLoading(false);
         return;
-      } catch (e: any) {
+      } catch (e: unknown) {
         const onChainError = "Could not load on-chain artist data. Falling back to API.";
-        addLog(`On-chain fetch failed: ${e.message}`, LogLevel.ERROR, LogCategory.DATA);
+        addLog(`On-chain fetch failed: ${(e as Error).message}`, LogLevel.ERROR, LogCategory.DATA);
         setError(onChainError);
         notify(onChainError, 'warn');
       }
@@ -74,8 +74,8 @@ export const useArtists = () => {
         throw new Error('Fetched off-chain data is not an array.');
       }
 
-    } catch (e: any) {
-      const fallbackError = `Critical: Failed to load any artist data: ${e.message}`;
+    } catch (e: unknown) {
+      const fallbackError = `Critical: Failed to load any artist data: ${(e as Error).message}`;
       addLog(fallbackError, LogLevel.CRITICAL, LogCategory.API);
       setError(fallbackError);
       notify(fallbackError, 'error');

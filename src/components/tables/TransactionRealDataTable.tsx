@@ -17,7 +17,6 @@ import { Loader2, Search } from 'lucide-react';
 
 interface TransactionRealDataTableProps {
   currentUserRole: UserRole;
-  currentUserId: string;
 }
 
 const StatusPill: React.FC<{ status: TransactionStatus }> = ({ status }) => {
@@ -60,7 +59,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const TransactionRealDataTable: React.FC<TransactionRealDataTableProps> = ({ currentUserRole, currentUserId }) => {
+const TransactionRealDataTable: React.FC<TransactionRealDataTableProps> = ({ currentUserRole }) => {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -89,7 +88,7 @@ const TransactionRealDataTable: React.FC<TransactionRealDataTableProps> = ({ cur
         setUsingMockData(false);
         addLog('Fetched transactions from API', LogLevel.INFO, LogCategory.API);
 
-    } catch (apiError) {
+    } catch (apiError: unknown) {
         addLog(`API fetch failed, falling back to mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
         try {
@@ -117,13 +116,13 @@ const TransactionRealDataTable: React.FC<TransactionRealDataTableProps> = ({ cur
       fetchData(usingMockData ? 1 : page, searchTerm);
     }, 500);
     return () => clearTimeout(debounce);
-  }, [searchTerm, fetchData]);
+  }, [searchTerm, fetchData, page, usingMockData]);
   
   useEffect(() => {
       if (!usingMockData) {
           fetchData(page, searchTerm);
       }
-  }, [page, usingMockData]);
+  }, [page, usingMockData, fetchData, searchTerm]);
 
   const handleAction = (action: string, transactionId: string) => {
     notify(`Action '${action}' triggered for transaction '${transactionId}'.`, 'info');

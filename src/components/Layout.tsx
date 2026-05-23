@@ -26,7 +26,6 @@ import {
   AlertTriangle,
   ShieldCheck,
   Trash2,
-  PlusCircle,
   Terminal
 } from 'lucide-react';
 import { UserRole } from '../types';
@@ -101,7 +100,7 @@ const Layout: React.FC<LayoutProps> = ({
     label,
   }: {
     id: string;
-    icon: any;
+    icon: React.ElementType;
     label: string;
   }) => (
     <button
@@ -309,7 +308,7 @@ const Layout: React.FC<LayoutProps> = ({
                         Enable Demo Mode
                       </h4>
                       <p className="text-xs text-kala-400 mt-1">
-                        When enabled, users can log in to a "Demo Mode" with
+                        When enabled, users can log in to a &quot;Demo Mode&quot; with
                         pre-loaded sample data.
                       </p>
                     </div>

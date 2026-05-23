@@ -25,18 +25,16 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
 
-  // Correctly map fields from OrganizerProfile and its nested User object.
-  // Fields not present in the types (e.g., phone, website) are initialized as empty strings.
   const [formData, setFormData] = useState({
     organizerName: initialData.user?.name || '',
     email: initialData.user?.email || '',
-    phone: '', // 'phone' is not a property of User or OrganizerProfile
-    website: '', // 'website' is not a property of User or OrganizerProfile
+    phone: '', 
+    website: '', 
     location: initialData.user?.location || '',
     previousEvents: initialData.pastEvents?.join(', ') || '',
-    organizerType: '', // 'organizerType' is not a property of OrganizerProfile
+    organizerType: '', 
     companyName: initialData.organization || '',
-    companyRegistrationDetails: '', // 'companyRegistrationDetails' is not a property of OrganizerProfile
+    companyRegistrationDetails: '', 
     walletAddress: initialData.user?.walletAddress || ''
   });
 
@@ -56,13 +54,13 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
 
           setFormData(prev => ({ ...prev, location: locationString }));
           notify('Location detected. You might want to format it to City, Country.', 'info');
-        } catch (error) {
+        } catch {
           notify('Could not fetch city and country from coordinates.', 'error');
         } finally {
           setIsDetectingLocation(false);
         }
       },
-      (error) => {
+      () => {
         notify('Unable to retrieve your location. Please check your browser permissions.', 'error');
         setIsDetectingLocation(false);
       }

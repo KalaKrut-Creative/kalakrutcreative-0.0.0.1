@@ -16,7 +16,6 @@ import { MOCK_USERS_BY_ROLE } from '@/mockData'; // Import mock data
 
 interface ServiceProviderRealDataTableProps {
   currentUserRole: UserRole;
-  currentUserId: string;
 }
 
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode }> = ({ onClick, className, children }) => (
@@ -48,7 +47,7 @@ const TableActions: React.FC<{
   return <></>;
 };
 
-const ServiceProviderRealDataTable: React.FC<ServiceProviderRealDataTableProps> = ({ currentUserRole, currentUserId }) => {
+const ServiceProviderRealDataTable: React.FC<ServiceProviderRealDataTableProps> = ({ currentUserRole }) => {
   const [serviceProviders, setServiceProviders] = useState<ServiceProviderProfile[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const { notify } = useToast();
@@ -72,8 +71,8 @@ const ServiceProviderRealDataTable: React.FC<ServiceProviderRealDataTableProps> 
         const data: ServiceProviderProfile[] = await response.json();
         setServiceProviders(Array.isArray(data) ? data : [data]);
         notify('Successfully loaded real-time service provider data.', 'success');
-      } catch (e: any) {
-        console.error("API Error:", e.message);
+      } catch (e: unknown) {
+        console.error("API Error:", (e as Error).message);
         // Fallback to mock data
         notify('Could not load real-time data. Displaying mock data instead.', 'warn');
         const mockData = MOCK_USERS_BY_ROLE[UserRole.SERVICE_PROVIDER];
@@ -116,7 +115,7 @@ const ServiceProviderRealDataTable: React.FC<ServiceProviderRealDataTableProps> 
             <TableRow key={serviceProvider.id}>
               <TableCell>{serviceProvider.user?.name || 'N/A'}</TableCell>
               <TableCell>{serviceProvider.serviceType}</TableCell>
-              <TableCell>{(serviceProvider as any).rating || (serviceProvider as any).stats?.rating || 'N/A'}</TableCell>
+              <TableCell>{(serviceProvider as { rating?: number; stats?: { rating?: number } })?.rating || (serviceProvider as { rating?: number; stats?: { rating?: number } })?.stats?.rating || 'N/A'}</TableCell>
               <TableCell className="text-right">
                   <TableActions serviceProvider={serviceProvider} role={currentUserRole} onAction={handleAction} />
               </TableCell>

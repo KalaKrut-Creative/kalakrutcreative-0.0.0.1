@@ -24,7 +24,7 @@ const connectWallet = async () => {
     try {
       await provider.send('eth_requestAccounts', []);
       return await getSigner();
-    } catch (error) {
+    } catch {
       console.error('User denied account access');
       return null;
     }

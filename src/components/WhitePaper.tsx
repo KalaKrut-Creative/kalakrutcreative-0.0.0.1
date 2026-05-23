@@ -13,11 +13,11 @@ const WhitePaper: React.FC = () => {
   const handleDownload = () => {
     const element = document.getElementById('whitepaper-content');
     const opt = {
-      margin: [0.5, 0.5, 0.5, 0.5] as [number, number, number, number],
+      margin: [0.5, 0.5, 0.5, 0.5] as const,
       filename: 'KalaKrut_Litepaper_v3.0.1.pdf',
-      image: { type: 'jpeg' as 'jpeg', quality: 0.98 },
+      image: { type: 'jpeg' as const, quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' as 'portrait' },
+      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' as const },
     };
 
     // Temporarily adjust styles for PDF generation
@@ -96,7 +96,7 @@ const WhitePaper: React.FC = () => {
             Unlike traditional agencies that take 15-20% commissions, KalaKrut
             operates as a social enterprise, utilizing smart contracts to
             enforce transparent, low-fee ({'< 6%'}) transactions while
-            empowering the community to govern the platform's treasury.
+            empowering the community to govern the platform&apos;s treasury.
           </p>
         </section>
 
@@ -146,15 +146,15 @@ const WhitePaper: React.FC = () => {
           </div>
         </section>
 
-        {/* 3. The "Lvl 42" Gamification Model */}
+        {/* 3. The &quot;Lvl 42&quot; Gamification Model */}
         <section className="mb-12">
           <h2 className="text-2xl font-bold text-slate-900 mb-4 flex items-center gap-2">
             <Users className="w-6 h-6 text-purple-600" /> 3. The Gamification
             Model
           </h2>
           <p className="text-slate-700 leading-relaxed mb-4">
-            To ensure platform neutrality, visibility is driven by a "Community
-            Score" (XP) rather than paid boosting. Artists can quickly onboard
+            To ensure platform neutrality, visibility is driven by a &quot;Community
+            Score&quot; (XP) rather than paid boosting. Artists can quickly onboard
             by syncing their profile with the MusicBrainz knowledge graph.
           </p>
           <div className="overflow-x-auto">
@@ -253,11 +253,11 @@ const WhitePaper: React.FC = () => {
               Liability Disclaimer
             </h3>
             <p className="text-slate-600 text-sm italic">
-              "KalaKrut provides the technological infrastructure for connection
+              &quot;KalaKrut provides the technological infrastructure for connection
               and transaction. We do not employ the artists nor own the venues.
               Disputes regarding performance quality, copyright infringement, or
               physical damages must be resolved between the contracting parties.
-              Our liability is strictly limited to the platform fees collected."
+              Our liability is strictly limited to the platform fees collected.&quot;
             </p>
           </div>
         </section>
