@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { ArtistProfile as IArtistProfile, LeadQuery, UserRole } from '../types';
 import { searchArtist } from '../services/musicBrainzService';
-import { Artist } from '../types';
+import { Artist, Lead } from '../types';
+import LeadsAndAi from './LeadsAndAi';
 import {
   Search,
   MapPin,
@@ -69,6 +70,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
   const [artistQuery, setArtistQuery] = useState('');
   const [artistResults, setArtistResults] = useState<Artist[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  const [leads, setLeads] = useState<Lead[]>([]);
 
   // Password Change State
   const [currentPassword, setCurrentPassword] = useState('');
@@ -137,6 +139,29 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
     setManualQuery('');
     setManualResponse('');
     notify('Lead query saved successfully!', 'success');
+  };
+  
+  const addLead = (artist: Artist): Promise<boolean> => {
+    return new Promise((resolve) => {
+      if (leads.some((lead) => lead.id === artist.id)) {
+        notify(`${artist.name} is already in your leads list.`, 'info');
+        resolve(false);
+        return;
+      }
+  
+      const newAiLead: Lead = {
+        id: artist.id,
+        name: artist.name,
+        bio: artist.bio,
+        status: 'New',
+        // Add other necessary properties from the 'Artist' type
+      };
+  
+      setLeads((prevLeads) => [newAiLead, ...prevLeads]);
+  
+      notify(`Successfully added ${artist.name} as a new lead.`, 'success');
+      resolve(true);
+    });
   };
 
   const handleSubscribe = () => {
@@ -786,194 +811,9 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
             </div>
           </div>
         </div>
-      ) : activeTab === 'leads' && isOwnProfile ? (
+       ) : activeTab === 'leads' && isOwnProfile ? (
         <div className="space-y-6 animate-in slide-in-from-right-4 fade-in">
-          {/* LeadGeniusAI History */}
-          <div className="flex flex-col md:flex-row justify-between items-start gap-4 bg-kala-800/50 p-6 rounded-xl border border-kala-700">
-            <div>
-              <h3 className="text-xl font-bold text-white flex items-center gap-2">
-                <Bot className="text-indigo-400" /> LeadGeniusAI History
-              </h3>
-              <p className="text-kala-400 text-sm mt-1">
-                Manage your query prompts and lead results.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div
-                className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-2 ${
-                  localArtist.subscription?.hasLeadGeniusSync
-                    ? 'bg-green-500/10 border-green-500/30 text-green-400'
-                    : 'bg-kala-900 border-kala-700 text-kala-500'
-                }`}
-              >
-                {localArtist.subscription?.hasLeadGeniusSync ? (
-                  <>
-                    <RefreshCw className="w-3 h-3 animate-spin-slow" />{' '}
-                    Auto-Sync Active
-                  </>
-                ) : (
-                  <>
-                    <Bot className="w-3 h-3" /> Manual Mode
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Manual Entry Form */}
-          <div className="bg-kala-900/50 border border-kala-800 rounded-xl p-6">
-            <h4 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-              {' '}
-              <Bot className="w-4 h-4 text-indigo-400" /> Gemini LeadGenius
-              Log{' '}
-            </h4>
-            <div className="space-y-3">
-              <input
-                type="text"
-                placeholder="Query used (e.g. &#39;Techno venues in London&#39;)"
-                value={manualQuery}
-                onChange={(e) => setManualQuery(e.target.value)}
-                className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white text-sm outline-none focus:border-kala-secondary"
-              />
-              <textarea
-                rows={2}
-                placeholder="Response Summary / Notes from AI Tool..."
-                value={manualResponse}
-                onChange={(e) => setManualResponse(e.target.value)}
-                className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white text-sm outline-none focus:border-kala-secondary resize-none"
-              />
-              <button
-                onClick={handleManualLeadSubmit}
-                disabled={!manualQuery || !manualResponse}
-                className="bg-kala-700 hover:bg-kala-600 text-white font-bold px-4 py-2 rounded-lg text-xs transition-colors disabled:opacity-50"
-              >
-                Save Entry
-              </button>
-            </div>
-            <p className="text-[10px] text-kala-500 mt-2">
-              * Manual recording is included in your current plan. To automate
-              this, activate Auto-Sync in the Services Hub.
-            </p>
-          </div>
-
-          {/* MusicBrainz Artist Search */}
-          <div className="bg-kala-900/50 border border-kala-800 rounded-xl p-6">
-            <h4 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
-              <Search className="w-4 h-4 text-teal-400" /> MusicBrainz Artist
-              Search
-            </h4>
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={artistQuery}
-                onChange={(e) => setArtistQuery(e.target.value)}
-                className="flex-grow bg-kala-800 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-teal-500"
-                placeholder="e.g., Nirvana, Daft Punk..."
-              />
-              <button
-                onClick={handleArtistSearch}
-                disabled={isSearching}
-                className="bg-teal-600 hover:bg-teal-500 text-white font-bold px-6 py-2 rounded-lg flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSearching ? (
-                  <RefreshCw className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Search className="w-4 h-4" />
-                )}
-                {isSearching ? 'Searching...' : 'Search'}
-              </button>
-            </div>
-            <p className="text-xs text-kala-500 mt-2">
-              * Search for artists on MusicBrainz to discover new talent.
-            </p>
-          </div>
-
-          {/* Artist Search Results */}
-          {artistResults.length > 0 && (
-            <div className="bg-kala-800/40 border border-kala-700/80 rounded-xl">
-              <div className="p-4 border-b border-kala-700">
-                <h3 className="font-bold text-white">Artist Search Results</h3>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="text-xs text-kala-400 uppercase bg-kala-800/60">
-                    <tr>
-                      <th className="px-6 py-3">Name</th>
-                      <th className="px-6 py-3">Disambiguation</th>
-                      <th className="px-6 py-3 text-center">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {artistResults.map((artist) => (
-                      <tr
-                        key={artist.id}
-                        className="border-b border-kala-800 hover:bg-kala-800/50"
-                      >
-                        <td className="px-6 py-4 font-medium text-white">
-                          {artist.name}
-                        </td>
-                        <td className="px-6 py-4 text-kala-300">
-                          {artist.bio}
-                        </td>
-                        <td className="px-6 py-4 text-center">
-                          <button className="text-indigo-400 hover:text-indigo-300">
-                            Add as Lead
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {/* Leads List */}
-          <div className="space-y-4">
-            {localArtist.leadQueries?.map((lead) => (
-              <div
-                key={lead.id}
-                className="bg-kala-800 border border-kala-700 rounded-xl p-4 hover:border-kala-500 transition-colors"
-              >
-                <div className="flex justify-between items-start mb-2">
-                  <span className="text-xs text-kala-500 font-mono">
-                    {lead.date}
-                  </span>
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase border ${
-                      lead.method === 'Auto-Sync'
-                        ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20'
-                        : 'bg-kala-700 text-kala-400 border-kala-600'
-                    }`}
-                  >
-                    {lead.method}
-                  </span>
-                </div>
-                <div className="mb-3">
-                  <div className="text-xs text-kala-400 font-bold uppercase mb-1">
-                    Query
-                  </div>
-                  <div className="text-white font-medium text-sm">
-                    &quot;{lead.query}&quot;
-                  </div>
-                </div>
-                <div className="bg-kala-900/50 p-3 rounded-lg border border-kala-700/50">
-                  <div className="text-xs text-kala-400 font-bold uppercase mb-1">
-                    Response / Result
-                  </div>
-                  <div className="text-kala-300 text-sm whitespace-pre-wrap">
-                    {lead.responseSummary}
-                  </div>
-                </div>
-              </div>
-            ))}
-            {(!localArtist.leadQueries ||
-              localArtist.leadQueries.length === 0) && (
-              <div className="text-center py-8 text-kala-500 text-sm">
-                No lead queries recorded yet.
-              </div>
-            )}
-          </div>
+          <LeadsAndAi leads={leads} addLead={addLead} />
         </div>
       ) : activeTab === 'guide' && isOwnProfile ? (
         <UserGuide

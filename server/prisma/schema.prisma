@@ -178,7 +178,7 @@ model User {
 
   accounts      Account[]
   sessions      Session[]
-  lead          Lead?
+  lead          Lead[]
   
   // Timestamps
   createdAt     DateTime  @default(now())
@@ -539,15 +539,6 @@ model EscrowContract {
   parties         User[]
 }
 
-model Lead {
-  id        String   @id @default(cuid())
-  user      User     @relation(fields: [userId], references: [id])
-  userId    String   @unique
-  status    String   // e.g., 'New', 'Contacted', 'Qualified'
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-}
-
 model FiatTransaction {
   id          String          @id @default(cuid())
   amount      Decimal
@@ -645,4 +636,71 @@ model EmailLog {
   status    EmailStatus @default(PENDING)
   sentAt    DateTime    @default(now())
   error     String?     @db.Text
+}
+
+// ========= LEAD INTELLIGENCE MODELS =========
+
+model Lead {
+  id          String   @id @default(cuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  query       String
+  results     Json
+  status      String   // e.g., 'New', 'Contacted', 'Qualified'
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  collection  LeadCollection? @relation(fields: [leadCollectionId], references: [id])
+  leadCollectionId String?
+
+  @@index([userId])
+}
+
+model LeadQuery {
+  id        String   @id @default(cuid())
+  userId    String
+  prompt    String
+  filters   Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LeadResult {
+  id          String   @id @default(cuid())
+  leadQueryId String
+  entityId    String // Can be a user ID, artist ID, etc.
+  entityType  String // e.g., 'ARTIST', 'VENUE'
+  score       Float
+  rationale   String?
+  createdAt   DateTime @default(now())
+}
+
+model LeadCollection {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  leads     Lead[]
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model LeadFeedback {
+  id          String   @id @default(cuid())
+  leadResultId String
+  userId      String
+  isRelevant  Boolean
+  comment     String?
+  createdAt   DateTime @default(now())
+}
+
+model LeadSyncJob {
+  id          String   @id @default(cuid())
+  userId      String
+  frequency   String   // e.g., 'DAILY', 'WEEKLY'
+  lastRun     DateTime?
+  nextRun     DateTime
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
 }

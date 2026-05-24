@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ethers } from 'ethers';
 import {
@@ -28,7 +28,9 @@ import {
   GitCommit,
   RefreshCw,
   CalendarDays,
-  Users
+  Users,
+  Copy,
+  Download
 } from 'lucide-react';
 import { useDrag, useDrop } from 'react-dnd';
 import { useToast } from '../contexts/ToastContext';
@@ -41,11 +43,51 @@ import {
 import { contractAddresses } from '../data/contractAddresses';
 import KalaKrutNFT from '../abis/KalaKrutNFT.json';
 import Fractionalizer from '../abis/Fractionalizer.json';
-import ContractFactory from '../abis/ContractFactory.json'; // Added import
+import ContractFactory from '../abis/ContractFactory.json';
 import { uploadToIPFS } from '../utils/ipfs';
+import { runAIGeneration } from '../services/geminiService';
 
+// --- Type Definitions and Constants ---
 
-// --- Mint Confirmation Modal ---
+const ItemTypes = { TOOL: 'tool' };
+
+interface ToolDefinition {
+  name: string;
+  icon: React.ElementType;
+  disabled?: boolean;
+}
+
+const tools: ToolDefinition[] = [
+  { name: 'AI Idea Gen', icon: BrainCircuit, disabled: false },
+  { name: 'AI Lyricist', icon: Mic, disabled: false },
+  { name: 'AI Composer', icon: Music, disabled: false },
+  { name: 'AI Storyboard', icon: Film, disabled: false },
+  { name: 'AI Art Style', icon: Brush, disabled: false },
+  { name: 'AI Enhancer', icon: Sparkles, disabled: false },
+  { name: 'Magic Mix', icon: Wand2, disabled: false },
+  { name: 'Asset Search', icon: Search, disabled: false },
+];
+
+const getToolInputs = (name: string) => {
+    switch (name) {
+        case 'AI Lyricist': return [{ name: 'topic', label: 'Topic / Theme', type: 'textarea', placeholder: 'e.g., A journey through a cyberpunk city at night' }];
+        case 'AI Composer': return [
+            { name: 'mood', label: 'Mood', type: 'text', placeholder: 'e.g., Epic, melancholic, upbeat' },
+            { name: 'instruments', label: 'Key Instruments', type: 'text', placeholder: 'e.g., Synth, piano, orchestra' },
+            { name: 'tempo', label: 'Tempo', type: 'text', placeholder: 'e.g., Slow, 120bpm, fast' },
+        ];
+        case 'AI Storyboard': return [{ name: 'scene', label: 'Scene or Action', type: 'textarea', placeholder: 'e.g., A character discovering a hidden portal' }];
+        case 'AI Art Style': return [{ name: 'concept', label: 'Base Concept or Keywords', type: 'textarea', placeholder: 'e.g., Art Deco, spaceships, neon glow' }];
+        case 'Asset Search': return [{ name: 'asset_description', label: 'Describe the assets you need', type: 'textarea', placeholder: 'e.g., 8-bit sound effects for a platformer game' }];
+        case 'AI Idea Gen':
+        case 'AI Enhancer':
+        case 'Magic Mix': return [{ name: 'custom_context', label: 'Optional Context', type: 'textarea', placeholder: 'Add any specific details, keywords, or instructions to guide the AI...' }];
+        default: return [];
+    }
+};
+
+// --- Modals ---
+
 interface MintConfirmationModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -66,7 +108,7 @@ const MintConfirmationModal: React.FC<MintConfirmationModalProps> = ({
     const chainId = getChainId();
     const name = chainId === 80002 ? 'Amoy' : chainId === 137 ? 'Polygon' : 'Other';
     setNetworkName(name);
-  }, [getChainId]);
+  }, [getChainId, isOpen]);
 
   if (!isOpen || !asset) return null;
 
@@ -149,7 +191,6 @@ const MintConfirmationModal: React.FC<MintConfirmationModalProps> = ({
   );
 };
 
-// --- Fractionalize Modal ---
 type FractionalizeType = 'ownership' | 'time';
 interface FractionalizeModalProps {
   isOpen: boolean;
@@ -231,31 +272,130 @@ const FractionalizeModal: React.FC<FractionalizeModalProps> = ({
   );
 };
 
+interface AIPromptModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSubmit: (inputs: Record<string, string>, file?: File) => void;
+  toolName: string | null;
+  isGenerating: boolean;
+}
+
+const AIPromptModal: React.FC<AIPromptModalProps> = ({ isOpen, onClose, onSubmit, toolName, isGenerating }) => {
+    // --- HOOKS AT THE TOP ---
+    const [inputValues, setInputValues] = useState<Record<string, string>>({});
+    const [uploadedFile, setUploadedFile] = useState<File | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
+
+    const tool = useMemo(() => toolName ? tools.find(t => t.name === toolName) : null, [toolName]);
+    const inputs = useMemo(() => tool ? getToolInputs(tool.name) : [], [tool]);
+
+    useEffect(() => {
+        if (isOpen) {
+            const initialState: Record<string, string> = {};
+            inputs.forEach(input => { initialState[input.name] = ''; });
+            setInputValues(initialState);
+            setUploadedFile(null);
+        }
+    }, [isOpen, inputs]);
+
+    // --- EARLY RETURN AFTER HOOKS ---
+    if (!isOpen || !tool) {
+        return null;
+    }
+
+    // --- Component Logic & Handlers ---
+    const Icon = tool.icon;
+
+    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        setInputValues(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    };
+    const handleSubmit = () => onSubmit(inputValues, uploadedFile || undefined);
+    const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
+    const handleDragLeave = () => setIsDragging(false);
+    const handleDrop = (e: React.DragEvent) => {
+        e.preventDefault();
+        setIsDragging(false);
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) setUploadedFile(e.dataTransfer.files[0]);
+    };
+    const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.files && e.target.files[0]) setUploadedFile(e.target.files[0]);
+    };
+    const removeFile = () => setUploadedFile(null);
+
+    return (
+      <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }} className="bg-kala-950 border border-kala-800 rounded-2xl p-8 w-full max-w-lg shadow-2xl">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-2xl font-bold text-white flex items-center gap-3">
+                <Icon className="w-6 h-6 text-kala-secondary"/>
+                {tool.name}
+            </h2>
+            <button onClick={onClose} className="text-kala-500 hover:text-white"><X size={24} /></button>
+          </div>
+          <div className="space-y-4">
+            {inputs.map(input => (
+                <div key={input.name}>
+                    <label className="block text-sm font-bold text-kala-200 mb-2">{input.label}</label>
+                    {input.type === 'textarea' ? <textarea name={input.name} value={inputValues[input.name] || ''} onChange={handleInputChange} placeholder={input.placeholder} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary resize-none" rows={4}/> : <input type={input.type} name={input.name} value={inputValues[input.name] || ''} onChange={handleInputChange} placeholder={input.placeholder} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary"/>}
+                </div>
+            ))}
+            <div className="mt-4">
+                <label className="block text-sm font-bold text-kala-200 mb-2">Optional: Upload File for Context</label>
+                {uploadedFile ? (
+                    <div className="p-3 bg-kala-900 rounded-lg flex items-center justify-between border border-kala-700">
+                        <div className="flex items-center gap-3 overflow-hidden"><FileIcon className="w-5 h-5 text-kala-300 flex-shrink-0" /><span className="text-sm text-white truncate" title={uploadedFile.name}>{uploadedFile.name}</span></div>
+                        <button onClick={removeFile} className="text-kala-400 hover:text-white p-1 rounded-full flex-shrink-0"><X size={16} /></button>
+                    </div>
+                ) : (
+                    <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} className={`border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center transition-all relative ${isDragging ? 'border-kala-secondary bg-kala-secondary/10' : 'border-kala-700 bg-kala-800/30 hover:bg-kala-800/50'}`}>
+                        <UploadCloud className="w-8 h-8 text-kala-400 mb-2" /><h3 className="text-sm font-bold text-white mb-1">Drag & Drop File</h3><p className="text-xs text-kala-400">or</p><input type="file" id="modal-file-upload" className="sr-only" onChange={handleFileSelect} /><label htmlFor="modal-file-upload" className="text-sm text-kala-secondary font-semibold hover:underline cursor-pointer mt-1">Browse Files</label>
+                    </div>
+                )}
+            </div>
+        </div>
+          <div className="mt-8 flex justify-end gap-4">
+            <button onClick={onClose} disabled={isGenerating} className="px-6 py-2 bg-kala-800 text-white font-semibold rounded-lg hover:bg-kala-700 transition-colors disabled:opacity-50">Cancel</button>
+            <button onClick={handleSubmit} disabled={isGenerating} className="px-6 py-2 bg-kala-secondary text-white font-bold rounded-lg hover:bg-cyan-400 transition-colors shadow-[0_0_20px_rgba(56,189,248,0.3)] disabled:bg-kala-700 disabled:cursor-not-allowed disabled:shadow-none flex items-center gap-2">
+              {isGenerating ? <Loader2 className="animate-spin w-5 h-5"/> : <Sparkles className="w-4 h-4" />}
+              {isGenerating ? 'Generating...' : 'Generate'}
+            </button>
+          </div>
+        </motion.div>
+      </div>
+    );
+};
+
+// --- Components ---
+
 interface CreativeStudioProps {
   onBack: () => void;
   onBlockUser: () => void;
 }
 
-const ItemTypes = { TOOL: 'tool', RESOURCE: 'resource' };
+interface ToolProps extends ToolDefinition {
+  onClick: () => void;
+}
 
-interface ToolProps { name: string; icon: React.ElementType; }
-
-const Tool: React.FC<ToolProps> = ({ name, icon: Icon }) => {
+const Tool: React.FC<ToolProps> = ({ name, icon: Icon, disabled, onClick }) => {
   const [{ isDragging }, drag] = useDrag(() => ({
     type: ItemTypes.TOOL,
-    item: { name, icon: Icon },
+    item: { name },
+    canDrag: !disabled,
     collect: (monitor) => ({ isDragging: !!monitor.isDragging() }),
   }));
 
   return (
-    <div ref={drag} style={{ opacity: isDragging ? 0.5 : 1 }} className="flex flex-col items-center justify-center p-4 bg-kala-800 rounded-lg border border-kala-700 hover:bg-kala-700/50 cursor-pointer transition-all duration-200 transform hover:scale-105">
-      <Icon className="w-8 h-8 text-kala-secondary mb-2" />
-      <span className="text-sm text-center text-slate-300">{name}</span>
+    <div ref={drag} onClick={!disabled ? onClick : undefined} style={{ opacity: isDragging ? 0.5 : 1 }} className={`flex flex-col items-center justify-center p-4 bg-kala-800 rounded-lg border border-kala-700 transition-all duration-200 relative ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-kala-700/50 cursor-pointer transform hover:scale-105'}`}>
+      <Icon className={`w-8 h-8 mb-2 ${disabled ? 'text-kala-600' : 'text-kala-secondary'}`} />
+      <span className={`text-sm text-center ${disabled ? 'text-kala-500' : 'text-slate-300'}`}>{name}</span>
+      {disabled && <span className="absolute top-1 right-1 text-[9px] bg-yellow-500 text-black font-bold px-1.5 py-0.5 rounded">Soon</span>}
     </div>
   );
 };
 
-interface CanvasToolProps extends ToolProps { id: number; }
+interface CanvasToolProps extends ToolDefinition { 
+  id: number;
+}
 
 const CanvasTool: React.FC<CanvasToolProps> = ({ name, icon: Icon }) => {
   return (
@@ -266,6 +406,28 @@ const CanvasTool: React.FC<CanvasToolProps> = ({ name, icon: Icon }) => {
   );
 };
 
+const createPromptForTool = (toolName: string, project: string, contextTools: CanvasToolProps[], customInputs: Record<string, string>, fileContext?: string): string => {
+  const toolNames = contextTools.map(t => t.name);
+  const otherTools = toolNames.filter(name => name !== toolName).join(', ');
+  const context = toolNames.length > 1 ? `The project canvas also includes: ${otherTools}.` : '';
+  const filePrompt = fileContext ? `\n\nAn uploaded file has provided the following context (use it to inform your response):\n---\n${fileContext.substring(0, 2000)}\n---\n` : '';
+  const customContext = customInputs.custom_context ? `\n\nUser has provided this specific context: ${customInputs.custom_context}\n` : '';
+
+  const basePrompt = `As a creative assistant for the project named "${project}", your task is to use the "${toolName}" tool. ${context}${customContext}${filePrompt}\n\n`;
+
+  switch (toolName) {
+    case 'AI Idea Gen': return basePrompt + "Generate 3 distinct and imaginative concepts for this project. Each concept should be a single sentence. Return as a numbered list.";
+    case 'AI Lyricist': const topic = customInputs.topic || 'the project\'s theme'; return basePrompt + `Write a four-line chorus about \"${topic}\". The tone should be inspiring and modern.`;
+    case 'AI Composer': const mood = customInputs.mood || 'interesting'; const instruments = customInputs.instruments || 'a mix of digital and analog instruments'; const tempo = customInputs.tempo || 'mid-tempo'; return basePrompt + `Describe a musical theme. The mood should be ${mood}, featuring ${instruments}, at a ${tempo} tempo.`;
+    case 'AI Storyboard': const scene = customInputs.scene || 'a compelling scene for the project'; return basePrompt + `Outline a three-shot sequence for a promotional video about \"${scene}\". For each shot, briefly describe the camera angle, subject, and action in the format: \'Shot 1: [description]\', \'Shot 2: [description]\', \'Shot 3: [description]\'.`;
+    case 'AI Art Style': const concept = customInputs.concept || 'a unique visual style'; return basePrompt + `Define a unique visual art style based on the concept \"${concept}\". In two sentences, describe its main characteristics, referencing one or two real-world art movements if applicable (e.g., \'A blend of cyberpunk neon and art deco geometry...\').`;
+    case 'AI Enhancer': return basePrompt + "Analyze the project\'s current state (based on the tools on the canvas) and suggest a single, unexpected feature or twist to make it more compelling.";
+    case 'Magic Mix': return basePrompt + `This is a \'Magic Mix\'. Synthesize all the elements on the canvas (${toolNames.join(', ')}) into a cohesive and exciting project summary. Describe how the elements work together in 2-3 sentences.`;
+    case 'Asset Search': const description = customInputs.asset_description || 'digital assets for the project'; return basePrompt + `List 3 essential digital assets needed to build this project based on the description: \"${description}\". Examples: \'Character concept art\', \'Ambient soundscape\', \'UI icon pack\'. Be specific. Return as a numbered list.`;
+    default: return `Generate a creative output for a project called "${project}" using a tool called "${toolName}".`;
+  }
+};
+
 const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) => {
   const { notify } = useToast();
   const [canvasTools, setCanvasTools] = useState<CanvasToolProps[]>([]);
@@ -273,19 +435,93 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
   const { isConnected, provider, open, getChainId } = useWallet();
+  
   const [isMintModalOpen, setIsMintModalOpen] = useState(false);
   const [isFractionalizeModalOpen, setIsFractionalizeModalOpen] = useState(false);
-  const [selectedAsset, setSelectedAsset] = useState<IPFSAsset | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
 
+  const [selectedAsset, setSelectedAsset] = useState<IPFSAsset | null>(null);
+  const [selectedToolName, setSelectedToolName] = useState<string | null>(null);
+
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const [aiOutput, setAiOutput] = useState('Awaiting instructions. Drag or click a tool to begin.');
   const [assets, setAssets] = useState<IPFSAsset[]>([
     { id: 'asset-1', name: 'Album_Artwork_Final.png', type: 'Image', size: '2.4 MB', cid: 'QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco', url: '#', status: 'Pinned', timestamp: '2023-10-14 14:30' },
     { id: '2', name: 'Multi-Day Event Ticket', type: 'Event', size: '1 KB', cid: 'QmZ4tDuvesjW3WknFiJnKLwHCnL72vedxjQkDD1mXWo6uco', url: '#', status: 'Minted', tokenId: 1, contractAddress: contractAddresses.KalaKrutNFT },
   ]);
 
-  const [, drop] = useDrop(() => ({ accept: ItemTypes.TOOL, drop: (item: ToolProps) => { setCanvasTools((prev) => [...prev, { ...item, id: Date.now() }]); notify(`${item.name} added to canvas!`, 'success'); } }));
+  useEffect(() => {
+    if (selectedToolName) setIsPromptModalOpen(true);
+  }, [selectedToolName]);
 
-  const handleClearCanvas = () => { setCanvasTools([]); notify('Canvas cleared.', 'info'); };
+  const handleToolInteraction = (toolName: string) => {
+    const tool = tools.find(t => t.name === toolName);
+    if (tool?.disabled) {
+      notify('This tool is not yet active.', 'warn');
+      return;
+    }
+    setSelectedToolName(toolName);
+  };
+
+  const handlePromptSubmit = async (inputs: Record<string, string>, file?: File) => {
+    const tool = tools.find(t => t.name === selectedToolName);
+    if (!tool) return;
+
+    let fileContext: string | undefined = undefined;
+
+    setIsPromptModalOpen(false);
+    setSelectedToolName(null);
+    
+    const nextCanvasTools = [...canvasTools, { ...tool, id: Date.now() }];
+    setCanvasTools(nextCanvasTools);
+    
+    setIsGenerating(true);
+    setAiOutput(`🤖 Preparing prompt...`);
+    notify(`${tool.name} added to canvas!`, 'success');
+
+    if (file) {
+      try {
+        notify('Reading file for context...', 'info');
+        if (file.type.startsWith('text/')) {
+          fileContext = await file.text();
+        } else {
+          fileContext = `A file named "${file.name}" of type "${file.type}" and size ${file.size} bytes has been uploaded as context. The AI cannot read the content of non-text files, but it should acknowledge the file's existence.`;
+          notify('Non-text file provided. File metadata will be used in prompt.', 'warn');
+        }
+      } catch (e) {
+        notify('Could not read the uploaded file.', 'error');
+        setCanvasTools(canvasTools);
+        setIsGenerating(false);
+        return;
+      }
+    }
+
+    setAiOutput(`🤖 Generating with ${tool.name}...`);
+    const prompt = createPromptForTool(tool.name, projectName, nextCanvasTools, inputs, fileContext);
+
+    try {
+      const result = await runAIGeneration(prompt);
+      setAiOutput(result);
+    } catch (error) {
+      console.error("AI Generation failed:", error);
+      const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+      notify(`AI Generation failed: ${message}`, 'error');
+      setAiOutput(`Error using ${tool.name}. Please try again.`);
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const [, drop] = useDrop(() => ({ accept: ItemTypes.TOOL, drop: (item: { name: string }) => handleToolInteraction(item.name) }), []);
+
+  const handleClearCanvas = () => { 
+    setCanvasTools([]); 
+    setAiOutput('Canvas cleared. Drag or click a tool to begin.');
+    notify('Canvas cleared.', 'info'); 
+  };
+
   const handleSaveProject = () => notify(`Project "${projectName}" saved!`, 'success');
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
@@ -392,12 +628,8 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
         setAssets(prev => prev.map(a => a.id === selectedAsset.id ? { ...a, status: 'Fractionalized', fractionalizerAddress } : a));
         notify('NFT successfully fractionalized into shares!', 'success');
       } else { // Time-based
-        // This is a conceptual implementation. The actual contract might differ.
         const newTicketName = `${selectedAsset.name} - Day ${details.dayToSell}`;
-        // In a real scenario, this might call a different factory method
-        // or the same one with different parameters to create a new time-bound NFT.
         notify(`A new NFT representing Day ${details.dayToSell} has been created.`, 'success');
-        // This part is mocked as the contract logic for time-based NFTs is not provided.
         const newAsset: IPFSAsset = { id: Date.now().toString(), name: newTicketName, type: 'Event Ticket', size: '0.1 MB', cid: 'Qmock...timesplit', url: '#', status: 'Minted', tokenId: Math.floor(Math.random() * 10000), contractAddress: ethers.Wallet.createRandom().address };
         setAssets(prev => [newAsset, ...prev]);
       }
@@ -412,14 +644,41 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
         setIsProcessing(false); 
         setSelectedAsset(null); 
     }
-  }
+  };
 
-  const tools: ToolProps[] = [ { name: 'AI Idea Gen', icon: BrainCircuit }, { name: 'AI Lyricist', icon: Mic }, { name: 'AI Composer', icon: Music }, { name: 'AI Storyboard', icon: Film }, { name: 'AI Art Style', icon: Brush }, { name: 'AI Enhancer', icon: Sparkles }, { name: 'Magic Mix', icon: Wand2 }, { name: 'Asset Search', icon: Search }, ];
+  const handleCopyOutput = () => {
+    if (isGenerating || canvasTools.length === 0) return;
+    navigator.clipboard.writeText(aiOutput);
+    notify('AI output copied to clipboard!', 'success');
+  };
+
+  const handleDownloadOutput = () => {
+    if (isGenerating || canvasTools.length === 0) return;
+    const blob = new Blob([aiOutput], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${projectName.replace(/\s+/g, '_')}_AI_Output.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    notify('AI output download started.', 'success');
+  };
 
   return (
     <div className="min-h-screen bg-kala-900 text-white p-4 sm:p-6 md:p-8">
       <MintConfirmationModal isOpen={isMintModalOpen} onClose={() => setIsMintModalOpen(false)} onConfirm={handleConfirmMint} asset={selectedAsset} />
       <FractionalizeModal isOpen={isFractionalizeModalOpen} onClose={() => setIsFractionalizeModalOpen(false)} onConfirm={handleConfirmFractionalize} asset={selectedAsset} isProcessing={isProcessing} />
+      
+      {/* Conditionally render the modal in the parent to avoid hook order issues */}
+      <AIPromptModal 
+        isOpen={isPromptModalOpen}
+        onClose={() => { setIsPromptModalOpen(false); setSelectedToolName(null); }}
+        onSubmit={handlePromptSubmit}
+        toolName={selectedToolName}
+        isGenerating={isGenerating}
+      />
       
       <div className="max-w-7xl mx-auto">
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
@@ -445,7 +704,11 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
           <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} className="lg:col-span-1 bg-kala-950/70 p-6 rounded-xl border border-kala-800 space-y-8">
             <div>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2"><Wand2 className="text-kala-accent" /> AI Toolbox</h2>
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-4">{tools.map((tool) => (<Tool key={tool.name} {...tool} />))}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-4">
+                {tools.map((tool) => (
+                  <Tool key={tool.name} {...tool} onClick={() => handleToolInteraction(tool.name)} />
+                ))}
+              </div>
             </div>
             <div>
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">My Resources</h2>
@@ -486,7 +749,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
               {canvasTools.length === 0 ? (
                 <div className="absolute inset-0 flex flex-col justify-center items-center text-center pointer-events-none">
                   <div className="w-16 h-16 rounded-full bg-kala-800 flex items-center justify-center mb-4"><PlusCircle className="w-8 h-8 text-kala-700" /></div>
-                  <p className="text-slate-400 font-semibold">Drag AI tools here to start</p>
+                  <p className="text-slate-400 font-semibold">Drag or click AI tools to start</p>
                   <p className="text-sm text-slate-500">Combine AI modules to build your creative workflow</p>
                 </div>
               ) : (
@@ -494,9 +757,28 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
               )}
             </div>
             <div className="mt-6">
-              <h3 className="font-bold text-lg mb-2 flex items-center gap-2"><Sparkles size={16} className="text-kala-accent" /> AI Output</h3>
-              <div className="p-4 h-32 bg-kala-900 rounded-lg text-slate-400 text-sm overflow-y-auto font-mono border border-kala-800">
-                <p className="flex items-center gap-2"><CheckCircle size={14} className="text-green-500" /> Awaiting instructions. Drag in a tool to begin.</p>
+              <div className="flex justify-between items-center mb-2">
+                <h3 className="font-bold text-lg flex items-center gap-2">
+                  <Sparkles size={16} className="text-kala-accent" /> AI Output
+                </h3>
+                <div className="flex items-center gap-2">
+                  <button onClick={handleCopyOutput} disabled={isGenerating || canvasTools.length === 0} className="text-kala-300 hover:text-white disabled:text-kala-600 disabled:cursor-not-allowed transition-colors p-1" title="Copy Output">
+                    <Copy size={16} />
+                  </button>
+                  <button onClick={handleDownloadOutput} disabled={isGenerating || canvasTools.length === 0} className="text-kala-300 hover:text-white disabled:text-kala-600 disabled:cursor-not-allowed transition-colors p-1" title="Download Output">
+                    <Download size={16} />
+                  </button>
+                </div>
+              </div>
+              <div className="p-4 h-48 bg-kala-900 rounded-lg text-slate-400 text-sm overflow-y-auto font-mono border border-kala-800">
+                 {isGenerating ? (
+                  <div className="flex items-center gap-2 text-kala-300">
+                    <Loader2 className="w-4 h-4 animate-spin" /> 
+                    <p className='whitespace-pre-wrap'>{aiOutput}</p>
+                  </div>
+                ) : (
+                  <div className='whitespace-pre-wrap'>{aiOutput}</div>
+                )}
               </div>
             </div>
           </motion.div>

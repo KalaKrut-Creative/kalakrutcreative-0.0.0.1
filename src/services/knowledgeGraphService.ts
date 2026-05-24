@@ -1,122 +1,44 @@
 import { MOCK_ROSTER } from '../mockData';
-import { UserRole, RosterMember, Lead } from '../types';
+import { UserRole, RosterMember, Lead } from '../types'; 
 import { loggingService } from './loggingService';
 import { LogLevel, LogCategory } from '@/types/logs';
+import { runAIGeneration } from './geminiService';
 
-// --- Explicit Data Definition for Reusability ---
-
-// Define Node interface for clarity
+// --- Interfaces (Node, Edge) remain the same ---
 interface Node {
   id: string;
   label: string;
-  type:
-    | 'Artist'
-    | 'Venue'
-    | 'Sponsor'
-    | 'DAO Governor'
-    | 'Service'
-    | 'Treasury'
-    | 'Lead';
+  type: | 'Artist' | 'Venue' | 'Sponsor' | 'DAO Governor' | 'Service' | 'Treasury' | 'Lead';
 }
-
-// Define Edge interface for clarity
 interface Edge {
   source: string;
   target: string;
-  label:
-    | 'PLAYS_AT'
-    | 'SPONSORED_BY'
-    | 'USES_SERVICE'
-    | 'OVERSEES'
-    | 'CONNECTED_TO';
+  label: | 'PLAYS_AT' | 'SPONSORED_BY' | 'USES_SERVICE' | 'OVERSEES' | 'CONNECTED_TO';
 }
 
-// Helper to find mock users safely
+// --- Initial Data (INITIAL_NODES, INITIAL_EDGES) remains the same ---
 const artist = MOCK_ROSTER.find((m) => m.role === UserRole.ARTIST);
 const venue = MOCK_ROSTER.find((m) => m.role === UserRole.VENUE);
 const sponsor = MOCK_ROSTER.find((m) => m.role === UserRole.SPONSOR);
 const daoGovernor = MOCK_ROSTER.find((m) => m.role === UserRole.DAO_GOVERNOR);
-
-// Exportable Nodes and Edges for database seeding or other uses
 export const INITIAL_NODES: Node[] = [
-  ...(artist
-    ? [{ id: artist.id, label: artist.name, type: 'Artist' as const }]
-    : []),
-  ...(venue
-    ? [{ id: venue.id, label: venue.name, type: 'Venue' as const }]
-    : []),
-  ...(sponsor
-    ? [{ id: sponsor.id, label: sponsor.name, type: 'Sponsor' as const }]
-    : []),
-  ...(daoGovernor
-    ? [
-        {
-          id: daoGovernor.id,
-          label: daoGovernor.name,
-          type: 'DAO Governor' as const,
-        },
-      ]
-    : []),
+  ...(artist ? [{ id: artist.id, label: artist.name, type: 'Artist' as const }] : []),
+  ...(venue ? [{ id: venue.id, label: venue.name, type: 'Venue' as const }] : []),
+  ...(sponsor ? [{ id: sponsor.id, label: sponsor.name, type: 'Sponsor' as const }] : []),
+  ...(daoGovernor ? [{ id: daoGovernor.id, label: daoGovernor.name, type: 'DAO Governor' as const, }] : []),
   { id: 'service_legal', label: 'Legal Eagle', type: 'Service' },
   { id: 'treasury_main', label: 'Main Treasury', type: 'Treasury' },
 ];
-
 export const INITIAL_EDGES: Edge[] = [
-  // Artist connections
-  ...(artist && venue
-    ? [{ source: artist.id, target: venue.id, label: 'PLAYS_AT' as const }]
-    : []),
-  ...(artist && sponsor
-    ? [
-        {
-          source: artist.id,
-          target: sponsor.id,
-          label: 'SPONSORED_BY' as const,
-        },
-      ]
-    : []),
-  ...(artist
-    ? [
-        {
-          source: artist.id,
-          target: 'service_legal',
-          label: 'USES_SERVICE' as const,
-        },
-      ]
-    : []),
-
-  // DAO Governor connections
-  ...(daoGovernor && artist
-    ? [
-        {
-          source: daoGovernor.id,
-          target: artist.id,
-          label: 'OVERSEES' as const,
-        },
-      ]
-    : []),
-  ...(daoGovernor && venue
-    ? [{ source: daoGovernor.id, target: venue.id, label: 'OVERSEES' as const }]
-    : []),
-  ...(daoGovernor && sponsor
-    ? [
-        {
-          source: daoGovernor.id,
-          target: sponsor.id,
-          label: 'OVERSEES' as const,
-        },
-      ]
-    : []),
-  ...(daoGovernor
-    ? [
-        {
-          source: daoGovernor.id,
-          target: 'treasury_main',
-          label: 'CONNECTED_TO' as const,
-        },
-      ]
-    : []),
+  ...(artist && venue ? [{ source: artist.id, target: venue.id, label: 'PLAYS_AT' as const }] : []),
+  ...(artist && sponsor ? [{ source: artist.id, target: sponsor.id, label: 'SPONSORED_BY' as const, }] : []),
+  ...(artist ? [{ source: artist.id, target: 'service_legal', label: 'USES_SERVICE' as const, }] : []),
+  ...(daoGovernor && artist ? [{ source: daoGovernor.id, target: artist.id, label: 'OVERSEES' as const, }] : []),
+  ...(daoGovernor && venue ? [{ source: daoGovernor.id, target: venue.id, label: 'OVERSEES' as const }] : []),
+  ...(daoGovernor && sponsor ? [{ source: daoGovernor.id, target: sponsor.id, label: 'OVERSEES' as const, }] : []),
+  ...(daoGovernor ? [{ source: daoGovernor.id, target: 'treasury_main', label: 'CONNECTED_TO' as const, }] : []),
 ];
+
 
 // --- KnowledgeGraph Class Implementation ---
 
@@ -133,9 +55,6 @@ class KnowledgeGraph {
     this.fetchRosterMembers();
   }
 
-  /**
-   * Loads nodes and edges and builds the internal connection map.
-   */
   public loadData(nodes: Node[], edges: Edge[]): void {
     this.nodes = nodes;
     this.edges = edges;
@@ -182,10 +101,6 @@ class KnowledgeGraph {
     loggingService.log('Added new lead to the knowledge graph', LogLevel.INFO, LogCategory.GRAPH, { leadId: lead.id, name: lead.name });
   }
 
-
-  /**
-   * Retrieves all connections for a given entity ID.
-   */
   public getConnections(id: string): string[] {
     return this.connections.get(id) || [];
   }
@@ -231,38 +146,37 @@ class KnowledgeGraph {
     }
   }
 
-
-  /**
-   * Retrieves the full community roster and enriches it with dynamic properties.
-   */
   public getRosterMembers(): (RosterMember & { protected?: boolean })[] {
     return this.rosterMembers;
   }
 
   /**
-   * Simulates running a complex query against the knowledge graph to find leads.
-   * In a real system, this would involve graph traversal and pattern matching.
+   * UPGRADED: Uses AI to generate leads based on a user query.
    */
-  public findLeads(query: string): Lead[] {
-    // Mock implementation based on query keywords
-    if (query.includes('releases') && query.includes('no upcoming events')) {
-      loggingService.log('Finding leads for new releases with no upcoming events', LogLevel.INFO, LogCategory.GRAPH, { query });
-      return [
-        {
-          id: 'ai-l1',
-          name: 'DJ Quantum',
-          reason: 'Has 3 new tracks, zero upcoming gigs.',
-          status: 'New'
-        },
-        {
-          id: 'ai-l2',
-          name: 'The Vinylists',
-          reason: 'Album dropped last month, no tour dates.',
-          status: 'New'
-        },
-      ];
+  public async findLeads(query: string): Promise<Lead[]> {
+    loggingService.log('Starting AI lead generation', LogLevel.INFO, LogCategory.GRAPH, { query });
+    
+    const prompt = `Act as a music industry expert booking agent. Based on the following query, generate a list of 3 potential leads. The leads can be venues, festivals, record labels, or other artists.\nQuery: "${query}"\nFor each lead, provide an id, name, and a brief 1-2 sentence 'reason' of why they are a good fit. The 'reason' should be compelling and concise.\nReturn the data as a valid JSON array of objects with the keys: id, name, reason. The id should be a short, URL-friendly slug (e.g., 'venue-the-fillmore'). Do not include any other text, markdown, or explanations outside of the JSON itself.`;
+
+    try {
+      const resultText = await runAIGeneration(prompt);
+
+      if (resultText.startsWith('Error:')) {
+        loggingService.log('AI service returned an error', LogLevel.ERROR, LogCategory.GRAPH, { error: resultText });
+        return []; 
+      }
+
+      const results: {id: string; name: string; reason: string;}[] = JSON.parse(resultText);
+      
+      const leads: Lead[] = results.map(lead => ({ ...lead, status: 'New' }));
+      
+      loggingService.log('Successfully generated leads with AI', LogLevel.INFO, LogCategory.GRAPH, { count: leads.length });
+      return leads;
+
+    } catch (error: any) {
+      loggingService.log('Failed to parse AI response', LogLevel.ERROR, LogCategory.GRAPH, { response: error.toString() });
+      return [];
     }
-    return [];
   }
 }
 

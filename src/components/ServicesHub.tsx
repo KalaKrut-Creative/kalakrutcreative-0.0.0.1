@@ -7,14 +7,13 @@ import {
   ArrowRight,
   Zap,
   Bot,
-  ExternalLink,
   ShieldCheck,
   X,
   MessageSquare,
   ShieldAlert,
   CreditCard,
 } from 'lucide-react';
-import DualPaymentModal from './DualPaymentModal'; // Import the new modal
+import DualPaymentModal from './DualPaymentModal';
 import {
   checkContentForViolation,
   MODERATION_WARNING_TEXT,
@@ -63,9 +62,7 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
   onBlockUser,
 }) => {
   const { notify } = useToast();
-  const [activeTab, setActiveTab] = useState<'platform' | 'members'>(
-    'platform'
-  );
+  const [activeTab, setActiveTab] = useState<'platform' | 'members'>('platform');
   const [showContactModal, setShowContactModal] = useState(false);
   const [contactMessage, setContactMessage] = useState('');
   const [serviceToContact, setServiceToContact] = useState<string>('');
@@ -73,7 +70,6 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
   const [serviceForPayment, setServiceForPayment] = useState<ServiceListing | null>(null);
 
   const handleContactSubmit = () => {
-    // Zero Tolerance Policy Enforcement
     if (checkContentForViolation(contactMessage)) {
       onBlockUser();
       setShowContactModal(false);
@@ -109,7 +105,6 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
           </p>
         </div>
 
-        {/* Tab Switcher */}
         <div className="flex bg-kala-800 p-1 rounded-lg border border-kala-700">
           <button
             onClick={() => setActiveTab('platform')}
@@ -136,7 +131,7 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
 
       {activeTab === 'platform' ? (
         <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
-          {/* LeadGeniusAI Card */}
+          {/* LeadGeniusAI Card (New Internal API) */}
           <div className="bg-gradient-to-br from-indigo-900/80 to-kala-900 border border-indigo-500/30 rounded-2xl p-8 relative overflow-hidden group">
             <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <Bot className="w-32 h-32 text-indigo-400" />
@@ -152,60 +147,38 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
                 </span>
               </div>
               <p className="text-indigo-200 max-w-2xl mb-6 text-lg">
-                Automate your collaboration outreach. Generate high-quality
-                leads for venues, sponsors, and artists using our AI-powered
-                engine. Perfect for scaling your creative business.
+                Your AI-powered engine to discover and qualify leads from within the KalaKrut ecosystem. Find collaborators, venues, and sponsors that match your needs.
               </p>
 
               <div className="flex flex-wrap gap-4">
-                <a
-                  href="https://studio--leadgeniusai-qrsid.us-central1.hosted.app/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-3 rounded-lg transition-colors flex items-center gap-2 shadow-lg shadow-indigo-900/40"
-                >
-                  Launch External Tool <ExternalLink className="w-4 h-4" />
-                </a>
-
-                {/* Admin Only: View Global Sheet */}
-                {userRole === UserRole.ADMIN ? (
-                  <a
-                    href="https://docs.google.com/spreadsheets/d/1_JDe6kZ9SiEMLueA8isrVMKLogYbSwpO3utV8_BrlQg/edit?usp=drivesdk"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="bg-green-700 hover:bg-green-600 text-white font-bold px-6 py-3 rounded-lg transition-colors border border-green-600 flex items-center gap-2"
+                {onNavigateToLeads && (
+                  <button
+                    onClick={onNavigateToLeads}
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-3 rounded-lg transition-colors flex items-center gap-2 shadow-lg shadow-indigo-900/40"
                   >
-                    <ShieldCheck className="w-4 h-4" /> View Admin Master Sheet
-                  </a>
-                ) : (
-                  /* User: Paid Service Options */
+                    Open Lead Workspace <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+
+                {userRole !== UserRole.ADMIN && (
                   <div className="flex gap-4">
                     <button
-                      onClick={() => openDualPaymentModal({ id: 'autosync', title: 'LeadGeniusAI Auto-Sync', rate: '7', provider: 'KalaKrut Platform', category: 'Platform', rating: 5, reviews: 999 })}
+                      onClick={() => openDualPaymentModal({ id: 'leadgenius-sync', title: 'LeadGeniusAI Auto-Sync', rate: '15', provider: 'KalaKrut Platform', category: 'Platform', rating: 5, reviews: 999 })}
                       className="bg-kala-800 hover:bg-kala-700 text-white font-bold px-6 py-3 rounded-lg transition-colors border border-kala-600 flex items-center gap-2"
                     >
-                       <CreditCard className="w-4 h-4" /> Activate Auto-Sync ($7/mo)
+                       <CreditCard className="w-4 h-4" /> Activate Auto-Sync ($15/mo)
                     </button>
-                    {onNavigateToLeads && (
-                      <button
-                        onClick={onNavigateToLeads}
-                        className="text-indigo-300 hover:text-white font-medium flex items-center gap-2 px-2"
-                      >
-                        View Saved Leads <ArrowRight className="w-4 h-4" />
-                      </button>
-                    )}
                   </div>
                 )}
               </div>
 
               {userRole === UserRole.ADMIN ? (
-                <p className="text-xs text-green-400 mt-4 flex items-center gap-1">
-                  <CheckCircleIcon /> Master Database Access Granted (Admin)
+                <p className="text-xs text-indigo-300/80 mt-4">
+                  You have access to all LeadGeniusAI features.
                 </p>
               ) : (
-                <p className="text-xs text-indigo-300/60 mt-4">
-                  * Users can manually record queries in their profile for free.
-                  Auto-Sync is a paid add-on.
+                 <p className="text-xs text-indigo-300/60 mt-4">
+                  Auto-Sync runs daily to find new leads based on your profile and activity.
                 </p>
               )}
             </div>

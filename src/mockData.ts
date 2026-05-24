@@ -26,6 +26,7 @@ import {
   TicketPriority,
   SupportTicketStatus,
   TransactionStatus,
+  Lead,
 } from './types';
 
 const mockUser: User = {
@@ -35,6 +36,27 @@ const mockUser: User = {
   avatar: 'https://i.pravatar.cc/150?u=testuser',
   role: UserRole.ARTIST,
 };
+
+export const MOCK_LEADS: Lead[] = [
+  {
+    id: 'lead-mock-1',
+    name: 'The Fillmore',
+    reason: 'Iconic venue, perfect for artists with a strong local following.',
+    status: 'New',
+  },
+  {
+    id: 'lead-mock-2',
+    name: 'SXSW Festival',
+    reason: 'A great opportunity for exposure to industry professionals.',
+    status: 'New',
+  },
+  {
+    id: 'lead-mock-3',
+    name: 'Interscope Records',
+    reason: 'Known for signing innovative artists and pushing boundaries.',
+    status: 'New',
+  },
+];
 
 export const MOCK_ONBOARDING_REQUESTS: OnboardingRequest[] = [
     {

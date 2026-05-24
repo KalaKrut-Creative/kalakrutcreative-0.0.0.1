@@ -1,56 +1,46 @@
-interface PinataSuccessResponse {
-  IpfsHash: string;
-  PinSize: number;
-  Timestamp: string;
-}
+import axios from 'axios';
 
-interface PinataErrorResponse {
-  error: string;
-}
+// --- Environment Variables ---
+// These variables should be set in your project's .env.local file.
+// VITE_IPFS_JWT: Your Pinata API Key (JWT).
+// VITE_IPFS_GATEWAY_URL: Your dedicated Pinata gateway URL.
 
-const IPFS_API_KEY = import.meta.env.VITE_IPFS_API_KEY;
-const IPFS_API_SECRET = import.meta.env.VITE_IPFS_API_SECRET;
-const IPFS_GATEWAY_URL = "https://fuchsia-rational-cow-411.mypinata.cloud/ipfs/";
+const IPFS_JWT = import.meta.env.VITE_IPFS_JWT;
+const IPFS_GATEWAY_URL = import.meta.env.VITE_IPFS_GATEWAY_URL || 'https://gateway.pinata.cloud';
 
+/**
+ * Uploads a file to IPFS using the Pinata API.
+ * @param file The file to upload.
+ * @returns The IPFS gateway URL for the uploaded file.
+ * @throws Throws an error if the upload fails.
+ */
 export const uploadToIPFS = async (file: File | Blob): Promise<string> => {
-  if (!IPFS_API_KEY || !IPFS_API_SECRET) {
-    console.warn('IPFS environment variables are not set. Using placeholder data.');
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    const placeholderCid = `simulated-cid-${Date.now()}`;
-    return `${IPFS_GATEWAY_URL}${placeholderCid}`;
+  if (!IPFS_JWT) {
+    throw new Error('VITE_IPFS_JWT is not set in the environment variables. Please add it to your .env.local file.');
   }
 
+  const formData = new FormData();
+  formData.append('file', file);
+
   try {
-    const formData = new FormData();
-    formData.append('file', file);
-
-    const response = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
-      method: 'POST',
+    const response = await axios.post('https://api.pinata.cloud/pinning/pinFileToIPFS', formData, {
       headers: {
-        'pinata_api_key': IPFS_API_KEY,
-        'pinata_secret_api_key': IPFS_API_SECRET,
+        'Authorization': `Bearer ${IPFS_JWT}`,
       },
-      body: formData,
     });
+    
+    const ipfsHash = response.data.IpfsHash;
+    // Use the user-defined gateway, or fallback to the public one.
+    return `${IPFS_GATEWAY_URL}/ipfs/${ipfsHash}`;
 
-    if (!response.ok) {
-      const errorData: PinataErrorResponse = await response.json().catch(() => ({ error: 'Failed to parse error response from Pinata.' }));
-      console.error('Failed to upload to Pinata:', response.status, response.statusText, errorData);
-      throw new Error(`Failed to upload to Pinata: ${errorData.error || response.statusText}`);
+  } catch (error) {
+    console.error("Error uploading to IPFS:", error);
+    if (axios.isAxiosError(error)) {
+        const status = error.response?.status;
+        if (status === 401) {
+            throw new Error('IPFS Authentication failed. Please check your VITE_IPFS_JWT key.');
+        }
     }
-    
-    const data: PinataSuccessResponse = await response.json();
-    if (!data.IpfsHash) {
-      console.error('Pinata upload response did not contain an IpfsHash', data);
-      throw new Error('Pinata upload response did not contain an IpfsHash.');
-    }
-    
-    return `${IPFS_GATEWAY_URL}${data.IpfsHash}`;
-  } catch (error: unknown) {
-    console.error('IPFS upload via Pinata failed:', error);
-    if (error instanceof Error) {
-        throw error;
-    }
-    throw new Error('An unknown error occurred during IPFS upload.');
+    throw new Error('Failed to upload file to IPFS. Please check the console for details.');
   }
 };
