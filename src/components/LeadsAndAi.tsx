@@ -51,7 +51,7 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
     setLeadGeniusResults([]);
 
     try {
-      let results = await knowledgeGraph.findLeads(leadGeniusQuery);
+      let results = await knowledgeGraph.findLeads(leadGeniusQuery, 'u_artist');
 
       if (results.length === 0) {
         notify('AI returned no results. Displaying mock data as a fallback.', 'info');
@@ -60,7 +60,7 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
 
       setLeadGeniusResults(results);
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('LeadGeniusAI search failed:', error);
       notify('An unexpected error occurred. Displaying mock data as a fallback.', 'error');
       setLeadGeniusResults(MOCK_LEADS);

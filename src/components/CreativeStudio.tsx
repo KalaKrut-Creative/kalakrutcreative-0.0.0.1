@@ -14,7 +14,6 @@ import {
   Save,
   Trash2,
   PlusCircle,
-  CheckCircle,
   UploadCloud,
   File as FileIcon,
   Loader2,
@@ -490,7 +489,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
           fileContext = `A file named "${file.name}" of type "${file.type}" and size ${file.size} bytes has been uploaded as context. The AI cannot read the content of non-text files, but it should acknowledge the file's existence.`;
           notify('Non-text file provided. File metadata will be used in prompt.', 'warn');
         }
-      } catch (e) {
+      } catch {
         notify('Could not read the uploaded file.', 'error');
         setCanvasTools(canvasTools);
         setIsGenerating(false);

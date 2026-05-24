@@ -1,10 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { ArtistProfile as IArtistProfile, LeadQuery, UserRole } from '../types';
-import { searchArtist } from '../services/musicBrainzService';
+import { ArtistProfile as IArtistProfile, UserRole } from '../types';
 import { Artist, Lead } from '../types';
 import LeadsAndAi from './LeadsAndAi';
 import {
-  Search,
   MapPin,
   CheckCircle,
   Play,
@@ -26,7 +24,6 @@ import {
   DollarSign,
   X,
   Bot,
-  RefreshCw,
   BookOpen,
   AlertTriangle,
   Network,
@@ -65,11 +62,6 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
   >('overview');
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [localArtist, setLocalArtist] = useState(artist);
-  const [manualQuery, setManualQuery] = useState('');
-  const [manualResponse, setManualResponse] = useState('');
-  const [artistQuery, setArtistQuery] = useState('');
-  const [artistResults, setArtistResults] = useState<Artist[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
   const [leads, setLeads] = useState<Lead[]>([]);
 
   // Password Change State
@@ -119,28 +111,6 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
     setLocalArtist(updated);
   };
 
-  const handleManualLeadSubmit = () => {
-    if (!manualQuery || !manualResponse) return;
-
-    const newLead: LeadQuery = {
-      id: `lq-${Date.now()}`,
-      date: new Date().toLocaleDateString(),
-      query: manualQuery,
-      responseSummary: manualResponse,
-      method: 'Manual Entry',
-      isPaidService: false,
-    };
-
-    setLocalArtist((prev) => ({
-      ...prev,
-      leadQueries: [newLead, ...(prev.leadQueries || [])],
-    }));
-
-    setManualQuery('');
-    setManualResponse('');
-    notify('Lead query saved successfully!', 'success');
-  };
-  
   const addLead = (artist: Artist): Promise<boolean> => {
     return new Promise((resolve) => {
       if (leads.some((lead) => lead.id === artist.id)) {
@@ -175,17 +145,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
     }));
     notify('Subscription activated! You can now access the guide.', 'success');
   };
-  const handleArtistSearch = async () => {
-    if (!artistQuery) {
-      notify('Please enter an artist name to search.', 'warn');
-      return;
-    }
-    setIsSearching(true);
-    const results = await searchArtist(artistQuery);
-    setArtistResults(results);
-    setIsSearching(false);
-    notify(`Found ${results.length} artists.`, 'success');
-  };
+
   const handleAcceptDaoInvite = () => {
     setLocalArtist((prev) => ({ ...prev, role: UserRole.DAO_MEMBER }));
     notify(

@@ -7,7 +7,7 @@ const { getPrisma } = require('./db.js');
 
 // Startup health checks
 const checkEnvironmentVariables = () => {
-    const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL'];
+    const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL', 'GEMINI_API_KEY'];
     const missingVars = requiredVars.filter(varName => !process.env[varName]);
 
     if (missingVars.length > 0) {
@@ -46,6 +46,7 @@ const profileRouter = require('./routes/profile.js');
 const rosterMemberRouter = require('./routes/roster-member.js');
 const walletRouter = require('./routes/wallet.js');
 const venuesRouter = require('./routes/venues.js');
+const leadgenRouter = require('./routes/leadgen.js'); // FIXED: Import the leadgen router
 
 const app = express();
 app.set('trust proxy', 2);
@@ -93,6 +94,7 @@ app.use('/api/profile', profileRouter);
 app.use('/api/roster-member', rosterMemberRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/venues', venuesRouter);
+app.use('/api/leadgen', leadgenRouter); // FIXED: Mount the leadgen router
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });
