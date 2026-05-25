@@ -1,5 +1,4 @@
-import pkg from './src/generated/client/index.js';
-const { PrismaClient, TransactionType } = pkg;
+import { PrismaClient, TransactionType } from '@prisma/client';
 
 const prisma = new PrismaClient();
 

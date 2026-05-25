@@ -1,27 +1,14 @@
 steps:
-  # Build and push the server-side image, disabling cache
+  # Build and push the server-side Docker image. Caching is disabled to ensure a clean build.
   - name: 'gcr.io/cloud-builders/docker'
     args: ['build', '--no-cache', '-t', 'gcr.io/$PROJECT_ID/kalakrut-server', '.']
     secretEnv: ['DATABASE_URL', 'SENDGRID_API_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET']
+
+  # Push the Docker image to Google Container Registry
   - name: 'gcr.io/cloud-builders/docker'
     args: ['push', 'gcr.io/$PROJECT_ID/kalakrut-server']
 
-  # Step 1: Remove the problematic secret from the Cloud Run service
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    entrypoint: gcloud
-    args:
-      - 'run'
-      - 'services'
-      - 'update'
-      - 'kalakrut-server'
-      - '--region'
-      - 'us-east4'
-      - '--platform'
-      - 'managed'
-      - '--remove-secrets'
-      - 'SENDGRID_FROM_EMAIL'
-
-  # Step 2: Deploy the server to Cloud Run with correct settings
+  # Deploy the server to Cloud Run with the new image and correct settings
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     entrypoint: gcloud
     args:
@@ -56,14 +43,14 @@ steps:
       - 'VITE_PAYPAL_CLIENT_ID=${_VITE_PAYPAL_CLIENT_ID}'
       - 'NODE_OPTIONS=--max-old-space-size=7168'
 
-  # Deploy the client to Firebase Hosting
+  # Deploy the client-side application to Firebase Hosting
   - name: 'us-docker.pkg.dev/firebase-cli/us/firebase'
     args: ['deploy', '--project', '$PROJECT_ID', '--only', 'hosting']
 
 substitutions:
   _VITE_PROJECT_ID: 'af6a6ff3baf7e99199d839ea4bce5c45'
-  _VITE_PAYPAL_CLIENT_ID: '' # <-- Add value in Cloud Build UI
-  _PLATFORM_WALLET_ADDRESS: '' # <-- Add value in Cloud Build UI
+  _VITE_PAYPAL_CLIENT_ID: '' # Add your PayPal client ID in the Cloud Build UI
+  _PLATFORM_WALLET_ADDRESS: '' # Add your platform wallet address in the Cloud Build UI
 
 availableSecrets:
   secretManager:
