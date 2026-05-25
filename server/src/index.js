@@ -46,6 +46,7 @@ const profileRouter = require('./routes/profile.js');
 const rosterMemberRouter = require('./routes/roster-member.js');
 const walletRouter = require('./routes/wallet.js');
 const venuesRouter = require('./routes/venues.js');
+const aiRouter = require('./routes/ai.js');
 const leadgenRouter = require('./routes/leadgen.js'); // FIXED: Import the leadgen router
 
 const app = express();
@@ -90,10 +91,11 @@ app.use('/api/dao-governors', daoGovernorRouter);
 app.use('/api/urgent-bookings', urgentBookingRouter);
 app.use('/api/marketplace-items', marketplaceRouter);
 app.use('/api/forum-threads', forumRouter);
-app.use('/api/profile', profileRouter);
+app.use('api/profile', profileRouter);
 app.use('/api/roster-member', rosterMemberRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/venues', venuesRouter);
+app.use('/api/ai', aiRouter);
 app.use('/api/leadgen', leadgenRouter); // FIXED: Mount the leadgen router
 
 app.get('/healthz', (req, res) => {

@@ -1,4 +1,5 @@
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { API_BASE_URL } from "../config";
 
 // This is the client-side service for running the Gemini AI model.
 // It fetches a temporary, rate-limited public API key from the server
@@ -12,7 +13,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 export const runAIGeneration = async (prompt: string): Promise<string> => {
 
   // 1. Fetch the public API key from our server's proxy endpoint.
-  const response = await fetch('/api/ai/get-key');
+  const response = await fetch(`${API_BASE_URL}/api/ai/get-key`);
   if (!response.ok) {
     return "Error: Could not retrieve the API key from the server.";
   }
