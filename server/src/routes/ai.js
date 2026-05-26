@@ -3,17 +3,6 @@ const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 const router = Router();
 
-// This endpoint provides the public-facing API key for client-side AI generation.
-router.get('/get-key', (req, res) => {
-  console.log('[DIAGNOSTIC LOG] Request received for /api/ai/get-key');
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: 'AI API key not found on the server.' });
-  }
-  // Return the key to the client.
-  res.json({ key: apiKey });
-});
-
 // This endpoint receives a prompt and returns a response from the Gemini API.
 // It is the central, secure point of access for all AI features.
 router.post('/generate', async (req, res) => {

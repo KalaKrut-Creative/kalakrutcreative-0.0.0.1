@@ -84,19 +84,19 @@ app.use('/api/event-tickets', eventTicketRouter);
 app.use('/api/nfts', nftRouter);
 app.use('/api/escrows', escrowRouter);
 app.use('/api/users', userRouter);
-app.use('/api/fiat-transactions', transactionsRouter); 
+app.use('/api/fiat-transactions', transactionsRouter);
 app.use('/api/emails', emailRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/dao-governors', daoGovernorRouter);
 app.use('/api/urgent-bookings', urgentBookingRouter);
 app.use('/api/marketplace-items', marketplaceRouter);
 app.use('/api/forum-threads', forumRouter);
-app.use('api/profile', profileRouter);
+app.use('/api/profile', profileRouter);
 app.use('/api/roster-member', rosterMemberRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/ai', aiRouter);
-app.use('/api/leadgen', leadgenRouter); // FIXED: Mount the leadgen router
+app.use('/api/leadgen', leadgenRouter);
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });

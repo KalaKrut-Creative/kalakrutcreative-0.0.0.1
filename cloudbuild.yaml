@@ -2,7 +2,7 @@ steps:
   # Build and push the server-side Docker image. Caching is disabled to ensure a clean build.
   - name: 'gcr.io/cloud-builders/docker'
     args: ['build', '--no-cache', '-t', 'gcr.io/$PROJECT_ID/kalakrut-server', '.']
-    secretEnv: ['DATABASE_URL', 'SENDGRID_API_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET']
+    secretEnv: ['DATABASE_URL', 'SENDGRID_API_KEY', 'GITHUB_CLIENT_ID', 'GITHUB_CLIENT_SECRET', 'GEMINI_API_KEY']
 
   # Push the Docker image to Google Container Registry
   - name: 'gcr.io/cloud-builders/docker'
@@ -25,7 +25,7 @@ steps:
       - '--timeout=300'
       - '--port=8080'
       - '--set-secrets'
-      - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest,PLATFORM_BANK_ACCOUNT=PLATFORM_BANK_ACCOUNT:latest,PLATFORM_BANK_IFSC=PLATFORM_BANK_IFSC:latest'
+      - 'DATABASE_URL=DATABASE_URL:latest,SENDGRID_API_KEY=SENDGRID_API_KEY:latest,GITHUB_CLIENT_ID=GITHUB_CLIENT_ID:latest,GITHUB_CLIENT_SECRET=GITHUB_CLIENT_SECRET:latest,PAYPAL_CLIENT_ID=PAYPAL_CLIENT_ID:latest,PAYPAL_SECRET=PAYPAL_SECRET:latest,PLATFORM_BANK_ACCOUNT=PLATFORM_BANK_ACCOUNT:latest,PLATFORM_BANK_IFSC=PLATFORM_BANK_IFSC:latest,GEMINI_API_KEY=GEMINI_API_KEY:latest'
       - '--set-env-vars'
       - 'NODE_ENV=production,PAYPAL_API_BASE_URL=https://api-m.sandbox.paypal.com,PLATFORM_WALLET_ADDRESS=${_PLATFORM_WALLET_ADDRESS},FRONTEND_URL=https://kalakrutcreativekg1-3047-4bbf8.web.app,SENDGRID_FROM_EMAIL=kalakrutcreative+1@outlook.com'
 
@@ -62,6 +62,8 @@ availableSecrets:
     env: 'GITHUB_CLIENT_ID'
   - versionName: projects/$PROJECT_ID/secrets/GITHUB_CLIENT_SECRET/versions/latest
     env: 'GITHUB_CLIENT_SECRET'
+  - versionName: projects/$PROJECT_ID/secrets/GEMINI_API_KEY/versions/latest
+    env: 'GEMINI_API_KEY'
 
 images:
   - 'gcr.io/$PROJECT_ID/kalakrut-server'
