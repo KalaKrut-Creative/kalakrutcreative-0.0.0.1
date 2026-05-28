@@ -24,6 +24,13 @@ const prisma =
 if (process.env.NODE_ENV !== 'production') {
     if (!globalForPrisma.prisma) {
         console.log("Storing new Prisma Client instance on global object.");
+        // Establish a connection and handle potential errors
+        try {
+            prisma.$connect();
+            console.log("Prisma Client connected successfully.");
+        } catch (error) {
+            console.error("Failed to connect to the database:", error);
+        }
     }
     globalForPrisma.prisma = prisma;
 }

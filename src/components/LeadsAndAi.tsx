@@ -38,7 +38,7 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
     notify(`Found ${results.length} artists on MusicBrainz.`, 'success');
   };
 
-  // This function now correctly calls the AI backend service.
+  // This function now correctly calls the AI backend service with robust parsing.
   const handleLeadGeniusSearch = async () => {
     if (!leadGeniusQuery) {
       notify('Please enter a query for LeadGeniusAI.', 'warn');
@@ -57,9 +57,27 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
         throw new Error(errorData.error || `The AI service failed with status: ${response.status}`);
       }
 
-      const data = await response.json();
-      setLeadGeniusResults(data);
-      notify(`Found ${data.length} potential leads from AI.`, 'info');
+      // Implement the robust parsing strategy.
+      const rawText = await response.text();
+      console.log("RAW LEADGEN GEMINI RESPONSE:", rawText);
+
+      const cleanedText = rawText
+        .replace(/```json/g, "")
+        .replace(/```/g, "")
+        .trim();
+
+      let results: Lead[];
+      try {
+        // The leadgen endpoint should return a direct array of leads.
+        results = JSON.parse(cleanedText);
+      } catch (err) {
+        console.error("LEADGEN JSON PARSE FAILED for cleaned text:", cleanedText);
+        // If parsing fails, we cannot proceed.
+        throw new Error("Failed to parse the lead generation response from the AI.");
+      }
+
+      setLeadGeniusResults(results);
+      notify(`Found ${results.length} potential leads from AI.`, 'info');
 
     } catch (error) {
       console.error('LeadGeniusAI search failed:', error);
