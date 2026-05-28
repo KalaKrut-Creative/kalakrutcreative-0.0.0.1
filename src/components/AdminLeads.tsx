@@ -11,13 +11,11 @@ import { knowledgeGraph } from '../services/knowledgeGraphService';
 import { searchArtist } from '../services/musicBrainzService';
 import { Artist, Lead } from '../types';
 
-// This is a new type for the results from our internal API
+// Updated to match the AI response structure
 interface LeadGeniusResult {
   id: string;
   name: string;
-  type: string;
-  location: string;
-  summary: string;
+  reason: string;
 }
 
 interface AdminLeadsProps {
@@ -57,7 +55,8 @@ const AdminLeads: React.FC<AdminLeadsProps> = ({ leads, addLead }) => {
     }
     setIsSearchingLeads(true);
     try {
-      const response = await fetch('/api/leadgen/query', {
+      // Corrected endpoint to call the AI lead generation service
+      const response = await fetch('/api/leadgen/generate-ai-leads', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: leadGeniusQuery }),
@@ -65,7 +64,7 @@ const AdminLeads: React.FC<AdminLeadsProps> = ({ leads, addLead }) => {
       if (!response.ok) throw new Error('Network response was not ok');
       const data = await response.json();
       setLeadGeniusResults(data);
-      notify(`Found ${data.length} potential leads.`, 'info');
+      notify(`Found ${data.length} potential leads from AI.`, 'info');
     } catch (error) {
       console.error('LeadGeniusAI search failed:', error);
       notify('Failed to fetch leads from AI service.', 'error');
@@ -88,7 +87,7 @@ const AdminLeads: React.FC<AdminLeadsProps> = ({ leads, addLead }) => {
     const artistFromLead: Artist = {
       id: lead.id,
       name: lead.name,
-      bio: lead.summary || `Type: ${lead.type}, Location: ${lead.location}`,
+      bio: lead.reason, // Use the 'reason' from the AI response
     };
     handleAddLead(artistFromLead);
   };
@@ -136,14 +135,14 @@ const AdminLeads: React.FC<AdminLeadsProps> = ({ leads, addLead }) => {
             <table className="w-full text-sm text-left">
               <thead className="text-xs text-kala-400 uppercase bg-kala-800/60"><tr>
                   <th className="px-6 py-3">Name</th>
-                  <th className="px-6 py-3">Details</th>
+                  <th className="px-6 py-3">Reason</th>
                   <th className="px-6 py-3 text-center">Actions</th>
               </tr></thead>
               <tbody>
                 {leadGeniusResults.map((lead) => (
                   <tr key={lead.id} className="border-b border-kala-800 hover:bg-kala-800/50">
                     <td className="px-6 py-4 font-medium text-white">{lead.name}</td>
-                    <td className="px-6 py-4 text-kala-300">{lead.summary}</td>
+                    <td className="px-6 py-4 text-kala-300">{lead.reason}</td>
                     <td className="px-6 py-4 text-center">
                       <button onClick={() => handleAddLeadFromGenius(lead)} className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-lg flex items-center gap-2 transition-colors"><UserPlus className="w-4 h-4" /> Add as Lead</button>
                     </td>

@@ -7,9 +7,7 @@ import {
   BrainCircuit,
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
-import { knowledgeGraph } from '../services/knowledgeGraphService';
-import { searchArtist } from '../services/musicBrainzService'; // Restored for proper separation of concerns
-import { MOCK_LEADS } from '../mockData';
+import { searchArtist } from '../services/musicBrainzService';
 import { Artist, Lead } from '../types';
 
 interface LeadsAndAiProps {
@@ -28,7 +26,6 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
   const [leadGeniusResults, setLeadGeniusResults] = useState<Lead[]>([]);
   const [isSearchingLeads, setIsSearchingLeads] = useState(false);
 
-  // The component is responsible for orchestrating the call to the MusicBrainz service.
   const handleArtistSearch = async () => {
     if (!artistQuery) {
       notify('Please enter an artist name to search.', 'warn');
@@ -41,31 +38,35 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
     notify(`Found ${results.length} artists on MusicBrainz.`, 'success');
   };
 
-  // The component calls the knowledge graph service for AI-generated leads.
+  // This function now correctly calls the AI backend service.
   const handleLeadGeniusSearch = async () => {
     if (!leadGeniusQuery) {
       notify('Please enter a query for LeadGeniusAI.', 'warn');
       return;
     }
     setIsSearchingLeads(true);
-    setLeadGeniusResults([]);
-
     try {
-      let results = await knowledgeGraph.findLeads(leadGeniusQuery, 'u_artist');
+      const response = await fetch('/api/leadgen/generate-ai-leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: leadGeniusQuery }),
+      });
 
-      if (results.length === 0) {
-        notify('AI returned no results. Displaying mock data as a fallback.', 'info');
-        results = MOCK_LEADS;
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || `The AI service failed with status: ${response.status}`);
       }
 
-      setLeadGeniusResults(results);
+      const data = await response.json();
+      setLeadGeniusResults(data);
+      notify(`Found ${data.length} potential leads from AI.`, 'info');
 
-    } catch (error: unknown) {
+    } catch (error) {
       console.error('LeadGeniusAI search failed:', error);
-      notify('An unexpected error occurred. Displaying mock data as a fallback.', 'error');
-      setLeadGeniusResults(MOCK_LEADS);
+      const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+      notify(`AI search failed: ${message}`, 'error');
+      setLeadGeniusResults([]); // Clear results on error
     }
-
     setIsSearchingLeads(false);
   };
 

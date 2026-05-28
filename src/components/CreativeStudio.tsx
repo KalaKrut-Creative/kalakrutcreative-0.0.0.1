@@ -412,18 +412,34 @@ const createPromptForTool = (toolName: string, project: string, contextTools: Ca
   const filePrompt = fileContext ? `\n\nAn uploaded file has provided the following context (use it to inform your response):\n---\n${fileContext.substring(0, 2000)}\n---\n` : '';
   const customContext = customInputs.custom_context ? `\n\nUser has provided this specific context: ${customInputs.custom_context}\n` : '';
 
-  const basePrompt = `As a creative assistant for the project named \"${project}\", your task is to use the \"${toolName}\" tool. ${context}${customContext}${filePrompt}\n\n`;
+  const basePrompt = `As a creative assistant for the project named "${project}", your task is to use the "${toolName}" tool. ${context}${customContext}${filePrompt}\n\n`;
 
   switch (toolName) {
-    case 'AI Idea Gen': return basePrompt + "Generate 3 distinct and imaginative concepts for this project. Each concept should be a single sentence. Return as a numbered list.";
-    case 'AI Lyricist': const topic = customInputs.topic || 'the project\'s theme'; return basePrompt + `Write a four-line chorus about \\\"${topic}\\\". The tone should be inspiring and modern.`;
-    case 'AI Composer': const mood = customInputs.mood || 'interesting'; const instruments = customInputs.instruments || 'a mix of digital and analog instruments'; const tempo = customInputs.tempo || 'mid-tempo'; return basePrompt + `Describe a musical theme. The mood should be ${mood}, featuring ${instruments}, at a ${tempo} tempo.`;
-    case 'AI Storyboard': const scene = customInputs.scene || 'a compelling scene for the project'; return basePrompt + `Outline a three-shot sequence for a promotional video about \\\"${scene}\\\". For each shot, briefly describe the camera angle, subject, and action in the format: \\\'Shot 1: [description]\\\', \\\'Shot 2: [description]\\\', \\\'Shot 3: [description]\\\'.`;
-    case 'AI Art Style': const concept = customInputs.concept || 'a unique visual style'; return basePrompt + `Define a unique visual art style based on the concept \\\"${concept}\\\". In two sentences, describe its main characteristics, referencing one or two real-world art movements if applicable (e.g., \\\'A blend of cyberpunk neon and art deco geometry...\\\').`;
-    case 'AI Enhancer': return basePrompt + "Analyze the project\\'s current state (based on the tools on the canvas) and suggest a single, unexpected feature or twist to make it more compelling.";
-    case 'Magic Mix': return basePrompt + `This is a \\\'Magic Mix\\\'. Synthesize all the elements on the canvas (${toolNames.join(', ')}) into a cohesive and exciting project summary. Describe how the elements work together in 2-3 sentences.`;
-    case 'Asset Search': const description = customInputs.asset_description || 'digital assets for the project'; return basePrompt + `List 3 essential digital assets needed to build this project based on the description: \\\"${description}\\\". Examples: \\\'Character concept art\\\', \\\'Ambient soundscape\\\', \\\'UI icon pack\\\'. Be specific. Return as a numbered list.`;
-    default: return `Generate a creative output for a project called \"${project}\" using a tool called \"${toolName}\".`;
+    case 'AI Idea Gen': 
+      return basePrompt + "Generate 3 distinct and imaginative concepts for this project. Each concept should be a single sentence. Return as a numbered list.";
+    case 'AI Lyricist': 
+      const topic = customInputs.topic || "the project's theme"; 
+      return basePrompt + `Write a four-line chorus about "${topic}". The tone should be inspiring and modern.`;
+    case 'AI Composer': 
+      const mood = customInputs.mood || 'interesting'; 
+      const instruments = customInputs.instruments || 'a mix of digital and analog instruments'; 
+      const tempo = customInputs.tempo || 'mid-tempo'; 
+      return basePrompt + `Describe a musical theme. The mood should be ${mood}, featuring ${instruments}, at a ${tempo} tempo.`;
+    case 'AI Storyboard': 
+      const scene = customInputs.scene || 'a compelling scene for the project'; 
+      return basePrompt + `Outline a three-shot sequence for a promotional video about "${scene}". For each shot, briefly describe the camera angle, subject, and action in the format: 'Shot 1: [description]', 'Shot 2: [description]', 'Shot 3: [description]'.`;
+    case 'AI Art Style': 
+      const concept = customInputs.concept || 'a unique visual style'; 
+      return basePrompt + `Define a unique visual art style based on the concept "${concept}". In two sentences, describe its main characteristics, referencing one or two real-world art movements if applicable (e.g., 'A blend of cyberpunk neon and art deco geometry...').`;
+    case 'AI Enhancer': 
+      return basePrompt + "Analyze the project's current state (based on the tools on the canvas) and suggest a single, unexpected feature or twist to make it more compelling.";
+    case 'Magic Mix': 
+      return basePrompt + `This is a 'Magic Mix'. Synthesize all the elements on the canvas (${toolNames.join(', ')}) into a cohesive and exciting project summary. Describe how the elements work together in 2-3 sentences.`;
+    case 'Asset Search': 
+      const description = customInputs.asset_description || 'digital assets for the project'; 
+      return basePrompt + `List 3 essential digital assets needed to build this project based on the description: "${description}". Examples: 'Character concept art', 'Ambient soundscape', 'UI icon pack'. Be specific. Return as a numbered list.`;
+    default: 
+      return `Generate a creative output for a project called "${project}" using a tool called "${toolName}".`;
   }
 };
 
@@ -486,7 +502,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
         if (file.type.startsWith('text/')) {
           fileContext = await file.text();
         } else {
-          fileContext = `A file named \"${file.name}\" of type \"${file.type}\" and size ${file.size} bytes has been uploaded as context. The AI cannot read the content of non-text files, but it should acknowledge the file\'s existence.`;
+          fileContext = `A file named "${file.name}" of type "${file.type}" and size ${file.size} bytes has been uploaded as context. The AI cannot read the content of non-text files, but it should acknowledge the file's existence.`;
           notify('Non-text file provided. File metadata will be used in prompt.', 'warn');
         }
       } catch {
@@ -521,7 +537,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
     notify('Canvas cleared.', 'info'); 
   };
 
-  const handleSaveProject = () => notify(`Project \"${projectName}\" saved!`, 'success');
+  const handleSaveProject = () => notify(`Project "${projectName}" saved!`, 'success');
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
   

@@ -1,32 +1,33 @@
 const express = require('express');
-const { PrismaClient } = require('@prisma/client'); // CORRECTED: Use the correct prisma client import
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { PrismaClient } = require('@prisma/client');
+const { GoogleGenAI } = require('@google/genai');
 
 const prisma = new PrismaClient();
 const router = express.Router();
 
 // --- Gemini AI Configuration ---
 const API_KEY = process.env.GEMINI_API_KEY;
-if (!API_KEY) {
-  // This will prevent the server from starting if the key is missing.
-  throw new Error('GEMINI_API_KEY is not set in the environment variables.');
-}
-const genAI = new GoogleGenerativeAI(API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-pro"});
 
 // --- AI Lead Generation Service ---
 const generateLeadsWithAI = async (prompt) => {
+  if (!API_KEY) {
+    throw new Error('GEMINI_API_KEY is not set in the environment variables.');
+  }
   try {
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    const text = await response.text();
+    const genAI = new GoogleGenAI({ apiKey: API_KEY });
+    const result = await genAI.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    });
+
+    const text = result.candidates[0].content.parts[0].text;
 
     const cleanJson = text.replace(/```json/g, '').replace(/```/g, '').trim();
     return JSON.parse(cleanJson);
 
   } catch (error) {
-    console.error('AI Generation Error (Gemini Pro):', error);
-    throw new Error('Failed to generate or parse AI response from Gemini Pro.');
+    console.error('AI Generation Error (Gemini) in generateLeadsWithAI:', error);
+    throw error;
   }
 };
 
@@ -34,7 +35,7 @@ const generateLeadsWithAI = async (prompt) => {
  * @swagger
  * /api/leadgen/generate-ai-leads:
  *   post:
- *     summary: Generate new leads using AI (Gemini Pro) based on a prompt
+ *     summary: Generate new leads using AI (Gemini) based on a prompt
  *     tags: [LeadIntelligence]
  *     requestBody:
  *       required: true
@@ -73,12 +74,12 @@ router.post('/generate-ai-leads', async (req, res) => {
     res.json(leads);
   } catch (error) {
     console.error('AI lead generation failed:', error);
-    res.status(500).json({ error: error.message || 'Failed to generate leads from AI.' });
+    res.status(500).json({ 
+      error: 'Failed to generate leads from AI.',
+    });
   }
 });
 
-// This endpoint is included from the original file but is not the focus of the current fix.
-// It allows for querying the internal database.
 router.post('/query', async (req, res) => {
   const { prompt } = req.body;
 

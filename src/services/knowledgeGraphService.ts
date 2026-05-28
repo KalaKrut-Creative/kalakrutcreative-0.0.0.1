@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../config';
 import { MOCK_ROSTER } from '../mockData';
 import { UserRole, Lead } from '../types'; 
 import { loggingService } from './loggingService';
@@ -71,15 +72,12 @@ class KnowledgeGraph {
     loggingService.log('Added new lead to the knowledge graph', LogLevel.INFO, LogCategory.GRAPH, { leadId: lead.id, name: lead.name });
   }
 
-  /**
-   * SURGICAL FIX: Calls the backend on its absolute URL to fix the 404 error.
-   */
   public async findLeads(query: string, userId: string): Promise<Lead[]> {
     loggingService.log('[GRAPH] Starting AI lead generation', LogLevel.INFO, LogCategory.GRAPH, { query, userId });
 
     try {
-      // Use the full, absolute URL for the backend server
-      const response = await fetch('http://localhost:8080/api/leadgen/generate-ai-leads', {
+      // Use the centralized API_BASE_URL to call the backend
+      const response = await fetch(`${API_BASE_URL}/api/leadgen/generate-ai-leads`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

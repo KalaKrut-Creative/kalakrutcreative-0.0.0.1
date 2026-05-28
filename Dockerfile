@@ -20,6 +20,12 @@ WORKDIR /app/server
 # Install server dependencies
 RUN npm install --legacy-peer-deps
 
+# Copy the run script
+COPY run.sh .
+
+# Make the run script executable
+RUN chmod +x run.sh
+
 # Set environment to production
 ENV NODE_ENV=production
 
@@ -27,4 +33,4 @@ ENV NODE_ENV=production
 EXPOSE 8080
 
 # Generate client and then start the server dynamically
-CMD npx prisma generate --schema=./prisma/schema.prisma && npm start
+CMD ["./run.sh"]

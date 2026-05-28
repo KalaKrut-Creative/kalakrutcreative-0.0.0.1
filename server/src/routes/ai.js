@@ -1,43 +1,34 @@
 const { Router } = require('express');
-const { GoogleGenerativeAI } = require('@google/generative-ai');
+const { GoogleGenAI } = require('@google/genai');
 
 const router = Router();
 
-// This endpoint receives a prompt and returns a response from the Gemini API.
-// It is the central, secure point of access for all AI features.
 router.post('/generate', async (req, res) => {
   const { prompt } = req.body;
-
-  // 1. Get the API Key from server-side environment variables.
   const apiKey = process.env.GEMINI_API_KEY;
 
-  // 2. Validate the API Key.
   if (!apiKey) {
-    console.error('GEMINI_API_KEY not found in environment variables.');
-    // Send a clear error back to the client.
-    return res.status(500).json({ error: 'AI service is not configured on the server.' });
+    console.error('GEMINI_API_KEY environment variable is missing.');
+    return res.status(500).json({ error: 'AI Backend configuration is incomplete.' });
   }
-
-  // 3. Validate the incoming prompt.
   if (!prompt) {
-    return res.status(400).json({ error: 'No prompt provided.' });
+    return res.status(400).json({ error: 'No prompt string provided in request body.' });
   }
 
   try {
-    // 4. Initialize the Gemini model.
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+    const genAI = new GoogleGenAI({ apiKey });
+    const result = await genAI.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+    });
 
-    // 5. Generate content and send it back to the client.
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    const text = response.text();
-    
-    res.json({ text });
+    const text = result.candidates[0].content.parts[0].text;
+
+    return res.json({ text });
 
   } catch (error) {
-    console.error('Error generating content with Gemini API:', error);
-    res.status(500).json({ error: 'Failed to generate content from AI service.' });
+    console.error('Gemini API call encountered an error:', error);
+    return res.status(500).json({ error: 'Failed to process prompt via AI service.' });
   }
 });
 
