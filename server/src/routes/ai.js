@@ -35,6 +35,12 @@ const router = Router();
  *         description: Internal server error or AI generation failed.
  */
 router.post('/generate', async (req, res) => {
+  // SAFE DEBUGGING: Log headers and body immediately.
+  console.log('--- AI Route Entry ---');
+  console.log('Request Headers:', req.headers);
+  console.log('Request Body (raw):', req.body);
+  console.log('--- End AI Route Entry ---');
+
   const { prompt } = req.body;
   const apiKey = process.env.GEMINI_API_KEY;
 

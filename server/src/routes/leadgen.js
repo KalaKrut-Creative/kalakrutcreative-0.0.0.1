@@ -98,6 +98,12 @@ const generateLeadsWithAI = async (prompt) => {
  *         description: Internal server error or AI generation failed.
  */
 router.post('/generate-ai-leads', async (req, res) => {
+  // SAFE DEBUGGING: Log headers and body immediately.
+  console.log('--- LeadGen Route Entry ---');
+  console.log('Request Headers:', req.headers);
+  console.log('Request Body (raw):', req.body);
+  console.log('--- End LeadGen Route Entry ---');
+
   const { prompt } = req.body;
 
   console.log('📨 [LeadGen Route] Received request with prompt length:', prompt?.length || 0);

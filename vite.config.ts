@@ -49,10 +49,15 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         '/api': {
-          target: env.VITE_API_BASE_URL || 'http://localhost:8000',
+          target: env.VITE_API_BASE_URL || 'http://localhost:8080',
           changeOrigin: true,
           secure: false,
           ws: true,
+          // Add logging to debug proxy behavior
+          logLevel: 'debug',
+          onProxyReq(proxyReq, req, res) {
+            console.log(`[PROXY] -> ${req.method} ${req.url}`);
+          },
         },
       },
       watch: {

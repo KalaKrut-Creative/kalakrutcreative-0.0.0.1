@@ -52,6 +52,12 @@ const leadgenRouter = require('./routes/leadgen.js'); // FIXED: Import the leadg
 const app = express();
 app.set('trust proxy', 2);
 
+// --- DEBUG: Middleware Logging --- 
+app.use((req, res, next) => {
+  console.log(`[REQ] ${req.method} ${req.originalUrl} - Headers:`, req.headers);
+  next();
+});
+
 const limiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
 	max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
@@ -67,8 +73,22 @@ app.use((req, res, next) => {
   next();
 });
 
+// --- DEBUG: CORS Logging ---
+console.log('Setting up CORS...');
 app.use(cors({ origin: true, credentials: true }));
+app.use((req, res, next) => {
+  console.log('[DEBUG] CORS middleware processed.');
+  next();
+});
+
+// --- DEBUG: JSON Parser Logging ---
+console.log('Setting up JSON body parser...');
 app.use(express.json({ limit: '50mb' }));
+app.use((req, res, next) => {
+  console.log('[DEBUG] express.json() processed. Request body:', req.body);
+  next();
+});
+
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
 // API Routers
