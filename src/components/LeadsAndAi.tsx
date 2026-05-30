@@ -38,55 +38,79 @@ const LeadsAndAi: React.FC<LeadsAndAiProps> = ({ leads, addLead }) => {
     notify(`Found ${results.length} artists on MusicBrainz.`, 'success');
   };
 
-  // This function now correctly calls the AI backend service with robust parsing.
   const handleLeadGeniusSearch = async () => {
-    if (!leadGeniusQuery) {
-      notify('Please enter a query for LeadGeniusAI.', 'warn');
+  if (!leadGeniusQuery) {
+    notify('Please enter a query for LeadGeniusAI.', 'warn');
+    return;
+  }
+
+  setIsSearchingLeads(true);
+  try {
+    console.log('🚀 [LeadsAndAI] Fetching leads for query:', leadGeniusQuery);
+
+    const response = await fetch('/api/leadgen/generate-ai-leads', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt: leadGeniusQuery }),
+    });
+
+    console.log('📊 [LeadsAndAI] Response status:', response.status);
+    console.log('📋 [LeadsAndAI] Content-Type:', response.headers.get('content-type'));
+
+    if (!response.ok) {
+      console.error('❌ [LeadsAndAI] HTTP error:', response.status);
+      const errorText = await response.text(); // Read the body once as text
+      
+      try {
+        // Attempt to parse the text as JSON
+        const errorData = JSON.parse(errorText);
+        console.error('🔴 [LeadsAndAI] Error data:', errorData);
+        const errorMsg = errorData.error || `HTTP ${response.status}`;
+        const details = errorData.details ? `: ${errorData.details}` : '';
+        throw new Error(`${errorMsg}${details}`);
+      } catch (parseErr) {
+        // If JSON parsing fails, use the raw text
+        console.error('🔴 [LeadsAndAI] Error text:', errorText);
+        throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
+      }
+    }
+
+    // Parse as JSON (response should be direct array)
+    console.log('📦 [LeadsAndAI] Parsing response as JSON...');
+    const results = await response.json();
+
+    console.log('✅ [LeadsAndAI] Parsed results:', {
+      isArray: Array.isArray(results),
+      length: Array.isArray(results) ? results.length : 'N/A',
+      firstItem: results?.[0]
+    });
+
+    if (!Array.isArray(results)) {
+      console.error('❌ [LeadsAndAI] Results is not an array:', typeof results);
+      throw new Error('Server returned invalid format (expected array)');
+    }
+
+    if (results.length === 0) {
+      console.warn('⚠️ [LeadsAndAI] No leads generated');
+      notify('No leads were generated. Try a different query.', 'info');
+      setLeadGeniusResults([]);
       return;
     }
-    setIsSearchingLeads(true);
-    try {
-      const response = await fetch('/api/leadgen/generate-ai-leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: leadGeniusQuery }),
-      });
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `The AI service failed with status: ${response.status}`);
-      }
+    console.log('🎉 [LeadsAndAI] Successfully received', results.length, 'leads');
+    setLeadGeniusResults(results);
+    notify(`Found ${results.length} potential leads from AI.`, 'success');
 
-      // Implement the robust parsing strategy.
-      const rawText = await response.text();
-      console.log("RAW LEADGEN GEMINI RESPONSE:", rawText);
-
-      const cleanedText = rawText
-        .replace(/```json/g, "")
-        .replace(/```/g, "")
-        .trim();
-
-      let results: Lead[];
-      try {
-        // The leadgen endpoint should return a direct array of leads.
-        results = JSON.parse(cleanedText);
-      } catch (err) {
-        console.error("LEADGEN JSON PARSE FAILED for cleaned text:", cleanedText);
-        // If parsing fails, we cannot proceed.
-        throw new Error("Failed to parse the lead generation response from the AI.");
-      }
-
-      setLeadGeniusResults(results);
-      notify(`Found ${results.length} potential leads from AI.`, 'info');
-
-    } catch (error) {
-      console.error('LeadGeniusAI search failed:', error);
-      const message = error instanceof Error ? error.message : 'An unknown error occurred.';
-      notify(`AI search failed: ${message}`, 'error');
-      setLeadGeniusResults([]); // Clear results on error
-    }
+  } catch (error) {
+    console.error('💥 [LeadsAndAI] Full error:', error);
+    const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+    notify(`AI search failed: ${message}`, 'error');
+    setLeadGeniusResults([]);
+  } finally {
     setIsSearchingLeads(false);
-  };
+  }
+};
+
 
   const handleAddLead = async (artist: Artist) => {
     const wasAdded = await addLead(artist);

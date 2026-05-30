@@ -512,7 +512,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
         if (file.type.startsWith('text/')) {
           fileContext = await file.text();
         } else {
-          fileContext = `A file named "${file.name}" of type "${file.type}" and size ${file.size} bytes has been uploaded as context. The AI cannot read the content of non-text files, but it should acknowledge the file's existence.`;
+          fileContext = `A file named "${file.name}" of type "${file.type}" and size ${file.size} bytes has been uploaded as context.`;
           notify('Non-text file provided. File metadata will be used in prompt.', 'warn');
         }
       } catch {
@@ -527,13 +527,20 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
     const prompt = createPromptForTool(tool.name, projectName, nextCanvasTools, inputs, fileContext);
 
     try {
+      console.log("Sending prompt to backend:", { tool: tool.name, promptLength: prompt.length });
       const result = await runAIGeneration(prompt);
+      
+      if (!result || result.trim().length === 0) {
+        throw new Error('AI service returned an empty response');
+      }
+      
+      console.log("Received AI result:", { length: result.length, preview: result.substring(0, 100) });
       setAiOutput(result);
     } catch (error) {
       console.error("AI Generation failed:", error);
       const message = error instanceof Error ? error.message : 'An unknown error occurred.';
       notify(`AI Generation failed: ${message}`, 'error');
-      setAiOutput(`Error using ${tool.name}. Please try again.`);
+      setAiOutput(`❌ Error using ${tool.name}: ${message}\n\nPlease try again or check your prompt.`);
     } finally {
       setIsGenerating(false);
     }

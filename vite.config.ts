@@ -36,10 +36,12 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: 9002,
-      strictPort: true,
+      port: 9000,
+      allowedHosts: true,
       hmr: {
-        overlay: false
+        overlay: false,
+        clientPort: 443,
+        path: 'edge/v1/ws',
       },
       headers: {
         'Access-Control-Allow-Origin': '*',
@@ -47,7 +49,7 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         '/api': {
-          target: env.VITE_API_BASE_URL || 'http://localhost:8080',
+          target: env.VITE_API_BASE_URL || 'http://localhost:8000',
           changeOrigin: true,
           secure: false,
           ws: true,
@@ -60,5 +62,10 @@ export default defineConfig(({ mode }) => {
         ]
       }
     },
+    preview: {
+        host: '0.0.0.0',
+        port: 9000,
+        allowedHosts: true
+    }
   };
 });
