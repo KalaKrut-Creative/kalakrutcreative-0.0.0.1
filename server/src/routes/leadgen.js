@@ -21,12 +21,21 @@ const generateLeadsWithAI = async (prompt) => {
     console.log('🔄 [LeadGen] Calling generateContent with model: gemini-3.5-flash');
     const result = await genAI.models.generateContent({
       model: "gemini-3.5-flash",
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      contents: prompt, // Simplified: pass string directly
     });
 
     console.log('📦 [LeadGen] Received result from Gemini');
 
-    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+    // Extract text using the correct method for @google/genai v2.6.0
+    let text;
+    if (typeof result.text === 'function') {
+      text = result.text();
+    } else if (result.text && typeof result.text === 'string') {
+      text = result.text;
+    } else {
+      console.error('❌ [LeadGen] Unexpected result structure:', JSON.stringify(result, null, 2));
+      throw new Error('Could not extract text from Gemini response');
+    }
 
     if (!text) {
       console.error('❌ [LeadGen] No text in Gemini response');
@@ -100,7 +109,7 @@ router.post('/generate-ai-leads', async (req, res) => {
     });
   }
 
-  const aiPrompt = `Act as a music industry expert booking agent. Based on the following query, generate a list of exactly 3 potential leads. The leads can be venues, festivals, record labels, or other artists/producers. \n\nIMPORTANT - Return ONLY a valid JSON array with objects containing these exact fields:\n- id (string, unique identifier)\n- name (string, entity name)  \n- reason (string, 1-2 sentences explaining why they match)\n\nExample format:\n[\n  {"id": "1", "name": "The Roundabout", "reason": "Mid-size NYC venue perfect for indie rock"},\n  {"id": "2", "name": "Brooklyn Vegan", "reason": "Indie booking agent based in Brooklyn"},\n  {"id": "3", "name": "Mercury Records", "reason": "Independent record label in Brooklyn area"}\n]\n\nQuery: "${prompt}"\n\nReturn ONLY the JSON array, nothing else.`;
+  const aiPrompt = `Act as a music industry expert booking agent. Based on the following query, generate a list of exactly 3 potential leads. The leads can be venues, festivals, record labels, or artists. Return ONLY a valid JSON array with objects containing "id" (string), "name" (string), and "reason" (string) fields. Query: ${prompt}`;
 
   try {
     console.log('🔄 [LeadGen Route] Calling AI service...');

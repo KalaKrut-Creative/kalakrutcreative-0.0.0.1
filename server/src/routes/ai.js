@@ -1,9 +1,39 @@
 const { Router } = require('express');
-// Correct import based on user instruction for the installed @google/genai package
 const { GoogleGenAI } = require('@google/genai');
 
 const router = Router();
 
+/**
+ * @swagger
+ * /api/ai/generate:
+ *   post:
+ *     summary: Generate text content using AI
+ *     tags: [AI]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               prompt:
+ *                 type: string
+ *                 description: The prompt to send to the AI model.
+ *     responses:
+ *       200:
+ *         description: The AI-generated text.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 text:
+ *                   type: string
+ *       400:
+ *         description: Invalid request (e.g., empty prompt).
+ *       500:
+ *         description: Internal server error or AI generation failed.
+ */
 router.post('/generate', async (req, res) => {
   const { prompt } = req.body;
   const apiKey = process.env.GEMINI_API_KEY;
@@ -27,34 +57,42 @@ router.post('/generate', async (req, res) => {
 
   try {
     console.log('🔄 [AI Route] Initializing GoogleGenAI...');
-    // Correct initialization for @google/genai
     const genAI = new GoogleGenAI({ apiKey });
 
     console.log('🔄 [AI Route] Calling generateContent with model: gemini-3.5-flash');
-    // Correct API call for @google/genai with the correct model name
     const result = await genAI.models.generateContent({
       model: 'gemini-3.5-flash',
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      contents: prompt, // Simplified: pass string directly
     });
 
     console.log('📦 [AI Route] Received result from Gemini:', {
       hasResult: !!result,
-      candidatesCount: result?.candidates?.length || 0,
-      hasText: !!result?.candidates?.[0]?.content?.parts?.[0]?.text
+      resultType: typeof result
     });
 
-    const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+    // Extract text using the correct method for @google/genai v2.6.0
+    let text;
+    if (typeof result.text === 'function') {
+      text = result.text();
+    } else if (result.text && typeof result.text === 'string') {
+      text = result.text;
+    } else {
+      console.error('❌ [AI Route] Unexpected result structure:', JSON.stringify(result, null, 2));
+      return res.status(500).json({
+        error: 'AI model returned unexpected response structure',
+        details: 'Could not extract text from response'
+      });
+    }
 
-    if (!text) {
-      console.error('❌ [AI Route] No text content in Gemini response. Full result:', JSON.stringify(result, null, 2));
+    if (!text || text.trim().length === 0) {
+      console.error('❌ [AI Route] No text content in Gemini response');
       return res.status(500).json({
         error: 'AI model did not return any content',
-        details: 'The Gemini API returned an empty response structure'
+        details: 'The Gemini API returned an empty response'
       });
     }
 
     console.log('✨ [AI Route] Extracted text, length:', text.length);
-
     res.set('Content-Type', 'application/json');
     res.json({ text });
     console.log('✅ [AI Route] Response sent successfully');
