@@ -1,4 +1,3 @@
-
 import { useWallet } from '@/contexts/WalletContext';
 import React, { useState, useEffect, useTransition, useRef, useCallback } from 'react';
 import Layout from '@/components/Layout';
@@ -171,6 +170,7 @@ const AppContent: React.FC = () => {
   const [activeTableView, setActiveTableView] = useState(''); 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [showDualLogin, setShowDualLogin] = useState(false);
+  const [walletConnectionStatus, setWalletConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
   const [showTokenExchange, setShowTokenExchange] = useState(false);
@@ -249,7 +249,7 @@ const AppContent: React.FC = () => {
     processedWalletAddressRef.current = address;
 
     setIsLoggingIn(true);
-    setShowDualLogin(false);
+    setWalletConnectionStatus('connecting');
 
     try {
         addLog('Processing wallet login...', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
@@ -260,6 +260,8 @@ const AppContent: React.FC = () => {
             setCurrentUser(existingUser);
             setSelectedProfile(transformRosterMemberToArtistProfile(existingUser, MOCK_ARTIST_PROFILE));
             notify(`Welcome back, ${existingUser.name}!`, 'success');
+            setWalletConnectionStatus('connected');
+            setShowDualLogin(false);
             navigate('dashboard');
         } else {
             addLog('No user account for wallet, checking join request status.', LogLevel.INFO, LogCategory.ONBOARDING, { walletAddress: address });
@@ -271,15 +273,18 @@ const AppContent: React.FC = () => {
             }
             
             const data = await response.json();
+            setWalletConnectionStatus('connected');
+            setShowDualLogin(false);
 
             switch (data.status) {
                 case 'PENDING':
                     addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
+                    notify('Your join request is pending review.', 'info');
                     navigate('pending');
                     break;
                 case 'REJECTED':
                     addLog('Join request was rejected, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
-                    notify('Your previous join request was not approved. You may submit a new one.', 'info');
+                    notify('Your previous join request was rejected. You can submit a new one.', 'info');
                     navigate('join_request');
                     break;
                 case 'NOT_FOUND':
@@ -292,6 +297,9 @@ const AppContent: React.FC = () => {
     } catch (error) {
         addLog('Error during wallet login processing.', LogLevel.ERROR, LogCategory.AUTH, { error });
         notify('An unexpected error occurred during login. Please try again.', 'error');
+        setWalletConnectionStatus('failed');
+        setShowDualLogin(false);
+        setWalletLoginAttempted(false);
     } finally {
         setIsLoggingIn(false);
         setTimeout(() => {
@@ -303,7 +311,7 @@ const AppContent: React.FC = () => {
 useEffect(() => {
     if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
         addLog('Wallet connected, initiating user lookup.', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
-        setWalletLoginAttempted(true); // Set flag to prevent re-entry
+        setWalletLoginAttempted(true);
         processWalletLogin(walletAddress);
     }
 }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin, addLog]);
@@ -400,6 +408,7 @@ useEffect(() => {
         addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
         if (!isWalletConnected) {
             setShowDualLogin(true);
+            setWalletConnectionStatus('connecting');
             open(); 
         }
         // The actual login logic is now handled by the useEffect that depends on isWalletConnected
@@ -654,6 +663,7 @@ useEffect(() => {
     setWalletLoginAttempted(false); // Reset for next login session
     navigate('home');
     setIsUserBlocked(false);
+    setWalletConnectionStatus('idle');
     notify('Logged out successfully.', 'info');
   };
 
@@ -975,20 +985,31 @@ useEffect(() => {
   if (showDualLogin) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
-        <div className="bg-kala-800 p-8 rounded-lg text-center">
+        <div className="bg-kala-800 p-8 rounded-lg text-center max-w-sm">
           <h2 className="text-xl font-bold text-white mb-4">Connecting Wallet...</h2>
-          <p className="text-kala-400 mb-6">Please approve the connection in your wallet.</p>
+          <p className="text-kala-400 mb-6 text-sm">
+            {walletConnectionStatus === 'connecting' 
+              ? 'Please approve the connection in your wallet.'
+              : walletConnectionStatus === 'connected'
+              ? 'Connection successful! Redirecting...'
+              : walletConnectionStatus === 'failed'
+              ? 'Connection failed. Please try again.'
+              : 'Initializing...'}
+          </p>
           <Loader2 className="w-8 h-8 text-kala-secondary animate-spin mx-auto" />
-          <button 
-            onClick={() => {
-                setShowDualLogin(false);
-                setIsLoggingIn(false);
-                // Do not reset walletLoginAttempted here, as the useEffect might still be processing
-            }}
-            className="mt-6 px-4 py-2 bg-kala-700 text-white rounded-lg hover:bg-kala-600"
-           >
-             Cancel
-           </button>
+          
+          {walletConnectionStatus !== 'connected' && (
+            <button 
+              onClick={() => {
+                  setShowDualLogin(false);
+                  setWalletLoginAttempted(false);
+                  setWalletConnectionStatus('idle');
+              }}
+              className="mt-6 px-4 py-2 bg-kala-700 text-white rounded-lg hover:bg-kala-600 transition-colors"
+             >
+              Cancel
+             </button>
+          )}
         </div>
       </div>
     );

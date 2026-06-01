@@ -1,0 +1,62 @@
+## Deep Analysis of Frontend/Backend Integration Issues
+
+### 1. Core Problem Diagnosis
+
+The central issue is a data contract mismatch between the frontend application and the backend API, which is likely being masked by aggressive browser caching.
+
+When the frontend sends a request to an API endpoint (e.g., `/api/ai/generate`), it sends a JSON payload. The backend server expects this JSON to have a specific structure. If the structure is not *exactly* what the backend code is written to handle, the backend will fail to process it, resulting in the 500 Internal Server Errors you are seeing.
+
+The attempt to introduce `zod` schemas, while a good practice for robustness, made this problem more acute. `zod` enforces the data contract strictly, so any small deviation from the frontend would cause an immediate failure. Reverting the code made the backend more lenient again, but if the fundamental mismatch still exists, errors will persist.
+
+### 2. Timeline of Key Events
+
+1.  **Initial State:** The `curl` commands worked, indicating the core AI logic on the backend was functional when given a correctly formatted, simple JSON input.
+2.  **`zod` Implementation:** We introduced strict validation schemas. This was a good architectural step, but it immediately broke the API because neither the `curl` commands nor the frontend were sending requests that matched the new, stricter format. This is the point where the `curl` requests stopped working.
+3.  **Port & Proxy Correction:** We identified and fixed a clear bug where the frontend (Vite) was proxying API requests to the wrong port (`8000`). We corrected this to `8080` in `vite.config.ts` and you correctly updated `server/src/index.js` to match. This was a necessary fix, but it did not address the underlying data contract issue.
+4.  **Revert of `ai.js` & `leadgen.js`:** Realizing the `zod` changes broke existing functionality, we correctly reverted both files to their previous, working state.
+
+### 3. Primary Hypotheses for Remaining Errors
+
+Given that the port is now correct and the backend code has been reverted, the errors are almost certainly caused by one or more of the following:
+
+*   **Hypothesis A (High Confidence): Browser Caching.** The browser is still using a cached, old version of the frontend application code. This old code might still be trying to send requests to the wrong port or with an incorrect data structure.
+*   **Hypothesis B (Medium Confidence): Stale Server.** The backend (`npm run start`) process may not have automatically restarted after the files were reverted. It could still be running the broken `zod` version of the code in memory.
+*   **Hypothesis C (Medium Confidence): Persistent Data Mismatch.** There is a subtle but consistent difference between the JSON payload the frontend is sending and the structure the backend (`req.body`) expects, even in the lenient, non-zod version of the code.
+
+### 4. Step-by-Step Debugging Plan
+
+This plan should be followed in order to systematically eliminate each hypothesis.
+
+**Step 1: Full Environment Reset (Eliminates Caching/Stale Server)**
+
+1.  **Stop All Processes:** Completely stop both the frontend (Vite) and backend (Express) servers.
+2.  **Clear Browser Cache:** This is the most critical step.
+    *   In your browser, open Developer Tools (F12 or Ctrl+Shift+I).
+    *   Go to the "Application" tab.
+    *   Under "Storage", click "Clear site data". This clears caches, cookies, and service workers, ensuring you get the absolute latest code.
+    *   Alternatively, in the Network tab, check the "Disable cache" box and keep the developer tools open.
+3.  **Restart Servers:**
+    *   Start the backend server: `npm run start` (or your usual command) in the `server` directory. Watch the terminal for any startup errors.
+    *   Start the frontend server: `npm run dev` (or your usual command) in the root directory.
+
+**Step 2: Verify the API Request (Find the Data Mismatch)**
+
+If the errors still occur after the reset, the issue is a data mismatch. You must now become a detective and inspect the live network request.
+
+1.  **Open Network Tab:** In your browser, open Developer Tools and go to the "Network" tab.
+2.  **Trigger the Action:** In your application's UI, perform the action that calls the AI service (e.g., click the "Generate" button).
+3.  **Find the Request:** A new entry will appear in the Network tab list. It will likely be named `generate` or `generate-ai-leads` and have a "500" status code in red. Click on this entry.
+4.  **Inspect the Payload:** A new panel will open. Click on the **"Payload"** or **"Request Payload"** tab. This will show you the exact JSON object the frontend sent to the backend. It might look something like this:
+    ```json
+    { "prompt": "Generate a song about...", "someOtherField": "data" }
+    ```
+5.  **Compare with Backend Code:**
+    *   Open the corresponding backend file (e.g., `server/src/routes/ai.js`).
+    *   Look at how the prompt is being extracted: `const { prompt } = req.body;`.
+    *   This code expects the JSON to have a top-level key named `"prompt"`. Does the payload you saw in the Network tab match this structure? If the frontend is sending `{ "data": { "prompt": "..." } }`, for instance, then `req.body.prompt` will be undefined, and the logic will fail.
+
+**Step 3: Check Environment Variables**
+
+1.  Look at the terminal output from your backend server when it starts. The detailed logging we added should include lines confirming whether the `GEMINI_API_KEY` was found. If it's missing, the API calls will fail.
+
+By following this process, you will be able to pinpoint the exact source of the failure, whether it's a caching problem, a stale server, or a specific data mismatch between your frontend and backend.

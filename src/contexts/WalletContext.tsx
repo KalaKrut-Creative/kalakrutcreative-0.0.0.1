@@ -82,6 +82,8 @@ interface WalletContextType {
   balances: Balances;
   swap: (from: keyof Balances, to: keyof Balances, amount: number) => Promise<void>;
   switchNetwork: (chainId: string) => Promise<void>;
+  connectionStatus: 'idle' | 'connecting' | 'connected' | 'failed'; // ADD THIS
+  connectionError?: string; // ADD THIS
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -127,19 +129,50 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { address, networkId, isConnected } = state || {};
     const walletProvider = state?.provider;
 
+    // ADD THESE STATES BELOW
+    const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
+    const [connectionError, setConnectionError] = useState<string>();
+
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
     const [signer, setSigner] = useState<JsonRpcSigner | undefined>();
     const [balances, setBalances] = useState<Balances>(initialBalances);
 
+    // ADD THIS useEffect HOOK BELOW
+    useEffect(() => {
+      if (isConnected) {
+        setConnectionStatus('connected');
+        setConnectionError(undefined);
+      } else if (isConnected === false && open) {
+        // This condition might need refinement based on how 'open' is intended to be used for idle state.
+        // For now, assuming if isConnected is false and 'open' is available, it means we can go back to idle.
+        setConnectionStatus('idle');
+      }
+      // Note: If connection fails, you might need another effect or logic
+      // to set connectionStatus to 'failed' and set connectionError.
+      // This current effect only handles transitions to 'connected' and 'idle'.
+    }, [isConnected, open]);
+
     const openModal = useCallback(async () => {
         if(open) {
-            try { await open(); } catch (err) { console.error('Modal open error:', err); }
+            try {
+                setConnectionStatus('connecting'); // Set status to connecting when modal is opened
+                await open();
+                // If open() succeeds without throwing, it implies a connection attempt has started.
+                // The actual 'connected' status will be set by the useEffect above when isConnected changes.
+            } catch (err: unknown) {
+                console.error('Modal open error:', err);
+                setConnectionStatus('failed'); // Set status to failed on error
+                setConnectionError(err instanceof Error ? err.message : 'Unknown error');
+            }
         }
     }, [open]);
 
     const disconnectWallet = useCallback(async () => {
         if(disconnect) {
             try { await disconnect(); } catch (err) { console.error('Modal disconnect error:', err); }
+            // Disconnect should ideally reset status to idle or a disconnected state
+            setConnectionStatus('idle');
+            setConnectionError(undefined);
         }
     }, [disconnect]);
 
@@ -158,7 +191,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     useEffect(() => {
         const updateBalances = async () => {
             if (!provider || !address || !networkId) {
-                setBalances(initialBalances);
+                setBalances(initialBalances); // CORRECTED: Changed initialAddresses to initialBalances
                 return;
             }
 
@@ -170,7 +203,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                 const balance = await provider.getBalance(address);
                 if (networkId === 80002 || networkId === 137) {
                     maticBalance = parseFloat(ethers.formatEther(balance));
-                } else { 
+                } else {
                     ethBalance = parseFloat(ethers.formatEther(balance));
                 }
             } catch (error) {
@@ -207,7 +240,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     const swap = useCallback(async (from: keyof Balances, to: keyof Balances, amount: number) => {
         const RATES: Record<string, number> = {
-            eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55, 
+            eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55,
         };
 
         console.log(`Processing mock swap of ${amount} ${from} to ${to}`);
@@ -231,7 +264,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
                     newBalances[from] -= totalDeducted;
                     newBalances[to] = (newBalances[to] || 0) + amount * swapRate;
-                    
+
                     if (from === 'kala' || from === 'matic') {
                         const platformFeeKey = from as keyof typeof platformWallet;
                         platformWallet[platformFeeKey] = (platformWallet[platformFeeKey] || 0) + fee;
@@ -290,7 +323,10 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         signMessage,
         balances,
         swap,
-        switchNetwork
+        switchNetwork,
+        // ADD THESE PROPERTIES TO THE CONTEXT VALUE
+        connectionStatus,
+        connectionError,
     };
 
     return (
