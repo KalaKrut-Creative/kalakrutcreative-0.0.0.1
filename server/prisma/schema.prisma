@@ -631,10 +631,14 @@ model EmailTemplate {
 model EmailLog {
   id        String      @id @default(cuid())
   recipient String
+  sender    String      // The email address from which the email was sent
   subject   String
   status    EmailStatus @default(PENDING)
-  sentAt    DateTime    @default(now())
+  emailType String?     // Corresponds to EmailTemplateType for templated emails
+  sentAt    DateTime?   // Only set when the email is successfully sent
   error     String?     @db.Text
+  createdAt DateTime    @default(now()) // When the log was created
+  updatedAt DateTime    @updatedAt // When the log was last updated
 }
 
 // ========= LEAD INTELLIGENCE MODELS =========

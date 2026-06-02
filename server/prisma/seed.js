@@ -548,6 +548,20 @@ async function main() {
         console.log(`Upserted template: ${template.name}`);
     }
 
+    // Create a test user
+    console.log("Creating a test user...");
+    await prisma.user.upsert({
+        where: { email: 'kalakrutconceptminers@gmail.com' },
+        update: {},
+        create: {
+            email: 'kalakrutconceptminers@gmail.com',
+            name: 'KalaKrut Concept Miners',
+            status: 'ACTIVE',
+            role: 'ADMIN'
+        },
+    });
+    console.log("Test user created.");
+
     console.log('Seeding process finished.');
 }
 

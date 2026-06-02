@@ -10,7 +10,7 @@ const notificationService = {
     // --- Account Management ---
 
     sendWelcomeEmail(user, setPasswordLink) {
-        return sendTemplatedEmail('ACCOUNT_ACTIVATION', user.email, {
+        return sendTemplatedEmail(user.email, 'ACCOUNT_ACTIVATION', {
             name: user.name,
             role: String(user.role || '').toLowerCase().replace(/_/g, ' '),
             link: setPasswordLink,
@@ -18,13 +18,13 @@ const notificationService = {
     },
 
     sendDenialEmail(joinRequest) {
-        return sendTemplatedEmail('JOIN_REQUEST_DENIED', joinRequest.email, {
+        return sendTemplatedEmail(joinRequest.email, 'JOIN_REQUEST_DENIED', {
             name: joinRequest.name,
         });
     },
 
     sendPasswordResetEmail(user, resetLink) {
-        return sendTemplatedEmail('PASSWORD_RESET', user.email, {
+        return sendTemplatedEmail(user.email, 'PASSWORD_RESET', {
             name: user.name,
             resetLink,
         });
@@ -33,7 +33,7 @@ const notificationService = {
     // --- Proposals ---
 
     sendProposalSubmissionConfirmation(user, proposal) {
-        return sendTemplatedEmail('PROPOSAL_SUBMISSION', user.email, {
+        return sendTemplatedEmail(user.email, 'PROPOSAL_SUBMISSION', {
             name: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
@@ -41,7 +41,7 @@ const notificationService = {
     },
 
     sendProposalApproved(user, proposal) {
-        return sendTemplatedEmail('PROPOSAL_APPROVED', user.email, {
+        return sendTemplatedEmail(user.email, 'PROPOSAL_APPROVED', {
             name: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
@@ -49,7 +49,7 @@ const notificationService = {
     },
 
     sendProposalRejected(user, proposal) {
-        return sendTemplatedEmail('PROPOSAL_REJECTED', user.email, {
+        return sendTemplatedEmail(user.email, 'PROPOSAL_REJECTED', {
             name: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
@@ -59,14 +59,14 @@ const notificationService = {
     // --- Bookings ---
 
     sendUrgentBookingSubmitted(requester, artist) {
-        return sendTemplatedEmail('URGENT_BOOKING_SUBMITTED', requester.email, {
+        return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_SUBMITTED', {
             requesterName: requester.name,
             artistName: artist.name,
         });
     },
 
     sendUrgentBookingRequestReceived(artist, requester, booking) {
-        return sendTemplatedEmail('URGENT_BOOKING_REQUEST_RECEIVED', artist.email, {
+        return sendTemplatedEmail(artist.email, 'URGENT_BOOKING_REQUEST_RECEIVED', {
             artistName: artist.name,
             requesterName: requester.name,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
@@ -74,7 +74,7 @@ const notificationService = {
     },
 
     sendUrgentBookingApproved(requester, booking) {
-        return sendTemplatedEmail('URGENT_BOOKING_APPROVED', requester.email, {
+        return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_APPROVED', {
             requesterName: requester.name,
             artistName: booking.artistName,
             eventName: booking.eventType,
@@ -83,7 +83,7 @@ const notificationService = {
     },
 
     sendUrgentBookingRejected(requester, booking) {
-        return sendTemplatedEmail('URGENT_BOOKING_REJECTED', requester.email, {
+        return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_REJECTED', {
             requesterName: requester.name,
             artistName: booking.artistName,
             eventName: booking.eventType,
@@ -94,7 +94,7 @@ const notificationService = {
     // --- DAO ---
 
     sendDaoProposalSubmitted(user, proposal) {
-        return sendTemplatedEmail('DAO_PROPOSAL_SUBMITTED', user.email, {
+        return sendTemplatedEmail(user.email, 'DAO_PROPOSAL_SUBMITTED', {
             proposerName: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
@@ -102,7 +102,7 @@ const notificationService = {
     },
 
     sendDaoProposalResult(user, proposal) {
-        return sendTemplatedEmail('DAO_PROPOSAL_RESULT', user.email, {
+        return sendTemplatedEmail(user.email, 'DAO_PROPOSAL_RESULT', {
             status: proposal.status, // e.g., 'EXECUTED', 'DEFEATED'
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
@@ -112,7 +112,7 @@ const notificationService = {
     // --- Subscriptions & Payments ---
 
     sendLeadGeniusAiSubscriptionSuccess(user, details) {
-        return sendTemplatedEmail('LEADGENIUSAI_SUBSCRIPTION_SUCCESS', user.email, {
+        return sendTemplatedEmail(user.email, 'LEADGENIUSAI_SUBSCRIPTION_SUCCESS', {
             name: user.name,
             transactionId: details.transactionId,
             nextBillingDate: details.nextBillingDate,
@@ -120,7 +120,7 @@ const notificationService = {
     },
 
     sendRosterSubscriptionSuccess(user, details) {
-        return sendTemplatedEmail('ROSTER_SUBSCRIPTION_SUCCESS', user.email, {
+        return sendTemplatedEmail(user.email, 'ROSTER_SUBSCRIPTION_SUCCESS', {
             name: user.name,
             transactionId: details.transactionId,
             nextBillingDate: details.nextBillingDate,
@@ -128,7 +128,7 @@ const notificationService = {
     },
 
     sendDaoMembershipSuccess(user, details) {
-        return sendTemplatedEmail('DAO_MEMBERSHIP_SUCCESS', user.email, {
+        return sendTemplatedEmail(user.email, 'DAO_MEMBERSHIP_SUCCESS', {
             name: user.name,
             transactionId: details.transactionId,
             nextBillingDate: details.nextBillingDate,
@@ -136,7 +136,7 @@ const notificationService = {
     },
 
     sendPaypalPaymentSuccess(user, paymentDetails) {
-        return sendTemplatedEmail('PAYPAL_PAYMENT_SUCCESS', user.email, {
+        return sendTemplatedEmail(user.email, 'PAYPAL_PAYMENT_SUCCESS', {
             name: user.name,
             itemDescription: paymentDetails.itemDescription,
             amount: paymentDetails.amount,
@@ -145,7 +145,7 @@ const notificationService = {
     },
 
     sendWalletTransactionConfirmed(user, txDetails) {
-        return sendTemplatedEmail('WALLET_TRANSACTION_CONFIRMED', user.email, {
+        return sendTemplatedEmail(user.email, 'WALLET_TRANSACTION_CONFIRMED', {
             name: user.name,
             transactionType: txDetails.type,
             transactionHash: txDetails.hash,
@@ -156,14 +156,14 @@ const notificationService = {
     // --- Marketplace ---
 
     sendMarketplaceItemSubmitted(seller, item) {
-        return sendTemplatedEmail('MARKETPLACE_ITEM_SUBMITTED', seller.email, {
+        return sendTemplatedEmail(seller.email, 'MARKETPLACE_ITEM_SUBMITTED', {
             sellerName: seller.name,
             itemName: item.title,
         });
     },
 
     sendMarketplaceItemForApproval(admin, seller, item) {
-        return sendTemplatedEmail('MARKETPLACE_ITEM_FOR_APPROVAL', admin.email, {
+        return sendTemplatedEmail(admin.email, 'MARKETPLACE_ITEM_FOR_APPROVAL', {
             sellerName: seller.name,
             itemName: item.title,
             itemLink: `${process.env.FRONTEND_URL}/admin/marketplace/${item.id}`,
@@ -171,7 +171,7 @@ const notificationService = {
     },
 
     sendMarketplaceItemApproved(seller, item) {
-        return sendTemplatedEmail('MARKETPLACE_ITEM_APPROVED', seller.email, {
+        return sendTemplatedEmail(seller.email, 'MARKETPLACE_ITEM_APPROVED', {
             sellerName: seller.name,
             itemName: item.title,
             itemLink: `${process.env.FRONTEND_URL}/marketplace/${item.id}`,
@@ -179,7 +179,7 @@ const notificationService = {
     },
 
     sendMarketplaceItemRejected(seller, item, rejectionReason) {
-        return sendTemplatedEmail('MARKETPLACE_ITEM_REJECTED', seller.email, {
+        return sendTemplatedEmail(seller.email, 'MARKETPLACE_ITEM_REJECTED', {
             sellerName: seller.name,
             itemName: item.title,
             rejectionReason: rejectionReason,
@@ -189,7 +189,7 @@ const notificationService = {
     // --- Events & Tickets ---
 
     sendEventCreated(user, event) {
-        return sendTemplatedEmail('EVENT_CREATED', user.email, {
+        return sendTemplatedEmail(user.email, 'EVENT_CREATED', {
             userName: user.name,
             eventName: event.name,
             eventLink: `${process.env.FRONTEND_URL}/events/${event.id}`,
@@ -197,7 +197,7 @@ const notificationService = {
     },
 
     sendEventTicketPurchased(buyer, ticket, event) {
-        return sendTemplatedEmail('EVENT_TICKET_PURCHASED', buyer.email, {
+        return sendTemplatedEmail(buyer.email, 'EVENT_TICKET_PURCHASED', {
             userName: buyer.name,
             eventName: event.name,
             ticketId: ticket.id,
@@ -206,7 +206,7 @@ const notificationService = {
     },
 
     sendEventTicketSold(organizer, buyer, event) {
-        return sendTemplatedEmail('EVENT_TICKET_SOLD', organizer.email, {
+        return sendTemplatedEmail(organizer.email, 'EVENT_TICKET_SOLD', {
             organizerName: organizer.name,
             buyerName: buyer.name,
             eventName: event.name,
@@ -216,7 +216,7 @@ const notificationService = {
     // --- NFTs ---
 
     sendNftMinted(user, nft) {
-        return sendTemplatedEmail('NFT_MINTED', user.email, {
+        return sendTemplated.Email(user.email, 'NFT_MINTED', {
             userName: user.name,
             nftName: nft.name,
             transactionHash: nft.txHash,
@@ -225,7 +225,7 @@ const notificationService = {
     },
 
     sendNftTransfer(recipient, sender, nft) {
-        return sendTemplatedEmail('NFT_TRANSFER', recipient.email, {
+        return sendTemplatedEmail(recipient.email, 'NFT_TRANSFER', {
             userName: recipient.name,
             senderName: sender.name,
             nftName: nft.name,
@@ -237,14 +237,14 @@ const notificationService = {
     // --- Smart Contracts ---
 
     sendContractFactoryCreated(admin, factory) {
-        return sendTemplatedEmail('CONTRACT_FACTORY_CREATED', admin.email, {
+        return sendTemplatedEmail(admin.email, 'CONTRACT_FACTORY_CREATED', {
             factoryName: factory.name,
             factoryDescription: factory.description,
         });
     },
 
     sendSmartContractDeployed(admin, contract, factory) {
-        return sendTemplatedEmail('SMART_CONTRACT_DEPLOYED', admin.email, {
+        return sendTemplatedEmail(admin.email, 'SMART_CONTRACT_DEPLOYED', {
             contractName: contract.name,
             contractAddress: contract.address,
             contractVersion: contract.version,

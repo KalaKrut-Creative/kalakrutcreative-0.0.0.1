@@ -4,7 +4,9 @@ const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { getPrisma } = require('../db');
-const { sendEmail } = require('../utils/email.js');
+// const { sendEmail } = require('../utils/email.js'); // No longer directly used, prefer notificationService
+const notificationService = require('../services/notificationService');
+
 
 const router = Router();
 const prisma = getPrisma();
@@ -212,6 +214,7 @@ router.post('/set-password', async (req, res) => {
   
         const resetLink = `${process.env.FRONTEND_URL}/auth/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
 
+        /* PREVIOUS IMPLEMENTATION - DEACTIVATED
         const emailTemplate = await prisma.emailTemplate.findUnique({
             where: { type: 'PASSWORD_RESET' },
         });
@@ -229,7 +232,7 @@ router.post('/set-password', async (req, res) => {
   
           const emailResult = await sendEmail(
             email,
-            process.env.SENDGRID_FROM_EMAIL,
+            process.env.SENDGRID_FROM_EMAIL, // This was the source of the bug
             subject,
             text,
             html
@@ -240,6 +243,16 @@ router.post('/set-password', async (req, res) => {
           } else {
             console.error(`Failed to send password reset email to ${email}:`, emailResult?.error);
           }
+        }
+        */
+
+        // Refactored to use centralized notification service
+        const emailResult = await notificationService.sendPasswordResetEmail(user, resetLink);
+
+        if (emailResult?.success) {
+          console.log(`Password reset email sent successfully to ${email}.`);
+        } else {
+          console.error(`Failed to send password reset email to ${email}:`, emailResult?.error);
         }
       }
   
