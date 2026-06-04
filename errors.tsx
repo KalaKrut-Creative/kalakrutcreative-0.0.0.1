@@ -1,17 +1,17 @@
-[96msrc/App.tsx[0m:[93m373[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'createdAt' does not exist on type 'OnboardingRequest'.
+[96msrc/App.tsx[0m:[93m381[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'createdAt' does not exist on type 'OnboardingRequest'.
 
-[7m373[0m               date: new Date(req.createdAt),
+[7m381[0m               date: new Date(req.createdAt),
 [7m   [0m [91m                                 ~~~~~~~~~[0m
 
-[96msrc/App.tsx[0m:[93m413[0m:[93m34[0m - [91merror[0m[90m TS2353: [0mObject literal may only specify known properties, and 'isDemo' does not exist in type '{ email: string; password: string; }'.
+[96msrc/App.tsx[0m:[93m422[0m:[93m34[0m - [91merror[0m[90m TS2353: [0mObject literal may only specify known properties, and 'isDemo' does not exist in type '{ email: string; password: string; }'.
 
-[7m413[0m           login(role!, 'web2', { isDemo: true });
+[7m422[0m           login(role!, 'web2', { isDemo: true });
 [7m   [0m [91m                                 ~~~~~~[0m
 
-[96msrc/App.tsx[0m:[93m818[0m:[93m21[0m - [91merror[0m[90m TS2322: [0mType '{ currentUserRole: UserRole; onOpenExchange: () => void; currentUserId: string; }' is not assignable to type 'IntrinsicAttributes & DaoGovernanceProps'.
+[96msrc/App.tsx[0m:[93m828[0m:[93m21[0m - [91merror[0m[90m TS2322: [0mType '{ currentUserRole: UserRole; onOpenExchange: () => void; currentUserId: string; }' is not assignable to type 'IntrinsicAttributes & DaoGovernanceProps'.
   Property 'onOpenExchange' does not exist on type 'IntrinsicAttributes & DaoGovernanceProps'.
 
-[7m818[0m                     onOpenExchange={() => setShowTokenExchange(true)}
+[7m828[0m                     onOpenExchange={() => setShowTokenExchange(true)}
 [7m   [0m [91m                    ~~~~~~~~~~~~~~[0m
 
 [96msrc/components/AdminContracts.tsx[0m:[93m163[0m:[93m77[0m - [91merror[0m[90m TS2322: [0mType '{ currentUserRole: UserRole; }' is not assignable to type 'IntrinsicAttributes'.
@@ -20,77 +20,82 @@
 [7m163[0m             {activeTab === 'agreements' ? AgreementsPage : <ContractFactory currentUserRole={currentUserRole} />}
 [7m   [0m [91m                                                                            ~~~~~~~~~~~~~~~[0m
 
-[96msrc/components/AdminLeads.tsx[0m:[93m79[0m:[93m30[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ status: string; id: string; name: string; bio: string; genres?: string[]; }' is not assignable to parameter of type 'Lead'.
+[96msrc/components/AdminLeads.tsx[0m:[93m78[0m:[93m30[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ status: string; id: string; name: string; bio: string; genres?: string[]; }' is not assignable to parameter of type 'Lead'.
   Type '{ status: string; id: string; name: string; bio: string; genres?: string[]; }' is missing the following properties from type 'Lead': user, userId, createdAt, updatedAt
 
-[7m79[0m       knowledgeGraph.addLead({ ...artist, status: 'New' });
+[7m78[0m       knowledgeGraph.addLead({ ...artist, status: 'New' });
 [7m  [0m [91m                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m44[0m:[93m28[0m - [91merror[0m[90m TS2339: [0mProperty 'firstName' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m35[0m:[93m28[0m - [91merror[0m[90m TS2339: [0mProperty 'firstName' does not exist on type 'Partial<Artist>'.
 
-[7m44[0m     firstName: initialData.firstName || '',
+[7m35[0m     firstName: initialData.firstName || '',
 [7m  [0m [91m                           ~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m45[0m:[93m27[0m - [91merror[0m[90m TS2339: [0mProperty 'lastName' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m36[0m:[93m27[0m - [91merror[0m[90m TS2339: [0mProperty 'lastName' does not exist on type 'Partial<Artist>'.
 
-[7m45[0m     lastName: initialData.lastName || '',
+[7m36[0m     lastName: initialData.lastName || '',
 [7m  [0m [91m                          ~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m46[0m:[93m24[0m - [91merror[0m[90m TS2339: [0mProperty 'email' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m37[0m:[93m24[0m - [91merror[0m[90m TS2339: [0mProperty 'email' does not exist on type 'Partial<Artist>'.
 
-[7m46[0m     email: initialData.email || '',
+[7m37[0m     email: initialData.email || '',
 [7m  [0m [91m                       ~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m47[0m:[93m28[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m38[0m:[93m28[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
 
-[7m47[0m     stageName: initialData.stageName || '',
+[7m38[0m     stageName: initialData.stageName || '',
 [7m  [0m [91m                           ~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m48[0m:[93m27[0m - [91merror[0m[90m TS2339: [0mProperty 'location' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m39[0m:[93m27[0m - [91merror[0m[90m TS2339: [0mProperty 'location' does not exist on type 'Partial<Artist>'.
 
-[7m48[0m     location: initialData.location || '',
+[7m39[0m     location: initialData.location || '',
 [7m  [0m [91m                          ~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m51[0m:[93m31[0m - [91merror[0m[90m TS2339: [0mProperty 'portfolioUrl' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m42[0m:[93m31[0m - [91merror[0m[90m TS2339: [0mProperty 'portfolioUrl' does not exist on type 'Partial<Artist>'.
 
-[7m51[0m     portfolioUrl: initialData.portfolioUrl || '',
+[7m42[0m     portfolioUrl: initialData.portfolioUrl || '',
 [7m  [0m [91m                              ~~~~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m52[0m:[93m29[0m - [91merror[0m[90m TS2339: [0mProperty 'ratePerGig' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m43[0m:[93m29[0m - [91merror[0m[90m TS2339: [0mProperty 'ratePerGig' does not exist on type 'Partial<Artist>'.
 
-[7m52[0m     ratePerGig: initialData.ratePerGig || '',
+[7m43[0m     ratePerGig: initialData.ratePerGig || '',
 [7m  [0m [91m                            ~~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m53[0m:[93m25[0m - [91merror[0m[90m TS2339: [0mProperty 'skills' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m44[0m:[93m25[0m - [91merror[0m[90m TS2339: [0mProperty 'skills' does not exist on type 'Partial<Artist>'.
 
-[7m53[0m     skills: initialData.skills?.join(', ') || '',
+[7m44[0m     skills: initialData.skills?.join(', ') || '',
 [7m  [0m [91m                        ~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m54[0m:[93m28[0m - [91merror[0m[90m TS2339: [0mProperty 'equipment' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m45[0m:[93m28[0m - [91merror[0m[90m TS2339: [0mProperty 'equipment' does not exist on type 'Partial<Artist>'.
 
-[7m54[0m     equipment: initialData.equipment?.join(', ') || '',
+[7m45[0m     equipment: initialData.equipment?.join(', ') || '',
 [7m  [0m [91m                           ~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m56[0m:[93m32[0m - [91merror[0m[90m TS2339: [0mProperty 'walletAddress' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m47[0m:[93m32[0m - [91merror[0m[90m TS2339: [0mProperty 'walletAddress' does not exist on type 'Partial<Artist>'.
 
-[7m56[0m     walletAddress: initialData.walletAddress || ''
+[7m47[0m     walletAddress: initialData.walletAddress || '',
 [7m  [0m [91m                               ~~~~~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m64[0m:[93m40[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m56[0m:[93m21[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
 
-[7m64[0m       setMusicBrainzSearch(initialData.stageName || '');
+[7m56[0m     if (initialData.stageName) {
+[7m  [0m [91m                    ~~~~~~~~~[0m
+
+[96msrc/components/ArtistForm.tsx[0m:[93m57[0m:[93m40[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
+
+[7m57[0m       setMusicBrainzSearch(initialData.stageName);
 [7m  [0m [91m                                       ~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m66[0m:[93m25[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m59[0m:[93m19[0m - [91merror[0m[90m TS2339: [0mProperty 'stageName' does not exist on type 'Partial<Artist>'.
 
-[7m66[0m   }, [mode, initialData.stageName]);
-[7m  [0m [91m                        ~~~~~~~~~[0m
+[7m59[0m   }, [initialData.stageName]);
+[7m  [0m [91m                  ~~~~~~~~~[0m
 
-[96msrc/components/ArtistForm.tsx[0m:[93m99[0m:[93m22[0m - [91merror[0m[90m TS2345: [0mArgument of type 'Artist[]' is not assignable to parameter of type 'SetStateAction<Artist[]>'.
+[96msrc/components/ArtistForm.tsx[0m:[93m89[0m:[93m22[0m - [91merror[0m[90m TS2345: [0mArgument of type 'Artist[]' is not assignable to parameter of type 'SetStateAction<Artist[]>'.
   Type 'import("/home/user/KalaKrutCreativeKG1/src/types").Artist[]' is not assignable to type 'import("/home/user/KalaKrutCreativeKG1/src/data/knowledgeGraphSchema").Artist[]'.
     Property 'type' is missing in type 'import("/home/user/KalaKrutCreativeKG1/src/types").Artist' but required in type 'import("/home/user/KalaKrutCreativeKG1/src/data/knowledgeGraphSchema").Artist'.
 
-[7m99[0m     setSearchResults(results);
+[7m89[0m     setSearchResults(results);
 [7m  [0m [91m                     ~~~~~~~[0m
 
   [96msrc/data/knowledgeGraphSchema.ts[0m:[93m40[0m:[93m3[0m
@@ -108,9 +113,9 @@
 [7m206[0m                     .getConnections(contract.artistId || '')
 [7m   [0m [91m                     ~~~~~~~~~~~~~~[0m
 
-[96msrc/components/CreativeStudio.tsx[0m:[93m451[0m:[93m48[0m - [91merror[0m[90m TS2322: [0mType '"Event"' is not assignable to type '"Image" | "Audio" | "Video" | "Document"'.
+[96msrc/components/CreativeStudio.tsx[0m:[93m477[0m:[93m48[0m - [91merror[0m[90m TS2322: [0mType '"Event"' is not assignable to type '"Image" | "Audio" | "Video" | "Document"'.
 
-[7m451[0m     { id: '2', name: 'Multi-Day Event Ticket', type: 'Event', size: '1 KB', cid: 'QmZ4tDuvesjW3WknFiJnKLwHCnL72vedxjQkDD1mXWo6uco', url: '#', status: 'Minted', tokenId: 1, contractAddress: contractAddresses.KalaKrutNFT },
+[7m477[0m     { id: '2', name: 'Multi-Day Event Ticket', type: 'Event', size: '1 KB', cid: 'QmZ4tDuvesjW3WknFiJnKLwHCnL72vedxjQkDD1mXWo6uco', url: '#', status: 'Minted', tokenId: 1, contractAddress: contractAddresses.KalaKrutNFT },
 [7m   [0m [91m                                               ~~~~[0m
 
   [96msrc/types.ts[0m:[93m770[0m:[93m3[0m
@@ -118,9 +123,9 @@
     [7m   [0m [96m  ~~~~[0m
     The expected type comes from property 'type' which is declared here on type 'IPFSAsset'
 
-[96msrc/components/CreativeStudio.tsx[0m:[93m545[0m:[93m81[0m - [91merror[0m[90m TS2322: [0mType 'string' is not assignable to type '"Image" | "Audio" | "Video" | "Document"'.
+[96msrc/components/CreativeStudio.tsx[0m:[93m578[0m:[93m81[0m - [91merror[0m[90m TS2322: [0mType 'string' is not assignable to type '"Image" | "Audio" | "Video" | "Document"'.
 
-[7m545[0m       const newAsset: IPFSAsset = { id: Date.now().toString(), name: file.name, type: file.type.split('/')[0], size: `${(file.size / 1024 / 1024).toFixed(2)} MB`, cid: url.split('/').pop() || '', url, status: 'Pinned', timestamp: new Date().toLocaleString() };
+[7m578[0m       const newAsset: IPFSAsset = { id: Date.now().toString(), name: file.name, type: file.type.split('/')[0], size: `${(file.size / 1024 / 1024).toFixed(2)} MB`, cid: url.split('/').pop() || '', url, status: 'Pinned', timestamp: new Date().toLocaleString() };
 [7m   [0m [91m                                                                                ~~~~[0m
 
   [96msrc/types.ts[0m:[93m770[0m:[93m3[0m
@@ -128,14 +133,14 @@
     [7m   [0m [96m  ~~~~[0m
     The expected type comes from property 'type' which is declared here on type 'IPFSAsset'
 
-[96msrc/components/CreativeStudio.tsx[0m:[93m613[0m:[93m94[0m - [91merror[0m[90m TS2339: [0mProperty 'abi' does not exist on type '({ inputs: { internalType: string; name: string; type: string; }[]; stateMutability: string; type: string; name?: undefined; anonymous?: undefined; outputs?: undefined; } | { inputs: { internalType: string; name: string; type: string; }[]; ... 4 more ...; outputs?: undefined; } | { ...; } | { ...; })[]'.
+[96msrc/components/CreativeStudio.tsx[0m:[93m646[0m:[93m94[0m - [91merror[0m[90m TS2339: [0mProperty 'abi' does not exist on type '({ inputs: { internalType: string; name: string; type: string; }[]; stateMutability: string; type: string; name?: undefined; anonymous?: undefined; outputs?: undefined; } | { inputs: { internalType: string; name: string; type: string; }[]; ... 4 more ...; outputs?: undefined; } | { ...; } | { ...; })[]'.
 
-[7m613[0m       const factory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactory.abi, signer);
+[7m646[0m       const factory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactory.abi, signer);
 [7m   [0m [91m                                                                                             ~~~[0m
 
-[96msrc/components/CreativeStudio.tsx[0m:[93m632[0m:[93m87[0m - [91merror[0m[90m TS2322: [0mType '"Event Ticket"' is not assignable to type '"Image" | "Audio" | "Video" | "Document"'.
+[96msrc/components/CreativeStudio.tsx[0m:[93m665[0m:[93m87[0m - [91merror[0m[90m TS2322: [0mType '"Event Ticket"' is not assignable to type '"Image" | "Audio" | "Video" | "Document"'.
 
-[7m632[0m         const newAsset: IPFSAsset = { id: Date.now().toString(), name: newTicketName, type: 'Event Ticket', size: '0.1 MB', cid: 'Qmock...timesplit', url: '#', status: 'Minted', tokenId: Math.floor(Math.random() * 10000), contractAddress: ethers.Wallet.createRandom().address };
+[7m665[0m         const newAsset: IPFSAsset = { id: Date.now().toString(), name: newTicketName, type: 'Event Ticket', size: '0.1 MB', cid: 'Qmock...timesplit', url: '#', status: 'Minted', tokenId: Math.floor(Math.random() * 10000), contractAddress: ethers.Wallet.createRandom().address };
 [7m   [0m [91m                                                                                      ~~~~[0m
 
   [96msrc/types.ts[0m:[93m770[0m:[93m3[0m
@@ -158,14 +163,14 @@
     [7m   [0m [96m  ~~~~~~~~[0m
     The expected type comes from property 'category' which is declared here on type 'ForumThread'
 
-[96msrc/components/LeadsAndAi.tsx[0m:[93m85[0m:[93m17[0m - [91merror[0m[90m TS2339: [0mProperty 'reason' does not exist on type 'Lead'.
+[96msrc/components/LeadsAndAi.tsx[0m:[93m128[0m:[93m17[0m - [91merror[0m[90m TS2339: [0mProperty 'reason' does not exist on type 'Lead'.
 
-[7m85[0m       bio: lead.reason || `AI Generated Lead`,
-[7m  [0m [91m                ~~~~~~[0m
+[7m128[0m       bio: lead.reason || `AI Generated Lead`,
+[7m   [0m [91m                ~~~~~~[0m
 
-[96msrc/components/LeadsAndAi.tsx[0m:[93m140[0m:[93m67[0m - [91merror[0m[90m TS2339: [0mProperty 'reason' does not exist on type 'Lead'.
+[96msrc/components/LeadsAndAi.tsx[0m:[93m183[0m:[93m67[0m - [91merror[0m[90m TS2339: [0mProperty 'reason' does not exist on type 'Lead'.
 
-[7m140[0m                     <td className="px-6 py-4 text-kala-300">{lead.reason}</td>
+[7m183[0m                     <td className="px-6 py-4 text-kala-300">{lead.reason}</td>
 [7m   [0m [91m                                                                  ~~~~~~[0m
 
 [96msrc/components/Roster.tsx[0m:[93m42[0m:[93m40[0m - [91merror[0m[90m TS2339: [0mProperty 'getRosterMembers' does not exist on type 'KnowledgeGraph'.
@@ -269,19 +274,19 @@
 [7m73[0m         loggingService.log('Restored user from storage', LogLevel.INFO, LogCategory.AUTH, user);
 [7m  [0m [91m                                                                                          ~~~~[0m
 
-[96msrc/contexts/WalletContext.tsx[0m:[93m108[0m:[93m6[0m - [91merror[0m[90m TS2739: [0mType '{ children: Element; chainAdapters: Adapters; chainNamespaces: ChainNamespace[]; options: AppKitOptions; features: Features; ... 46 more ...; handleUnsafeRPCRequest: () => void; }' is missing the following properties from type 'CreateAppKit': projectId, networks
+[96msrc/contexts/WalletContext.tsx[0m:[93m110[0m:[93m6[0m - [91merror[0m[90m TS2739: [0mType '{ children: Element; chainAdapters: Adapters; chainNamespaces: ChainNamespace[]; options: AppKitOptions; features: Features; ... 46 more ...; handleUnsafeRPCRequest: () => void; }' is missing the following properties from type 'CreateAppKit': projectId, networks
 
-[7m108[0m     <AppKitProvider {...web3Modal}>
+[7m110[0m     <AppKitProvider {...web3Modal}>
 [7m   [0m [91m     ~~~~~~~~~~~~~~[0m
 
-[96msrc/contexts/WalletContext.tsx[0m:[93m126[0m:[93m13[0m - [91merror[0m[90m TS2339: [0mProperty 'state' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
+[96msrc/contexts/WalletContext.tsx[0m:[93m128[0m:[93m13[0m - [91merror[0m[90m TS2339: [0mProperty 'state' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
 
-[7m126[0m     const { state, disconnect, open } = useAppKit();
+[7m128[0m     const { state, disconnect, open } = useAppKit();
 [7m   [0m [91m            ~~~~~[0m
 
-[96msrc/contexts/WalletContext.tsx[0m:[93m126[0m:[93m20[0m - [91merror[0m[90m TS2339: [0mProperty 'disconnect' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
+[96msrc/contexts/WalletContext.tsx[0m:[93m128[0m:[93m20[0m - [91merror[0m[90m TS2339: [0mProperty 'disconnect' does not exist on type '{ open: <View extends Views>(options?: OpenOptions<View>) => Promise<void | { hash: string; }>; close: () => Promise<void>; }'.
 
-[7m126[0m     const { state, disconnect, open } = useAppKit();
+[7m128[0m     const { state, disconnect, open } = useAppKit();
 [7m   [0m [91m                   ~~~~~~~~~~[0m
 
 [96msrc/hooks/data/useContracts.ts[0m:[93m52[0m:[93m109[0m - [91merror[0m[90m TS2339: [0mProperty 'abi' does not exist on type '({ inputs: { internalType: string; name: string; type: string; }[]; stateMutability: string; type: string; name?: undefined; anonymous?: undefined; outputs?: undefined; } | { inputs: { internalType: string; name: string; type: string; }[]; ... 4 more ...; outputs?: undefined; } | { ...; } | { ...; })[]'.
@@ -333,6 +338,22 @@
     [7m789[0m   subject: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
     [7m   [0m [96m  ~~~~~~~[0m
     The expected type comes from property 'subject' which is declared here on type 'SupportTicket'
+
+[96msrc/oldApp.tsx[0m:[93m373[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'createdAt' does not exist on type 'OnboardingRequest'.
+
+[7m373[0m               date: new Date(req.createdAt),
+[7m   [0m [91m                                 ~~~~~~~~~[0m
+
+[96msrc/oldApp.tsx[0m:[93m413[0m:[93m34[0m - [91merror[0m[90m TS2353: [0mObject literal may only specify known properties, and 'isDemo' does not exist in type '{ email: string; password: string; }'.
+
+[7m413[0m           login(role!, 'web2', { isDemo: true });
+[7m   [0m [91m                                 ~~~~~~[0m
+
+[96msrc/oldApp.tsx[0m:[93m818[0m:[93m21[0m - [91merror[0m[90m TS2322: [0mType '{ currentUserRole: UserRole; onOpenExchange: () => void; currentUserId: string; }' is not assignable to type 'IntrinsicAttributes & DaoGovernanceProps'.
+  Property 'onOpenExchange' does not exist on type 'IntrinsicAttributes & DaoGovernanceProps'.
+
+[7m818[0m                     onOpenExchange={() => setShowTokenExchange(true)}
+[7m   [0m [91m                    ~~~~~~~~~~~~~~[0m
 
 [96msrc/pages/ContractFactoryPage.tsx[0m:[93m24[0m:[93m39[0m - [91merror[0m[90m TS2322: [0mType '{ currentUserRole: UserRole; currentUserId: string; }' is not assignable to type 'IntrinsicAttributes'.
   Property 'currentUserRole' does not exist on type 'IntrinsicAttributes'.
@@ -406,20 +427,27 @@
 [7m133[0m         return <ContractFactoryRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />;
 [7m   [0m [91m                                             ~~~~~~~~~~~~~~~[0m
 
+[96msrc/wallet/web3modal.ts[0m:[93m20[0m:[93m14[0m - [91merror[0m[90m TS2322: [0mType 'EthersAdapter' is not assignable to type 'ChainAdapter'.
+  Types of property 'connectionControllerClient' are incompatible.
+    Type 'ConnectionControllerClient' is missing the following properties from type 'ConnectionControllerClient': disconnectConnector, writeSolanaTransaction, grantPermissions, revokePermissions, and 3 more.
 
-Found 65 errors in 28 files.
+[7m20[0m   adapters: [new EthersAdapter()],
+[7m  [0m [91m             ~~~~~~~~~~~~~~~~~~~[0m
+
+
+Found 70 errors in 30 files.
 
 Errors  Files
-     3  src/App.tsx[90m:373[0m
+     3  src/App.tsx[90m:381[0m
      1  src/components/AdminContracts.tsx[90m:163[0m
-     1  src/components/AdminLeads.tsx[90m:79[0m
-    13  src/components/ArtistForm.tsx[90m:44[0m
+     1  src/components/AdminLeads.tsx[90m:78[0m
+    14  src/components/ArtistForm.tsx[90m:35[0m
      1  src/components/ArtistProfile.tsx[90m:122[0m
      1  src/components/ContractEditor.tsx[90m:206[0m
-     4  src/components/CreativeStudio.tsx[90m:451[0m
+     4  src/components/CreativeStudio.tsx[90m:477[0m
      1  src/components/DaoGovernance.tsx[90m:91[0m
      1  src/components/Forum.tsx[90m:243[0m
-     2  src/components/LeadsAndAi.tsx[90m:85[0m
+     2  src/components/LeadsAndAi.tsx[90m:128[0m
      1  src/components/Roster.tsx[90m:42[0m
      1  src/components/WhitePaper.tsx[90m:29[0m
      2  src/components/tables/EventRealDataTable.tsx[90m:102[0m
@@ -428,9 +456,10 @@ Errors  Files
      1  src/components/tables/RosterRealDataTable.tsx[90m:33[0m
      1  src/components/tables/UrgentBookingsRealDataTable.tsx[90m:70[0m
      1  src/contexts/AuthContext.tsx[90m:73[0m
-     3  src/contexts/WalletContext.tsx[90m:108[0m
+     3  src/contexts/WalletContext.tsx[90m:110[0m
      1  src/hooks/data/useContracts.ts[90m:52[0m
      6  src/mockData.ts[90m:44[0m
+     3  src/oldApp.tsx[90m:373[0m
      1  src/pages/ContractFactoryPage.tsx[90m:24[0m
      4  src/pages/DashboardPage.tsx[90m:55[0m
      1  src/pages/OrganizerPage.tsx[90m:24[0m
@@ -438,3 +467,4 @@ Errors  Files
      3  src/pages/RosterPage.tsx[90m:41[0m
      1  src/pages/ServiceProviderPage.tsx[90m:24[0m
      1  src/pages/TablesPage.tsx[90m:133[0m
+     1  src/wallet/web3modal.ts[90m:20[0m

@@ -216,7 +216,7 @@ const notificationService = {
     // --- NFTs ---
 
     sendNftMinted(user, nft) {
-        return sendTemplated.Email(user.email, 'NFT_MINTED', {
+        return sendTemplatedEmail(user.email, 'NFT_MINTED', {
             userName: user.name,
             nftName: nft.name,
             transactionHash: nft.txHash,

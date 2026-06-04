@@ -3,10 +3,10 @@ import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { API_BASE_URL, PAYPAL_CLIENT_ID, PLATFORM_BANK_ACCOUNT, PLATFORM_FEE_PERCENT, PLATFORM_WALLET_ADDRESS } from '@/config';
 
 // The props interface is updated to make the onSuccess callback more powerful
-// while keeping everything else the same.
+// and the currency prop is now mandatory.
 interface PayPalFiatCheckoutProps {
   amount: number;
-  currency?: string;
+  currency: string; // Made currency a required prop
   description: string;
   userId?: string; // Kept for other use cases
   onSuccess: (data: any) => void; // Will now pass the full capture data object
@@ -15,7 +15,7 @@ interface PayPalFiatCheckoutProps {
 
 const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
   amount,
-  currency = 'USD',
+  currency,
   description,
   userId, // Kept for other use cases
   onSuccess,
@@ -52,16 +52,22 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
         <PayPalButtons
           style={{ layout: 'vertical' }}
           createOrder={async () => {
-            const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ amount, currency, description, userId }), // userId is still passed if provided
-            });
-            const data = await response.json();
-            if (!response.ok || !data.orderId) {
-              throw new Error(data.error || 'Failed to create PayPal order.');
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount, currency, description, userId }),
+              });
+              const data = await response.json();
+              if (!response.ok || !data.orderId) {
+                // SURGICAL CHANGE: Stringify the entire error response to see the raw error.
+                throw new Error(JSON.stringify(data, null, 2));
+              }
+              return data.orderId;
+            } catch (error) {
+              // This will now re-throw the stringified error, so we can see it in the UI.
+              throw error;
             }
-            return data.orderId;
           }}
           onApprove={async (data) => {
             const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
@@ -75,11 +81,10 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
               onError(result.error || 'Failed to capture PayPal payment.');
               return;
             }
-            // SURGICAL CHANGE: Instead of just onSuccess(), pass the entire successful result object back.
-            // This makes the component more powerful without breaking existing implementations.
             onSuccess(result);
           }}
           onError={(err) => {
+            // This will now display the stringified error object in the UI.
             onError(err instanceof Error ? err.message : 'PayPal checkout error');
           }}
         />

@@ -1,11 +1,12 @@
 # Directories
-node_modules
-dist
-build
+node_modules/
+dist/
+build/
 .next
 .idx
-docs
+docs/
 server/prisma/dev.db
+artifacts/
 
 # Lock files
 package-lock.json

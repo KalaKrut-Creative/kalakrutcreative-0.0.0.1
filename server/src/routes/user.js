@@ -1,10 +1,9 @@
 const express = require('express');
-const { UserRole } = require('../generated/client');
+const { PrismaClient, UserRole } = require('@prisma/client');
 const { z } = require('zod');
-const { getPrisma } = require('../db.js');
 
 const router = express.Router();
-const prismaClient = getPrisma();
+const prismaClient = new PrismaClient();
 
 // Validation schema for profile updates, adapted from the original file
 const profileUpdateSchema = z.object({

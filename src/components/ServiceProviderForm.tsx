@@ -4,10 +4,6 @@ import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
 import { UserRole, ServiceProviderProfile } from '@/types';
-import PayPalFiatCheckout from './PayPalFiatCheckout'; // Import the enhanced PayPal component
-
-// Define the possible steps for the form
-type FormStep = 'form_filling' | 'payment' | 'submitted';
 
 interface ServiceProviderFormProps {
   onComplete: () => void;
@@ -25,12 +21,11 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
   role
 }) => {
   const { notify } = useToast();
-  const [step, setStep] = useState<FormStep>('form_filling'); // Start with form filling
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [formSubmitted, setFormSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null); // Error state for form submission/payment
+  const [submitError, setSubmitError] = useState<string | null>(null);
   
-  // Correctly initialize form state from the potentially nested initialData prop
   const [formData, setFormData] = useState({
     serviceName: initialData.user?.name || '',
     contactPerson: initialData.user?.name || '',
@@ -38,13 +33,11 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     location: initialData.user?.location || '',
     walletAddress: initialData.user?.walletAddress || '',
     servicesOffered: initialData.serviceType || '',
-    // These fields do not exist on the ServiceProviderProfile type, so they are initialized as empty.
     phone: '',
     website: '',
     portfolioUrl: '',
     companyName: '',
     companyRegistrationDetails: '',
-    paymentTransactionId: '', // New field to hold the PayPal transaction ID after payment
   });
 
   const handleAutoDetectLocation = () => {
@@ -52,15 +45,12 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
       notify('Geolocation is not supported by your browser.', 'warn');
       return;
     }
-
     setIsDetectingLocation(true);
-
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
         try {
           const locationString = `${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
-
           setFormData(prev => ({ ...prev, location: locationString }));
           notify('Location detected. You might want to format it to City, Country.', 'info');
         } catch {
@@ -90,48 +80,30 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     }
   };
 
-  // Function to handle proceeding from form to payment
-  const handleProceedToPayment = async () => {
-    setSubmitError(null); // Clear previous errors
-
-    // Perform form validations
+  const handleJoinSubmit = async () => {
+    setSubmitError(null);
     if (!formData.serviceName || !formData.email || !formData.location || !formData.servicesOffered || !formData.contactPerson) {
       setSubmitError('Please fill out all required fields.');
       return;
     }
-
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
       setSubmitError('Please enter a valid email address.');
       return;
     }
-
-    // Moderation check
     if (checkContentForViolation(Object.values(formData).join(' '))) {
-      onBlockUser(); // Call the block user function if violation detected
+      onBlockUser();
       return;
     }
-
-    // If all validations pass, proceed to payment step
-    setStep('payment');
-  };
-
-  // Function to handle successful PayPal payment
-  const handlePaymentSuccess = async (paymentData: any) => {
+    
     setIsSubmitting(true);
-    setSubmitError(null);
-
-    // Construct the final payload including all original form data AND payment info
     const finalPayload = {
       name: formData.serviceName,
       email: formData.email,
       location: formData.location,
       walletAddress: formData.walletAddress,
       role,
-      formData: {
-        ...formData,
-        paymentTransactionId: paymentData?.transaction?.referenceId || paymentData?.orderId || 'N/A',
-      }
+      formData: { ...formData }
     };
 
     try {
@@ -143,74 +115,69 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || errorData.message || 'Failed to submit application after payment.');
+        throw new Error(errorData.error || errorData.message || 'Failed to submit application.');
       }
-
-      // If submission to backend is successful, move to the submitted step
-      setStep('submitted');
-
+      setFormSubmitted(true);
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unknown error occurred.';
-      // Provide a clear error message including the transaction ID for support
-      setSubmitError(`${message} Your payment was successful, but the final submission failed. Please contact support with transaction ID: ${finalPayload.formData.paymentTransactionId}`);
-      // Revert to form_filling to allow user to re-attempt or correct data
-      setStep('form_filling');
+      setSubmitError(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Function to handle PayPal payment errors
-  const handlePaymentError = (error: string) => {
-    setSubmitError(`Payment Error: ${error}. Please try again.`);
-    setStep('form_filling'); // Revert to form step to allow retry
-  };
+  async function handleEditSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSubmitting(true);
+    if (checkContentForViolation(Object.values(formData).join(' '))) {
+      onBlockUser();
+      setIsSubmitting(false);
+      return;
+    }
+    try {
+      const response = await fetch('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
 
-  // Step 3: Submitted confirmation
-  if (step === 'submitted') {
+      if (!response.ok) {
+        const errorData = await parseErrorResponse(response);
+        throw new Error(errorData?.message || errorData?.error || 'Failed to update profile.');
+      }
+      notify('Profile updated successfully!', 'success');
+      onComplete();
+    } catch (error) {
+      let message = 'An unknown error occurred.';
+      if (error instanceof Error) {
+          message = error.message;
+      }
+      notify(message, 'error');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  if (formSubmitted) {
     return (
       <div className="text-center py-10">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
         <h3 className="text-2xl font-bold text-white">Application Submitted!</h3>
-        <p className="text-kala-300 mt-2">Thank you for your interest and payment. An admin will review your details shortly.</p>
+        <p className="text-kala-300 mt-2">Thank you for your interest. An admin will review your details shortly.</p>
         <button onClick={onComplete} className="mt-6 bg-kala-secondary text-kala-900 font-bold py-2 px-4 rounded-lg">Finish</button>
       </div>
     );
   }
 
-  // Step 2: Payment
-  if (step === 'payment') {
-    return (
-      <div className="text-center py-10">
-        <h3 className="text-2xl font-bold text-white mb-2">Final Step: Complete Payment</h3>
-        <p className="text-kala-300 mb-6">Please complete the one-time $10.00 subscription fee to submit your application.</p>
-        {isSubmitting ? (
-          // Loading indicator while submitting to backend after payment
-          <div className="flex flex-col items-center justify-center space-y-4">
-            <Loader2 className="w-12 h-12 animate-spin text-kala-secondary" />
-            <p className="text-kala-300">Processing your registration after payment...</p>
-          </div>
-        ) : (
-          // Render PayPal component
-          <PayPalFiatCheckout
-            amount={10.00} // Fixed subscription amount
-            currency="USD"
-            description={`Service Provider Application Fee for ${formData.serviceName}`}
-            userId={formData.walletAddress} // Pass wallet address if available
-            onSuccess={handlePaymentSuccess} // Pass the handler that submits to backend
-            onError={handlePaymentError}
-          />
-        )}
-        {/* Button to go back to the form */}
-        <button onClick={() => setStep('form_filling')} disabled={isSubmitting} className="mt-4 text-sm text-kala-400 hover:text-white">Back to Form</button>
-        {submitError && <p className="text-red-500 mt-4 text-center">{submitError}</p>}
-      </div>
-    );
-  }
-
-  // Step 1: Form Filling
   return (
-    <form onSubmit={(e) => { e.preventDefault(); mode === 'edit' ? handleSubmit(e) : handleProceedToPayment(); }} className="space-y-6 pt-8">
+    <form onSubmit={(e) => { 
+      e.preventDefault(); 
+      if (mode === 'edit') {
+        handleEditSubmit(e);
+      } else {
+        handleJoinSubmit();
+      }
+    }} className="space-y-6 pt-8">
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Briefcase className="text-purple-400" /> Business Information</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <input required name="serviceName" onChange={handleChange} value={formData.serviceName} placeholder="Service / Company Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
@@ -243,53 +210,16 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
         <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>
       <button 
-        type="button"
-        onClick={handleProceedToPayment}
+        type="submit"
         disabled={isSubmitting}
         className="w-full bg-kala-secondary text-kala-900 font-bold py-4 rounded-xl hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/20 disabled:opacity-50"
       >
         {isSubmitting ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-        Submit Service Provider Application & Proceed to Payment
+        {mode === 'edit' ? 'Save Changes' : 'Submit Service Provider Application'}
       </button>
       {submitError && <p className="text-red-500 mt-4 text-center">{submitError}</p>}
     </form>
   );
-
-  // Original handleSubmit kept for edit mode
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    if (checkContentForViolation(Object.values(formData).join(' '))) {
-      onBlockUser();
-      setIsSubmitting(false);
-      return;
-    }
-
-    try {
-      const response = await fetch('/api/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-
-      if (!response.ok) {
-        const errorData = await parseErrorResponse(response);
-        throw new Error(errorData?.message || errorData?.error || 'Failed to update profile.');
-      }
-
-      notify('Profile updated successfully!', 'success');
-      onComplete();
-    } catch (error) {
-      let message = 'An unknown error occurred.';
-      if (error instanceof Error) {
-          message = error.message;
-      }
-      notify(message, 'error');
-    } finally {
-      setIsSubmitting(false);
-    }
-  }
 };
 
 export default ServiceProviderForm;

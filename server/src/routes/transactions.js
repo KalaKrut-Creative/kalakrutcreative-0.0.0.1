@@ -1,10 +1,9 @@
 const express = require('express');
-const { TransactionType } = require('../generated/client');
+const { PrismaClient, TransactionType } = require('@prisma/client');
 const { sendEmail } = require('../utils/email.js');
-const { getPrisma } = require('../db.js');
 
 const router = express.Router();
-const prismaClient = getPrisma();
+const prismaClient = new PrismaClient();
 const PLATFORM_FEE_PERCENT = 5;
 
 const getPlatformSettlementDetails = () => ({
@@ -217,7 +216,11 @@ router.post('/paypal/create-order', async (req, res) => {
 
     const orderData = await orderResponse.json();
     if (!orderResponse.ok) {
-      return res.status(500).json({ error: 'Failed to create PayPal order.', details: orderData });
+      // SURGICAL CHANGE: Extract the detailed error from PayPal's response.
+      const errorMessage = orderData?.details?.[0]?.description || orderData?.message || 'Failed to create PayPal order.';
+      console.error('PayPal API error during order creation:', JSON.stringify(orderData, null, 2));
+      // Return the detailed error to the client.
+      return res.status(orderResponse.status).json({ error: errorMessage, details: orderData });
     }
 
     return res.status(200).json({
@@ -228,8 +231,10 @@ router.post('/paypal/create-order', async (req, res) => {
       settlement: getPlatformSettlementDetails(),
     });
   } catch (error) {
-    console.error('PayPal create-order error:', error);
-    return res.status(500).json({ error: (error && error.message) || 'Failed to create PayPal order.' });
+    // This block catches server-side errors (e.g., network issues, credential problems).
+    console.error('Server-side error during PayPal order creation:', error);
+    const errorMessage = error?.message || 'Internal server error during order creation.';
+    return res.status(500).json({ error: errorMessage });
   }
 });
 
@@ -256,7 +261,9 @@ router.post('/paypal/capture-order', async (req, res) => {
     });
     const captureData = await captureResponse.json();
     if (!captureResponse.ok) {
-      throw new Error(captureData.message || 'Failed to capture PayPal order.');
+      const errorMessage = captureData?.details?.[0]?.description || captureData?.message || 'Failed to capture PayPal order.';
+      console.error('PayPal API error during order capture:', JSON.stringify(captureData, null, 2));
+      throw new Error(errorMessage);
     }
 
     const capture = captureData?.purchase_units?.[0]?.payments?.captures?.[0];
@@ -279,8 +286,8 @@ router.post('/paypal/capture-order', async (req, res) => {
 
     if (user && user.email) {
         const subject = 'Your Transaction was Successful';
-        const text = `Hello ${user.name}, your transaction of ${amountValue} ${currency} for "${description}" was successful. Transaction ID: ${savedTx.referenceId}`;
-        const html = `<p>Hello ${user.name},</p><p>Your transaction of <strong>${amountValue} ${currency}</strong> for "${description}" was successful.</p><p>Transaction ID: <strong>${savedTx.referenceId}</strong></p>`;
+        const text = `Hello ${user.name}, your transaction of ${amountValue} ${currency} for \"${description}\" was successful. Transaction ID: ${savedTx.referenceId}`;
+        const html = `<p>Hello ${user.name},</p><p>Your transaction of <strong>${amountValue} ${currency}</strong> for \"${description}\" was successful.</p><p>Transaction ID: <strong>${savedTx.referenceId}</strong></p>`;
         await sendEmail(user.email, subject, text, html);
     }
 
@@ -293,12 +300,13 @@ router.post('/paypal/capture-order', async (req, res) => {
 
     if (user && user.email) {
         const subject = 'Your Transaction Failed';
-        const text = `Hello ${user.name}, we're sorry, but your recent transaction for "${description}" could not be completed. Please try again or contact support if the issue persists.`;
-        const html = `<p>Hello ${user.name},</p><p>We're sorry, but your recent transaction for "${description}" could not be completed. Please try again or contact support if the issue persists.</p>`;
+        const text = `Hello ${user.name}, we\'re sorry, but your recent transaction for \"${description}\" could not be completed. Please try again or contact support if the issue persists.`;
+        const html = `<p>Hello ${user.name},</p><p>We\'re sorry, but your recent transaction for \"${description}\" could not be completed. Please try again or contact support if the issue persists.</p>`;
         await sendEmail(user.email, subject, text, html);
     }
-
-    return res.status(500).json({ error: (error && error.message) || 'Failed to capture PayPal order.' });
+    
+    const errorMessage = error?.message || 'Internal server error during order capture.';
+    return res.status(500).json({ error: errorMessage });
   }
 });
 

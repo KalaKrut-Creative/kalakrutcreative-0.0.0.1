@@ -11,31 +11,26 @@ import {
   BrainCircuit,
   Loader2,
   CheckCircle,
-  Navigation, // For location detection
+  Navigation,
 } from 'lucide-react';
-import { checkContentForViolation } from '../services/moderationService'; // Moderation service is kept
-import { searchArtist } from '../services/musicBrainzService'; // MusicBrainz integration is kept
+import { checkContentForViolation } from '../services/moderationService';
+import { searchArtist } from '../services/musicBrainzService';
 import { Artist } from '../data/knowledgeGraphSchema';
 import { API_BASE_URL } from '@/config';
 import { UserRole } from '@/types';
-import PayPalFiatCheckout from './PayPalFiatCheckout'; // Import the enhanced PayPal component
-
-// Define the possible steps for the form
-type FormStep = 'form_filling' | 'payment' | 'submitted';
 
 interface ArtistFormProps {
-  onComplete: () => void; // To signal overall completion
-  onBlockUser: () => void; // For moderation
+  onComplete: () => void;
+  onBlockUser: () => void;
   role: UserRole;
   initialData?: Partial<Artist>;
 }
 
 const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initialData = {}, role }) => {
-  const [step, setStep] = useState<FormStep>('form_filling'); // Start with form filling
-  const [isSubmitting, setIsSubmitting] = useState(false); // For submission loading state
-  const [isDetectingLocation, setIsDetectingLocation] = useState(false); // For location detection loading state
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDetectingLocation, setIsDetectingLocation] = useState(false);
+  const [formSubmitted, setFormSubmitted] = useState(false);
 
-  // formData state holds ALL original fields, plus a new one for payment transaction ID
   const [formData, setFormData] = useState({
     firstName: initialData.firstName || '',
     lastName: initialData.lastName || '',
@@ -50,23 +45,18 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
     equipment: initialData.equipment?.join(', ') || '',
     musicBrainzId: initialData.musicBrainzId || '',
     walletAddress: initialData.walletAddress || '',
-    paymentTransactionId: '', // New field to hold the PayPal transaction ID after payment
   });
 
-  // MusicBrainz search state is kept
   const [musicBrainzSearch, setMusicBrainzSearch] = useState('');
   const [searchResults, setSearchResults] = useState<Artist[]>([]);
   const [selectedArtist, setSelectedArtist] = useState<Artist | null>(null);
-  const [submitError, setSubmitError] = useState<string | null>(null); // Error state for form submission/payment
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  // Effect to pre-fill search if initial data has stage name
   useEffect(() => {
     if (initialData.stageName) {
       setMusicBrainzSearch(initialData.stageName);
     }
   }, [initialData.stageName]);
-
-  // --- All original form helper functions are preserved ---
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -107,9 +97,9 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
     setFormData({
       ...formData,
       stageName: artist.name,
-      bio: artist.bio || formData.bio, // Preserve existing bio if artist bio is empty
+      bio: artist.bio || formData.bio,
       musicBrainzId: artist.id,
-      genres: artist.genres?.join(', ') || formData.genres, // Preserve existing genres if artist genres are empty
+      genres: artist.genres?.join(', ') || formData.genres,
     });
     setSearchResults([]);
   };
@@ -118,61 +108,38 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const parseErrorResponse = async (response: Response) => {
-    const responseText = await response.text();
-    if (!responseText) return {};
-    try {
-      return JSON.parse(responseText);
-    } catch {
-      return { error: responseText };
-    }
-  };
+  const handleSubmit = async () => {
+    setSubmitError(null);
+    setIsSubmitting(true);
 
-  // --- New logic for step management ---
-
-  // Function to handle proceeding from form to payment
-  const handleProceedToPayment = () => {
-    setSubmitError(null); // Clear previous errors
-
-    // --- Perform all original form validations ---
     const requiredFields: (keyof typeof formData)[] = [
       'firstName', 'lastName', 'email', 'stageName', 'location', 'genres', 'bio'
     ];
     const missingFields = requiredFields.filter(field => !formData[field]);
     if (missingFields.length > 0) {
       setSubmitError(`Please fill out all required fields: ${missingFields.join(', ')}.`);
+      setIsSubmitting(false);
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
       setSubmitError('Please enter a valid email address.');
+      setIsSubmitting(false);
       return;
     }
-    // Moderation check
     if (checkContentForViolation(Object.values(formData).join(' '))) {
-      onBlockUser(); // Call the block user function if violation detected
+      onBlockUser();
+      setIsSubmitting(false);
       return;
     }
-    // --- If all validations pass, proceed to payment step ---
-    setStep('payment');
-  };
 
-  // Function to handle successful PayPal payment
-  const handlePaymentSuccess = async (paymentData: any) => {
-    setIsSubmitting(true);
-    setSubmitError(null);
-
-    // Construct the final payload including all original form data AND payment info
     const finalPayload = {
-      ...formData, // Contains all original form data
-      // Add payment details from PayPal
-      paymentTransactionId: paymentData?.transaction?.referenceId || paymentData?.orderId || 'N/A',
-      // Ensure other fields are correctly formatted for backend submission
+      ...formData,
       name: `${formData.firstName} ${formData.lastName}`.trim(),
       email: formData.email,
       location: formData.location,
       walletAddress: formData.walletAddress,
-      role: role, // Ensure role is passed
+      role: role,
       ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
       genres: formData.genres.split(',').map(s => s.trim()).filter(Boolean),
       skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
@@ -189,77 +156,32 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || errorData.message || 'Failed to submit application after payment.');
+        throw new Error(errorData.error || errorData.message || 'Failed to submit application.');
       }
 
-      // If submission to backend is successful, move to the submitted step
-      setStep('submitted');
+      setFormSubmitted(true);
 
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unknown error occurred.';
-      // Provide a clear error message including the transaction ID for support
-      setSubmitError(`${message} Your payment was successful, but the final submission failed. Please contact support with transaction ID: ${finalPayload.paymentTransactionId}`);
-      // Optionally, revert to form_filling or keep on payment step to allow retry
-      setStep('form_filling'); // Revert to form to allow user to re-attempt or correct data
+      setSubmitError(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // Function to handle PayPal payment errors
-  const handlePaymentError = (error: string) => {
-    setSubmitError(`Payment Error: ${error}. Please try again.`);
-    setStep('form_filling'); // Revert to form step to allow retry
-  };
-
-  // --- Render logic based on current step ---
-
-  // Step 3: Submitted confirmation
-  if (step === 'submitted') {
+  if (formSubmitted) {
     return (
       <div className="text-center py-10">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
         <h3 className="text-2xl font-bold text-white">Application Submitted!</h3>
-        <p className="text-kala-300 mt-2">Thank you for your interest and payment. An admin will review your details shortly.</p>
+        <p className="text-kala-300 mt-2">Thank you for your interest. An admin will review your details shortly.</p>
         <button onClick={onComplete} className="mt-6 bg-kala-secondary text-kala-900 font-bold py-2 px-4 rounded-lg">Finish</button>
       </div>
     );
   }
 
-  // Step 2: Payment
-  if (step === 'payment') {
-    return (
-      <div className="text-center py-10">
-        <h3 className="text-2xl font-bold text-white mb-2">Final Step: Complete Payment</h3>
-        <p className="text-kala-300 mb-6">Please complete the one-time $10.00 subscription fee to submit your application.</p>
-        {isSubmitting ? (
-          // Loading indicator while submitting to backend after payment
-          <div className="flex flex-col items-center justify-center space-y-4">
-            <Loader2 className="w-12 h-12 animate-spin text-kala-secondary" />
-            <p className="text-kala-300">Processing your registration after payment...</p>
-          </div>
-        ) : (
-          // Render PayPal component
-          <PayPalFiatCheckout
-            amount={10.00} // Fixed subscription amount
-            currency="USD"
-            description={`Artist Application Fee for ${formData.firstName} ${formData.lastName}`}
-            userId={formData.walletAddress} // Pass wallet address if available
-            onSuccess={handlePaymentSuccess} // Pass the handler that submits to backend
-            onError={handlePaymentError}
-          />
-        )}
-        {/* Button to go back to the form */}
-        <button onClick={() => setStep('form_filling')} disabled={isSubmitting} className="mt-4 text-sm text-kala-400 hover:text-white">Back to Form</button>
-        {submitError && <p className="text-red-500 mt-4 text-center">{submitError}</p>}
-      </div>
-    );
-  }
-
-  // Step 1: Form Filling - Render all original form fields
   return (
     <div className="space-y-6 pt-8">
-      {/* --- Knowledge Graph Link (Preserved) --- */}
       <div>
         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
           <BrainCircuit className="text-kala-secondary w-5 h-5" /> Knowledge Graph Link (Optional)
@@ -314,7 +236,6 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
         </div>
       )}
 
-      {/* --- Legal Name & Contact (Preserved) --- */}
       <div>
         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
           <User className="text-kala-secondary w-5 h-5" /> Legal Name & Contact
@@ -341,7 +262,6 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
 
       <div className="border-t border-kala-700/50"></div>
 
-      {/* --- Creative Profile (Preserved) --- */}
       <div>
         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
           <Music className="text-purple-400 w-5 h-5" /> Creative Profile
@@ -381,7 +301,6 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
 
       <div className="border-t border-kala-700/50"></div>
 
-      {/* --- Professional Details (Preserved) --- */}
       <div>
         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
           <Briefcase className="text-green-400 w-5 h-5" /> Professional Details
@@ -416,18 +335,15 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
         </div>
       </div>
 
-      {/* --- Submit Button Logic --- */}
-      {/* This button now controls the step transition */}
       <button
         type="button"
-        onClick={handleProceedToPayment} // Calls the function that validates and moves to payment
+        onClick={handleSubmit}
         disabled={isSubmitting}
         className="w-full bg-kala-secondary text-kala-900 font-bold py-4 rounded-xl hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-cyan-900/20 disabled:opacity-50 disabled:cursor-not-allowed"
       >
-        Submit Application & Proceed to Payment
+        {isSubmitting ? <Loader2 className="w-6 h-6 animate-spin" /> : 'Submit Application'}
       </button>
 
-      {/* Display submission errors */}
       {submitError && <p className="text-red-500 mt-4 text-center">{submitError}</p>}
     </div>
   );

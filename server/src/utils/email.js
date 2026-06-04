@@ -1,4 +1,5 @@
 const sgMail = require('@sendgrid/mail');
+const { EmailStatus } = require('@prisma/client');
 const { getPrisma } = require('../db');
 const prisma = getPrisma();
 
@@ -115,6 +116,7 @@ async function sendEmail(to, subject, text, html, { emailType, retries = 3 } = {
       sender: from.email,
       subject: subject,
       emailType: emailType, // Log the template type
+      status: EmailStatus.PENDING, // Use the enum
     },
   });
   const logId = emailLog.id;
@@ -123,7 +125,7 @@ async function sendEmail(to, subject, text, html, { emailType, retries = 3 } = {
     const errorMsg = 'SendGrid API Key not configured. Email sending is disabled.';
     await prisma.emailLog.update({
       where: { id: logId },
-      data: { status: 'FAILED', error: errorMsg },
+      data: { status: EmailStatus.FAILED, error: errorMsg }, // Use the enum
     });
     console.error(`Email to ${to} not sent. ${errorMsg}`);
     return { success: false, error: errorMsg, logId };
@@ -131,7 +133,7 @@ async function sendEmail(to, subject, text, html, { emailType, retries = 3 } = {
 
   const msg = {
     to,
-    from,
+    from: from, // Use the object from parseSender
     subject,
     text,
     html,
@@ -144,7 +146,7 @@ async function sendEmail(to, subject, text, html, { emailType, retries = 3 } = {
       await prisma.emailLog.update({
         where: { id: logId },
         data: { 
-          status: 'SENT',
+          status: EmailStatus.SENT, // Use the enum
           sentAt: new Date(),
         },
       });
@@ -160,7 +162,7 @@ async function sendEmail(to, subject, text, html, { emailType, retries = 3 } = {
         
         await prisma.emailLog.update({
           where: { id: logId },
-          data: { status: 'FAILED', error: providerMessage },
+          data: { status: EmailStatus.FAILED, error: providerMessage }, // Use the enum
         });
         return { success: false, error: providerMessage, logId };
       }
