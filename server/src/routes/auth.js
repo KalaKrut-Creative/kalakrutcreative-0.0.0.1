@@ -3,10 +3,9 @@ const { Router } = require('express');
 const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
 const { getPrisma } = require('../db');
-// const { sendEmail } = require('../utils/email.js'); // No longer directly used, prefer notificationService
 const notificationService = require('../services/notificationService');
-
 
 const router = Router();
 const prisma = getPrisma();
@@ -171,14 +170,30 @@ router.post('/set-password', async (req, res) => {
         return res.status(401).json({ error: 'Invalid credentials or user not activated.' });
       }
   
+      if (!user.password) {
+        return res.status(401).json({ error: 'Password not set for this account. Please use the set password link.' });
+      }
+
       const isPasswordValid = await bcrypt.compare(password, user.password);
   
       if (!isPasswordValid) {
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
   
-      // TODO: Implement session management (e.g., JWT)
-      res.json({ message: 'Login successful.', user });
+      const token = jwt.sign(
+        { userId: user.id, email: user.email, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: '24h' }
+      );
+
+      const { password: _, ...userWithoutPassword } = user;
+
+      res.json({
+        message: 'Login successful.',
+        token,
+        user: userWithoutPassword
+      });
+
     } catch (error) {
       console.error('Login error:', error);
       res.status(500).json({ error: 'Internal server error.' });
@@ -196,13 +211,11 @@ router.post('/set-password', async (req, res) => {
     try {
       const user = await prisma.user.findUnique({ where: { email } });
   
-      // Only send a password reset if the user exists and is fully active.
-      // This prevents this flow from being triggered for new users who haven't set their password yet.
       if (user && user.status === 'ACTIVE') {
         const token = crypto.randomBytes(32).toString('hex');
         const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
         const expiration = new Date();
-        expiration.setHours(expiration.getHours() + 1); // 1-hour expiry
+        expiration.setHours(expiration.getHours() + 1);
   
         await prisma.passwordResetToken.create({
           data: {
@@ -214,39 +227,6 @@ router.post('/set-password', async (req, res) => {
   
         const resetLink = `${process.env.FRONTEND_URL}/auth/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
 
-        /* PREVIOUS IMPLEMENTATION - DEACTIVATED
-        const emailTemplate = await prisma.emailTemplate.findUnique({
-            where: { type: 'PASSWORD_RESET' },
-        });
-
-        if (!emailTemplate) {
-            console.error('Password reset email template not found. Cannot send email.');
-        } else {
-          const subject = emailTemplate.subject;
-          let html = emailTemplate.body;
-          html = html.replace(/{{name}}/g, user.name);
-          html = html.replace(/{{link}}/g, resetLink); 
-          html = html.replace(/{{resetLink}}/g, resetLink); // Fallback for resetLink
-
-          const text = `Hello ${user.name}, we received a password reset request for your KalaKrut account. Please visit the following link to reset your password. This link is valid for the next hour: ${resetLink}. If you did not request this, please ignore this email.`;
-  
-          const emailResult = await sendEmail(
-            email,
-            process.env.SENDGRID_FROM_EMAIL, // This was the source of the bug
-            subject,
-            text,
-            html
-          );
-
-          if (emailResult?.success) {
-            console.log(`Password reset email sent successfully to ${email}.`);
-          } else {
-            console.error(`Failed to send password reset email to ${email}:`, emailResult?.error);
-          }
-        }
-        */
-
-        // Refactored to use centralized notification service
         const emailResult = await notificationService.sendPasswordResetEmail(user, resetLink);
 
         if (emailResult?.success) {
@@ -256,7 +236,6 @@ router.post('/set-password', async (req, res) => {
         }
       }
   
-      // Always return a generic message to prevent leaking information about which emails are registered.
       res.json({ message: 'If an account with that email exists and is active, a password reset link has been sent.' });
     } catch (error) {
       console.error('Forgot password error:', error);
@@ -306,5 +285,39 @@ router.post('/set-password', async (req, res) => {
       res.status(500).json({ error: 'Internal server error.' });
     }
   });
+
+// Temporary route to generate an admin token for testing
+router.get('/temp-admin-token', async (req, res) => {
+  try {
+    const adminUser = await prisma.user.findFirst({
+      where: {
+        role: 'ADMIN'
+      },
+      orderBy: {
+        createdAt: 'asc'
+      }
+    });
+
+    if (!adminUser) {
+      return res.status(404).json({ error: 'No ADMIN user found in the database. Please ensure at least one admin user exists.' });
+    }
+
+    const token = jwt.sign(
+      { userId: adminUser.id, email: adminUser.email, role: adminUser.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    res.json({ 
+      message: 'Temporary admin token generated successfully.',
+      token,
+      user: { id: adminUser.id, email: adminUser.email, role: adminUser.role }
+    });
+
+  } catch (error) {
+    console.error('Error generating temp admin token:', error);
+    res.status(500).json({ error: 'Could not generate admin token.', details: error.message });
+  }
+});
 
 module.exports = router;

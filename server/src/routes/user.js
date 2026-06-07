@@ -1,6 +1,8 @@
 const express = require('express');
 const { PrismaClient, UserRole } = require('@prisma/client');
 const { z } = require('zod');
+const crypto = require('crypto');
+const notificationService = require('../services/notificationService.js');
 
 const router = express.Router();
 const prismaClient = new PrismaClient();
@@ -260,5 +262,6 @@ router.delete('/:id', async (req, res) => {
     res.status(500).json({ error: 'Failed to delete user' });
   }
 });
+
 
 module.exports = router;

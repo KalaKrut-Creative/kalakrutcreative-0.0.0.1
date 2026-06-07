@@ -1,9 +1,11 @@
 const { sendTemplatedEmail } = require('../utils/email');
+const { getPrisma } = require('../db'); // Added for DB access
+const crypto = require('crypto'); // Added for token generation
+
+const prisma = getPrisma();
 
 /**
  * A centralized service for sending all transactional emails.
- * Each function is a lightweight wrapper around the sendTemplatedEmail utility,
- * ensuring that all emails are sent and logged consistently.
  */
 const notificationService = {
 
@@ -14,7 +16,7 @@ const notificationService = {
             name: user.name,
             role: String(user.role || '').toLowerCase().replace(/_/g, ' '),
             link: setPasswordLink,
-        });
+        }, user.id);
     },
 
     sendDenialEmail(joinRequest) {
@@ -27,7 +29,68 @@ const notificationService = {
         return sendTemplatedEmail(user.email, 'PASSWORD_RESET', {
             name: user.name,
             resetLink,
+        }, user.id);
+    },
+
+    /**
+     * Retries sending an email based on its log ID.
+     * This is the core logic for the new admin 'resend' feature.
+     */
+    async retryEmail(logId) {
+        console.log(`[Retry] Attempting to retry email for log ID: ${logId}`);
+        const originalLog = await prisma.emailLog.findUnique({
+            where: { id: logId },
         });
+
+        if (!originalLog) {
+            console.error(`[Retry Failed] EmailLog with ID: ${logId} not found.`);
+            return { success: false, error: 'Email log not found.' };
+        }
+
+        // --- SPECIAL CASE: Welcome Email ---
+        // We must generate a new password reset token for security.
+        if (originalLog.emailType === 'ACCOUNT_ACTIVATION') {
+            console.log(`[Retry] Detected special case: ACCOUNT_ACTIVATION for ${originalLog.recipient}`);
+            const user = await prisma.user.findUnique({ where: { email: originalLog.recipient } });
+            if (!user) {
+                console.error(`[Retry Failed] User ${originalLog.recipient} not found for welcome email retry.`);
+                return { success: false, error: 'Original user not found.' };
+            }
+
+            // Generate a new, secure token and link
+            const token = crypto.randomBytes(32).toString('hex');
+            const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+            const expiration = new Date();
+            expiration.setHours(expiration.getHours() + 24);
+
+            await prisma.passwordResetToken.create({
+                data: {
+                    identifier: user.email,
+                    token: hashedToken,
+                    expires: expiration,
+                },
+            });
+            console.log(`[Retry] Created new password reset token for ${user.email}`);
+
+            const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(user.email)}`;
+            
+            // Resend the email using the original function but with the new link
+            return this.sendWelcomeEmail(user, setPasswordLink);
+        }
+
+        // --- GENERIC CASE: All other emails ---
+        // For other emails, we can typically reuse the original template data.
+        console.log(`[Retry] Processing generic retry for email type: ${originalLog.emailType}`);
+        
+        const recipient = originalLog.recipient;
+        const emailType = originalLog.emailType;
+        const templateData = originalLog.templateData || {};
+        const userId = originalLog.userId;
+
+        // We call the generic sender directly, as the service functions are just wrappers
+        const result = await sendTemplatedEmail(recipient, emailType, templateData, userId);
+
+        return result;
     },
 
     // --- Proposals ---
@@ -37,15 +100,16 @@ const notificationService = {
             name: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
-        });
+        }, user.id);
     },
 
+    // ... (rest of the original service functions) ...
     sendProposalApproved(user, proposal) {
         return sendTemplatedEmail(user.email, 'PROPOSAL_APPROVED', {
             name: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
-        });
+        }, user.id);
     },
 
     sendProposalRejected(user, proposal) {
@@ -53,16 +117,14 @@ const notificationService = {
             name: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
-        });
+        }, user.id);
     },
-
-    // --- Bookings ---
 
     sendUrgentBookingSubmitted(requester, artist) {
         return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_SUBMITTED', {
             requesterName: requester.name,
             artistName: artist.name,
-        });
+        }, requester.id);
     },
 
     sendUrgentBookingRequestReceived(artist, requester, booking) {
@@ -70,7 +132,7 @@ const notificationService = {
             artistName: artist.name,
             requesterName: requester.name,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
-        });
+        }, artist.id);
     },
 
     sendUrgentBookingApproved(requester, booking) {
@@ -79,7 +141,7 @@ const notificationService = {
             artistName: booking.artistName,
             eventName: booking.eventType,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
-        });
+        }, requester.id);
     },
 
     sendUrgentBookingRejected(requester, booking) {
@@ -88,35 +150,31 @@ const notificationService = {
             artistName: booking.artistName,
             eventName: booking.eventType,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
-        });
+        }, requester.id);
     },
-
-    // --- DAO ---
 
     sendDaoProposalSubmitted(user, proposal) {
         return sendTemplatedEmail(user.email, 'DAO_PROPOSAL_SUBMITTED', {
             proposerName: user.name,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
-        });
+        }, user.id);
     },
 
     sendDaoProposalResult(user, proposal) {
         return sendTemplatedEmail(user.email, 'DAO_PROPOSAL_RESULT', {
-            status: proposal.status, // e.g., 'EXECUTED', 'DEFEATED'
+            status: proposal.status,
             proposalTitle: proposal.title,
             proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
-        });
+        }, user.id);
     },
-
-    // --- Subscriptions & Payments ---
 
     sendLeadGeniusAiSubscriptionSuccess(user, details) {
         return sendTemplatedEmail(user.email, 'LEADGENIUSAI_SUBSCRIPTION_SUCCESS', {
             name: user.name,
             transactionId: details.transactionId,
             nextBillingDate: details.nextBillingDate,
-        });
+        }, user.id);
     },
 
     sendRosterSubscriptionSuccess(user, details) {
@@ -124,7 +182,7 @@ const notificationService = {
             name: user.name,
             transactionId: details.transactionId,
             nextBillingDate: details.nextBillingDate,
-        });
+        }, user.id);
     },
 
     sendDaoMembershipSuccess(user, details) {
@@ -132,7 +190,7 @@ const notificationService = {
             name: user.name,
             transactionId: details.transactionId,
             nextBillingDate: details.nextBillingDate,
-        });
+        }, user.id);
     },
 
     sendPaypalPaymentSuccess(user, paymentDetails) {
@@ -141,7 +199,7 @@ const notificationService = {
             itemDescription: paymentDetails.itemDescription,
             amount: paymentDetails.amount,
             paypalOrderId: paymentDetails.paypalOrderId,
-        });
+        }, user.id);
     },
 
     sendWalletTransactionConfirmed(user, txDetails) {
@@ -150,16 +208,14 @@ const notificationService = {
             transactionType: txDetails.type,
             transactionHash: txDetails.hash,
             explorerLink: `${process.env.BLOCKCHAIN_EXPLORER_URL}/tx/${txDetails.hash}`,
-        });
+        }, user.id);
     },
-
-    // --- Marketplace ---
 
     sendMarketplaceItemSubmitted(seller, item) {
         return sendTemplatedEmail(seller.email, 'MARKETPLACE_ITEM_SUBMITTED', {
             sellerName: seller.name,
             itemName: item.title,
-        });
+        }, seller.id);
     },
 
     sendMarketplaceItemForApproval(admin, seller, item) {
@@ -167,7 +223,7 @@ const notificationService = {
             sellerName: seller.name,
             itemName: item.title,
             itemLink: `${process.env.FRONTEND_URL}/admin/marketplace/${item.id}`,
-        });
+        }, admin.id);
     },
 
     sendMarketplaceItemApproved(seller, item) {
@@ -175,7 +231,7 @@ const notificationService = {
             sellerName: seller.name,
             itemName: item.title,
             itemLink: `${process.env.FRONTEND_URL}/marketplace/${item.id}`,
-        });
+        }, seller.id);
     },
 
     sendMarketplaceItemRejected(seller, item, rejectionReason) {
@@ -183,17 +239,15 @@ const notificationService = {
             sellerName: seller.name,
             itemName: item.title,
             rejectionReason: rejectionReason,
-        });
+        }, seller.id);
     },
-
-    // --- Events & Tickets ---
 
     sendEventCreated(user, event) {
         return sendTemplatedEmail(user.email, 'EVENT_CREATED', {
             userName: user.name,
             eventName: event.name,
             eventLink: `${process.env.FRONTEND_URL}/events/${event.id}`,
-        });
+        }, user.id);
     },
 
     sendEventTicketPurchased(buyer, ticket, event) {
@@ -202,7 +256,7 @@ const notificationService = {
             eventName: event.name,
             ticketId: ticket.id,
             eventLink: `${process.env.FRONTEND_URL}/events/${event.id}`,
-        });
+        }, buyer.id);
     },
 
     sendEventTicketSold(organizer, buyer, event) {
@@ -210,10 +264,8 @@ const notificationService = {
             organizerName: organizer.name,
             buyerName: buyer.name,
             eventName: event.name,
-        });
+        }, organizer.id);
     },
-
-    // --- NFTs ---
 
     sendNftMinted(user, nft) {
         return sendTemplatedEmail(user.email, 'NFT_MINTED', {
@@ -221,7 +273,7 @@ const notificationService = {
             nftName: nft.name,
             transactionHash: nft.txHash,
             transactionLink: `${process.env.BLOCKCHAIN_EXPLORER_URL}/tx/${nft.txHash}`,
-        });
+        }, user.id);
     },
 
     sendNftTransfer(recipient, sender, nft) {
@@ -231,16 +283,14 @@ const notificationService = {
             nftName: nft.name,
             transactionHash: nft.txHash,
             transactionLink: `${process.env.BLOCKCHAIN_EXPLORER_URL}/tx/${nft.txHash}`,
-        });
+        }, recipient.id);
     },
-
-    // --- Smart Contracts ---
 
     sendContractFactoryCreated(admin, factory) {
         return sendTemplatedEmail(admin.email, 'CONTRACT_FACTORY_CREATED', {
             factoryName: factory.name,
             factoryDescription: factory.description,
-        });
+        }, admin.id);
     },
 
     sendSmartContractDeployed(admin, contract, factory) {
@@ -249,9 +299,8 @@ const notificationService = {
             contractAddress: contract.address,
             contractVersion: contract.version,
             factoryName: factory.name,
-        });
+        }, admin.id);
     },
-
 };
 
 module.exports = notificationService;

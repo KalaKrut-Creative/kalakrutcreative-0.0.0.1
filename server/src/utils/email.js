@@ -158,7 +158,7 @@ async function sendEmail(to, subject, text, html, { emailType, retries = 3 } = {
         if (error.response?.body?.errors) {
             providerMessage = error.response.body.errors.map(e => e.message).join('; ');
         }
-        console.error(`All retries failed for email to ${to}. (Log ID: ${logId})`);
+        console.error(`All retries failed for email to ${to}. Provider response: ${providerMessage} (Log ID: ${logId})`);
         
         await prisma.emailLog.update({
           where: { id: logId },

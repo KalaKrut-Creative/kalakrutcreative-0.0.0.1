@@ -46,7 +46,8 @@ const rosterMemberRouter = require('./routes/roster-member.js');
 const walletRouter = require('./routes/wallet.js');
 const venuesRouter = require('./routes/venues.js');
 const aiRouter = require('./routes/ai.js');
-const leadgenRouter = require('./routes/leadgen.js'); // FIXED: Import the leadgen router
+const leadgenRouter = require('./routes/leadgen.js'); 
+const notificationRouter = require('./routes/notifications.js');
 
 const app = express();
 app.set('trust proxy', 2);
@@ -115,6 +116,7 @@ app.use('/api/wallet', walletRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/leadgen', leadgenRouter);
+app.use('/api/notifications', notificationRouter);
 
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });
