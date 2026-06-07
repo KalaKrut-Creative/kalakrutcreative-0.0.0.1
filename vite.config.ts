@@ -39,9 +39,12 @@ export default defineConfig(({ mode }) => {
       port: 9000,
       allowedHosts: true,
       hmr: {
-        overlay: false,
+        // The `protocol` needs to be 'wss' for the secure WebSocket connection
+        // used by the cloud workstation's proxy.
+        protocol: 'wss',
+        // The `clientPort` should be 443, the standard port for HTTPS,
+        // as the connection is made to the public-facing proxy.
         clientPort: 443,
-        path: 'edge/v1/ws',
       },
       headers: {
         'Access-Control-Allow-Origin': '*',
