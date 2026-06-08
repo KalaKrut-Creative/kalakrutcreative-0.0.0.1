@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
@@ -9,14 +10,14 @@ interface SponsorFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<SponsorProfile>;
+  walletAddress?: string;
   mode?: 'join' | 'edit';
 }
 
 const SponsorForm: React.FC<SponsorFormProps> = ({ 
   onComplete, 
   onBlockUser, 
-  initialData = {}, 
+  walletAddress,
   mode = 'join', 
   role
 }) => {
@@ -27,19 +28,23 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
-    sponsorName: initialData.user?.name || '',
-    contactPerson: initialData.user?.name || '',
-    email: initialData.user?.email || '',
+    sponsorName: '',
+    contactPerson: '',
+    email: '',
     phone: '',
-    website: initialData.website || '',
+    website: '',
     location: '',
-    sponsorshipInterests: initialData.focusAreas?.join(', ') || '',
+    sponsorshipInterests: '',
     budgetRange: '',
-    walletAddress: initialData.user?.walletAddress || '',
+    walletAddress: walletAddress || '',
     sponsorType: 'Individual',
-    companyName: initialData.companyName || '',
+    companyName: '',
     companyRegistrationDetails: '',
   });
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+  }, [walletAddress]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -207,7 +212,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
                 {isDetectingLocation ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
             </button>
         </div>
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
         {(formData.sponsorType === 'Company' || formData.sponsorType === 'Trust') &&
             <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company/Trust Registration Details (e.g. Reg. No, Address)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         }

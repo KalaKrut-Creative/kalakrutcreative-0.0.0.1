@@ -1,22 +1,23 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { Wrench, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
-import { UserRole, ServiceProviderProfile } from '@/types';
+import { UserRole } from '@/types';
 
 interface ServiceProviderFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<ServiceProviderProfile>;
+  walletAddress?: string;
   mode?: 'join' | 'edit';
 }
 
 const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({ 
   onComplete, 
   onBlockUser, 
-  initialData = {}, 
+  walletAddress,
   mode = 'join', 
   role
 }) => {
@@ -27,18 +28,22 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
-    serviceName: initialData.user?.name || '',
-    contactPerson: initialData.user?.name || '',
-    email: initialData.user?.email || '',
-    location: initialData.user?.location || '',
-    walletAddress: initialData.user?.walletAddress || '',
-    servicesOffered: initialData.serviceType || '',
+    serviceName: '',
+    contactPerson: '',
+    email: '',
+    location: '',
+    walletAddress: walletAddress || '',
+    servicesOffered: '',
     phone: '',
     website: '',
     portfolioUrl: '',
     companyName: '',
     companyRegistrationDetails: '',
   });
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+  }, [walletAddress]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -207,7 +212,7 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <textarea required name="servicesOffered" rows={4} onChange={handleChange} value={formData.servicesOffered} placeholder="List of Services Offered (e.g., Sound Engineering, Lighting, Visual Effects)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="portfolioUrl" onChange={handleChange} value={formData.portfolioUrl} placeholder="Portfolio URL (e.g., Dribbble, Behance)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
       </div>
       <button 
         type="submit"

@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import {
   User,
@@ -23,28 +24,28 @@ interface ArtistFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<Artist>;
+  walletAddress?: string;
 }
 
-const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initialData = {}, role }) => {
+const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, walletAddress }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
 
   const [formData, setFormData] = useState({
-    firstName: initialData.firstName || '',
-    lastName: initialData.lastName || '',
-    email: initialData.email || '',
-    stageName: initialData.stageName || '',
-    location: initialData.location || '',
-    genres: initialData.genres?.join(', ') || '',
-    bio: initialData.bio || '',
-    portfolioUrl: initialData.portfolioUrl || '',
-    ratePerGig: initialData.ratePerGig || '',
-    skills: initialData.skills?.join(', ') || '',
-    equipment: initialData.equipment?.join(', ') || '',
-    musicBrainzId: initialData.musicBrainzId || '',
-    walletAddress: initialData.walletAddress || '',
+    firstName: '',
+    lastName: '',
+    email: '',
+    stageName: '',
+    location: '',
+    genres: '',
+    bio: '',
+    portfolioUrl: '',
+    ratePerGig: '',
+    skills: '',
+    equipment: '',
+    musicBrainzId: '',
+    walletAddress: walletAddress || '',
   });
 
   const [musicBrainzSearch, setMusicBrainzSearch] = useState('');
@@ -53,10 +54,8 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialData.stageName) {
-      setMusicBrainzSearch(initialData.stageName);
-    }
-  }, [initialData.stageName]);
+    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+  }, [walletAddress]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -330,7 +329,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, initia
           </div>
           <div className="md:col-span-2">
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
-            <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="0x... (Optional)" />
+            <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="0x..." readOnly />
           </div>
         </div>
       </div>

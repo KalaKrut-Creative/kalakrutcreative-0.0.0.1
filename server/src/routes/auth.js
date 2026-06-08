@@ -114,46 +114,56 @@ router.get('/github/callback', async (req, res) => {
 // Set Password (for new users)
 router.post('/set-password', async (req, res) => {
     const { email, token, password } = req.body;
-  
+
     if (!email || !token || !password) {
-      return res.status(400).json({ error: 'Email, token, and password are required.' });
+        return res.status(400).json({ error: 'Email, token, and password are required.' });
     }
-  
+
     try {
-      const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-  
-      const passwordResetToken = await prisma.passwordResetToken.findFirst({
-        where: {
-          token: hashedToken,
-          identifier: email,
-          expires: { gt: new Date() },
-        },
-      });
-  
-      if (!passwordResetToken) {
-        return res.status(400).json({ error: 'Invalid or expired password reset token.' });
-      }
-  
-      const hashedPassword = await bcrypt.hash(password, 10);
-  
-      await prisma.user.update({
-        where: { email },
-        data: {
-          password: hashedPassword,
-          status: 'ACTIVE',
-        },
-      });
-  
-      await prisma.passwordResetToken.deleteMany({
-        where: { identifier: email },
-      });
-  
-      res.json({ message: 'Password has been set successfully.' });
+        const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+        // Use a transaction to ensure atomicity
+        const result = await prisma.$transaction(async (tx) => {
+            const passwordResetToken = await tx.passwordResetToken.findFirst({
+                where: {
+                    token: hashedToken,
+                    identifier: email,
+                    expires: { gt: new Date() },
+                },
+            });
+
+            if (!passwordResetToken) {
+                throw new Error('Invalid or expired password reset token.');
+            }
+
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            const updatedUser = await tx.user.update({
+                where: { email },
+                data: {
+                    password: hashedPassword,
+                    status: 'ACTIVE', // Explicitly set status to ACTIVE
+                },
+            });
+
+            await tx.passwordResetToken.deleteMany({
+                where: { identifier: email },
+            });
+
+            return updatedUser;
+        });
+
+        res.json({ message: 'Password has been set successfully. You can now log in.' });
+
     } catch (error) {
-      console.error('Error setting password:', error);
-      res.status(500).json({ error: 'Internal server error.' });
+        console.error('Error setting password:', error);
+        // Distinguish between client and server errors
+        if (error.message.includes('token')) {
+            return res.status(400).json({ error: error.message });
+        }
+        res.status(500).json({ error: 'Internal server error.' });
     }
-  });
+});
   
   // Login
   router.post('/login', async (req, res) => {

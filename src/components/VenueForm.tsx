@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
@@ -9,14 +10,14 @@ interface VenueFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<VenueProfile>;
+  walletAddress?: string;
   mode?: 'join' | 'edit';
 }
 
 const VenueForm: React.FC<VenueFormProps> = ({ 
   onComplete, 
   onBlockUser, 
-  initialData = {}, 
+  walletAddress,
   mode = 'join', 
   role
 }) => {
@@ -27,20 +28,24 @@ const VenueForm: React.FC<VenueFormProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
-    venueName: initialData.user?.name || '',
-    email: initialData.user?.email || '',
-    phone: initialData.user?.phone || '',
-    website: initialData.website || '',
-    capacity: initialData.capacity || '',
+    venueName: '',
+    email: '',
+    phone: '',
+    website: '',
+    capacity: '',
     venueType: '',
-    location: initialData.location || '',
-    walletAddress: initialData.user?.walletAddress || '',
-    instagram: initialData.user?.instagram || '',
-    x: initialData.user?.x || '',
+    location: '',
+    walletAddress: walletAddress || '',
+    instagram: '',
+    x: '',
     companyName: '', 
     companyRegistrationDetails: '', 
-    amenities: initialData.amenities?.join(', ') || '',
+    amenities: '',
   });
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+  }, [walletAddress]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -209,7 +214,7 @@ const VenueForm: React.FC<VenueFormProps> = ({
       <div className="border-t border-kala-700/50"></div>
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Globe className="text-green-400" /> Digital Presence</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
         <input name="instagram" onChange={handleChange} value={formData.instagram} placeholder="Instagram Handle" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="x" onChange={handleChange} value={formData.x} placeholder="X (Twitter) Handle" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>

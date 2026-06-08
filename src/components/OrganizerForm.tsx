@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { User, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
@@ -9,14 +10,14 @@ interface OrganizerFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<OrganizerProfile>;
+  walletAddress?: string;
   mode?: 'join' | 'edit';
 }
 
 const OrganizerForm: React.FC<OrganizerFormProps> = ({ 
   onComplete, 
   onBlockUser, 
-  initialData = {}, 
+  walletAddress,
   mode = 'join', 
   role
 }) => {
@@ -27,17 +28,21 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState({
-    organizerName: initialData.user?.name || '',
-    email: initialData.user?.email || '',
+    organizerName: '',
+    email: '',
     phone: '', 
     website: '', 
-    location: initialData.user?.location || '',
-    previousEvents: initialData.pastEvents?.join(', ') || '',
+    location: '',
+    previousEvents: '',
     organizerType: '', 
-    companyName: initialData.organization || '',
+    companyName: '',
     companyRegistrationDetails: '', 
-    walletAddress: initialData.user?.walletAddress || '',
+    walletAddress: walletAddress || '',
   });
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+  }, [walletAddress]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -198,7 +203,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
             </button>
         </div>
         <input name="organizerType" onChange={handleChange} value={formData.organizerType} placeholder="Organizer Type (e.g., Collective, Individual)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
         <textarea required name="previousEvents" rows={4} onChange={handleChange} value={formData.previousEvents} placeholder="Notable Past Events (Please list up to 3)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>
       <div className="border-t border-kala-700/50"></div>

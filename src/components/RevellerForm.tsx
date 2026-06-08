@@ -1,22 +1,23 @@
-import React, { useState } from 'react';
+
+import React, { useState, useEffect } from 'react';
 import { Star, Mail, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
-import { UserRole, RevellerProfile } from '@/types';
+import { UserRole } from '@/types';
 
 interface RevellerFormProps {
   onComplete: () => void;
   onBlockUser: () => void;
   role: UserRole;
-  initialData?: Partial<RevellerProfile>;
+  walletAddress?: string;
   mode?: 'join' | 'edit';
 }
 
 const RevellerForm: React.FC<RevellerFormProps> = ({ 
   onComplete, 
   onBlockUser, 
-  initialData = {}, 
+  walletAddress,
   mode = 'join', 
   role
 }) => {
@@ -27,12 +28,16 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
-    name: initialData.user?.name || '',
-    email: initialData.user?.email || '',
-    location: initialData.user?.location || '',
+    name: '',
+    email: '',
+    location: '',
     interests: '', 
-    walletAddress: initialData.user?.walletAddress || '',
+    walletAddress: walletAddress || '',
   });
+
+  useEffect(() => {
+    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+  }, [walletAddress]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -194,7 +199,7 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
             </button>
         </div>
         <input name="interests" onChange={handleChange} value={formData.interests} placeholder="Your Interests (e.g., Techno, Live Music, Art)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
       </div>
       <button 
         type="submit"

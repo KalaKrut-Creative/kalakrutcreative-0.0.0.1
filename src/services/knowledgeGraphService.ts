@@ -1,6 +1,7 @@
+
 import { API_BASE_URL } from '../config';
 import { MOCK_ROSTER } from '../mockData';
-import { UserRole, Lead } from '../types'; 
+import { UserRole, Lead, RosterMember, Asset } from '../types'; 
 import { loggingService } from './loggingService';
 import { LogLevel, LogCategory } from '@/types/logs';
 
@@ -70,6 +71,36 @@ class KnowledgeGraph {
     const newNode: Node = { id: lead.id, label: lead.name, type: 'Lead' };
     this.nodes.push(newNode);
     loggingService.log('Added new lead to the knowledge graph', LogLevel.INFO, LogCategory.GRAPH, { leadId: lead.id, name: lead.name });
+  }
+  /**
+   * Retrieves all members from the roster, ensuring that the asset data for each member is complete.
+   * This function maps over the `MOCK_ROSTER` data and supplements it with default values for any missing asset fields,
+   * preventing runtime errors when the data is accessed in components.
+   *
+   * @returns {RosterMember[]} An array of roster members, with guaranteed complete asset data.
+   */
+  public getRosterMembers(): RosterMember[] {
+    return MOCK_ROSTER.map((member: RosterMember) => {
+      // Create a new asset object with default values
+      const assets: Asset = {
+        ips: member.assets?.ips ?? [],
+        nfts: member.assets?.nfts ?? [],
+        events: member.assets?.events ?? [],
+        services: member.assets?.services ?? [],
+        productions: member.assets?.productions ?? [],
+        contents: member.assets?.contents ?? 0,
+        products: member.assets?.products ?? 0,
+        equipment: member.assets?.equipment ?? 0,
+        instruments: member.assets?.instruments ?? 0,
+        tickets: member.assets?.tickets ?? 0,
+      };
+
+      // Return a new member object with the complete assets
+      return {
+        ...member,
+        assets,
+      };
+    });
   }
 
   public async findLeads(query: string, userId: string): Promise<Lead[]> {

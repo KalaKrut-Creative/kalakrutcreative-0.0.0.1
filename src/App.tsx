@@ -1,3 +1,4 @@
+
 import { useWallet } from '@/contexts/WalletContext';
 import React, { useState, useEffect, useTransition, useRef, useCallback } from 'react';
 import Layout from '@/components/Layout';
@@ -40,6 +41,7 @@ import {
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { useWalletLogin } from './hooks/useWalletLogin';
 
 
 // Statically Imported Components
@@ -184,9 +186,8 @@ const AppContent: React.FC = () => {
   const [profileTab, setProfileTab] = useState('overview');
   const [walletLoginAttempted, setWalletLoginAttempted] = useState(false);
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
-  const processedWalletAddressRef = useRef<string | null>(null);
 
-  const { isConnected: isWalletConnected, address: walletAddress, open, disconnect } = useWallet();
+  const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
   const { currentUser, loading: authLoading, login, connectWallet, setCurrentUser, setIsNewWeb3User } = useAuth();
@@ -227,6 +228,15 @@ const AppContent: React.FC = () => {
     });
   };
   
+  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin(navigate);
+
+  useEffect(() => {
+    if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
+      setWalletLoginAttempted(true);
+      processWalletLogin();
+    }
+  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin]);
+
   useEffect(() => {
     const publicViews = ['home', 'announcements_public', 'join_request', 'pending', 'auth/reset-password'];
     
@@ -240,82 +250,6 @@ const AppContent: React.FC = () => {
       navigate('dashboard');
     }
   }, [currentUser, currentView, addLog]);
-
-  const processWalletLogin = useCallback(async (address: string) => {
-    if (processedWalletAddressRef.current === address) {
-        addLog('Wallet login already processing for this address.', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
-        return;
-    }
-    processedWalletAddressRef.current = address;
-
-    setIsLoggingIn(true);
-    setWalletConnectionStatus('connecting');
-
-    try {
-        addLog('Processing wallet login...', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
-        const existingUser = await connectWallet(address);
-
-        if (existingUser) {
-            addLog('Existing user found, navigating to dashboard.', LogLevel.INFO, LogCategory.AUTH, { userId: existingUser.id });
-            setCurrentUser(existingUser);
-            setSelectedProfile(transformRosterMemberToArtistProfile(existingUser, MOCK_ARTIST_PROFILE));
-            notify(`Welcome back, ${existingUser.name}!`, 'success');
-            setWalletConnectionStatus('connected');
-            setShowDualLogin(false);
-            navigate('dashboard');
-        } else {
-            addLog('No user account for wallet, checking join request status.', LogLevel.INFO, LogCategory.ONBOARDING, { walletAddress: address });
-            const response = await fetch(`${API_BASE_URL}/api/join-requests/status/${address}`);
-            if (!response.ok) {
-                const errorBody = await response.text();
-                addLog('API error checking join request status', LogLevel.ERROR, LogCategory.API, { status: response.status, body: errorBody });
-                throw new Error(`API request failed with status ${response.status}`);
-            }
-            
-            const data = await response.json();
-            setWalletConnectionStatus('connected');
-            setShowDualLogin(false);
-
-            switch (data.status) {
-                case 'PENDING':
-                    addLog('Join request is pending, navigating to pending page.', LogLevel.INFO, LogCategory.ONBOARDING);
-                    notify('Your join request is pending review.', 'info');
-                    navigate('pending');
-                    break;
-                case 'REJECTED':
-                    addLog('Join request was rejected, navigating to join form.', LogLevel.WARN, LogCategory.ONBOARDING);
-                    notify('Your previous join request was rejected. You can submit a new one.', 'info');
-                    navigate('join_request');
-                    break;
-                case 'NOT_FOUND':
-                default:
-                    addLog('No user or join request found, directing to join form for new user.', LogLevel.INFO, LogCategory.ONBOARDING);
-                    navigate('join_request');
-                    break;
-            }
-        }
-    } catch (error) {
-        addLog('Error during wallet login processing.', LogLevel.ERROR, LogCategory.AUTH, { error });
-        notify('An unexpected error occurred during login. Please try again.', 'error');
-        setWalletConnectionStatus('failed');
-        setShowDualLogin(false);
-        setWalletLoginAttempted(false);
-    } finally {
-        setIsLoggingIn(false);
-        setTimeout(() => {
-            processedWalletAddressRef.current = null;
-        }, 1000);
-    }
-}, [connectWallet, setCurrentUser, notify, addLog, navigate]);
-
-useEffect(() => {
-    if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
-        addLog('Wallet connected, initiating user lookup.', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
-        setWalletLoginAttempted(true);
-        processWalletLogin(walletAddress);
-    }
-}, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin, addLog]);
-
   
     useEffect(() => {
       const fetchOnboardingRequests = async () => {
@@ -407,11 +341,8 @@ useEffect(() => {
       if (method === 'web3') {
         addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
         if (!isWalletConnected) {
-            setShowDualLogin(true);
-            setWalletConnectionStatus('connecting');
             open(); 
         }
-        // The actual login logic is now handled by the useEffect that depends on isWalletConnected
         return;
       }
   
@@ -982,34 +913,15 @@ useEffect(() => {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
-  if (showDualLogin) {
+  if (isConnecting || isWalletLoggingIn) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
         <div className="bg-kala-800 p-8 rounded-lg text-center max-w-sm">
           <h2 className="text-xl font-bold text-white mb-4">Connecting Wallet...</h2>
           <p className="text-kala-400 mb-6 text-sm">
-            {walletConnectionStatus === 'connecting' 
-              ? 'Please approve the connection in your wallet.'
-              : walletConnectionStatus === 'connected'
-              ? 'Connection successful! Redirecting...'
-              : walletConnectionStatus === 'failed'
-              ? 'Connection failed. Please try again.'
-              : 'Initializing...'}
+            Please approve the connection in your wallet.
           </p>
           <Loader2 className="w-8 h-8 text-kala-secondary animate-spin mx-auto" />
-          
-          {walletConnectionStatus !== 'connected' && (
-            <button 
-              onClick={() => {
-                  setShowDualLogin(false);
-                  setWalletLoginAttempted(false);
-                  setWalletConnectionStatus('idle');
-              }}
-              className="mt-6 px-4 py-2 bg-kala-700 text-white rounded-lg hover:bg-kala-600 transition-colors"
-             >
-              Cancel
-             </button>
-          )}
         </div>
       </div>
     );

@@ -35,16 +35,27 @@ const SetPasswordPage = () => {
     }
 
     try {
-      const response = await axios.post('/api/auth/set-password', {
+      await axios.post('/api/auth/set-password', {
         email,
         token,
         password,
       });
-      setMessage(response.data.message);
-      // Redirect to login page after a short delay
-      setTimeout(() => {
-        router.push('/auth/login');
-      }, 3000);
+
+      // Automatically log in the user
+      const loginResponse = await axios.post('/api/auth/login', {
+        email,
+        password,
+      });
+
+      setMessage('Password set and logged in successfully!');
+
+      // Store the token and user info
+      localStorage.setItem('token', loginResponse.data.token);
+      localStorage.setItem('user', JSON.stringify(loginResponse.data.user));
+
+      // Redirect to dashboard
+      router.push('/dashboard');
+
     } catch (err) {
       setError(err.response?.data?.error || 'An error occurred. Please try again.');
     }
@@ -73,7 +84,7 @@ const SetPasswordPage = () => {
           required
         />
         <br />
-        <button type="submit">Set Password</button>
+        <button type="submit">Set Password & Enter</button>
       </form>
     </div>
   );

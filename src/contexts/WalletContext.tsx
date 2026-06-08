@@ -71,6 +71,7 @@ const networks: { [key: string]: NetworkConfig } = {
 
 interface WalletContextType {
   isConnected: boolean;
+  isConnecting: boolean;
   address?: string;
   provider?: BrowserProvider;
   signer?: JsonRpcSigner;
@@ -82,8 +83,6 @@ interface WalletContextType {
   balances: Balances;
   swap: (from: keyof Balances, to: keyof Balances, amount: number) => Promise<void>;
   switchNetwork: (chainId: string) => Promise<void>;
-  connectionStatus: 'idle' | 'connecting' | 'connected' | 'failed'; // ADD THIS
-  connectionError?: string; // ADD THIS
 }
 
 const WalletContext = createContext<WalletContextType | undefined>(undefined);
@@ -128,41 +127,20 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { state, disconnect, open } = useAppKit();
     const { address, networkId, isConnected } = state || {};
     const walletProvider = state?.provider;
-
-    // ADD THESE STATES BELOW
-    const [connectionStatus, setConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
-    const [connectionError, setConnectionError] = useState<string>();
-
+    const [isConnecting, setIsConnecting] = useState(false);
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
     const [signer, setSigner] = useState<JsonRpcSigner | undefined>();
     const [balances, setBalances] = useState<Balances>(initialBalances);
 
-    // ADD THIS useEffect HOOK BELOW
-    useEffect(() => {
-      if (isConnected) {
-        setConnectionStatus('connected');
-        setConnectionError(undefined);
-      } else if (isConnected === false && open) {
-        // This condition might need refinement based on how 'open' is intended to be used for idle state.
-        // For now, assuming if isConnected is false and 'open' is available, it means we can go back to idle.
-        setConnectionStatus('idle');
-      }
-      // Note: If connection fails, you might need another effect or logic
-      // to set connectionStatus to 'failed' and set connectionError.
-      // This current effect only handles transitions to 'connected' and 'idle'.
-    }, [isConnected, open]);
-
     const openModal = useCallback(async () => {
         if(open) {
+            setIsConnecting(true);
             try {
-                setConnectionStatus('connecting'); // Set status to connecting when modal is opened
                 await open();
-                // If open() succeeds without throwing, it implies a connection attempt has started.
-                // The actual 'connected' status will be set by the useEffect above when isConnected changes.
             } catch (err: unknown) {
                 console.error('Modal open error:', err);
-                setConnectionStatus('failed'); // Set status to failed on error
-                setConnectionError(err instanceof Error ? err.message : 'Unknown error');
+            } finally {
+                setIsConnecting(false);
             }
         }
     }, [open]);
@@ -170,9 +148,6 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const disconnectWallet = useCallback(async () => {
         if(disconnect) {
             try { await disconnect(); } catch (err) { console.error('Modal disconnect error:', err); }
-            // Disconnect should ideally reset status to idle or a disconnected state
-            setConnectionStatus('idle');
-            setConnectionError(undefined);
         }
     }, [disconnect]);
 
@@ -191,7 +166,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     useEffect(() => {
         const updateBalances = async () => {
             if (!provider || !address || !networkId) {
-                setBalances(initialBalances); // CORRECTED: Changed initialAddresses to initialBalances
+                setBalances(initialBalances);
                 return;
             }
 
@@ -313,6 +288,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     const value: WalletContextType = {
         isConnected: isConnected || false,
+        isConnecting,
         address,
         provider,
         signer,
@@ -324,9 +300,6 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         balances,
         swap,
         switchNetwork,
-        // ADD THESE PROPERTIES TO THE CONTEXT VALUE
-        connectionStatus,
-        connectionError,
     };
 
     return (
