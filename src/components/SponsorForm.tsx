@@ -212,7 +212,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
                 {isDetectingLocation ? <Loader2 className="w-4 h-4 animate-spin" /> : <Navigation className="w-4 h-4" />}
             </button>
         </div>
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         {(formData.sponsorType === 'Company' || formData.sponsorType === 'Trust') &&
             <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company/Trust Registration Details (e.g. Reg. No, Address)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         }

@@ -329,7 +329,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
           </div>
           <div className="md:col-span-2">
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
-            <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="0x..." readOnly />
+            <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="0x..." />
           </div>
         </div>
       </div>

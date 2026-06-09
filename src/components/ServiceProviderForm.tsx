@@ -212,7 +212,7 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <textarea required name="servicesOffered" rows={4} onChange={handleChange} value={formData.servicesOffered} placeholder="List of Services Offered (e.g., Sound Engineering, Lighting, Visual Effects)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="portfolioUrl" onChange={handleChange} value={formData.portfolioUrl} placeholder="Portfolio URL (e.g., Dribbble, Behance)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>
       <button 
         type="submit"

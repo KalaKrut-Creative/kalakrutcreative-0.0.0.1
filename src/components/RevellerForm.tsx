@@ -199,7 +199,7 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
             </button>
         </div>
         <input name="interests" onChange={handleChange} value={formData.interests} placeholder="Your Interests (e.g., Techno, Live Music, Art)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" readOnly />
+        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white"/>
       </div>
       <button 
         type="submit"

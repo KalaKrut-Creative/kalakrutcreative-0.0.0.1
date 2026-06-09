@@ -1,22 +1,20 @@
 
 import { useCallback, useState, useRef } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { useData } from '../hooks/useData';
 import { useWallet } from '../contexts/WalletContext';
 import { useLogger } from '../contexts/LogContext';
 import { LogLevel, LogCategory } from '../types/logs';
 
-export const useWalletLogin = (navigate: (view: string) => void) => {
-    const { setCurrentUser } = useAuth();
-    const { connectWallet } = useData();
+export const useWalletLogin = () => {
+    const { connectWallet, setIsNewWeb3User } = useAuth();
     const { address } = useWallet();
     const { addLog } = useLogger();
     const [isLoggingIn, setIsLoggingIn] = useState(false);
     const processedWalletAddressRef = useRef<string | null>(null);
 
-    const processWalletLogin = useCallback(async () => {
-        if (!address || processedWalletAddressRef.current === address || !navigate) {
-            return;
+    const processWalletLogin = useCallback(async (): Promise<string | null> => {
+        if (!address || processedWalletAddressRef.current === address) {
+            return null;
         }
 
         processedWalletAddressRef.current = address;
@@ -27,23 +25,23 @@ export const useWalletLogin = (navigate: (view: string) => void) => {
             const existingUser = await connectWallet(address);
 
             if (existingUser) {
-                setCurrentUser(existingUser);
                 addLog('Wallet user found. Logging in.', LogLevel.INFO, LogCategory.AUTH, { userId: existingUser.id });
-                navigate('dashboard');
+                return 'dashboard';
             } else {
-                addLog('No user found with this wallet. Redirecting to join form.', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
-                navigate('join_request');
+                addLog('No user found with this wallet. Will redirect to join form.', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
+                setIsNewWeb3User(true); 
+                return 'join_request';
             }
         } catch (error) {
             addLog('Error during wallet login processing.', LogLevel.ERROR, LogCategory.AUTH, { error });
-            // Optionally, notify the user of the error
+            return null;
         } finally {
             setIsLoggingIn(false);
             setTimeout(() => {
                 processedWalletAddressRef.current = null;
-            }, 1000); // Reset after a second
+            }, 1000); 
         }
-    }, [address, connectWallet, setCurrentUser, addLog, navigate]);
+    }, [address, connectWallet, addLog, setIsNewWeb3User]);
 
     return { processWalletLogin, isLoggingIn };
 };

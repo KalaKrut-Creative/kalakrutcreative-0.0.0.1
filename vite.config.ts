@@ -45,6 +45,8 @@ export default defineConfig(({ mode }) => {
         // The `clientPort` should be 443, the standard port for HTTPS,
         // as the connection is made to the public-facing proxy.
         clientPort: 443,
+        // Explicitly set the host to handle proxies in cloud environments.
+        host: process.env.RENDER_EXTERNAL_HOSTNAME || (process.env.GITPOD_WORKSPACE_URL && new URL(process.env.GITPOD_WORKSPACE_URL).hostname) || undefined
       },
       headers: {
         'Access-Control-Allow-Origin': '*',

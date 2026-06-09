@@ -38,7 +38,7 @@ import {
   MOCK_ROSTER,
   MOCK_USERS_BY_ROLE,
 } from '@/mockData';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate as useReactRouterNavigate } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useWalletLogin } from './hooks/useWalletLogin';
@@ -166,12 +166,13 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
 
 
 const AppContent: React.FC = () => {
+  const location = useLocation();
+  const routerNavigate = useReactRouterNavigate();
   const { addLog } = useLogger();
   const [isPending, startTransition] = useTransition();
   const [currentView, setCurrentView] = useState('home');
   const [activeTableView, setActiveTableView] = useState(''); 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
-  const [showDualLogin, setShowDualLogin] = useState(false);
   const [walletConnectionStatus, setWalletConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
@@ -179,7 +180,6 @@ const AppContent: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProfile, setSelectedProfile] = useState<RosterMember | IArtistProfile>(MOCK_ARTIST_PROFILE);
   const [isUserBlocked, setIsUserBlocked] = useState(false);
-  // const [moderationCases, setModerationCases] = useState<ModerationCase[]>([]);
   const [onboardingRequests, setOnboardingRequests] = useState<OnboardingRequest[]>([]);
   const [aiLeads, setAiLeads] = useState<Lead[]>([]);
   const [onboardingFilter, setOnboardingFilter] = useState<'all' | 'Lead' | 'Join Request'>('all');
@@ -190,7 +190,8 @@ const AppContent: React.FC = () => {
   const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, connectWallet, setCurrentUser, setIsNewWeb3User } = useAuth();
+  const { currentUser, loading: authLoading, login, setCurrentUser, setIsNewWeb3User } = useAuth();
+  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
 
   const navigate = (view: string) => {
     addLog(`Navigating to view: ${view}`, LogLevel.INFO, LogCategory.NAVIGATION, { newView: view });
@@ -209,7 +210,7 @@ const AppContent: React.FC = () => {
               setCurrentView('tables');
           } else {
               addLog('Unauthorized access attempt to roster_management', LogLevel.WARN, LogCategory.SECURITY, { userId: currentUser?.id });
-              setCurrentView('roster') // or redirect to a default view
+              setCurrentView('roster')
           }
       } else if (view === 'leads') {
         setCurrentView('leads_and_ai');
@@ -227,15 +228,72 @@ const AppContent: React.FC = () => {
       }
     });
   };
-  
-  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin(navigate);
 
   useEffect(() => {
-    if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
-      setWalletLoginAttempted(true);
-      processWalletLogin();
-    }
-  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin]);
+    const handleWalletLogin = async () => {
+      if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
+        setWalletLoginAttempted(true);
+        const destination = await processWalletLogin();
+        if (destination) {
+          navigate(destination);
+        }
+      }
+    };
+    handleWalletLogin();
+  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin, navigate]);
+
+  useEffect(() => {
+    const autoLogin = async () => {
+      if (currentUser) return;
+  
+      const urlParams = new URLSearchParams(location.search);
+      const email = urlParams.get('email');
+      const token = urlParams.get('token');
+      const role = urlParams.get('role') as UserRole;
+      const requiresPasswordSetup = urlParams.get('requiresPasswordSetup') === 'true';
+  
+      if (email && token && role) {
+        addLog('Attempting auto-login with email, token, and role from URL.', LogLevel.INFO, LogCategory.AUTH, { email, role });
+        
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/auth/verify-token`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, token, role }),
+            credentials: 'include',
+          });
+  
+          const data = await response.json();
+  
+          if (response.ok && data.user) {
+            addLog('Token verification successful, logging in user.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
+            setCurrentUser(data.user);
+            notify(`Welcome, ${data.user.name}!`, 'success');
+            
+            if (requiresPasswordSetup) {
+              addLog('New user requires password setup. Redirecting to reset password page.', LogLevel.INFO, LogCategory.AUTH, { userId: data.user.id });
+              routerNavigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`, { replace: true });
+            } else {
+              routerNavigate(location.pathname, { replace: true });
+              navigate('dashboard');
+            }
+          } else {
+            addLog('Token verification failed.', LogLevel.WARN, LogCategory.AUTH, { email, error: data.message });
+            notify(data.message || 'Automatic login failed. The link may be invalid or expired.', 'error');
+            routerNavigate(location.pathname, { replace: true });
+            navigate('home');
+          }
+        } catch (error) {
+          addLog('Network error during auto-login.', LogLevel.ERROR, LogCategory.AUTH, { error });
+          notify('An error occurred during automatic login.', 'error');
+          routerNavigate(location.pathname, { replace: true });
+          navigate('home');
+        }
+      }
+    };
+  
+    autoLogin();
+  }, [currentUser, location, addLog, notify, setCurrentUser, navigate, routerNavigate]);
 
   useEffect(() => {
     const publicViews = ['home', 'announcements_public', 'join_request', 'pending', 'auth/reset-password'];
