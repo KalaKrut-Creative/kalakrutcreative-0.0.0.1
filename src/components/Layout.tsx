@@ -106,12 +106,12 @@ const Layout: React.FC<LayoutProps> = ({
     <button
       onClick={() => {
         startTransition(() => {
-          onNavigate(id);
+          onNavigate(`/${id}`);
         });
         setIsMobileMenuOpen(false);
       }}
       className={`flex items-center gap-3 w-full px-4 py-3 rounded-lg transition-all duration-200 ${
-        currentView === id
+        currentView === `/${id}`
           ? 'bg-kala-secondary/10 text-kala-secondary border-r-2 border-kala-secondary'
           : 'text-slate-400 hover:bg-kala-800 hover:text-white'
       }`}>
@@ -151,8 +151,8 @@ const Layout: React.FC<LayoutProps> = ({
       { id: 'treasury', icon: Coins, label: 'Treasury' },
       { id: 'hrd', icon: Briefcase, label: 'HRD & Team Management' },
       { id: 'analytics', icon: BarChart3, label: 'Analytics' },
-      { id: 'admin_support', icon: LifeBuoy, label: 'Support Center' },
-      { id: 'leads', icon: Bot, label: 'Leads & AI' },
+      { id: 'support-requests', icon: LifeBuoy, label: 'Support Center' },
+      { id: 'leads_and_ai', icon: Bot, label: 'Leads & AI' },
       { id: 'system_docs', icon: GitMerge, label: 'Architecture & ERD' },
       {
         id: 'admin_email_templates',

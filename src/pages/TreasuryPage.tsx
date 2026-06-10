@@ -6,16 +6,15 @@ import { UserRole } from '@/types';
 interface TreasuryPageProps {
     currentUserRole: UserRole;
     currentUserId: string;
+    onNavigate: (view: string) => void;
 }
 
-const TreasuryPage: React.FC<TreasuryPageProps> = () => {
+const TreasuryPage: React.FC<TreasuryPageProps> = ({ onNavigate }) => {
   const [activeView, setActiveView] = useState('management');
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-2xl font-bold">Treasury</h1>
-        <div className="flex items-center space-x-4">
+    <div className="container mx-auto px-4">
+        <div className="flex items-center space-x-4 mb-8">
           <button
             onClick={() => setActiveView('management')}
             className={`font-bold py-2 px-4 rounded ${activeView === 'management' ? 'bg-blue-500 text-white' : 'bg-gray-700 text-gray-300'}`}>
@@ -27,7 +26,6 @@ const TreasuryPage: React.FC<TreasuryPageProps> = () => {
             Treasury Ledger
           </button>
         </div>
-      </div>
 
       {activeView === 'management' && (
         <TreasuryDashboard />

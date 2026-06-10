@@ -64,6 +64,20 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
     onNavigate(view);
   };
 
+  const handleDataManagementNavigation = (item: { view: string, isTable?: boolean }) => {
+    let path = item.view;
+    if (path === 'urgent-bookings') {
+      onNavigate('/urgent_bookings');
+      return;
+    }
+
+    if (item.isTable) {
+      onNavigate(`/tables/${path}`);
+    } else {
+      onNavigate(`/${path}`);
+    }
+  };
+
   if (isEditingProfile) {
     return (
       <div className="animate-in fade-in bg-kala-900/50 p-4 sm:p-6 md:p-8 rounded-xl">
@@ -88,30 +102,29 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
   const ALL_USER_ROLES = Object.values(UserRole);
 
   const allTableNavItems = [
-    { view: 'artists', label: 'Artists', icon: <Users size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'events', label: 'Events', icon: <Calendar size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'venues', label: 'Venues', icon: <MapPin size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'organizers', label: 'Organizers', icon: <Users size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'sponsors', label: 'Sponsors', icon: <Users size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'revellers', label: 'Revellers', icon: <Users size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'service-providers', label: 'Service Providers', icon: <Users size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'marketplace-table', label: 'Marketplace Items', icon: <Store size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'event-tickets', label: 'Event Tickets', icon: <Ticket size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'contractfactory', label: 'Contracts & Agreements', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'proposals', label: 'Proposals', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'roster-bookings', label: 'Roster Bookings', icon: <Calendar size={28}/>, roles: ALL_USER_ROLES },
+    { view: 'artists', label: 'Artists', icon: <Users size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'events', label: 'Events', icon: <Calendar size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'venues', label: 'Venues', icon: <MapPin size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'organizers', label: 'Organizers', icon: <Users size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'sponsors', label: 'Sponsors', icon: <Users size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'revellers', label: 'Revellers', icon: <Users size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'service-providers', label: 'Service Providers', icon: <Users size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'marketplace-table', label: 'Marketplace Items', icon: <Store size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'event-tickets', label: 'Event Tickets', icon: <Ticket size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'contractfactory', label: 'Contracts & Agreements', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'proposals', label: 'Proposals', icon: <FileSignature size={28}/>, roles: ALL_USER_ROLES, isTable: true },
+    { view: 'roster-bookings', label: 'Roster Bookings', icon: <Calendar size={28}/>, roles: ALL_USER_ROLES, isTable: true },
     { view: 'urgent-bookings', label: 'Urgent Bookings', icon: <Calendar size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR, UserRole.VENUE, UserRole.ORGANIZER, UserRole.REVELLER, UserRole.SPONSOR, UserRole.SERVICE_PROVIDER] },
-    // Admin/DAO specific tables below
-    { view: 'roster', label: 'Roster', icon: <Users size={28}/>, roles: [UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
+    { view: 'roster', label: 'Roster', icon: <Users size={28}/>, roles: [UserRole.ARTIST, UserRole.DAO_MEMBER, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE], isTable: true },
     { view: 'onboarding', label: 'Onboarding', icon: <UserPlus size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
     { view: 'support-requests', label: 'All Support', icon: <MessageSquare size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
     { view: 'my-support-tickets', label: 'My Support', icon: <MessageSquare size={28}/>, roles: ALL_USER_ROLES },
-    { view: 'hrds', label: 'HRDs', icon: <Users size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
+    { view: 'hrds', label: 'HRDs', icon: <Users size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE], isTable: true },
     { view: 'tables', label: 'All Tables', icon: <Table size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
     { view: 'treasury', label: 'Treasury', icon: <Landmark size={28}/>, roles: [UserRole.DAO_GOVERNOR, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
-    { view: 'dao-members', label: 'DAO Members', icon: <Users size={28}/>, roles: [UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
-    { view: 'dao-governors', label: 'DAO Governors', icon: <Users size={28}/>, roles: [UserRole.DAO_GOVERNOR, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE] },
-    { view: 'dao-proposals', label: 'DAO Proposals', icon: <FileSignature size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR] },
+    { view: 'dao-members', label: 'DAO Members', icon: <Users size={28}/>, roles: [UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE], isTable: true },
+    { view: 'dao-governors', label: 'DAO Governors', icon: <Users size={28}/>, roles: [UserRole.DAO_GOVERNOR, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE], isTable: true },
+    { view: 'dao-proposals', label: 'DAO Proposals', icon: <FileSignature size={28}/>, roles: [UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.DAO_MEMBER, UserRole.DAO_GOVERNOR], isTable: true },
   ];
 
   const normalizeRole = (role: string) => role.toLowerCase().replace(/_|-|\s/g, '');
@@ -135,7 +148,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button onClick={() => handleNavigation('announcements_internal')} className="p-2 rounded-full bg-kala-800 hover:bg-kala-700 text-kala-400 hover:text-white transition-colors">
+          <button onClick={() => handleNavigation('/announcements_internal')} className="p-2 rounded-full bg-kala-800 hover:bg-kala-700 text-kala-400 hover:text-white transition-colors">
             <Bell className="w-5 h-5" />
           </button>
           {!isConnected ? (
@@ -164,7 +177,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
             </div>
           )}
           <div
-            onClick={() => handleNavigation('profile')}
+            onClick={() => handleNavigation('/profile')}
             className="w-10 h-10 rounded-full bg-gradient-to-br from-kala-secondary to-purple-600 p-0.5 cursor-pointer hover:scale-105 transition-transform ml-2"
             title="View My Profile"
           >
@@ -180,16 +193,16 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
       {/* Top Stats Row */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <StatCard primary icon={<DollarSign size={24} />} title="My Earnings (Fiat)" value="$28,500" sub="Stripe Balance (Available)" trend="+12.5% (30d)" />
-        <StatCard icon={<Calendar size={24} />} title="Active Gigs" value="3" sub={<a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('booking');}} className="text-cyan-400 hover:underline">View Details</a>} trend=" " />
+        <StatCard icon={<Calendar size={24} />} title="Active Gigs" value="3" sub={<a href="#" onClick={(e) => { e.preventDefault(); handleNavigation('/booking');}} className="text-cyan-400 hover:underline">View Details</a>} trend=" " />
         <StatCard icon={<TrendingUp size={24} />} title="Community Score" value="Lvl 42" sub="Top 5% of Artists" trend=" " />
       </div>
 
       {/* Quick Actions Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-        <ActionCard icon={<Search size={28} />} title="Book Now" subtitle="Find & Select Artists" onClick={() => handleNavigation('booking')} />
-        <ActionCard icon={<Tag size={28} />} title="Sell / Auction" subtitle="List NFTs or Gear" onClick={() => handleNavigation('marketplace')} />
-        <ActionCard icon={<Upload size={28} />} title="Studio" subtitle="Upload & Mint" onClick={() => handleNavigation('studio')} />
-        <ActionCard icon={<MessageSquare size={28} />} title="Forum" subtitle="Community Chat" onClick={() => handleNavigation('forum')} />
+        <ActionCard icon={<Search size={28} />} title="Book Now" subtitle="Find & Select Artists" onClick={() => handleNavigation('/booking')} />
+        <ActionCard icon={<Tag size={28} />} title="Sell / Auction" subtitle="List NFTs or Gear" onClick={() => handleNavigation('/marketplace')} />
+        <ActionCard icon={<Upload size={28} />} title="Studio" subtitle="Upload & Mint" onClick={() => handleNavigation('/studio')} />
+        <ActionCard icon={<MessageSquare size={28} />} title="Forum" subtitle="Community Chat" onClick={() => handleNavigation('/forum')} />
       </div>
 
       {/* Wallet History */}
@@ -207,7 +220,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
                   icon={item.icon}
                   title={item.label}
                   subtitle={`View ${item.label} Data`}
-                  onClick={() => handleNavigation(item.view)}
+                  onClick={() => handleDataManagementNavigation({view: item.view, isTable: !!item.isTable})}
               />
           ))}
         </div>
@@ -240,7 +253,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
         <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-6 flex flex-col">
           <h4 className="font-bold text-white">Platform News</h4>
           <p className="text-sm text-kala-400 mt-1 flex-grow">Stay updated with the latest features and community stories.</p>
-          <button onClick={() => handleNavigation('announcements_internal')} className="mt-4 w-full px-4 py-2 bg-kala-700 hover:bg-kala-600 border border-kala-600 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2">Read Announcements</button>
+          <button onClick={() => handleNavigation('/announcements_internal')} className="mt-4 w-full px-4 py-2 bg-kala-700 hover:bg-kala-600 border border-kala-600 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2">Read Announcements</button>
         </div>
       </div>
     </div>

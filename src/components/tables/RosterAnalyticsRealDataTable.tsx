@@ -1,6 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/tables/Table';
+import analyticsDataFile from '../../../public/roster-analytics.json';
 
 interface AnalyticsData {
   totalArtists: number;
@@ -40,14 +41,12 @@ const RosterAnalyticsRealDataTable: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchData = async () => {
+    const fetchData = () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/roster-analytics.json');
-        const data: AnalyticsData = await response.json();
-        setAnalyticsData(data);
+        setAnalyticsData(analyticsDataFile);
       } catch (error) {
-        console.error('Error fetching roster analytics:', error);
+        console.error('Error loading roster analytics:', error);
       } finally {
         setIsLoading(false);
       }

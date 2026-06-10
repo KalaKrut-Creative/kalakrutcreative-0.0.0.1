@@ -133,7 +133,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           </p>
         </div>
         <div className="flex items-center space-x-2">
-            <Button variant="outline" onClick={() => onNavigate('roster_analytics')}>
+            <Button variant="outline" onClick={() => onNavigate('/roster_analytics')}>
                 <BarChart2 className="w-4 h-4 mr-2"/>
                 View Analytics
             </Button>

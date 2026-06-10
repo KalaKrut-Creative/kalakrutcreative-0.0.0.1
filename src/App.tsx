@@ -167,11 +167,14 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
 
 const AppContent: React.FC = () => {
   const location = useLocation();
-  const routerNavigate = useReactRouterNavigate();
+  const navigate = useReactRouterNavigate();
   const { addLog } = useLogger();
+  const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
+  const { notify } = useToast();
+  const { updateUser } = useData();
+  const { currentUser, loading: authLoading, login, setCurrentUser, setIsNewWeb3User } = useAuth();
+  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
-  const [currentView, setCurrentView] = useState('home');
-  const [activeTableView, setActiveTableView] = useState(''); 
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [walletConnectionStatus, setWalletConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
   const [showChat, setShowChat] = useState(false);
@@ -187,55 +190,13 @@ const AppContent: React.FC = () => {
   const [walletLoginAttempted, setWalletLoginAttempted] = useState(false);
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
-  const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
-  const { notify } = useToast();
-  const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, setCurrentUser, setIsNewWeb3User } = useAuth();
-  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
-
-  const navigate = (view: string) => {
-    addLog(`Navigating to view: ${view}`, LogLevel.INFO, LogCategory.NAVIGATION, { newView: view });
-    startTransition(() => {
-      const tableViews = [
-        'artists', 'events', 'event-tickets', 'contracts', 'proposals', 
-        'organizers', 'service-providers', 'marketplace-table', 
-        'revellers', 'venues', 'sponsors', 'roster-bookings', 'dao-members', 
-        'dao-proposals', 'dao-governors', 'contractfactory', 'hrds'
-      ];
-
-      if (view === 'roster_management') {
-          const isAdmin = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE;
-          if(isAdmin) {
-              setActiveTableView('roster_management');
-              setCurrentView('tables');
-          } else {
-              addLog('Unauthorized access attempt to roster_management', LogLevel.WARN, LogCategory.SECURITY, { userId: currentUser?.id });
-              setCurrentView('roster')
-          }
-      } else if (view === 'leads') {
-        setCurrentView('leads_and_ai');
-      } else if (view === 'join_requests') {
-        setOnboardingFilter('Join Request');
-        setCurrentView('onboarding');
-       } else if (view === 'urgent-bookings') {
-        setCurrentView('urgent_bookings');
-      } else if (tableViews.includes(view) || view === 'tables') {
-        setActiveTableView(view);
-        setCurrentView('tables');
-      } else {
-        setOnboardingFilter('all');
-        setCurrentView(view);
-      }
-    });
-  };
-
   useEffect(() => {
     const handleWalletLogin = async () => {
       if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
         setWalletLoginAttempted(true);
         const destination = await processWalletLogin();
         if (destination) {
-          navigate(destination);
+          navigate(`/${destination}`);
         }
       }
     };
@@ -272,42 +233,40 @@ const AppContent: React.FC = () => {
             
             if (requiresPasswordSetup) {
               addLog('New user requires password setup. Redirecting to reset password page.', LogLevel.INFO, LogCategory.AUTH, { userId: data.user.id });
-              routerNavigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`, { replace: true });
+              navigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`, { replace: true });
             } else {
-              routerNavigate(location.pathname, { replace: true });
-              navigate('dashboard');
+              navigate(location.pathname, { replace: true });
+              navigate('/dashboard');
             }
           } else {
             addLog('Token verification failed.', LogLevel.WARN, LogCategory.AUTH, { email, error: data.message });
             notify(data.message || 'Automatic login failed. The link may be invalid or expired.', 'error');
-            routerNavigate(location.pathname, { replace: true });
-            navigate('home');
+            navigate(location.pathname, { replace: true });
+            navigate('/');
           }
         } catch (error) {
           addLog('Network error during auto-login.', LogLevel.ERROR, LogCategory.AUTH, { error });
           notify('An error occurred during automatic login.', 'error');
-          routerNavigate(location.pathname, { replace: true });
-          navigate('home');
+          navigate(location.pathname, { replace: true });
+          navigate('/');
         }
       }
     };
   
     autoLogin();
-  }, [currentUser, location, addLog, notify, setCurrentUser, navigate, routerNavigate]);
+  }, [currentUser, location, addLog, notify, setCurrentUser, navigate]);
 
   useEffect(() => {
-    const publicViews = ['home', 'announcements_public', 'join_request', 'pending', 'auth/reset-password'];
+    const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password'];
     
-    const currentPath = window.location.pathname.split('/')[1] || 'home';
-    
-    if (!currentUser && !publicViews.includes(currentPath) && currentView !== 'join_request' && currentView !== 'pending') {
-      addLog(`Public view guard: Not logged in, redirecting from "${currentView}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
-      navigate('home');
-    } else if (currentUser && currentView === 'home') {
+    if (!currentUser && !publicViews.includes(location.pathname)) {
+      addLog(`Public view guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
+      navigate('/');
+    } else if (currentUser && location.pathname === '/') {
       addLog(`Public view guard: Logged in, redirecting from home to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
-      navigate('dashboard');
+      navigate('/dashboard');
     }
-  }, [currentUser, currentView, addLog]);
+  }, [currentUser, location.pathname, addLog, navigate]);
   
     useEffect(() => {
       const fetchOnboardingRequests = async () => {
@@ -449,7 +408,7 @@ const AppContent: React.FC = () => {
       if (!userToLogin) {
         addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: credentials.email });
         notify('User not found. Please register to join.', 'info');
-        navigate('join_request');
+        navigate('/join_request');
         setIsLoggingIn(false);
         return;
       }
@@ -630,7 +589,7 @@ const AppContent: React.FC = () => {
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter' && searchQuery.trim()) {
       addLog('Performing search', LogLevel.INFO, LogCategory.GENERAL, { query: searchQuery });
-      navigate('search_results');
+      navigate('/search_results');
     }
   };
 
@@ -650,7 +609,7 @@ const AppContent: React.FC = () => {
     setCurrentUser(null);
     setSelectedProfile(MOCK_ARTIST_PROFILE);
     setWalletLoginAttempted(false); // Reset for next login session
-    navigate('home');
+    navigate('/');
     setIsUserBlocked(false);
     setWalletConnectionStatus('idle');
     notify('Logged out successfully.', 'info');
@@ -659,10 +618,10 @@ const AppContent: React.FC = () => {
   const handleViewProfile = (id: string) => {
     const member = MOCK_ROSTER.find((m) => m.id === id);
     if (member) {
-      addLog('Viewing user profile', LogLevel.INFO, LogCategory.NAVIGATION, { profileId: id });
+      addLog('Viewing user profile', LogLevel.INFO, LogLevel.INFO, { profileId: id });
       setSelectedProfile(transformRosterMemberToArtistProfile(member, MOCK_ARTIST_PROFILE));
       setProfileTab('overview');
-      navigate('profile');
+      navigate('/profile');
     }
   };
 
@@ -749,7 +708,7 @@ const AppContent: React.FC = () => {
               onClick={() => {
                 setSelectedProfile(transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE));
                 setProfileTab('overview');
-                navigate('profile');
+                navigate('/profile');
               }}
               className="w-10 h-10 rounded-full bg-gradient-to-br from-kala-secondary to-purple-600 p-0.5 cursor-pointer hover:scale-105 transition-transform ml-2"
               title="View My Profile"
@@ -774,6 +733,22 @@ const AppContent: React.FC = () => {
   };
 
   const renderAppContent = () => {
+    const path = location.pathname;
+    let activeTableView = '';
+    if (path.startsWith('/tables')) {
+        activeTableView = path.substring(8);
+    } else if (path === '/treasury') {
+        activeTableView = 'treasury';
+    } else if (path === '/onboarding') {
+        activeTableView = 'onboarding';
+    } else if (path === '/roster_management') {
+        activeTableView = 'roster_management';
+    } else if (path === '/roster_analytics') {
+        activeTableView = 'roster_analytics';
+    }
+
+    const isTablesView = path.startsWith('/tables') || path === '/treasury' || path === '/onboarding' || path === '/roster_management' || path === '/roster_analytics';
+
     return (
       <div
         className={
@@ -782,183 +757,39 @@ const AppContent: React.FC = () => {
             : 'opacity-100 transition-opacity'
         }
       >
-        {(() => {
-            switch (currentView) {
-              case 'search_results':
-                return (
-                  <SearchResults query={searchQuery} onNavigate={navigate} />
-                );
-              case 'sitemap':
-                return <Sitemap onNavigate={navigate} />;
-              case 'system_log':
-                return <SystemLogPage currentUser={currentUser} />;
-              case 'system_docs':
-                return (currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <SystemDiagrams />
-                ) : (
-                  <div className="text-red-400 bg-kala-800 p-8 rounded-xl text-center">
-                    Access Denied
-                  </div>
-                );
-              case 'whitepaper':
-                return <WhitePaper />;
-              case 'booking':
-                return (
-                  <BookingHub
-                    onBlockUser={handleBlockUser}
-                    onOpenExchange={() => setShowTokenExchange(true)}
-                    currentUserId={currentUser?.id}
-                  />
-                );
-              case 'governance':
-                return (
-                  <DaoGovernance
-                    currentUserRole={currentUser?.role || UserRole.GUEST}
-                    onOpenExchange={() => setShowTokenExchange(true)}
-                    currentUserId={currentUser?.id}
-                  />
-                );
-              case 'marketplace':
-                return (
-                  <Marketplace
-                    onBlockUser={handleBlockUser}
-                    onChat={(seller) => {
-                        if('name' in selectedProfile){
-                            setChatRecipient({
-                                ...MOCK_ARTIST_PROFILE,
-                                name: seller.name,
-                                avatar: seller.avatar,
-                            });
-                            setShowChat(true);
-                        }
-                    }}
-                    currentUserRole={currentUser?.role || UserRole.GUEST}
-                    currentUserId={currentUser.id}
-                  />
-                );
-              case 'services':
-                return (
-                  <ServicesHub
-                    userRole={currentUser?.role || UserRole.GUEST}
-                    onNavigateToLeads={() => {
-                      setSelectedProfile(transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE));
-                      setProfileTab('leads');
-                      navigate('profile');
-                    }}
-                    onBlockUser={handleBlockUser}
-                  />
-                );
-                case 'roster':
-                  return <Roster onNavigate={navigate} onViewProfile={handleViewProfile} currentUserId={currentUser?.id} />;
-              case 'roster_analytics':
-                return <RosterAnalyticsPage onNavigate={navigate} />;
-              case 'forum':
-                return <Forum onBlockUser={handleBlockUser} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser.id} />;
-              case 'studio':
-                return <CreativeStudio onBack={() => {}} onBlockUser={handleBlockUser} />;
-              case 'admin_email_templates':
-                return (currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <AdminEmailTemplates isDemoMode={false} />
-                ) : (
-                  <div>Access Denied</div>
-                );
-              case 'admin_review':
-                return (currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <AdminReview requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} />
-                ) : (
-                  <div>Access Denied</div>
-                );
-              case 'contracts':
-                return <ErrorBoundary><ContractsDashboard /></ErrorBoundary>;
-              case 'membership':
-                return <MembershipPlans currentUser={currentUser} />;
-              case 'my_network':
-                return <MyNetwork currentUser={currentUser} />;
-              case 'events':
-                return <EventPage currentUserRole={currentUser.role} currentUserId={currentUser.id}/>;
-              case 'onboarding':
-                return (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <OnboardingPage 
-                    requests={onboardingRequests} 
-                    onStatusChange={handleOnboardingStatusChange}
-                    onDelete={handleOnboardingDelete}
-                    initialFilter={onboardingFilter}
-                    currentUserRole={currentUser.role}
-                  />
-                ) : (
-                  <div>Access Denied</div>
-                );
-              case 'leads_and_ai':
-                return <LeadsAndAi leads={aiLeads} addLead={addLead} />;
-              case 'admin_support':
-              case 'support-requests':
-                return (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <SupportRequestsPage onNavigate={navigate} />
-                ) : (
-                  <MySupportTickets />
-                );
-              case 'my-support-tickets':
-                return <MySupportTickets />;
-              case 'treasury':
-                return (currentUser.role === UserRole.ADMIN ||
-                  currentUser.role === UserRole.DAO_GOVERNOR ||
-                  currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                    <TreasuryPage currentUserRole={currentUser.role} currentUserId={currentUser.id} />
-                ) : (
-                  <div>Access Denied</div>
-                );
-             case 'hrd':
-                return (currentUser.role === UserRole.ADMIN ||
-                  currentUser.role === UserRole.DAO_GOVERNOR ||
-                  currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <HRDashboard onNavigate={navigate} />
-                ) : (
-                  <div>Access Denied</div>
-                );
-              case 'admin':
-                return (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <AdminPage onNavigate={navigate} />
-                ) : (
-                  <div>Access Denied</div>
-                );
-              case 'tables':
-                 if (activeTableView === 'hrds') {
-                    return (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                      <HRDPage onNavigate={navigate} />
-                    ) : (
-                      <div>Access Denied</div>
-                    );
-                  }
-                return <TablesPage activeView={activeTableView} onNavigate={navigate} currentUserRole={currentUser.role} currentUserId={currentUser.id} />;
-              case 'urgent_bookings':
-                return <UrgentBookingsPage onNavigate={navigate} />;
-              case 'profile':
-                return (
-                  <ArtistProfile
-                    artist={selectedProfile as IArtistProfile}
-                    onChat={handleOpenChat}
-                    onBook={() => navigate('booking')}
-                    isOwnProfile={selectedProfile.id === currentUser.id}
-                    isBlocked={isUserBlocked}
-                    onUpdateProfile={handleUpdateUserProfile}
-                    initialTab={profileTab}
-                  />
-                );
-              case 'analytics':
-                return (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? (
-                  <AnalyticsDashboard />
-                ) : (
-                  <div>Access Denied</div>
-                );
-              case 'announcements_internal':
-                return <Announcements onBack={() => navigate('dashboard')} />;
-              case 'pending':
-                return <PendingPage />;
-              case 'dashboard':
-              default:
-                return <Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} />;
-            }
-          })()}
+        <Routes>
+          <Route path="/search_results" element={<SearchResults query={searchQuery} onNavigate={navigate} />} />
+          <Route path="/sitemap" element={<Sitemap onNavigate={navigate} />} />
+          <Route path="/system_log" element={<SystemLogPage currentUser={currentUser} />} />
+          <Route path="/system_docs" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <SystemDiagrams /> : <div>Access Denied</div>} />
+          <Route path="/whitepaper" element={<WhitePaper />} />
+          <Route path="/booking" element={<BookingHub onBlockUser={handleBlockUser} onOpenExchange={() => setShowTokenExchange(true)} currentUserId={currentUser?.id} />} />
+          <Route path="/governance" element={<DaoGovernance currentUserRole={currentUser?.role || UserRole.GUEST} onOpenExchange={() => setShowTokenExchange(true)} currentUserId={currentUser?.id} />} />
+          <Route path="/marketplace" element={<Marketplace onBlockUser={handleBlockUser} onChat={(seller) => { if('name' in selectedProfile){ setChatRecipient({ ...MOCK_ARTIST_PROFILE, name: seller.name, avatar: seller.avatar, }); setShowChat(true); } }} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser.id} />} />
+          <Route path="/services" element={<ServicesHub userRole={currentUser?.role || UserRole.GUEST} onNavigateToLeads={() => { setSelectedProfile(transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)); setProfileTab('leads'); navigate('/profile'); }} onBlockUser={handleBlockUser} />} />
+          <Route path="/roster" element={<Roster onNavigate={navigate} onViewProfile={handleViewProfile} currentUserId={currentUser?.id} />} />
+          <Route path="/forum" element={<Forum onBlockUser={handleBlockUser} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser.id} />} />
+          <Route path="/studio" element={<CreativeStudio onBack={() => {}} onBlockUser={handleBlockUser} />} />
+          <Route path="/admin_email_templates" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminEmailTemplates isDemoMode={false} /> : <div>Access Denied</div>} />
+          <Route path="/admin_review" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminReview requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} /> : <div>Access Denied</div>} />
+          <Route path="/contracts" element={<ErrorBoundary><ContractsDashboard /></ErrorBoundary>} />
+          <Route path="/membership" element={<MembershipPlans currentUser={currentUser} />} />
+          <Route path="/my_network" element={<MyNetwork currentUser={currentUser} />} />
+          <Route path="/events" element={<EventPage currentUserRole={currentUser.role} currentUserId={currentUser.id}/>} />
+          <Route path="/leads_and_ai" element={<LeadsAndAi leads={aiLeads} addLead={addLead} />} />
+          <Route path="/support-requests" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <SupportRequestsPage onNavigate={navigate} /> : <MySupportTickets onNavigate={navigate} />} />
+          <Route path="/my-support-tickets" element={<MySupportTickets onNavigate={navigate} />} />
+          <Route path="/hrd" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.DAO_GOVERNOR || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <HRDashboard onNavigate={navigate} /> : <div>Access Denied</div>} />
+          <Route path="/admin" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminPage onNavigate={navigate} /> : <div>Access Denied</div>} />
+          {isTablesView && <Route path="/*" element={<TablesPage activeView={activeTableView} onNavigate={navigate} currentUserRole={currentUser.role} currentUserId={currentUser.id} requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} onDelete={handleOnboardingDelete}/>} />} 
+          <Route path="/urgent_bookings" element={<UrgentBookingsPage onNavigate={navigate} />} />
+          <Route path="/profile" element={<ArtistProfile artist={selectedProfile as IArtistProfile} onChat={handleOpenChat} onBook={() => navigate('/booking')} isOwnProfile={selectedProfile.id === currentUser.id} isBlocked={isUserBlocked} onUpdateProfile={handleUpdateUserProfile} initialTab={profileTab} />} />
+          <Route path="/analytics" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AnalyticsDashboard /> : <div>Access Denied</div>} />
+          <Route path="/announcements_internal" element={<Announcements onBack={() => navigate('/dashboard')} />} />
+          <Route path="/pending" element={<PendingPage />} />
+          <Route path="/dashboard" element={<Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} />} />
+          <Route path="/" element={<Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} />} />
+        </Routes>
       </div>
     );
   };
@@ -1000,7 +831,7 @@ const AppContent: React.FC = () => {
             onClick={() => {
               setJoinRequestSubmitted(false);
               setIsNewWeb3User(false);
-              navigate('home');
+              navigate('/');
             }}
             className="mt-8 px-8 py-3 bg-kala-700 hover:bg-kala-600 text-white font-bold rounded-xl border border-kala-500 transition-colors"
           >
@@ -1009,19 +840,19 @@ const AppContent: React.FC = () => {
         </div>
       );
     }
-    if (currentView === 'announcements_public') {
+    if (location.pathname === '/announcements_public') {
       return (
-          <Announcements onBack={() => navigate('home')} />
+          <Announcements onBack={() => navigate('/')} />
       );
     }
-    if (currentView === 'join_request') {
+    if (location.pathname === '/join_request') {
       return (
         <div className="min-h-screen bg-kala-900 overflow-y-auto">
           <div className="max-w-4xl mx-auto px-6 py-8">
             <button
               onClick={() => {
                 setIsNewWeb3User(false);
-                navigate('home');
+                navigate('/');
               }}
               className="flex items-center gap-2 text-kala-400 hover:text-white mb-6 transition-colors"
             >
@@ -1041,10 +872,10 @@ const AppContent: React.FC = () => {
     return (
       <Home
         onLogin={handleLogin}
-        onViewNews={() => navigate('announcements_public')}
+        onViewNews={() => navigate('/announcements_public')}
         onJoin={() => {
           setIsNewWeb3User(true);
-          navigate('join_request');
+          navigate('/join_request');
         }}
       />
     );
@@ -1053,7 +884,7 @@ const AppContent: React.FC = () => {
   return (
     <DndProvider backend={HTML5Backend}>
     <Layout
-      currentView={currentView}
+      currentView={location.pathname}
       userRole={currentUser?.role || UserRole.GUEST}
       onNavigate={navigate}
       onLogout={handleLogout}
@@ -1073,7 +904,7 @@ const AppContent: React.FC = () => {
       {showTokenExchange && (
         <TokenExchange onClose={() => setShowTokenExchange(false)} />
       )}
-      {currentView !== 'dashboard' && <UserWidget />}
+      {location.pathname !== '/dashboard' && <UserWidget />}
       {renderAppContent()}
     </Layout>
     </DndProvider>

@@ -17,7 +17,10 @@ import ProposalPage from '@/pages/ProposalPage';
 import RosterBookingPage from '@/pages/RosterBookingPage';
 import MarketplacePage from '@/pages/MarketplacePage';
 import RosterPage from '@/pages/RosterPage';
-import { UserRole } from '@/types';
+import OnboardingPage from '@/pages/OnboardingPage';
+import MySupportTickets from '@/components/MySupportTickets';
+import { UserRole, OnboardingRequest } from '@/types';
+import RosterAnalyticsPage from '@/pages/RosterAnalyticsPage';
 import RosterRealDataTable from '@/components/tables/RosterRealDataTable';
 import ContractFactoryRealDataTable from '@/components/tables/ContractFactoryRealDataTable';
 import ContractsDashboard from '@/components/ContractsDashboard';
@@ -29,6 +32,9 @@ interface TablesPageProps {
   onNavigate: (view: string) => void;
   currentUserRole: UserRole;
   currentUserId: string;
+  requests: OnboardingRequest[];
+  onStatusChange: (id: string, status: 'Approved' | 'Denied') => void;
+  onDelete: (id: string, type: 'Lead' | 'Join Request') => void;
 }
 
 const ALL_USER_ROLES = Object.values(UserRole);
@@ -79,8 +85,31 @@ const allTableNavItems = [
     </div>
   );
 
-const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, currentUserRole, currentUserId }) => {
-  const passProps = { onNavigate, currentUserRole, currentUserId };
+const PageWrapper = ({ onNavigate, children, title }) => (
+    <div className="space-y-8 animate-in fade-in">
+      <div className="flex justify-between items-center">
+        <h1 className="text-3xl font-bold text-white mb-1">{title}</h1>
+        <button
+          onClick={() => onNavigate('dashboard')}
+          className="bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold py-2 px-4 rounded"
+        >
+          Back to Dashboard
+        </button>
+      </div>
+      {children}
+    </div>
+)
+
+const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, currentUserRole, currentUserId, requests, onStatusChange, onDelete }) => {
+  const handleNavigation = (view: string) => {
+    if (view === 'dashboard') {
+      onNavigate('/dashboard');
+    } else {
+      onNavigate(`/tables/${view}`);
+    }
+  };
+
+  const passProps = { onNavigate: handleNavigation, currentUserRole, currentUserId };
   
   const normalizeRole = (role: string) => role.toLowerCase().replace(/_|-|\s/g, '');
 
@@ -88,69 +117,86 @@ const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, current
     item.roles.map(r => normalizeRole(r)).includes(normalizeRole(currentUserRole))
   );
 
-  switch (activeView) {
-    case 'artists':
-      return <ArtistPage {...passProps} />;
-    case 'dao-members':
-      return <DAOMemberPage {...passProps} />;
-    case 'dao-proposals':
-      return <DAOProposalPage {...passProps} />;
-    case 'dao-governors':
-      return <DaoGovernorPage {...passProps} />;
-    case 'events':
-      return <EventPage {...passProps} />;
-    case 'event-tickets':
-      return <EventTicketPage {...passProps} />;
-    case 'hrds':
-      return <HRDPage onNavigate={onNavigate} />;
-    case 'organizers':
-      return <OrganizerPage {...passProps} />;
-    case 'revellers':
-      return <RevellerPage {...passProps} />;
-    case 'service-providers':
-      return <ServiceProviderPage {...passProps} />;
-    case 'sponsors':
-      return <SponsorPage {...passProps} />;
-    case 'support-requests':
-      return <SupportRequestsPage {...passProps} />;
-    case 'treasury':
-      return <TreasuryPage {...passProps} />;
-    case 'venues':
-      return <VenuePage {...passProps} />;
-    case 'proposals':
-        return <ProposalPage {...passProps} />;
-    case 'roster-bookings':
-        return <RosterBookingPage {...passProps} />;
-    case 'marketplace':
-        return <MarketplacePage {...passProps} />;
-    case 'marketplace-table':
-        return <MarketplacePage {...passProps} />;
-    case 'roster':
-        return <RosterPage {...passProps} />;
-    case 'roster_management':
-        return <RosterRealDataTable currentUserId={currentUserId} />;
-    case 'contractfactory':
-        return <ContractFactoryRealDataTable currentUserRole={currentUserRole} currentUserId={currentUserId} />;
-    case 'contracts':
-        return <ContractsDashboard />;
-    default:
-        return (
-            <div className="space-y-4">
-              <h2 className="text-xl font-bold text-white">All Tables</h2>
-              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {navItemsForUser.map(item => (
-                    <ActionCard
-                        key={item.view}
-                        icon={item.icon}
-                        title={item.label}
-                        subtitle={`View ${item.label} Data`}
-                        onClick={() => onNavigate(item.view)}
-                    />
-                ))}
-              </div>
-            </div>
-          );
-  }
+  const renderContent = () => {
+    switch (activeView) {
+        case 'artists':
+            return <ArtistPage {...passProps} />;
+        case 'dao-members':
+            return <DAOMemberPage {...passProps} />;
+        case 'dao-proposals':
+            return <DAOProposalPage {...passProps} />;
+        case 'dao-governors':
+            return <DaoGovernorPage {...passProps} />;
+        case 'events':
+            return <PageWrapper onNavigate={handleNavigation} title="Events"><EventPage {...passProps} /></PageWrapper>;
+        case 'event-tickets':
+            return <EventTicketPage {...passProps} />;
+        case 'hrds':
+            return <HRDPage onNavigate={handleNavigation} />;
+        case 'organizers':
+            return <OrganizerPage {...passProps} />;
+        case 'revellers':
+            return <RevellerPage {...passProps} />;
+        case 'service-providers':
+            return <ServiceProviderPage {...passProps} />;
+        case 'sponsors':
+            return <SponsorPage {...passProps} />;
+        case 'support-requests':
+            return <SupportRequestsPage {...passProps} />;
+        case 'my-support-tickets':
+            return <MySupportTickets onNavigate={handleNavigation} />;
+        case 'treasury':
+            return <PageWrapper onNavigate={handleNavigation} title="Treasury"><TreasuryPage {...passProps} /></PageWrapper>;
+        case 'venues':
+            return <VenuePage {...passProps} />;
+        case 'proposals':
+            return <ProposalPage {...passProps} />;
+        case 'roster-bookings':
+            return <RosterBookingPage {...passProps} />;
+        case 'marketplace':
+        case 'marketplace-table':
+            return <MarketplacePage {...passProps} />;
+        case 'roster':
+            return <RosterPage {...passProps} />;
+        case 'roster_management':
+            return <RosterRealDataTable currentUserId={currentUserId} />;
+        case 'roster_analytics':
+            return <RosterAnalyticsPage onNavigate={onNavigate} />;
+        case 'contractfactory':
+            return <PageWrapper onNavigate={handleNavigation} title="Contracts & Agreements"><ContractFactoryRealDataTable {...passProps} /></PageWrapper>;
+        case 'contracts':
+            return <ContractsDashboard />;
+        case 'onboarding':
+            return <PageWrapper onNavigate={handleNavigation} title="Onboarding"><OnboardingPage requests={requests} onStatusChange={onStatusChange} onDelete={onDelete} currentUserRole={currentUserRole} /></PageWrapper>;
+        default:
+            return (
+                <div className="space-y-8">
+                    <div className="flex justify-between items-center">
+                        <h1 className="text-3xl font-bold text-white">Data Management</h1>
+                        <button 
+                            onClick={() => handleNavigation('dashboard')}
+                            className="bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold py-2 px-4 rounded"
+                        >
+                            Back to Dashboard
+                        </button>
+                    </div>
+                    <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+                        {navItemsForUser.map(item => (
+                            <ActionCard
+                                key={item.view}
+                                icon={item.icon}
+                                title={item.label}
+                                subtitle={`View ${item.label} Data`}
+                                onClick={() => handleNavigation(item.view)}
+                            />
+                        ))}
+                    </div>
+                </div>
+            );
+      }
+  };
+
+  return <div className="animate-in fade-in">{renderContent()}</div>;
 };
 
 export default TablesPage;

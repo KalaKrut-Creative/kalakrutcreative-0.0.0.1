@@ -79,7 +79,7 @@ const ContractsDashboard: React.FC = () => {
             ) : (
                 <div className="text-kala-500 text-center py-8">
                     <p className="text-lg">No contracts found.</p>
-                    {searchTerm && <p className="text-sm mt-1">Your search for &quot;{searchTerm}&quot; did not match any contracts in this list.</p>}
+                    {searchTerm && <p className="text-sm mt-1">{`Your search for "${searchTerm}" did not match any contracts in this list.`}</p>}
                 </div>
             )}
         </div>

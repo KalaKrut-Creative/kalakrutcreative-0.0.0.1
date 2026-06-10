@@ -1,0 +1,4 @@
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0100    19    0     0  100    19      0     15  0:00:01  0:00:01 --:--:--    15100   378  100   359  100    19    281     14  0:00:01  0:00:01 --:--:--   296
+{"orderId":"3CW89818AG5590906","platformFeePercent":5,"platformFee":"0.50","creatorNet":"9.50","settlement":{"walletAddress":"0xf399cC83CFDC5DC3175a72D6230D0c8c86B50147","bankAccountName":"PLATFORM_BANK_ACCOUNT_NAME_PLACEHOLDER","bankAccountNumber":"PLATFORM_BANK_ACCOUNT_NUMBER_PLACEHOLDER","bankRoutingOrSwift":"PLATFORM_BANK_ROUTING_OR_SWIFT_PLACEHOLDER"}}
