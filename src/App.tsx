@@ -41,8 +41,6 @@ import {
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate as useReactRouterNavigate } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { useWalletLogin } from './hooks/useWalletLogin';
-
 
 // Statically Imported Components
 import Announcements from '@/components/Announcements';
@@ -173,7 +171,6 @@ const AppContent: React.FC = () => {
   const { notify } = useToast();
   const { updateUser } = useData();
   const { currentUser, loading: authLoading, login, setCurrentUser, setIsNewWeb3User } = useAuth();
-  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [walletConnectionStatus, setWalletConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
@@ -191,19 +188,54 @@ const AppContent: React.FC = () => {
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
   useEffect(() => {
-    // This effect triggers the wallet login process once a wallet is connected.
-    if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
-      // We only want to attempt this once per connection.
-      setWalletLoginAttempted(true);
-      
-      // This hook now optimistically returns a path to navigate to,
-      // while it processes the user in the background.
-      const destination = processWalletLogin(); 
-      if (destination) {
-        navigate(`/${destination}`);
+    const authenticateWallet = async () => {
+      if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
+        setIsLoggingIn(true);
+        setWalletLoginAttempted(true);
+        addLog('Attempting wallet login', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
+
+        try {
+          const response = await fetch(`${API_BASE_URL}/api/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ walletAddress }),
+            credentials: 'include',
+          });
+
+          if (response.ok) {
+            const data = await response.json();
+            if (data.user) {
+              setCurrentUser(data.user);
+              addLog('Wallet login successful', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
+              notify(`Welcome back, ${data.user.name}!`, 'success');
+              navigate('/dashboard');
+            } else {
+              // This case might not be strictly necessary if the backend always returns a user on OK,
+              // but it's a safe fallback.
+              throw new Error('Login successful, but no user data received.');
+            }
+          } else if (response.status === 404) {
+            addLog('Wallet address not found, user is new.', LogLevel.INFO, LogCategory.AUTH);
+            notify('Welcome! Please complete your profile to join.', 'info');
+            setIsNewWeb3User(true);
+            navigate('/join_request');
+          } else {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Wallet login failed.');
+          }
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'An unknown error occurred.';
+          addLog('Wallet login failed', LogLevel.ERROR, LogCategory.AUTH, { error: message });
+          notify(message, 'error');
+          // Consider disconnecting the wallet to allow a clean retry by the user
+          // disconnect(); 
+        } finally {
+          setIsLoggingIn(false);
+        }
       }
-    }
-  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin, navigate]);
+    };
+    authenticateWallet();
+  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, navigate, addLog, notify, setCurrentUser, setIsNewWeb3User, disconnect]);
 
   useEffect(() => {
     const autoLogin = async () => {
@@ -807,7 +839,7 @@ const AppContent: React.FC = () => {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
-  if (isConnecting || isWalletLoggingIn) {
+  if (isConnecting || isLoggingIn) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
         <div className="bg-kala-800 p-8 rounded-lg text-center max-w-sm">
