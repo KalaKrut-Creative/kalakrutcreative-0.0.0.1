@@ -1,0 +1,11 @@
+Recent changes to mockData.ts:
+
+*   A new user with the role "Reveller" and the name "KalaKrut Buyer" was added.
+*   The user's email is `kalakrutbuyer@personal.example.com`.
+*   The initial password was `password123` and was later updated to `Kalakrutbuyer2!`.
+
+
+Authentication Warning:
+
+`[INFO] [AUTH] Login attempt: role=Reveller, method=web2 {userId: undefined}`
+`[WARN] [AUTH] Web2 login failed: invalid credentials or server error {email: "kalakrutbuyer@personal.example.com", message: "Wallet address is required", userId: undefined}`

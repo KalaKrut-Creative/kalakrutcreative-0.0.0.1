@@ -191,16 +191,18 @@ const AppContent: React.FC = () => {
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
   useEffect(() => {
-    const handleWalletLogin = async () => {
-      if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
-        setWalletLoginAttempted(true);
-        const destination = await processWalletLogin();
-        if (destination) {
-          navigate(`/${destination}`);
-        }
+    // This effect triggers the wallet login process once a wallet is connected.
+    if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
+      // We only want to attempt this once per connection.
+      setWalletLoginAttempted(true);
+      
+      // This hook now optimistically returns a path to navigate to,
+      // while it processes the user in the background.
+      const destination = processWalletLogin(); 
+      if (destination) {
+        navigate(`/${destination}`);
       }
-    };
-    handleWalletLogin();
+    }
   }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, processWalletLogin, navigate]);
 
   useEffect(() => {
@@ -259,11 +261,14 @@ const AppContent: React.FC = () => {
   useEffect(() => {
     const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password'];
     
+    // Guard for non-logged-in users trying to access protected routes
     if (!currentUser && !publicViews.includes(location.pathname)) {
       addLog(`Public view guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
       navigate('/');
-    } else if (currentUser && location.pathname === '/') {
-      addLog(`Public view guard: Logged in, redirecting from home to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
+    } 
+    // Guard for logged-in users who land on a public page (e.g., after login)
+    else if (currentUser && (location.pathname === '/' || location.pathname === '/join_request')) {
+      addLog(`Public view guard: Logged in, redirecting from "${location.pathname}" to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
       navigate('/dashboard');
     }
   }, [currentUser, location.pathname, addLog, navigate]);

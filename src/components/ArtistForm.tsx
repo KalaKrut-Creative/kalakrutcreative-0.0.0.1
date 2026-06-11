@@ -328,9 +328,27 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
             <input name="equipment" onChange={handleChange} value={formData.equipment} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="e.g. Fender Strat, Pioneer CDJs" />
           </div>
           <div className="md:col-span-2">
-            <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
-            <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="0x..." />
+          <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
+          <div className="relative">
+            <input
+              name="walletAddress"
+              onChange={handleChange}
+              value={formData.walletAddress}
+              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
+                walletAddress && formData.walletAddress === walletAddress
+                  ? 'border-green-500/50'
+                  : 'border-kala-700'
+              }`}
+              placeholder="0x... or connect wallet for auto-fill"
+            />
+            {walletAddress && formData.walletAddress === walletAddress && (
+                <CheckCircle className="absolute right-3 top-2.5 w-5 h-5 text-green-500" title="Wallet address automatically filled"/>
+            )}
           </div>
+           <p className="text-[10px] text-kala-500 mt-1">
+              {walletAddress ? 'Your connected wallet address is pre-filled.' : 'You can connect your wallet or enter an address manually.'}
+            </p>
+        </div>
         </div>
       </div>
 

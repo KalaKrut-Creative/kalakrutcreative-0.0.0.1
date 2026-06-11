@@ -214,7 +214,28 @@ const VenueForm: React.FC<VenueFormProps> = ({
       <div className="border-t border-kala-700/50"></div>
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Globe className="text-green-400" /> Digital Presence</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white"/>
+      <div className="md:col-span-2">
+          <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
+          <div className="relative">
+            <input
+              name="walletAddress"
+              onChange={handleChange}
+              value={formData.walletAddress}
+              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
+                walletAddress && formData.walletAddress === walletAddress
+                  ? 'border-green-500/50'
+                  : 'border-kala-700'
+              }`}
+              placeholder="0x... or connect wallet for auto-fill"
+            />
+            {walletAddress && formData.walletAddress === walletAddress && (
+                <CheckCircle className="absolute right-3 top-2.5 w-5 h-5 text-green-500" title="Wallet address automatically filled"/>
+            )}
+          </div>
+           <p className="text-[10px] text-kala-500 mt-1">
+              {walletAddress ? 'Your connected wallet address is pre-filled.' : 'You can connect your wallet or enter an address manually.'}
+            </p>
+        </div>
         <input name="instagram" onChange={handleChange} value={formData.instagram} placeholder="Instagram Handle" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="x" onChange={handleChange} value={formData.x} placeholder="X (Twitter) Handle" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>

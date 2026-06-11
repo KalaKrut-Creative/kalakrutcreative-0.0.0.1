@@ -212,7 +212,28 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <textarea required name="servicesOffered" rows={4} onChange={handleChange} value={formData.servicesOffered} placeholder="List of Services Offered (e.g., Sound Engineering, Lighting, Visual Effects)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="portfolioUrl" onChange={handleChange} value={formData.portfolioUrl} placeholder="Portfolio URL (e.g., Dribbble, Behance)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input name="walletAddress" onChange={handleChange} value={formData.walletAddress} placeholder="Wallet Address" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <div className="md:col-span-2">
+          <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
+          <div className="relative">
+            <input
+              name="walletAddress"
+              onChange={handleChange}
+              value={formData.walletAddress}
+              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
+                walletAddress && formData.walletAddress === walletAddress
+                  ? 'border-green-500/50'
+                  : 'border-kala-700'
+              }`}
+              placeholder="0x... or connect wallet for auto-fill"
+            />
+            {walletAddress && formData.walletAddress === walletAddress && (
+                <CheckCircle className="absolute right-3 top-2.5 w-5 h-5 text-green-500" title="Wallet address automatically filled"/>
+            )}
+          </div>
+           <p className="text-[10px] text-kala-500 mt-1">
+              {walletAddress ? 'Your connected wallet address is pre-filled.' : 'You can connect your wallet or enter an address manually.'}
+            </p>
+        </div>
       </div>
       <button 
         type="submit"

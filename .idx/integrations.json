@@ -6,6 +6,5 @@
     "region": "us-east4",
     "sourceFlag": "--source .",
     "allowUnauthenticatedInvocationsFlag": "--allow-unauthenticated"
-  },
-  "secrets_manager": {}
+  }
 }
