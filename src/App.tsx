@@ -58,7 +58,7 @@ import AnalyticsDashboard from '@/components/AnalyticsDashboard';
 import ArtistProfile from '@/components/ArtistProfile';
 import Roster from '@/components/Roster';
 import JoinForm from '@/components/JoinForm';
-import LeadsAndAi from '@/components/LeadsAndAi';
+import AdminLeads from '@/components/AdminLeads';
 import AdminEmailTemplates from '@/components/AdminEmailTemplates';
 import TreasuryPage from '@/pages/TreasuryPage';
 import HRDashboard from '@/components/HRDashboard';
@@ -295,15 +295,19 @@ const AppContent: React.FC = () => {
     
     // Guard for non-logged-in users trying to access protected routes
     if (!currentUser && !publicViews.includes(location.pathname)) {
-      addLog(`Public view guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
-      navigate('/');
+      startTransition(() => {
+        addLog(`Public view guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
+        navigate('/');
+      });
     } 
     // Guard for logged-in users who land on a public page (e.g., after login)
     else if (currentUser && (location.pathname === '/' || location.pathname === '/join_request')) {
-      addLog(`Public view guard: Logged in, redirecting from "${location.pathname}" to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
-      navigate('/dashboard');
+      startTransition(() => {
+        addLog(`Public view guard: Logged in, redirecting from "${location.pathname}" to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
+        navigate('/dashboard');
+      });
     }
-  }, [currentUser, location.pathname, addLog, navigate]);
+  }, [currentUser, location.pathname, addLog, navigate, startTransition]);
   
     useEffect(() => {
       const fetchOnboardingRequests = async () => {
@@ -813,7 +817,7 @@ const AppContent: React.FC = () => {
           <Route path="/membership" element={<MembershipPlans currentUser={currentUser} />} />
           <Route path="/my_network" element={<MyNetwork currentUser={currentUser} />} />
           <Route path="/events" element={<EventPage currentUserRole={currentUser.role} currentUserId={currentUser.id}/>} />
-          <Route path="/leads_and_ai" element={<LeadsAndAi leads={aiLeads} addLead={addLead} />} />
+          <Route path="/leads_and_ai" element={<AdminLeads />} />
           <Route path="/support-requests" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <SupportRequestsPage onNavigate={navigate} /> : <MySupportTickets onNavigate={navigate} />} />
           <Route path="/my-support-tickets" element={<MySupportTickets onNavigate={navigate} />} />
           <Route path="/hrd" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.DAO_GOVERNOR || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <HRDashboard onNavigate={navigate} /> : <div>Access Denied</div>} />

@@ -5,6 +5,99 @@ const router = Router();
 
 /**
  * @swagger
+ * /api/ai/generate-leads:
+ *   post:
+ *     summary: Generate a list of potential leads using AI
+ *     tags: [AI]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               prompt:
+ *                 type: string
+ *                 description: The user's request for lead generation.
+ *     responses:
+ *       200:
+ *         description: A JSON array of AI-generated leads.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: array
+ *               items:
+ *                 type: object
+ *                 properties:
+ *                   id:
+ *                     type: string
+ *                   name:
+ *                     type: string
+ *                   reason:
+ *                     type: string
+ *       400:
+ *         description: Invalid request (e.g., empty prompt).
+ *       500:
+ *         description: Internal server error or AI generation failed.
+ */
+router.post('/generate-leads', async (req, res) => {
+  const { prompt } = req.body;
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    return res.status(500).json({ error: 'AI Backend configuration is incomplete.' });
+  }
+  if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
+    return res.status(400).json({ error: 'Invalid request: prompt is required and must be a non-empty string.' });
+  }
+
+  try {
+    const genAI = new GoogleGenAI({ apiKey });
+    const fullPrompt = `Based on the following request, generate a list of 5 potential leads in the music industry. For each lead, provide a name and a brief, one-sentence reason for their inclusion. The request is: \"${prompt}\". Format the output as a valid JSON array where each object has "id", "name", and "reason" keys. Do not include any text, backticks, or markdown before or after the JSON array itself.`;
+    
+    const result = await genAI.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: fullPrompt,
+    });
+
+    let text;
+    if (typeof result.text === 'function') {
+      text = result.text();
+    } else if (result.text && typeof result.text === 'string') {
+      text = result.text;
+    } else {
+      console.error('❌ [AI Route] Unexpected result structure from generate-leads:', JSON.stringify(result, null, 2));
+      return res.status(500).json({
+        error: 'AI model returned unexpected response structure',
+        details: 'Could not extract text from response'
+      });
+    }
+
+    const cleanedText = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+    try {
+      const leads = JSON.parse(cleanedText);
+      res.status(200).json(leads);
+    } catch (parseError) {
+      console.error('AI response was not valid JSON:', cleanedText);
+      res.status(500).json({ message: 'Failed to parse AI response.', rawResponse: cleanedText });
+    }
+
+  } catch (error) {
+    console.error('💥 [AI Route] Error during lead generation:', {
+      message: error?.message,
+      fullError: error?.toString()
+    });
+    res.status(500).json({ 
+      error: 'Failed to generate leads from AI service.', 
+      details: error?.message || 'Unknown error'
+    });
+  }
+});
+
+
+/**
+ * @swagger
  * /api/ai/generate:
  *   post:
  *     summary: Generate text content using AI

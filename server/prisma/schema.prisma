@@ -177,7 +177,7 @@ model User {
 
   accounts      Account[]
   sessions      Session[]
-  lead          Lead[]
+  leads         Lead[]
   
   // Timestamps
   createdAt     DateTime  @default(now())
@@ -644,18 +644,31 @@ model EmailLog {
 // ========= LEAD INTELLIGENCE MODELS =========
 
 model Lead {
-  id          String   @id @default(cuid())
-  user        User     @relation(fields: [userId], references: [id])
-  userId      String
-  query       String
-  results     Json
-  status      String   // e.g., 'New', 'Contacted', 'Qualified'
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String    @id @default(cuid())
+  name      String
+  bio       String?
+  email     String?
+  phone     String?
+  website   String?
+  status    String    @default("NEW")
+  source    String?   // e.g., 'MANUAL', 'AI_GENERATED', 'MUSICBRAINZ'
+
+  owner     User      @relation(fields: [ownerId], references: [id])
+  ownerId   String
+
+  // AI-gen fields are now optional
+  query     String?
+  results   Json?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
   collection  LeadCollection? @relation(fields: [leadCollectionId], references: [id])
   leadCollectionId String?
 
-  @@index([userId])
+  // A user shouldn't have two leads with the same name.
+  @@unique([ownerId, name])
+  @@index([ownerId])
 }
 
 model LeadQuery {

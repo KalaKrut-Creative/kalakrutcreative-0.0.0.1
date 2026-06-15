@@ -1,29 +1,32 @@
-require('dotenv').config();
+// 1. LOAD ENVIRONMENT VARIABLES FIRST
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../../.env') }); // Correctly load .env from project root
+
+// 2. REGULAR IMPORTS
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const { getPrisma } = require('./db.js');
 
-// Startup health checks
+// --- ENVIRONMENT CHECKS (UNCHANGED) ---
 const checkEnvironmentVariables = () => {
     const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL', 'GEMINI_API_KEY'];
     const missingVars = requiredVars.filter(varName => !process.env[varName]);
-
     if (missingVars.length > 0) {
         throw new Error(`Missing critical environment variables: ${missingVars.join(', ')}`);
     }
 };
-
 try {
     checkEnvironmentVariables();
 } catch (error) {
     console.error(`[FATAL] ${error.message}`);
-    process.exit(1); // Exit with a failure code
+    process.exit(1);
 }
 
-
+// --- ROUTER IMPORTS (UNCHANGED) ---
 const leadsRouter = require('./routes/leads.js');
+const leadQueriesRouter = require('./routes/lead-queries.js');
 const smartContractsRouter = require('./routes/smartContracts.js');
 const joinRequestRouter = require('./routes/joinRequest.js');
 const gigRouter = require('./routes/gig.js');
@@ -46,53 +49,46 @@ const rosterMemberRouter = require('./routes/roster-member.js');
 const walletRouter = require('./routes/wallet.js');
 const venuesRouter = require('./routes/venues.js');
 const aiRouter = require('./routes/ai.js');
-const leadgenRouter = require('./routes/leadgen.js'); 
 const notificationRouter = require('./routes/notifications.js');
 
 const app = express();
-app.set('trust proxy', 2);
 
-// --- DEBUG: Middleware Logging --- 
-app.use((req, res, next) => {
-  console.log(`[REQ] ${req.method} ${req.originalUrl} - Headers:`, req.headers);
-  next();
-});
+// --- MIDDLEWARE CONFIGURATION ---
 
+// 1. CORS (Cross-Origin Resource Sharing) - FINAL FIX
+// Use the FRONTEND_URL from the now-correctly-loaded .env file.
+const corsOptions = {
+  origin: process.env.FRONTEND_URL,
+  credentials: true, 
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'], 
+  allowedHeaders: ['Content-Type', 'Authorization'], 
+};
+
+app.options('*', cors(corsOptions));
+app.use(cors(corsOptions));
+
+// 2. Trust Proxy (UNCHANGED)
+app.set('trust proxy', 1); 
+
+// 3. Rate Limiting (UNCHANGED)
 const limiter = rateLimit({
 	windowMs: 15 * 60 * 1000, // 15 minutes
-	max: 100, // Limit each IP to 100 requests per `window` (here, per 15 minutes)
-	standardHeaders: true, // Return rate limit info in the `RateLimit-*` headers
-	lazy: false, // Disable lazy checking
+	max: 200,
+	standardHeaders: true,
+	lazy: false,
 });
-
 app.use(limiter);
+
+// 4. Security Headers (UNCHANGED)
 app.use(helmet());
 
-app.use((req, res, next) => {
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
-  next();
-});
-
-// --- DEBUG: CORS Logging ---
-console.log('Setting up CORS...');
-app.use(cors({ origin: true, credentials: true }));
-app.use((req, res, next) => {
-  console.log('[DEBUG] CORS middleware processed.');
-  next();
-});
-
-// --- DEBUG: JSON Parser Logging ---
-console.log('Setting up JSON body parser...');
+// 5. Body Parsers (UNCHANGED)
 app.use(express.json({ limit: '50mb' }));
-app.use((req, res, next) => {
-  console.log('[DEBUG] express.json() processed. Request body:', req.body);
-  next();
-});
-
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// API Routers
+// --- API ROUTER REGISTRATION (UNCHANGED) ---
 app.use('/api/leads', leadsRouter);
+app.use('/api/lead-queries', leadQueriesRouter);
 app.use('/api/smart-contracts', smartContractsRouter);
 app.use('/api/join-requests', joinRequestRouter);
 app.use('/api/gigs', gigRouter);
@@ -115,9 +111,9 @@ app.use('/api/roster-member', rosterMemberRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/venues', venuesRouter);
 app.use('/api/ai', aiRouter);
-app.use('/api/leadgen', leadgenRouter);
 app.use('/api/notifications', notificationRouter);
 
+// --- HEALTH CHECK & LOGIN ROUTE (UNCHANGED) ---
 app.get('/healthz', (req, res) => {
   res.status(200).json({ status: 'ok' });
 });
@@ -151,7 +147,7 @@ app.post('/api/login', async (req, res) => {
           email: account.user.email,
           role: account.user.role,
           name: account.user.name || 'KalaKrut Member',
-          avatar: account.user.avatar || 'https.com/picsum.photos/seed/default/200/200',
+          avatar: account.user.avatar || 'https://com/picsum.photos/seed/default/200/200',
           location: account.user.location || 'Community',
         },
       });

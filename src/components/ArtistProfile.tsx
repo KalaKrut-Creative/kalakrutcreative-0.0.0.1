@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ArtistProfile as IArtistProfile, UserRole } from '../types';
 import { Artist, Lead } from '../types';
-import LeadsAndAi from './LeadsAndAi';
+import AdminLeads from './AdminLeads';
 import {
   MapPin,
   CheckCircle,
@@ -773,7 +773,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
         </div>
        ) : activeTab === 'leads' && isOwnProfile ? (
         <div className="space-y-6 animate-in slide-in-from-right-4 fade-in">
-          <LeadsAndAi leads={leads} addLead={addLead} />
+          <AdminLeads />
         </div>
       ) : activeTab === 'guide' && isOwnProfile ? (
         <UserGuide
@@ -1123,7 +1123,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                   <CreditCard className="w-5 h-5 text-green-400" /> Fiat Methods
                 </h3>
                 <button className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors">
-                  <Plus className="w-3 h-3" /> Add Card
+                  <Plus className="w-3 h-4" /> Add Card
                 </button>
               </div>
               <div className="space-y-3">

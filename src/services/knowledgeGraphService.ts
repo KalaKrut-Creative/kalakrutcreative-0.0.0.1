@@ -108,7 +108,7 @@ class KnowledgeGraph {
 
     try {
       // Use the centralized API_BASE_URL to call the backend
-      const response = await fetch(`${API_BASE_URL}/api/leadgen/generate-ai-leads`, {
+      const response = await fetch(`${API_BASE_URL}/api/ai/generate-leads`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

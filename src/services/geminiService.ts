@@ -1,8 +1,10 @@
+import { API_BASE_URL } from '../config';
+
 export const runAIGeneration = async (prompt: string): Promise<string> => {
   try {
     console.log('🚀 [AI Service] Starting AI generation request...');
     
-    const response = await fetch('/api/ai/generate', {
+    const response = await fetch(`${API_BASE_URL}/api/ai/generate`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
