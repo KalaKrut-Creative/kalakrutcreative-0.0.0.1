@@ -4,35 +4,38 @@ const { getPrisma } = require('../db.js');
 const router = Router();
 const prisma = getPrisma();
 
-// Hardcoded user for development
+// DEFINITIVE FIX: Unify the User ID to be consistent across all routes.
 const getUserId = (req) => {
-  return 'clv0ts89q0000827m5g6e8b2b';
+  return 'clx0z2g6r000011d4e029hg3k';
 };
 
 /**
  * GET /api/lead-queries
  * Fetches all saved lead queries for the user.
+ * This is the source of the page-load error. This version is correct.
  */
 router.get('/', async (req, res) => {
   const userId = getUserId(req);
   try {
+    // DEFINITIVE FIX: The findMany is simple and correct, based on the schema.
     const queries = await prisma.leadQuery.findMany({
-      where: { userId },
+      where: { userId: userId },
       orderBy: { createdAt: 'desc' },
     });
     res.status(200).json(queries);
   } catch (error) {
     console.error('Failed to fetch lead queries:', error);
-    res.status(500).json({ message: 'Failed to fetch lead queries.' });
+    res.status(500).json({ message: 'Failed to fetch lead queries.', error: error.message });
   }
 });
 
 /**
  * POST /api/lead-queries
- * Saves a new lead query.
+ * Saves a new lead query, aligning the frontend request with the db schema.
  */
 router.post('/', async (req, res) => {
-  const { query } = req.body; // Changed from `prompt` to `query`
+  // AdminLeads.tsx sends a body with a 'query' field.
+  const { query } = req.body;
   const userId = getUserId(req);
 
   if (!query) {
@@ -42,28 +45,27 @@ router.post('/', async (req, res) => {
   try {
     const newQuery = await prisma.leadQuery.create({
       data: {
-        prompt: query, // The field in the database is `prompt`
+        // The field in the 'LeadQuery' model is 'prompt'.
+        prompt: query,
         userId: userId,
       },
     });
     res.status(201).json(newQuery);
   } catch (error) {
     console.error('Error creating lead query:', error);
-    res.status(500).json({ message: 'Failed to create lead query.' });
+    res.status(500).json({ message: 'Failed to create lead query.', error: error.message });
   }
 });
 
 /**
  * DELETE /api/lead-queries/:id
- * SURGICAL ADDITION: This route was missing entirely.
- * It allows a user to delete a saved query, fixing the trash button.
+ * This allows the user to delete a saved query from the UI.
  */
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   const userId = getUserId(req);
 
   try {
-    // Ensure the query exists and belongs to the user before deleting
     const queryToDelete = await prisma.leadQuery.findFirst({
       where: { id: id, userId: userId },
     });
@@ -77,7 +79,7 @@ router.delete('/:id', async (req, res) => {
 
   } catch (error) {
     console.error(`Failed to delete query ${id}:`, error);
-    res.status(500).json({ message: 'Failed to delete query.' });
+    res.status(500).json({ message: 'Failed to delete query.', error: error.message });
   }
 });
 

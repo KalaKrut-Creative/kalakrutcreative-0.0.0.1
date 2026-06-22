@@ -4,11 +4,18 @@ export const runAIGeneration = async (prompt: string): Promise<string> => {
   try {
     console.log('🚀 [AI Service] Starting AI generation request...');
     
+    // COMBINING YOUR CODE WITH THE AUTHENTICATION FIX
+    const token = localStorage.getItem('authToken');
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+    };
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(`${API_BASE_URL}/api/ai/generate`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: headers, // Using headers with the auth token
       body: JSON.stringify({ prompt }),
     });
 
@@ -22,7 +29,7 @@ export const runAIGeneration = async (prompt: string): Promise<string> => {
       console.error('❌ [AI Service] HTTP Error:', response.status);
       const errorText = await response.text(); // Read the body ONCE as text
 
-      // Now, try to parse the text as JSON
+      // Try to parse the error text as JSON
       try {
         const errorData = JSON.parse(errorText);
         console.error('🔴 [AI Service] Backend error response (from JSON):', errorData);
@@ -36,46 +43,34 @@ export const runAIGeneration = async (prompt: string): Promise<string> => {
       }
     }
 
-    // Response is OK - now parse it safely
-    console.log('✅ [AI Service] Response OK, parsing content...');
+    const responseText = await response.text();
+    let text = '';
 
-    const responseText = await response.text(); // Read body ONCE
-    let text: string = '';
-
-    const contentType = response.headers.get('content-type') || '';
-
-    if (contentType.includes('application/json')) {
+    const contentType = response.headers.get('content-type');
+    if (contentType && contentType.includes('application/json')) {
         try {
             const parsedData = JSON.parse(responseText);
-            console.log('📦 [AI Service] Successfully parsed as JSON:', {
-                hasText: !!parsedData?.text,
-                textLength: parsedData?.text?.length || 0,
-                dataType: typeof parsedData,
-                dataKeys: Object.keys(parsedData || {})
-            });
+            console.log('📦 [AI Service] Parsed JSON response data:', parsedData);
 
-            if (parsedData && typeof parsedData === 'object' && 'text' in parsedData) {
+            if (parsedData && typeof parsedData.text === 'string') {
                 text = parsedData.text;
-                console.log('✨ [AI Service] Extracted text from .text field:', text.substring(0, 100));
+                console.log('✨ [AI Service] Extracted text from response wrapper:', text.substring(0, 100));
             } else if (typeof parsedData === 'string') {
                 text = parsedData;
                 console.log('✨ [AI Service] Response was direct string:', text.substring(0, 100));
             } else {
-                console.warn('⚠️ [AI Service] Unexpected JSON structure:', parsedData);
+                console.warn('⚠️ [AI Service] Unexpected JSON structure, stringifying as fallback:', parsedData);
                 text = JSON.stringify(parsedData, null, 2);
             }
         } catch (jsonErr) {
-            console.warn('⚠️ [AI Service] JSON parse failed, even though Content-Type is JSON:', jsonErr);
-            // Fallback to using the raw text if parsing fails
+            console.warn('⚠️ [AI Service] JSON parse failed, falling back to raw text:', jsonErr);
             text = responseText;
         }
     } else {
-        // If not JSON, use the response text directly
         console.log('📋 [AI Service] Response is not JSON, using as plain text.');
         text = responseText;
     }
 
-    // Validate we got something
     if (!text || text.trim().length === 0) {
       console.error('❌ [AI Service] Received empty response');
       throw new Error('AI service returned empty content');

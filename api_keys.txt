@@ -1,0 +1,49 @@
+---
+annotations:
+  generative-language: enabled
+createTime: '2026-05-26T12:55:23.250577Z'
+displayName: Gemini API Key
+etag: W/"PLgawTHvf+OEId3rkLrb3w=="
+name: projects/999775418343/locations/global/keys/726e5c37-3e6a-4af9-9e3f-3a2914ca2bb3
+restrictions:
+  apiTargets:
+  - service: generativelanguage.googleapis.com
+uid: 726e5c37-3e6a-4af9-9e3f-3a2914ca2bb3
+updateTime: '2026-06-14T07:39:27.883675Z'
+---
+createTime: '2026-03-25T17:01:01.544201Z'
+displayName: Browser key (auto created by Firebase)
+etag: W/"VvHac+xjGYts4hqPN4SpkQ=="
+name: projects/999775418343/locations/global/keys/2c96b8ed-a8f4-4981-b077-196c1e2c500b
+restrictions:
+  apiTargets:
+  - service: firebasedatabase.googleapis.com
+  - service: firebasehosting.googleapis.com
+  - service: firebaserules.googleapis.com
+  - service: sqladmin.googleapis.com
+  - service: cloudconfig.googleapis.com
+  - service: datastore.googleapis.com
+  - service: fcmregistrations.googleapis.com
+  - service: firebase.googleapis.com
+  - service: firebaseappcheck.googleapis.com
+  - service: firebaseappdistribution.googleapis.com
+  - service: firebaseapphosting.googleapis.com
+  - service: firebaseapptesters.googleapis.com
+  - service: firebasedataconnect.googleapis.com
+  - service: firebaseinappmessaging.googleapis.com
+  - service: firebaseinstallations.googleapis.com
+  - service: firebaseml.googleapis.com
+  - service: firebaseremoteconfig.googleapis.com
+  - service: firebaseremoteconfigrealtime.googleapis.com
+  - service: firebasestorage.googleapis.com
+  - service: firebasevertexai.googleapis.com
+  - service: firestore.googleapis.com
+  - service: identitytoolkit.googleapis.com
+  - service: logging.googleapis.com
+  - service: mlkit.googleapis.com
+  - service: play.googleapis.com
+  - service: securetoken.googleapis.com
+  - service: fpnv.googleapis.com
+  browserKeyRestrictions: {}
+uid: 2c96b8ed-a8f4-4981-b077-196c1e2c500b
+updateTime: '2026-03-25T17:01:01.590219Z'

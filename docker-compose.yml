@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    ports:
+      # Correctly maps the container's port 8080 to the host's port 8080
+      - "8080:8080"
+    env_file:
+      - ./server/.env
+    # Command remains the same: first migrate, then start.
+    command: sh -c "npx prisma migrate deploy && npm start"
+    healthcheck:
+      # Healthcheck now correctly targets the backend's port 8080
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      # Correctly maps the container's internal port (usually 3000 for React)
+      # to your required host port of 9000.
+      - "9000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy

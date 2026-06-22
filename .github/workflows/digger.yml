@@ -1,0 +1,27 @@
+name: Digger IaC CI/CD
+
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - 'infra/**'
+  workflow_dispatch:
+
+jobs:
+  plan:
+    name: 'Digger Plan'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Digger Plan
+        uses: digger/digger@v0.3.2
+        with:
+          # This command tells Digger to run an "open-tofu plan"
+          command: digger plan
+          # Securely pass GCP credentials to Digger for authentication
+          gcp-credentials: ${{ secrets.GCP_CREDENTIALS }}
+        env:
+          # The GitHub token is required for Digger to post comments back to the PR
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

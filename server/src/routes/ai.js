@@ -197,6 +197,11 @@ router.post('/generate', async (req, res) => {
     console.log('✅ [AI Route] Response sent successfully');
 
   } catch (error) {
+    // --- SURGICAL, ADDITIVE FIX ---
+    // This more robust catch block preserves the original console logs while ensuring
+    // the server does not crash on malformed error objects from the AI service.
+
+    // 1. Log the detailed error information, as requested. This is safe.
     console.error('💥 [AI Route] Error during generation:', {
       message: error?.message,
       code: error?.code,
@@ -204,13 +209,19 @@ router.post('/generate', async (req, res) => {
       fullError: error?.toString()
     });
 
-    const statusCode = error?.status || 500;
-    const errorMessage = error?.message || 'Unknown error from Gemini API';
+    // 2. Safely determine the status code, ensuring it is a valid number.
+    const statusCode = (error && typeof error.status === 'number') ? error.status : 500;
 
+    // 3. Safely determine the error message, ensuring it is a string.
+    const errorMessage = (error && typeof error.message === 'string')
+      ? error.message
+      : 'An unknown error occurred. See server logs for details.';
+
+    // 4. Send a structured, safe response that will not crash the server.
     res.status(statusCode).json({
       error: 'Failed to generate content from AI service.',
       details: errorMessage,
-      code: error?.code || 'UNKNOWN'
+      code: (error && error.code) ? String(error.code) : 'UNKNOWN'
     });
   }
 });

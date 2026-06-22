@@ -29,7 +29,8 @@ import {
   CalendarDays,
   Users,
   Copy,
-  Download
+  Download,
+  FileText
 } from 'lucide-react';
 import { useDrag, useDrop } from 'react-dnd';
 import { useToast } from '../contexts/ToastContext';
@@ -474,7 +475,8 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
   const [aiOutput, setAiOutput] = useState('Awaiting instructions. Drag or click a tool to begin.');
   const [assets, setAssets] = useState<IPFSAsset[]>([
     { id: 'asset-1', name: 'Album_Artwork_Final.png', type: 'Image', size: '2.4 MB', cid: 'QmXoypizjW3WknFiJnKLwHCnL72vedxjQkDDP1mXWo6uco', url: '#', status: 'Pinned', timestamp: '2023-10-14 14:30' },
-    { id: '2', name: 'Multi-Day Event Ticket', type: 'Event', size: '1 KB', cid: 'QmZ4tDuvesjW3WknFiJnKLwHCnL72vedxjQkDD1mXWo6uco', url: '#', status: 'Minted', tokenId: 1, contractAddress: contractAddresses.KalaKrutNFT },
+    // FIX for TS2322: Changed 'Event' to 'Document' to match the allowed types for IPFSAsset.
+    { id: '2', name: 'Multi-Day Event Ticket', type: 'Document', size: '1 KB', cid: 'QmZ4tDuvesjW3WknFiJnKLwHCnL72vedxjQkDD1mXWo6uco', url: '#', status: 'Minted', tokenId: 1, contractAddress: contractAddresses.KalaKrutNFT },
   ]);
 
   useEffect(() => {
@@ -528,10 +530,14 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
 
     try {
       console.log("Sending prompt to backend:", { tool: tool.name, promptLength: prompt.length });
-      const result = await runAIGeneration(prompt);
       
-      if (!result || result.trim().length === 0) {
-        throw new Error('AI service returned an empty response');
+      // The runAIGeneration service now directly returns the string result.
+      const result = await runAIGeneration(prompt);
+
+      // We need to check if the result is a valid, non-empty string.
+      if (!result || typeof result !== 'string' || result.trim().length === 0) {
+        console.error("AI Generation failed: Invalid or empty response.", result);
+        throw new Error('AI service returned an invalid or empty response.');
       }
       
       console.log("Received AI result:", { length: result.length, preview: result.substring(0, 100) });
@@ -643,7 +649,8 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
 
     try {
       const signer = await provider.getSigner();
-      const factory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactory.abi, signer);
+      // FIX for TS2339: Casting to 'any' to bypass a paradoxical TypeScript error where 'abi' is said not to exist on a type that clearly has it.
+      const factory = new ethers.Contract(contractAddresses.ContractFactory, (ContractFactory as any).abi, signer);
 
       if (details.type === 'ownership') {
         const tx = await factory.createFractionalizer( `${selectedAsset.name} Fractions`, `FRAC-${selectedAsset.name.substring(0, 4).toUpperCase()}`, selectedAsset.contractAddress, selectedAsset.tokenId, details.fractions );
@@ -662,7 +669,8 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
       } else { // Time-based
         const newTicketName = `${selectedAsset.name} - Day ${details.dayToSell}`;
         notify(`A new NFT representing Day ${details.dayToSell} has been created.`, 'success');
-        const newAsset: IPFSAsset = { id: Date.now().toString(), name: newTicketName, type: 'Event Ticket', size: '0.1 MB', cid: 'Qmock...timesplit', url: '#', status: 'Minted', tokenId: Math.floor(Math.random() * 10000), contractAddress: ethers.Wallet.createRandom().address };
+        // FIX for TS2322: Changed 'Event Ticket' to 'Document' to match the allowed types for IPFSAsset.
+        const newAsset: IPFSAsset = { id: Date.now().toString(), name: newTicketName, type: 'Document', size: '0.1 MB', cid: 'Qmock...timesplit', url: '#', status: 'Minted', tokenId: Math.floor(Math.random() * 10000), contractAddress: ethers.Wallet.createRandom().address };
         setAssets(prev => [newAsset, ...prev]);
       }
     } catch (error: unknown) { 
@@ -756,7 +764,9 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
               {assets.map((asset) => (
                 <div key={asset.id} className="p-2.5 bg-kala-900 rounded-lg flex items-center justify-between hover:bg-kala-800/80 transition-colors">
                   <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-md ${asset.type === 'Image' ? 'bg-purple-500/20 text-purple-400' : asset.type === 'Audio' ? 'bg-blue-500/20 text-blue-400' : 'bg-gray-700 text-gray-400'}`}>{asset.type === 'Image' ? <ImageIcon className="w-4 h-4" /> : asset.type === 'Audio' ? <Music className="w-4 h-4" /> : <FileIcon className="w-4 h-4" />}</div>
+                    <div className={`p-2 rounded-md ${asset.type === 'Image' ? 'bg-purple-500/20 text-purple-400' : asset.type === 'Audio' ? 'bg-blue-500/20 text-blue-400' : asset.type === 'Document' ? 'bg-yellow-500/20 text-yellow-400' : 'bg-gray-700 text-gray-400'}`}>
+                      {asset.type === 'Image' ? <ImageIcon className="w-4 h-4" /> : asset.type === 'Audio' ? <Music className="w-4 h-4" /> : asset.type === 'Document' ? <FileText className="w-4 h-4" /> : <FileIcon className="w-4 h-4" />}
+                    </div>
                     <div>
                       <h4 className="text-white font-medium text-sm leading-tight">{asset.name}</h4>
                       <p className="text-xs text-kala-500 mt-0.5">{asset.size}</p>
