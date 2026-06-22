@@ -1,0 +1,143 @@
+This document summarizes the successful commands run to provision the initial cloud infrastructure and provides the final commands needed to complete the deployment.
+
+---
+
+### User's Initial Instruction
+
+**Prompt:** "Can you run that curl command with direction given below? 'Note The standalone installer verifies the integrity of the downloaded files. You need to install cosign, GnuPG, or disable the integrity verification by using the --skip-verify option' "
+
+---
+
+### Successful Infrastructure Setup Commands
+
+**Command 1: Create a local 'bin' directory**
+```
+mkdir bin
+```
+**Result:** The command completed successfully with no output.
+
+---
+
+**Command 2: Install OpenTofu into the local 'bin' directory**
+```
+./install-opentofu.sh --install-method standalone --skip-verify --install-path ./bin --symlink-path -
+```
+**Result:**
+```
+OpenTofu Installer
+
+Skipping integrity verification. This is not recommended.
+Installing OpenTofu using the standalone installation method...
+Determining latest OpenTofu version...
+Downloading OpenTofu version 1.12.3...
+Performing checksum verification...
+Checksum for tofu_1.12.3_linux_amd64.zip is 46b48c3438c65cf479fc076c9281422ffa2f493548d1e813d154c835c5986a08, as expected.
+Unpacking OpenTofu...
+Archive:  /tmp/tmp.F9Q3pZ1sE8/tofu_1.12.3_linux_amd64.zip
+  inflating: /tmp/tmp.6SLT22E9ty/CHANGELOG.md  
+  inflating: /tmp/tmp.6SLT22E9ty/LICENSE  
+  inflating: /tmp/tmp.6SLT22E9ty/README.md  
+  inflating: /tmp/tmp.6SLT22E9ty/tofu  
+Moving OpenTofu installation to ./bin...
+Checking if OpenTofu is installed correctly...
+OpenTofu v1.12.3
+on linux_amd64
+Installation complete.
+```
+
+---
+
+**Command 3: Initialize OpenTofu in the 'infra' directory**
+```
+cd infra && ../bin/tofu init
+```
+**Result:**
+```
+Initializing the backend...
+
+Initializing provider plugins...
+- Finding hashicorp/google versions matching "~> 5.0"...
+- Installing hashicorp/google v5.45.2...
+- Installed hashicorp/google v5.45.2 (signed, key ID 0C0AF313E5FD9F80)
+
+OpenTofu has been successfully initialized!
+
+You may now begin working with OpenTofu. Try running "tofu plan" to see
+any changes that are required for your infrastructure. All OpenTofu commands
+should now work.
+```
+
+---
+
+**Command 4: Provision Initial Infrastructure (Artifact Registry & Service Accounts)**
+```
+cd infra && GOOGLE_CREDENTIALS=$(cat gcp-credentials.json) ../bin/tofu apply --auto-approve -var="project_id=kalakrutcreativekg1-3047-4bbf8" -var="backend_container_image=us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers/backend:placeholder" -var="frontend_container_image=us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers/frontend:placeholder" -target="google_artifact_registry_repository.container_repo" -target="google_service_account.cloud_run_sa" -target="google_project_service.artifact_registry_api" -target="google_project_service.cloud_run_api" -target="google_project_service.secret_manager_api"
+```
+**Result:**
+```
+Apply complete! Resources: 5 added, 0 changed, 0 destroyed.
+
+Outputs:
+artifact_registry_repository = "us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers"
+cloud_run_service_account_email = "kalakrut-cloud-run@kalakrutcreativekg1-3047-4bbf8.iam.gserviceaccount.com"
+```
+
+---
+
+**Command 5: Configure Google Cloud Docker Credentials**
+```
+gcloud auth configure-docker us-east4-docker.pkg.dev
+```
+**Result:**
+```
+WARNING: `docker` not in system PATH.
+Adding credentials for: us-east4-docker.pkg.dev
+Docker configuration file updated.
+```
+
+---
+
+### Final Commands to Run on Your Local Machine
+
+**Prerequisite:** You must have Docker installed and running on your local computer.
+
+**1. Authenticate to Google Cloud:**
+(If you are already logged into gcloud, you may be able to skip this)
+```bash
+gcloud auth application-default login
+```
+
+**2. Configure Docker Credentials:**
+```bash
+gcloud auth configure-docker us-east4-docker.pkg.dev
+```
+
+**3. Build and Push the Backend Container Image:**
+```bash
+# Navigate to the backend directory
+cd backend
+
+# Build the image
+docker build -t us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers/backend:latest .
+
+# Push the image to the repository
+docker push us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers/backend:latest
+```
+
+**4. Build and Push the Frontend Container Image:**
+```bash
+# Navigate to the frontend directory (from the project root)
+cd ../frontend
+
+# Build the image
+docker build -t us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers/frontend:latest .
+
+# Push the image to the repository
+docker push us-east4-docker.pkg.dev/kalakrutcreativekg1-3047-4bbf8/kalakrut-containers/frontend:latest
+```
+
+**5. Deploy the Final Application Services:**
+(After the images are pushed, run this from the project root)
+```bash
+cd infra && ../bin/tofu apply --auto-approve
+```
