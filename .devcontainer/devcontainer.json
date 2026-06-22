@@ -1,0 +1,32 @@
+{
+  "name": "KalaKrut Creative Dev Container",
+  // Use the official Microsoft TypeScript and Node.js dev container image, version 22.
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:22",
+
+  "forwardPorts": [
+    8080, // Standard backend port defined in docker-compose
+    9000  // Standard frontend port defined in docker-compose
+  ],
+
+  // This command runs after the container is created.
+  // It installs all Node.js dependencies using the flag required by your project.
+  "postCreateCommand": "npm install --legacy-peer-deps",
+
+  // Customize the VS Code experience inside the dev container.
+  "customizations": {
+    "vscode": {
+      // A list of recommended extensions to automatically install.
+      "extensions": [
+        "dbaeumer.vscode-eslint",   // For code linting
+        "esbenp.prettier-vscode",   // For consistent code formatting
+        "prisma.prisma",            // Essential for Prisma schema management and autocomplete
+        "ms-azuretools.vscode-docker" // Adds Dockerfile and docker-compose support
+      ],
+      // Default settings for the workspace.
+      "settings": {
+        "editor.formatOnSave": true,
+        "prettier.printWidth": 80
+      }
+    }
+  }
+}
