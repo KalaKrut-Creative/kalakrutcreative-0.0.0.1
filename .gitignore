@@ -7,6 +7,8 @@ server/node_modules/
 /dist
 /build
 .next/
+bin/tofu
+infra/.terraform
 
 # Hardhat
 /cache

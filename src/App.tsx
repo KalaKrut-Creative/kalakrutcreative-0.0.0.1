@@ -184,14 +184,17 @@ const AppContent: React.FC = () => {
   const [aiLeads, setAiLeads] = useState<Lead[]>([]);
   const [onboardingFilter, setOnboardingFilter] = useState<'all' | 'Lead' | 'Join Request'>('all');
   const [profileTab, setProfileTab] = useState('overview');
-  const [walletLoginAttempted, setWalletLoginAttempted] = useState(false);
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
   useEffect(() => {
     const authenticateWallet = async () => {
-      if (isWalletConnected && walletAddress && !currentUser && !walletLoginAttempted) {
+      // Do not attempt to log in if the user is already on the join page or a login is in progress.
+      if (location.pathname === '/join_request' || isLoggingIn) {
+        return;
+      }
+
+      if (isWalletConnected && walletAddress && !currentUser) {
         setIsLoggingIn(true);
-        setWalletLoginAttempted(true);
         addLog('Attempting wallet login', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
 
         try {
@@ -210,8 +213,6 @@ const AppContent: React.FC = () => {
               notify(`Welcome back, ${data.user.name}!`, 'success');
               navigate('/dashboard');
             } else {
-              // This case might not be strictly necessary if the backend always returns a user on OK,
-              // but it's a safe fallback.
               throw new Error('Login successful, but no user data received.');
             }
           } else if (response.status === 404) {
@@ -227,15 +228,13 @@ const AppContent: React.FC = () => {
           const message = error instanceof Error ? error.message : 'An unknown error occurred.';
           addLog('Wallet login failed', LogLevel.ERROR, LogCategory.AUTH, { error: message });
           notify(message, 'error');
-          // Consider disconnecting the wallet to allow a clean retry by the user
-          // disconnect(); 
         } finally {
           setIsLoggingIn(false);
         }
       }
     };
     authenticateWallet();
-  }, [isWalletConnected, walletAddress, currentUser, walletLoginAttempted, navigate, addLog, notify, setCurrentUser, setIsNewWeb3User, disconnect]);
+  }, [isWalletConnected, walletAddress, currentUser, isLoggingIn, navigate, location.pathname, addLog, notify, setCurrentUser, setIsNewWeb3User]);
 
   useEffect(() => {
     const autoLogin = async () => {
@@ -649,7 +648,6 @@ const AppContent: React.FC = () => {
     }
     setCurrentUser(null);
     setSelectedProfile(MOCK_ARTIST_PROFILE);
-    setWalletLoginAttempted(false); // Reset for next login session
     navigate('/');
     setIsUserBlocked(false);
     setWalletConnectionStatus('idle');
