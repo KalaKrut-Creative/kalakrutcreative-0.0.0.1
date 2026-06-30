@@ -89,7 +89,7 @@ availableSecrets:
     env: 'PAYPAL_SECRET'
   - versionName: projects/$PROJECT_ID/secrets/PAYPAL_MERCHANT_EMAIL/versions/latest
     env: 'PAYPAL_MERCHANT_EMAIL'
-  - versionName. projects/$PROJECT_ID/secrets/VITE_PAYPAL_CLIENT_ID/versions/latest
+  - versionName: projects/$PROJECT_ID/secrets/VITE_PAYPAL_CLIENT_ID/versions/latest
     env: '_VITE_PAYPAL_CLIENT_ID'
 
 images:
