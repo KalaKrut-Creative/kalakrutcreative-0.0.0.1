@@ -23,7 +23,7 @@ const getPayPalAccessToken = async () => {
   const clientSecret = process.env.PAYPAL_SECRET;
 
   if (!clientId || !clientSecret) {
-    throw new Error('PayPal credentials are not configured.');
+    throw new Error('PayPal credentials are not configured in environment variables.');
   }
 
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
@@ -37,15 +37,15 @@ const getPayPalAccessToken = async () => {
   });
 
   if (!tokenResponse.ok) {
-    const errorText = await tokenResponse.text();
-    throw new Error(`Failed to get PayPal token: ${errorText}`);
+    const errorBody = await tokenResponse.text();
+    console.error('PayPal Token API Error Response:', errorBody);
+    throw new Error(`Failed to get PayPal token. Status: ${tokenResponse.status}. Body: ${errorBody}`);
   }
 
   const tokenData = await tokenResponse.json();
   return tokenData.access_token;
 };
 
-// Middleware for basic validation
 const validateTransaction = (req, res, next) => {
   const { amount, currency, description, type } = req.body;
   if (!amount || !currency || !description || !type) {
@@ -71,12 +71,6 @@ const validateTransaction = (req, res, next) => {
  *     responses:
  *       200:
  *         description: A list of fiat transactions.
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/FiatTransaction'
  *       500:
  *         description: Server error.
  */
@@ -99,7 +93,7 @@ router.get('/', async (req, res) => {
  * /api/fiat-transactions:
  *   post:
  *     summary: Create a new fiat transaction
- *     description: Adds a new fiat transaction to the database. This endpoint will be used by payment gateways like PayPal or Stripe in the future.
+ *     description: Adds a new fiat transaction to the database.
  *     tags:
  *       - Fiat Transactions
  *     requestBody:
@@ -114,54 +108,24 @@ router.get('/', async (req, res) => {
  *               - description
  *               - type
  *             properties:
- *               amount:
- *                 type: number
- *                 description: The transaction amount.
- *               currency:
- *                 type: string
- *                 description: The currency code (e.g., 'USD').
- *               description:
- *                 type: string
- *                 description: A brief description of the transaction.
- *               type:
- *                 $ref: '#/components/schemas/TransactionType'
- *               status:
- *                 $ref: '#/components/schemas/TransactionStatus'
- *               referenceId:
- *                 type: string
- *                 description: The external ID from a payment provider (e.g., PayPal transaction ID).
- *               notes:
- *                 type: string
- *                 description: Internal notes for the transaction.
- *               userId:
- *                 type: string
- *                 description: The ID of the user associated with this transaction.
+ *               amount: { type: 'number' }
+ *               currency: { type: 'string' }
+ *               description: { type: 'string' }
+ *               type: { $ref: '#/components/schemas/TransactionType' }
  *     responses:
  *       201:
  *         description: The created fiat transaction.
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/FiatTransaction'
  *       400:
- *         description: Bad request, invalid or missing data.
+ *         description: Bad request.
  *       500:
  *         description: Server error.
  */
 router.post('/', validateTransaction, async (req, res) => {
   try {
     const { amount, currency, description, type, status, referenceId, notes, userId } = req.body;
-
     const newTransaction = await prismaClient.fiatTransaction.create({
       data: {
-        amount: parseFloat(amount),
-        currency,
-        description,
-        type,
-        status,
-        referenceId,
-        notes,
-        userId,
+        amount: parseFloat(amount), currency, description, type, status, referenceId, notes, userId,
       },
     });
     res.status(201).json(newTransaction);
@@ -174,6 +138,16 @@ router.post('/', validateTransaction, async (req, res) => {
 router.post('/paypal/create-order', async (req, res) => {
   const { amount, currency = 'USD', description = 'KalaKrut Payment', userId } = req.body;
   const amountNum = parseFloat(amount);
+  const merchantEmail = process.env.PAYPAL_MERCHANT_EMAIL;
+
+  if (!merchantEmail) {
+    console.error('CRITICAL: PAYPAL_MERCHANT_EMAIL environment variable is not set.');
+    return res.status(500).json({ 
+      error: 'PayPal payment processing is not configured on the server.', 
+      details: 'The PAYPAL_MERCHANT_EMAIL is missing.'
+    });
+  }
+
   if (Number.isNaN(amountNum) || amountNum <= 0) {
     return res.status(400).json({ error: 'A valid amount is required.' });
   }
@@ -192,6 +166,9 @@ router.post('/paypal/create-order', async (req, res) => {
           amount: {
             currency_code: currency,
             value: total,
+          },
+          payee: {
+            email_address: merchantEmail,
           },
           custom_id: JSON.stringify({
             userId: userId || null,
@@ -216,10 +193,8 @@ router.post('/paypal/create-order', async (req, res) => {
 
     const orderData = await orderResponse.json();
     if (!orderResponse.ok) {
-      // SURGICAL CHANGE: Extract the detailed error from PayPal's response.
       const errorMessage = orderData?.details?.[0]?.description || orderData?.message || 'Failed to create PayPal order.';
       console.error('PayPal API error during order creation:', JSON.stringify(orderData, null, 2));
-      // Return the detailed error to the client.
       return res.status(orderResponse.status).json({ error: errorMessage, details: orderData });
     }
 
@@ -231,10 +206,9 @@ router.post('/paypal/create-order', async (req, res) => {
       settlement: getPlatformSettlementDetails(),
     });
   } catch (error) {
-    // This block catches server-side errors (e.g., network issues, credential problems).
-    console.error('Server-side error during PayPal order creation:', error);
+    console.error('Server-side error during PayPal order creation:', { message: error.message, fullError: error });
     const errorMessage = error?.message || 'Internal server error during order creation.';
-    return res.status(500).json({ error: errorMessage });
+    return res.status(500).json({ error: 'Failed to initiate PayPal transaction.', details: errorMessage });
   }
 });
 

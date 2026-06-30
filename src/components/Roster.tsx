@@ -366,6 +366,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           itemDescription="Monthly Roster Access"
           onSuccess={handleSubscriptionSuccess}
           onCancel={() => setShowSubscriptionPayment(false)}
+          userId={currentUserId}
         />
       )}
 

@@ -5,6 +5,10 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { WalletProvider } from './contexts/WalletContext';
 
+// --- TEMPORARY DEBUGGING --- 
+console.log('[DEBUG] VITE_PAYPAL_CLIENT_ID:', import.meta.env.VITE_PAYPAL_CLIENT_ID);
+// --- END TEMPORARY DEBUGGING --- 
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Could not find root element to mount to');
@@ -13,11 +17,9 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 
 root.render(
-  <React.StrictMode>
     <WalletProvider>
       <App />
     </WalletProvider>
-  </React.StrictMode>
 );
 
 if ('serviceWorker' in navigator) {

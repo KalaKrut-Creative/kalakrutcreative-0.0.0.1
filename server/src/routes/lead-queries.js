@@ -4,20 +4,18 @@ const { getPrisma } = require('../db.js');
 const router = Router();
 const prisma = getPrisma();
 
-// DEFINITIVE FIX: Unify the User ID to be consistent across all routes.
+// DEFINITIVE FIX: Use the correct, existing Admin User ID.
 const getUserId = (req) => {
-  return 'clx0z2g6r000011d4e029hg3k';
+  return 'cmq26fmzn0000wux8lbxq1xf6';
 };
 
 /**
  * GET /api/lead-queries
  * Fetches all saved lead queries for the user.
- * This is the source of the page-load error. This version is correct.
  */
 router.get('/', async (req, res) => {
   const userId = getUserId(req);
   try {
-    // DEFINITIVE FIX: The findMany is simple and correct, based on the schema.
     const queries = await prisma.leadQuery.findMany({
       where: { userId: userId },
       orderBy: { createdAt: 'desc' },
@@ -31,10 +29,9 @@ router.get('/', async (req, res) => {
 
 /**
  * POST /api/lead-queries
- * Saves a new lead query, aligning the frontend request with the db schema.
+ * Saves a new lead query.
  */
 router.post('/', async (req, res) => {
-  // AdminLeads.tsx sends a body with a 'query' field.
   const { query } = req.body;
   const userId = getUserId(req);
 
@@ -45,7 +42,6 @@ router.post('/', async (req, res) => {
   try {
     const newQuery = await prisma.leadQuery.create({
       data: {
-        // The field in the 'LeadQuery' model is 'prompt'.
         prompt: query,
         userId: userId,
       },
@@ -59,7 +55,7 @@ router.post('/', async (req, res) => {
 
 /**
  * DELETE /api/lead-queries/:id
- * This allows the user to delete a saved query from the UI.
+ * Deletes a saved query.
  */
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;

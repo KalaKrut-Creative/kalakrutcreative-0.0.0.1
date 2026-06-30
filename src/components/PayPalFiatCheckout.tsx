@@ -2,14 +2,12 @@ import React from 'react';
 import { PayPalButtons, PayPalScriptProvider } from '@paypal/react-paypal-js';
 import { API_BASE_URL, PAYPAL_CLIENT_ID, PLATFORM_BANK_ACCOUNT, PLATFORM_FEE_PERCENT, PLATFORM_WALLET_ADDRESS } from '@/config';
 
-// The props interface is updated to make the onSuccess callback more powerful
-// and the currency prop is now mandatory.
 interface PayPalFiatCheckoutProps {
   amount: number;
-  currency: string; // Made currency a required prop
+  currency: string;
   description: string;
-  userId?: string; // Kept for other use cases
-  onSuccess: (data: any) => void; // Will now pass the full capture data object
+  userId?: string;
+  onSuccess: (data: any) => void;
   onError: (message: string) => void;
 }
 
@@ -17,7 +15,7 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
   amount,
   currency,
   description,
-  userId, // Kept for other use cases
+  userId,
   onSuccess,
   onError,
 }) => {
@@ -30,7 +28,6 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
     );
   }
 
-  // All UI elements are preserved exactly as they were.
   const platformFee = ((amount * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
   const netAfterFee = (amount - Number(platformFee)).toFixed(2);
 
@@ -56,35 +53,40 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
               const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount, currency, description, userId }),
+                credentials: 'include',
+                body: JSON.stringify({ amount: amount.toFixed(2), currency, description, userId }),
               });
               const data = await response.json();
               if (!response.ok || !data.orderId) {
-                // SURGICAL CHANGE: Stringify the entire error response to see the raw error.
-                throw new Error(JSON.stringify(data, null, 2));
+                // THIS IS THE FIX: Extract the detailed error message from the server
+                const errorDetail = data.details?.[0]?.description || data.message || 'Failed to create PayPal order.';
+                throw new Error(errorDetail);
               }
               return data.orderId;
             } catch (error) {
-              // This will now re-throw the stringified error, so we can see it in the UI.
-              throw error;
+              onError(error instanceof Error ? error.message : 'An unknown error occurred.');
+              throw error; // Re-throw to keep PayPal's error flow consistent
             }
           }}
           onApprove={async (data) => {
-            const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              // The body here includes the critical orderId, and the optional userId for other use cases
-              body: JSON.stringify({ orderId: data.orderID, description, userId }),
-            });
-            const result = await response.json();
-            if (!response.ok || !result.success) {
-              onError(result.error || 'Failed to capture PayPal payment.');
-              return;
+            try {
+              const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({ orderId: data.orderID, description, userId }),
+              });
+              const result = await response.json();
+              if (!response.ok || !result.success) {
+                const errorDetail = result.details?.[0]?.description || result.message || 'Failed to capture PayPal payment.';
+                throw new Error(errorDetail);
+              }
+              onSuccess(result);
+            } catch (error) {
+                onError(error instanceof Error ? error.message : 'An unknown error occurred during capture.');
             }
-            onSuccess(result);
           }}
           onError={(err) => {
-            // This will now display the stringified error object in the UI.
             onError(err instanceof Error ? err.message : 'PayPal checkout error');
           }}
         />

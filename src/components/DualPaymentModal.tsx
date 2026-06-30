@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { X, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import TokenExchange from './TokenExchange'; 
@@ -11,6 +10,7 @@ interface DualPaymentModalProps {
   onClose: () => void;
   serviceName: string;
   serviceCost: number;
+  userId?: string; 
 }
 
 interface CryptoDetails {
@@ -18,40 +18,35 @@ interface CryptoDetails {
     amount: string;
 }
 
-const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, serviceName, serviceCost }) => {
+const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, serviceName, serviceCost, userId }) => {
   const [paymentMethod, setPaymentMethod] = useState<'fiat' | 'crypto'>('fiat');
   const [transactionState, setTransactionState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
   const platformFee = ((serviceCost * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
+
+  const handleTransactionError = (message: string) => {
+    setErrorMessage(message);
+    setTransactionState('error');
+  };
+
+  const resetTransaction = () => {
+    setErrorMessage('');
+    setTransactionState('idle');
+  };
 
   const handleCryptoTransactionStart = async (details: CryptoDetails) => {
     setTransactionState('pending');
-
-    // In a real app, this would be a treasury or service provider address
     const recipientAddress = '0x000000000000000000000000000000000000dEaD';
-
-    // Mock rates for conversion. In a real app, this should come from a reliable price feed.
-    const RATES: Record<string, number> = {
-        eth: 2200,
-        kala: 0.15,
-        usd: 1,
-        eur: 1.09,
-        inr: 0.012,
-        matic: 0.55,
-    };
+    const RATES: Record<string, number> = { eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55 };
 
     try {
-      // We need to convert the amount to ETH because sendTransaction expects it.
       const fromRate = RATES[details.fromCurrency as keyof typeof RATES] || 0;
       const amountInUsd = parseFloat(details.amount) * fromRate;
-      const ethRate = RATES['eth'] || 2200; // fallback
+      const ethRate = RATES['eth'] || 2200;
       const amountInEth = amountInUsd / ethRate;
-
-      if (amountInEth <= 0) {
-        throw new Error("Calculated amount is zero or negative.");
-      }
+      if (amountInEth <= 0) throw new Error("Calculated amount is zero or negative.");
 
       const receipt = await blockchainService.sendTransaction(recipientAddress, amountInEth.toString());
-
       if (receipt) {
         console.log('Transaction successful:', receipt);
         setTransactionState('success');
@@ -60,7 +55,7 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
       }
     } catch (error) {
       console.error('Crypto transaction failed:', error);
-      setTransactionState('error');
+      handleTransactionError(error instanceof Error ? error.message : 'An unknown crypto error occurred.');
     }
   };
 
@@ -90,8 +85,8 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
           <div className="flex flex-col items-center justify-center h-48 text-center">
             <AlertTriangle className="w-16 h-16 text-red-500" />
             <p className="mt-4 text-xl text-white font-bold">Payment Failed</p>
-            <p className="text-sm text-red-300">Something went wrong. Please try again.</p>
-            <button onClick={() => setTransactionState('idle')} className="mt-6 bg-red-500 text-white font-bold py-2 px-6 rounded-lg">Try Again</button>
+            <p className="text-sm text-red-300 px-4">{errorMessage || 'Something went wrong. Please try again.'}</p>
+            <button onClick={resetTransaction} className="mt-6 bg-red-500 text-white font-bold py-2 px-6 rounded-lg">Try Again</button>
           </div>
         );
       case 'idle':
@@ -102,7 +97,6 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
               <h3 className="text-2xl font-bold text-white">{serviceName}</h3>
               <p className="text-kala-400">Total Cost: <span className="text-kala-secondary font-bold">${serviceCost.toFixed(2)}</span></p>
             </div>
-            
             <div className="p-6">
               <div className="mb-6">
                 <label className="text-sm font-bold text-kala-300 mb-2 block">Choose Payment Method</label>
@@ -119,19 +113,25 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
                   </button>
                 </div>
               </div>
-
               {paymentMethod === 'fiat' ? (
                 <div className="space-y-3">
                   <div className="text-xs text-kala-400 bg-kala-900/40 border border-kala-700 rounded-lg p-3">
                     Platform fee ({PLATFORM_FEE_PERCENT}%): ${platformFee}
                   </div>
-                  <PayPalFiatCheckout
-                    amount={serviceCost}
-                    currency="USD"
-                    description={serviceName}
-                    onSuccess={() => setTransactionState('success')}
-                    onError={() => setTransactionState('error')}
-                  />
+                  {serviceCost > 0 ? (
+                    <PayPalFiatCheckout
+                      amount={serviceCost}
+                      currency="USD"
+                      description={serviceName}
+                      userId={userId}
+                      onSuccess={() => setTransactionState('success')}
+                      onError={handleTransactionError}
+                    />
+                  ) : (
+                    <div className="text-center text-kala-400 p-4 bg-kala-900/40 rounded-lg">
+                      <p>The service cost must be greater than zero to proceed with payment.</p>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <TokenExchange 
@@ -155,7 +155,6 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({ isOpen, onClose, se
         {renderContent()}
       </div>
     </div>
-
   );
 };
 

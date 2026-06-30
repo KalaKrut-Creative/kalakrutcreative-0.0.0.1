@@ -3,7 +3,7 @@ import React, { useState, useMemo } from 'react';
 import { Coins, CreditCard, Loader2, ShieldCheck } from 'lucide-react';
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT } from '@/config';
-import { useWallet } from '@/contexts/WalletContext'; // Import the useWallet hook
+import { useWallet } from '@/contexts/WalletContext';
 
 interface PaymentGatewayProps {
   amount: number | string;
@@ -18,7 +18,7 @@ const MOCK_RATES: Record<string, number> = {
   USD: 1,
   EUR: 0.92,
   INR: 83.33,
-  MATIC: 0.55, // Added MATIC rate
+  MATIC: 0.55,
 };
 
 const PaymentGateway: React.FC<PaymentGatewayProps> = ({
@@ -32,7 +32,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   const [method, setMethod] = useState<'crypto' | 'fiat'>('fiat');
   const [isProcessing, setIsProcessing] = useState(false);
   const [fiatCurrency, setFiatCurrency] = useState('USD');
-  const { isConnected, swap } = useWallet(); // Get wallet state and swap function
+  const { isConnected, swap } = useWallet();
 
   const baseAmountUSD = useMemo(() => {
     const amountNum = Number(amount) || 0;
@@ -53,9 +53,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
 
     setIsProcessing(true);
     try {
-      // For this example, we assume the user is paying in KALA.
-      // In a real app, you might let the user choose the currency.
-      await swap('kala', 'usd', Number(amount)); 
+      await swap('kala', 'usd', Number(amount));
       onSuccess('crypto');
     } catch (error) {
       console.error('Crypto payment failed:', error);
@@ -68,7 +66,6 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
       <div className="bg-kala-900 border border-kala-700 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl">
-        {/* Header */}
         <div className="p-4 border-b border-kala-800 bg-kala-800/50 flex justify-between items-center">
           <h3 className="text-white font-bold text-lg flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-green-400" /> Secure Checkout
@@ -76,7 +73,6 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
         </div>
 
         <div className="p-6 space-y-6">
-          {/* Order Summary */}
           <div className="space-y-2 bg-kala-800/30 rounded-lg p-4 border border-kala-700">
             <div className="text-sm text-kala-300 font-medium mb-2">
               {itemDescription}
@@ -104,7 +100,6 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
             </div>
           </div>
 
-          {/* Payment Method Selection */}
           <div className="grid grid-cols-2 gap-3">
              <button
                 onClick={() => setMethod('fiat')}
@@ -138,14 +133,20 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
                     <option value="EUR">EUR - Euro</option>
                     <option value="INR">INR - Indian Rupee</option>
                 </select>
-                <PayPalFiatCheckout
-                    amount={totalAmount}
-                    currency={fiatCurrency}
-                    description={itemDescription}
-                    userId={userId}
-                    onSuccess={() => onSuccess('fiat')}
-                    onError={() => setIsProcessing(false)}
-                    />
+                {totalAmount > 0 ? (
+                  <PayPalFiatCheckout
+                      amount={totalAmount}
+                      currency={fiatCurrency}
+                      description={itemDescription}
+                      userId={userId}
+                      onSuccess={() => onSuccess('fiat')}
+                      onError={() => setIsProcessing(false)}
+                  />
+                ) : (
+                  <div className="text-center text-kala-400 p-4 bg-kala-900/40 rounded-lg">
+                    <p>Please specify an amount to pay.</p>
+                  </div>
+                )}
             </div>
           )}
 
@@ -161,7 +162,6 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
              </div>
           )}
 
-          {/* Cancel Button */}
           <div className="flex gap-3 pt-2">
             <button
               onClick={onCancel}

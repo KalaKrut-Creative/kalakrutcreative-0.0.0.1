@@ -775,6 +775,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
         onClose={() => setShowDualPayment(false)}
         serviceName={eventName || "the service"}
         serviceCost={parseFloat(rate) || 0}
+        userId={currentUserId}
       />
 
       {isEditorOpen && viewingContract && (

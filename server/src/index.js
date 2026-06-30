@@ -1,8 +1,7 @@
-// 1. LOAD ENVIRONMENT VARIABLES FIRST
 const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
-// 2. REGULAR IMPORTS
+// REGULAR IMPORTS
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -10,7 +9,7 @@ const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const { getPrisma } = require('./db.js');
 
-// --- ENVIRONMENT CHECKS (PRESERVING ALL VARS) ---
+// --- ENVIRONMENT CHECKS ---
 const checkEnvironmentVariables = () => {
     const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL', 'GEMINI_API_KEY', 'IPFS_JWT'];
     const missingVars = requiredVars.filter(varName => !process.env[varName]);
@@ -26,7 +25,7 @@ try {
     process.exit(1);
 }
 
-// --- ROUTER IMPORTS (Unchanged) ---
+// --- ROUTER IMPORTS ---
 const leadsRouter = require('./routes/leads.js');
 const leadQueriesRouter = require('./routes/lead-queries.js');
 const smartContractsRouter = require('./routes/smartContracts.js');
@@ -55,49 +54,25 @@ const notificationRouter = require('./routes/notifications.js');
 
 const app = express();
 
-// --- MIDDLEWARE CONFIGURATION ---
+// --- MIDDLEWARE CONFIGURATION (DEFINITIVE CORS FIX) ---
 
-// 1. CORS - THE FINAL, CORRECT, AND FLEXIBLE FIX
-// This policy correctly handles local development AND the production/cloud environment.
-const localDevWhitelist = [
-  'http://localhost:9000', // Local React client
-  'http://localhost:8080', // Local server (self-requests)
-];
+// 1. DYNAMIC & ROBUST CORS CONFIGURATION
+const frontendUrl = process.env.FRONTEND_URL;
 
 const corsOptions = {
   origin: (origin, callback) => {
-    const prodUrl = process.env.FRONTEND_URL;
-    let isAllowed = false;
+    if (!origin) return callback(null, true); // Allow requests with no origin
 
-    // 1. Allow requests with no origin (e.g., server-to-server, curl, mobile apps)
-    if (!origin) {
-      isAllowed = true;
-    }
-
-    // 2. Allow requests from the local development whitelist
-    if (!isAllowed && localDevWhitelist.includes(origin)) {
-      isAllowed = true;
-    }
-
-    // 3. Allow requests from the production URL by comparing hostnames.
-    // This is resilient to port and protocol changes (http/https).
-    if (!isAllowed && prodUrl) {
-        try {
-            const originHostname = new URL(origin).hostname;
-            const prodHostname = new URL(prodUrl).hostname;
-            if (originHostname === prodHostname) {
-                isAllowed = true;
-            }
-        } catch (e) {
-            console.error(`[CORS] Error parsing origin URL: ${origin}`, e);
-        }
-    }
-
-    if (isAllowed) {
-      callback(null, true);
+    // Check if origin is from a known safe source
+    if (
+      /^http:\/\/localhost:\d+$/.test(origin) || // Is it localhost (any port)?
+      origin.endsWith('.cloudworkstations.dev') ||   // Is it from our cloud IDE?
+      (frontendUrl && origin === frontendUrl)       // Is it the production URL?
+    ) {
+      callback(null, true); // Allow
     } else {
-      console.error(`[CORS] The origin "${origin}" was blocked by the server's policy.`);
-      callback(new Error('This origin is not allowed by CORS.'));
+      console.error(`[CORS] Blocked origin: ${origin}. Not whitelisted.`);
+      callback(new Error('This origin is not allowed by the server\'s CORS policy.'));
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
@@ -106,11 +81,11 @@ const corsOptions = {
   optionsSuccessStatus: 204
 };
 
-console.log('✅ [CORS] Initializing with robust, environment-aware CORS policy.');
-app.options('*', cors(corsOptions)); // Handle pre-flight requests
 app.use(cors(corsOptions));
+console.log('✅ [CORS] Final, environment-aware CORS policy applied.');
 
-// 2. Other Middleware (Unchanged)
+
+// 2. OTHER MIDDLEWARE
 app.set('trust proxy', 1);
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 500, standardHeaders: true, legacyHeaders: false });
 app.use(limiter);
@@ -118,7 +93,7 @@ app.use(helmet());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// 3. AUTHENTICATION MIDDLEWARE (Unchanged)
+// 3. AUTHENTICATION MIDDLEWARE
 const authenticateJWT = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -134,7 +109,7 @@ const authenticateJWT = async (req, res, next) => {
 };
 app.use(authenticateJWT);
 
-// --- API ROUTER REGISTRATION (Unchanged) ---
+// --- API ROUTER REGISTRATION ---
 app.use('/api/leads', leadsRouter);
 app.use('/api/lead-queries', leadQueriesRouter);
 app.use('/api/smart-contracts', smartContractsRouter);
@@ -161,8 +136,9 @@ app.use('/api/venues', venuesRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/notifications', notificationRouter);
 
-// --- HEALTH CHECK & LOGIN ROUTE (Unchanged) ---
+// --- HEALTH CHECK & LOGIN ROUTE ---
 app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
+
 app.post('/api/login', async (req, res) => {
   const { walletAddress } = req.body;
   if (!walletAddress) return res.status(400).json({ message: 'Wallet address is required' });
@@ -183,11 +159,9 @@ app.post('/api/login', async (req, res) => {
   }
 });
 
-const PORT = process.env.PORT || 8080;
+const PORT = 8080;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`🚀 Server running on port ${PORT}`);
-  console.log(`- Local dev origins whitelisted: ${localDevWhitelist.join(', ')}`);
-  console.log(`- Production origin host check enabled for: ${process.env.FRONTEND_URL}`);
 });
 
 module.exports = app;

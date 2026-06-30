@@ -52,12 +52,14 @@ const MEMBER_SERVICES: ServiceListing[] = [
 
 interface ServicesHubProps {
   userRole?: UserRole;
+  userId?: string;
   onNavigateToLeads?: () => void;
   onBlockUser: () => void;
 }
 
 const ServicesHub: React.FC<ServicesHubProps> = ({
   userRole,
+  userId,
   onNavigateToLeads,
   onBlockUser,
 }) => {
@@ -311,6 +313,7 @@ const ServicesHub: React.FC<ServicesHubProps> = ({
           }}
           serviceName={serviceForPayment.title}
           serviceCost={parseFloat(serviceForPayment.rate)}
+          userId={userId}
         />
       )}
 

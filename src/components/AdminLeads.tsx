@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import {
   Bot,
@@ -169,15 +170,13 @@ const AdminLeads: React.FC = () => {
   // Function to fetch all DB data
   const fetchData = async () => {
     setIsLoadingData(true);
-    const token = localStorage.getItem('authToken');
     const headers = {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
     };
     try {
       const [leadsRes, queriesRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/leads`, { headers }),
-        fetch(`${API_BASE_URL}/api/lead-queries`, { headers }),
+        fetch(`${API_BASE_URL}/api/leads`, { headers, credentials: 'include' }),
+        fetch(`${API_BASE_URL}/api/lead-queries`, { headers, credentials: 'include' }),
       ]);
       const leadsData = await leadsRes.json();
       const queriesData = await queriesRes.json();
@@ -215,8 +214,6 @@ const AdminLeads: React.FC = () => {
       query: leadData.query || 'N/A',
     };
 
-    const token = localStorage.getItem('authToken');
-
     console.log('📨 [AdminLeads] Saving lead:', { method, payload });
 
     try {
@@ -224,8 +221,8 @@ const AdminLeads: React.FC = () => {
         method,
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
         },
+        credentials: 'include',
         body: JSON.stringify(payload),
       });
 
@@ -273,16 +270,16 @@ const AdminLeads: React.FC = () => {
     setIsSearchingLeads(true);
     setAILeadResults([]);
 
-    const token = localStorage.getItem('authToken');
     const headers = {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`,
     };
 
     try {
+      // DEFINITIVE FIX: The /api/lead-queries endpoint expects `query`, not `prompt`.
       const queryResponse = await fetch(`${API_BASE_URL}/api/lead-queries`, {
         method: 'POST',
         headers: headers,
+        credentials: 'include',
         body: JSON.stringify({ query: aiLeadQuery }),
       });
 
@@ -291,9 +288,11 @@ const AdminLeads: React.FC = () => {
       
       setSavedQueries(prevQueries => [newQuery, ...prevQueries]);
       
+      // The /api/ai/generate-leads endpoint expects `prompt`.
       const leadsResponse = await fetch(`${API_BASE_URL}/api/ai/generate-leads`, {
         method: 'POST',
         headers: headers,
+        credentials: 'include',
         body: JSON.stringify({ prompt: aiLeadQuery }),
       });
 
@@ -317,15 +316,11 @@ const AdminLeads: React.FC = () => {
   const handleDeleteQuery = async (queryId: string) => {
     if (!window.confirm('Are you sure you want to delete this query?')) return;
 
-    const token = localStorage.getItem('authToken');
-
     try {
       const response = await fetch(`${API_BASE_URL}/api/lead-queries/${queryId}`,
         {
           method: 'DELETE',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-          },
+          credentials: 'include',
         }
       );
 
@@ -364,7 +359,6 @@ const AdminLeads: React.FC = () => {
         knowledgeGraph.addLead({ ...artist, status: 'New' });
         notify(`${artist.name} added to this session. Saving to database...`, 'info');
         
-        // --- BUG FIX: Pass the artistQuery to the payload --- 
         const leadToSave: DetailedLead = {
           id: '', 
           name: artist.name,
@@ -374,7 +368,7 @@ const AdminLeads: React.FC = () => {
           phone: artist.phone || undefined,
           website: artist.website || undefined,
           source: 'MUSICBRAINZ',
-          query: artistQuery, // Pass the actual search query
+          query: artistQuery,
         };
 
         const success = await handleSaveOrUpdateLead(leadToSave);
