@@ -51,6 +51,7 @@ steps:
     args: ['run', 'build']
     secretEnv: ['_IPFS_JWT', '_VITE_PAYPAL_CLIENT_ID']
     env:
+      - 'VITE_API_BASE_URL=${_VITE_API_BASE_URL}'
       - 'VITE_PROJECT_ID=${_VITE_PROJECT_ID}'
       - 'VITE_PAYPAL_CLIENT_ID=${_VITE_PAYPAL_CLIENT_ID}'
       - 'NODE_OPTIONS=--max-old-space-size=7168'
@@ -61,6 +62,7 @@ steps:
     args: ['deploy', '--project', '$PROJECT_ID', '--only', 'hosting']
 
 substitutions:
+  _VITE_API_BASE_URL: 'https://kalakrut-server-999775418343.us-east4.run.app'
   _VITE_PROJECT_ID: 'af6a6ff3baf7e99199d839ea4bce5c45'
   _VITE_PAYPAL_CLIENT_ID: '' 
   _IPFS_JWT: '' 
