@@ -192,7 +192,7 @@ router.post('/set-password', async (req, res) => {
   
       const token = jwt.sign(
         { userId: user.id, email: user.email, role: user.role },
-        process.env.JWT_SECRET,
+        process.env.IPFS_JWT, // FIX: Standardizing to IPFS_JWT as the consistent secret
         { expiresIn: '24h' }
       );
 
@@ -296,38 +296,6 @@ router.post('/set-password', async (req, res) => {
     }
   });
 
-// Temporary route to generate an admin token for testing
-router.get('/temp-admin-token', async (req, res) => {
-  try {
-    const adminUser = await prisma.user.findFirst({
-      where: {
-        role: 'ADMIN'
-      },
-      orderBy: {
-        createdAt: 'asc'
-      }
-    });
-
-    if (!adminUser) {
-      return res.status(404).json({ error: 'No ADMIN user found in the database. Please ensure at least one admin user exists.' });
-    }
-
-    const token = jwt.sign(
-      { userId: adminUser.id, email: adminUser.email, role: adminUser.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '1h' }
-    );
-
-    res.json({ 
-      message: 'Temporary admin token generated successfully.',
-      token,
-      user: { id: adminUser.id, email: adminUser.email, role: adminUser.role }
-    });
-
-  } catch (error) {
-    console.error('Error generating temp admin token:', error);
-    res.status(500).json({ error: 'Could not generate admin token.', details: error.message });
-  }
-});
+// REMOVED: The temporary admin token route has been removed as per the security audit.
 
 module.exports = router;

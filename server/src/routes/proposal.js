@@ -1,6 +1,8 @@
 const express = require('express');
 const notificationService = require('../services/notificationService.js'); 
 const { getPrisma } = require('../db.js');
+const { requireAuth, requireRole } = require('../middleware.js');
+const { UserRole } = require('@prisma/client');
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -8,7 +10,7 @@ const prismaClient = getPrisma();
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || 'admin@kalakrut.com';
 
 // Get all proposals
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
     const { kind } = req.query;
 
@@ -69,7 +71,7 @@ router.get('/', async (req, res) => {
 
 
 // Get all collab proposals
-router.get('/collab', async (req, res) => {
+router.get('/collab', requireAuth, async (req, res) => {
     try {
         const collabProposals = await prismaClient.collabProposal.findMany({
             include: { proposer: true, escrow: true },
@@ -82,7 +84,7 @@ router.get('/collab', async (req, res) => {
 });
 
 // Create a new collab proposal or urgent booking
-router.post('/collab', async (req, res) => {
+router.post('/collab', requireAuth, async (req, res) => {
     const {
         eventName,
         artistId,
@@ -94,10 +96,10 @@ router.post('/collab', async (req, res) => {
         contractContent,
         isUrgent,
         receiverNote,
-        proposerId,
         eventDate,
         venue,
     } = req.body;
+    const proposerId = req.user.id;
 
     if (!eventName || !artistId || !budget || !proposerId) {
         return res.status(400).json({ error: 'Missing required fields for proposal.', message: 'Missing required fields for proposal.' });
@@ -204,7 +206,7 @@ router.post('/collab', async (req, res) => {
 
 
 // NEW: Admin endpoint to update the status of a collab proposal
-router.put('/collab/:id/status', async (req, res) => {
+router.put('/collab/:id/status', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
     const { id } = req.params;
     const { status } = req.body; 
 
@@ -240,7 +242,7 @@ router.put('/collab/:id/status', async (req, res) => {
 
 
 // Get a single proposal by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
     const proposal = await prismaClient.dAOProposal.findUnique({ 
@@ -258,8 +260,9 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create a new proposal
-router.post('/', async (req, res) => {
-  const { title, description, status, proposerId } = req.body;
+router.post('/', requireAuth, async (req, res) => {
+  const { title, description, status } = req.body;
+  const proposerId = req.user.id;
   try {
 
     const proposer = await prismaClient.user.findUnique({ where: { id: proposerId } });
@@ -286,10 +289,18 @@ router.post('/', async (req, res) => {
 });
 
 // Update a proposal
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const { title, description, status } = req.body;
   try {
+    const proposal = await prismaClient.dAOProposal.findUnique({ where: { id } });
+    if (!proposal) {
+        return res.status(404).json({ error: 'Proposal not found' });
+    }
+    if (proposal.proposerId !== req.user.id && req.user.role !== UserRole.ADMIN) {
+        return res.status(403).json({ error: 'Forbidden: You do not have permission to update this proposal.' });
+    }
+
     const updatedProposal = await prismaClient.dAOProposal.update({ 
       where: { id },
       data: {
@@ -314,9 +325,16 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete a proposal
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
+    const proposal = await prismaClient.dAOProposal.findUnique({ where: { id } });
+    if (!proposal) {
+        return res.status(404).json({ error: 'Proposal not found' });
+    }
+    if (proposal.proposerId !== req.user.id && req.user.role !== UserRole.ADMIN) {
+        return res.status(403).json({ error: 'Forbidden: You do not have permission to delete this proposal.' });
+    }
     await prismaClient.dAOProposal.delete({ 
       where: { id },
     });

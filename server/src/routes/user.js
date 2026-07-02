@@ -3,6 +3,7 @@ const { PrismaClient, UserRole } = require('@prisma/client');
 const { z } = require('zod');
 const crypto = require('crypto');
 const notificationService = require('../services/notificationService.js');
+const { requireAuth, requireRole } = require('../middleware.js');
 
 const router = express.Router();
 const prismaClient = new PrismaClient();
@@ -108,7 +109,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Create a new user
-router.post('/', async (req, res) => {
+router.post('/', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
   const { email, name, role } = req.body; // Added role
   if (!email || !name || !role) {
       return res.status(400).json({ error: 'Email, name, and role are required.' });
@@ -140,8 +141,11 @@ router.post('/', async (req, res) => {
  * Enhanced route to update a user's profile based on their role.
  * This replaces the logic from the misplaced `pages/api/profile.ts`.
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
+    if (req.user.id !== id && req.user.role !== UserRole.ADMIN) {
+        return res.status(403).json({ error: 'Forbidden: You can only update your own profile.' });
+    }
 
     // 1. Validate the incoming data
     const result = profileUpdateSchema.safeParse(req.body);
@@ -245,7 +249,7 @@ router.put('/:id', async (req, res) => {
 
 
 // Delete a user
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
   const { id } = req.params;
   try {
     // Note: Deleting a user might require deleting related profile entries first

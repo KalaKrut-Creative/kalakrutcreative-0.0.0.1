@@ -1,14 +1,28 @@
 // This is the authoritative route for managing contracts. The duplicate at src/routes/contract.js has been removed.
 const express = require('express');
 const { getPrisma } = require('../db.js');
+const { requireAuth, requireRole } = require('../middleware.js');
+const { UserRole } = require('@prisma/client');
 
 const router = express.Router();
 const prismaClient = getPrisma();
 
 // Get all contracts
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
+    // For ADMINs, return all contracts. For others, return contracts they are involved in.
+    const where = req.user.role === UserRole.ADMIN 
+      ? {} 
+      : { 
+          OR: [
+            { initiatorId: req.user.id },
+            { gig: { artistId: req.user.id } },
+            { gig: { createdById: req.user.id } },
+          ],
+        };
+
     const contracts = await prismaClient.contract.findMany({
+      where,
       include: { gig: true, initiator: true },
     });
     res.json(contracts);
@@ -18,26 +32,35 @@ router.get('/', async (req, res) => {
 });
 
 // Get a single contract by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
     const contract = await prismaClient.contract.findUnique({
       where: { id },
       include: { gig: true, initiator: true },
     });
-    if (contract) {
-      res.json(contract);
-    } else {
-      res.status(404).json({ error: 'Contract not found' });
+    if (!contract) {
+      return res.status(404).json({ error: 'Contract not found' });
     }
+
+    // Security check: User must be initiator, part of the gig, or an Admin
+    const isInitiator = contract.initiatorId === req.user.id;
+    const isGigParty = contract.gig && (contract.gig.artistId === req.user.id || contract.gig.createdById === req.user.id);
+    if (!isInitiator && !isGigParty && req.user.role !== UserRole.ADMIN) {
+        return res.status(403).json({ error: 'Forbidden: You do not have access to this contract.' });
+    }
+
+    res.json(contract);
+
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch contract' });
   }
 });
 
 // Create a new contract
-router.post('/', async (req, res) => {
-  const { title, terms, status, gigId, initiatorId } = req.body;
+router.post('/', requireAuth, async (req, res) => {
+  const { title, terms, status, gigId } = req.body;
+  const initiatorId = req.user.id; // Use authenticated user as initiator
   try {
     const newContract = await prismaClient.contract.create({
       data: {
@@ -56,10 +79,18 @@ router.post('/', async (req, res) => {
 });
 
 // Update a contract
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const { title, terms, status } = req.body;
   try {
+    const contract = await prismaClient.contract.findUnique({ where: { id } });
+    if (!contract) {
+        return res.status(404).json({ error: 'Contract not found' });
+    }
+    if (contract.initiatorId !== req.user.id && req.user.role !== UserRole.ADMIN) {
+        return res.status(403).json({ error: 'Forbidden: You do not have permission to update this contract.' });
+    }
+
     const updatedContract = await prismaClient.contract.update({
       where: { id },
       data: {
@@ -79,7 +110,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // Delete a contract
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
   const { id } = req.params;
   try {
     await prismaClient.contract.delete({
