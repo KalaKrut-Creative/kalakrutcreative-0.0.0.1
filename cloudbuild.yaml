@@ -1,7 +1,7 @@
 steps:
   # Build and push the server-side Docker image. Caching is disabled to ensure a clean build.
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['build', '--no-cache', '-t', 'gcr.io/$PROJECT_ID/kalakrut-server', '.']
+    args: ['build', '--no-cache', '-t', 'us-east4-docker.pkg.dev/$PROJECT_ID/kalakrut-containers/kalakrut-server:latest', '.']
     secretEnv: 
       - 'DATABASE_URL'
       - 'SENDGRID_API_KEY'
@@ -14,9 +14,9 @@ steps:
       - 'PAYPAL_SECRET'
       - 'PAYPAL_MERCHANT_EMAIL'
 
-  # Push the Docker image to Google Container Registry
+  # Push the Docker image to Google Artifact Registry
   - name: 'gcr.io/cloud-builders/docker'
-    args: ['push', 'gcr.io/$PROJECT_ID/kalakrut-server']
+    args: ['push', 'us-east4-docker.pkg.dev/$PROJECT_ID/kalakrut-containers/kalakrut-server:latest']
 
   # Deploy the server to Cloud Run with the new image and correct settings
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
@@ -26,7 +26,7 @@ steps:
       - 'deploy'
       - 'kalakrut-server'
       - '--image'
-      - 'gcr.io/$PROJECT_ID/kalakrut-server'
+      - 'us-east4-docker.pkg.dev/$PROJECT_ID/kalakrut-containers/kalakrut-server:latest'
       - '--region'
       - 'us-east4'
       - '--platform'
@@ -39,32 +39,51 @@ steps:
       - '--set-env-vars'
       - 'NODE_ENV=production,PAYPAL_API_BASE_URL=https://api-m.sandbox.paypal.com,FRONTEND_URL=https://kalakrutcreativekg1-3047-4bbf8.web.app'
 
-  # Build the client-side application
+  # Get the URL of the deployed Cloud Run service
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'Get Cloud Run URL'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - "gcloud run services describe kalakrut-server --platform managed --region us-east4 --format 'value(status.url)' > /workspace/backend_url.txt"
+
+  # Install client-side dependencies
   - name: 'node:22'
     entrypoint: 'npm'
     args: ['install', '--legacy-peer-deps']
     env:
       - 'NODE_OPTIONS=--max-old-space-size=7168'
+
+  # Build the client-side application, injecting the dynamic backend URL and secrets
   - name: 'node:22'
     id: 'Build Client'
-    entrypoint: 'npm'
-    args: ['run', 'build']
+    entrypoint: 'bash'
     secretEnv: ['_IPFS_JWT', '_VITE_PAYPAL_CLIENT_ID']
+    args:
+      - '-c'
+      - |
+        # Read the backend URL from the file created in the previous step
+        BACKEND_URL=$$(cat /workspace/backend_url.txt)
+
+        # Export all the necessary VITE variables for the build process
+        export VITE_API_BASE_URL="$$BACKEND_URL"
+        export VITE_IPFS_JWT=$$_IPFS_JWT
+        export VITE_PAYPAL_CLIENT_ID=$$_VITE_PAYPAL_CLIENT_ID
+
+        echo "--- Building client with VITE_API_BASE_URL: $$VITE_API_BASE_URL ---"
+
+        # Run the build command
+        npm run build
     env:
-      - 'VITE_API_BASE_URL=${_VITE_API_BASE_URL}'
       - 'VITE_PROJECT_ID=${_VITE_PROJECT_ID}'
-      - 'VITE_PAYPAL_CLIENT_ID=${_VITE_PAYPAL_CLIENT_ID}'
       - 'NODE_OPTIONS=--max-old-space-size=7168'
-      - 'VITE_IPFS_JWT=$_IPFS_JWT'
 
   # Deploy the client-side application to Firebase Hosting
   - name: 'us-docker.pkg.dev/firebase-cli/us/firebase'
     args: ['deploy', '--project', '$PROJECT_ID', '--only', 'hosting']
 
 substitutions:
-  _VITE_API_BASE_URL: 'https://kalakrut-server-999775418343.us-east4.run.app'
   _VITE_PROJECT_ID: 'af6a6ff3baf7e99199d839ea4bce5c45'
-  _IPFS_JWT: '' 
 
 availableSecrets:
   secretManager:
@@ -94,7 +113,7 @@ availableSecrets:
     env: '_VITE_PAYPAL_CLIENT_ID'
 
 images:
-  - 'gcr.io/$PROJECT_ID/kalakrut-server'
+  - 'us-east4-docker.pkg.dev/$PROJECT_ID/kalakrut-containers/kalakrut-server:latest'
 
 options:
   logging: CLOUD_LOGGING_ONLY

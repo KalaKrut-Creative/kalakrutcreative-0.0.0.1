@@ -45,7 +45,7 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
         </p>
       </div>
 
-      <PayPalScriptProvider options={{ clientId: PAYPAL_CLIENT_ID, currency, intent: 'capture' }}>
+      <PayPalScriptProvider options={{ 'client-id': PAYPAL_CLIENT_ID, currency, intent: 'capture', components: 'buttons' }}>
         <PayPalButtons
           style={{ layout: 'vertical' }}
           createOrder={async () => {

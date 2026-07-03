@@ -2,27 +2,27 @@ import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react-swc';
 import path from 'path';
 
-// ============================================
-// Vite Config (Definitive Fix - Corrected)
-// ============================================
-
 export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
 
-  const devProxyTarget = 'http://localhost:8080';
+  const devProxyTarget = env.VITE_DEV_PROXY_TARGET || 'http://localhost:8080';
   let clientApiUrl;
 
   if (mode === 'development') {
-    clientApiUrl = '';
-    console.log('✅ [Vite] Running in DEVELOPMENT mode. API calls will be proxied.');
+    clientApiUrl = ''; 
+    console.log(`✅ [Vite] DEVELOPMENT mode. API calls proxied to: ${devProxyTarget}`);
   } else {
-    clientApiUrl = 'http://localhost:8080';
-    console.log('✅ [Vite] Running in PRODUCTION/PREVIEW mode. API URL is hardcoded.');
+    clientApiUrl = env.VITE_API_BASE_URL || '';
+    if (!clientApiUrl) {
+      console.error('🛑 [Vite] FATAL: VITE_API_BASE_URL is not defined in production mode!');
+    } else {
+      console.log(`✅ [Vite] PRODUCTION mode. Using API URL: ${clientApiUrl}`);
+    }
   }
 
   return {
     plugins: [react()],
-    
-    // Definitive Fix: Inject the correct API URL into the client-side code.
+
     define: {
       'import.meta.env.VITE_API_BASE_URL': JSON.stringify(clientApiUrl),
     },
@@ -57,17 +57,14 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 9000,
       strictPort: false,
-      // RESTORED: HMR configuration for Gitpod/secure environments
       hmr: {
         protocol: 'wss',
         clientPort: 443,
       },
-      // RESTORED: Custom headers for CORS during development
       headers: {
         'Access-Control-Allow-Origin': '*',
         'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
       },
-      // Proxy configuration for `development` mode
       proxy: {
         '/api': {
           target: devProxyTarget,
