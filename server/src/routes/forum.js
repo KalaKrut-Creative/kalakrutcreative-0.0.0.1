@@ -1,9 +1,11 @@
 const express = require('express');
 const router = express.Router();
 const { getPrisma } = require('../db.js');
+const { requireAuth, requireRole } = require('../middleware');
 
 const prismaClient = getPrisma();
 
+// Get all threads
 router.get('/', async (_req, res) => {
   try {
     const threads = await prismaClient.forumThread.findMany({
@@ -17,10 +19,12 @@ router.get('/', async (_req, res) => {
   }
 });
 
-router.post('/', async (req, res) => {
-  const { title, category, content, authorId } = req.body;
-  if (!title || !content || !authorId) {
-    return res.status(400).json({ error: 'title, content and authorId are required.' });
+// Create a new thread - PROTECTED
+router.post('/', requireAuth, async (req, res) => {
+  // authorId is now taken from the authenticated user, not the body
+  const { title, category, content } = req.body;
+  if (!title || !content) {
+    return res.status(400).json({ error: 'title and content are required.' });
   }
 
   try {
@@ -29,7 +33,7 @@ router.post('/', async (req, res) => {
         title,
         category: category || 'General',
         content,
-        authorId,
+        authorId: req.user.id, // Securely assign to the logged-in user
       },
       include: { author: true },
     });
@@ -40,9 +44,21 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.delete('/:id', async (req, res) => {
+// Delete a thread - PROTECTED (Author or Admin only)
+router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
+    const threadToDelete = await prismaClient.forumThread.findUnique({ where: { id } });
+
+    if (!threadToDelete) {
+      return res.status(404).json({ error: 'Forum thread not found.' });
+    }
+
+    // Authorization check: allow author or an ADMIN to delete.
+    if (threadToDelete.authorId !== req.user.id && req.user.role !== 'ADMIN') {
+      return res.status(403).json({ error: 'Forbidden: You do not have permission to delete this thread.' });
+    }
+
     await prismaClient.forumThread.delete({ where: { id } });
     res.status(204).send();
   } catch (error) {

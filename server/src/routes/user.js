@@ -82,9 +82,15 @@ router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async 
   }
 });
 
-// SECURED: Getting a single user now requires authentication.
+// SECURED: Users can get their own profile, Admins can get any.
 router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
+  
+  // Authorization check
+  if (req.user.id !== id && req.user.role !== 'ADMIN' && req.user.role !== 'SYSTEM_ADMIN_LIVE') {
+      return res.status(403).json({ error: 'Forbidden: You can only view your own profile.' });
+  }
+
   try {
     const user = await prismaClient.user.findUnique({
       where: { id },

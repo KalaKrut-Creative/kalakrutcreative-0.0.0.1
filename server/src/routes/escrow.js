@@ -1,5 +1,6 @@
 const express = require('express');
 const { getPrisma } = require('../db.js');
+const { requireAuth } = require('../middleware.js'); // Import the requireAuth middleware
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -34,8 +35,8 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create a new escrow contract
-router.post('/', async (req, res) => {
+// Create a new escrow contract - PROTECTED
+router.post('/', requireAuth, async (req, res) => {
   const { contractId, escrowAddress, status, amount } = req.body;
   try {
     const newEscrowContract = await prismaClient.escrowContract.create({
@@ -44,6 +45,7 @@ router.post('/', async (req, res) => {
         escrowAddress,
         status,
         amount,
+        creatorId: req.user.id, // Associate with the logged-in user
       },
       include: { contract: true },
     });
@@ -53,11 +55,12 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Update an escrow contract
-router.put('/:id', async (req, res) => {
+// Update an escrow contract - PROTECTED
+router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const { status, amount } = req.body;
   try {
+    // Note: Add logic here to verify if req.user.id is authorized to update this contract
     const updatedEscrowContract = await prismaClient.escrowContract.update({
       where: { id },
       data: {
@@ -75,10 +78,11 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// Delete an escrow contract
-router.delete('/:id', async (req, res) => {
+// Delete an escrow contract - PROTECTED
+router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
+    // Note: Add logic here to verify if req.user.id is authorized to delete this contract
     await prismaClient.escrowContract.delete({
       where: { id },
     });

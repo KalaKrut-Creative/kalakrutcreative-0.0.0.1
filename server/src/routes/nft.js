@@ -1,5 +1,6 @@
 const express = require('express');
 const { getPrisma } = require('../db.js');
+const { requireAuth } = require('../middleware.js'); // Import the requireAuth middleware
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -34,30 +35,15 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create a new NFT
-router.post('/', async (req, res) => {
-  const { ownerId: walletAddress, tokenId, contractAddress, metadataUrl } = req.body;
-
-  if (!walletAddress) {
-      return res.status(400).json({ error: 'ownerId (wallet address) is required.' });
-  }
+// Create a new NFT - PROTECTED
+router.post('/', requireAuth, async (req, res) => {
+  // The ownerId is now derived from the authenticated user, not the request body.
+  const { tokenId, contractAddress, metadataUrl } = req.body;
 
   try {
-    // Find the user by their wallet address.
-    const user = await prismaClient.user.findUnique({
-      where: {
-        walletAddress: walletAddress,
-      },
-    });
-
-    if (!user) {
-      return res.status(404).json({ error: `User with wallet address ${walletAddress} not found.` });
-    }
-
-    // Now, create the NFT with the found user's ID.
     const newNFT = await prismaClient.nFT.create({
       data: {
-        ownerId: user.id, // Use the user's actual ID
+        ownerId: req.user.id, // Securely assign to the logged-in user
         tokenId,
         contractAddress,
         metadataUrl,
@@ -76,15 +62,25 @@ router.post('/', async (req, res) => {
 });
 
 
-// Update an NFT (e.g., transfer ownership)
-router.put('/:id', async (req, res) => {
+// Update an NFT (e.g., transfer ownership) - PROTECTED
+router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
-  const { ownerId, metadataUrl } = req.body; // Only allow updating owner and metadata
+  // Note: For transferring ownership, you'd have a separate, more secure process.
+  // This allows updating metadata for an NFT owned by the user.
+  const { metadataUrl } = req.body;
   try {
+    const nftToUpdate = await prismaClient.nFT.findUnique({ where: { id } });
+    if (!nftToUpdate) {
+        return res.status(404).json({ error: 'NFT not found' });
+    }
+    // Authorization check: ensure the user owns the NFT they are trying to update.
+    if (nftToUpdate.ownerId !== req.user.id) {
+        return res.status(403).json({ error: 'Forbidden: You do not own this NFT.' });
+    }
+
     const updatedNFT = await prismaClient.nFT.update({
       where: { id },
       data: {
-        ownerId,
         metadataUrl,
       },
       include: { owner: true },
@@ -92,22 +88,33 @@ router.put('/:id', async (req, res) => {
     res.json(updatedNFT);
   } catch (error) {
     if (error.code === 'P2025') {
+      // This is now handled by the explicit check above, but kept as a fallback.
       return res.status(404).json({ error: 'NFT not found' });
     }
     res.status(500).json({ error: 'Failed to update NFT' });
   }
 });
 
-// Delete an NFT
-router.delete('/:id', async (req, res) => {
+// Delete an NFT - PROTECTED
+router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
+    const nftToDelete = await prismaClient.nFT.findUnique({ where: { id } });
+    if (!nftToDelete) {
+        return res.status(404).json({ error: 'NFT not found' });
+    }
+    // Authorization check: ensure the user owns the NFT they are trying to delete.
+    if (nftToDelete.ownerId !== req.user.id) {
+        return res.status(403).json({ error: 'Forbidden: You do not own this NFT.' });
+    }
+
     await prismaClient.nFT.delete({
       where: { id },
     });
     res.status(204).send();
   } catch (error) {
     if (error.code === 'P2025') {
+        // This is now handled by the explicit check above, but kept as a fallback.
       return res.status(404).json({ error: 'NFT not found' });
     }
     res.status(500).json({ error: 'Failed to delete NFT' });

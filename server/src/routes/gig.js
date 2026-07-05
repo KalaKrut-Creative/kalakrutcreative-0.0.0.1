@@ -1,6 +1,7 @@
-// This is the authoritative route for managing gigs. The duplicate at src/routes/gig.js has been removed.
+// This is the authoritative route for managing gigs.
 const express = require('express');
 const { getPrisma } = require('../db.js');
+const { requireAuth } = require('../middleware'); // Import auth middleware
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -35,9 +36,10 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create a new gig
-router.post('/', async (req, res) => {
-  const { title, description, date, status, artistId, venueId } = req.body;
+// Create a new gig - PROTECTED
+router.post('/', requireAuth, async (req, res) => {
+  // artistId is now derived from the authenticated user
+  const { title, description, date, status, venueId } = req.body;
   try {
     const newGig = await prismaClient.gig.create({
       data: {
@@ -45,7 +47,7 @@ router.post('/', async (req, res) => {
         description,
         date: new Date(date),
         status,
-        artistId,
+        artistId: req.user.id, // Securely assign to the logged-in user (artist)
         venueId,
       },
       include: { artist: true, venue: true },
@@ -56,11 +58,23 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Update a gig
-router.put('/:id', async (req, res) => {
+// Update a gig - PROTECTED
+router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
-  const { title, description, date, status, artistId, venueId } = req.body;
+  // artistId cannot be changed via this route.
+  const { title, description, date, status, venueId } = req.body;
   try {
+    const gigToUpdate = await prismaClient.gig.findUnique({ where: { id } });
+
+    if (!gigToUpdate) {
+        return res.status(404).json({ error: 'Gig not found' });
+    }
+
+    // Authorization: Only the artist or an admin can update the gig.
+    if (gigToUpdate.artistId !== req.user.id && req.user.role !== 'ADMIN') {
+        return res.status(403).json({ error: 'Forbidden: You do not have permission to update this gig.' });
+    }
+
     const updatedGig = await prismaClient.gig.update({
       where: { id },
       data: {
@@ -68,7 +82,6 @@ router.put('/:id', async (req, res) => {
         description,
         date: new Date(date),
         status,
-        artistId,
         venueId,
       },
       include: { artist: true, venue: true },
@@ -76,22 +89,35 @@ router.put('/:id', async (req, res) => {
     res.json(updatedGig);
   } catch (error) {
     if (error.code === 'P2025') {
+      // Fallback, but the check above should handle it.
       return res.status(404).json({ error: 'Gig not found' });
     }
     res.status(500).json({ error: 'Failed to update gig' });
   }
 });
 
-// Delete a gig
-router.delete('/:id', async (req, res) => {
+// Delete a gig - PROTECTED
+router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
+    const gigToDelete = await prismaClient.gig.findUnique({ where: { id } });
+
+    if (!gigToDelete) {
+        return res.status(404).json({ error: 'Gig not found.' });
+    }
+
+    // Authorization: Only the artist or an admin can delete the gig.
+    if (gigToDelete.artistId !== req.user.id && req.user.role !== 'ADMIN') {
+        return res.status(403).json({ error: 'Forbidden: You do not have permission to delete this gig.' });
+    }
+
     await prismaClient.gig.delete({
       where: { id },
     });
     res.status(204).send();
   } catch (error) {
     if (error.code === 'P2025') {
+       // Fallback, but the check above should handle it.
       return res.status(404).json({ error: 'Gig not found' });
     }
     res.status(500).json({ error: 'Failed to delete gig' });

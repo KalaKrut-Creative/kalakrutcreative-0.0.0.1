@@ -1,16 +1,17 @@
 const express = require('express');
 const router = express.Router();
 const { getPrisma } = require('../db');
+const { requireAuth, requireRole } = require('../middleware'); // Import auth middleware
 const notificationService = require('../services/notificationService');
 
 const prisma = getPrisma();
 
-// Get all urgent bookings
-router.get('/', async (req, res) => {
+// Get all urgent bookings (accessible to all authenticated users)
+router.get('/', requireAuth, async (req, res) => {
   try {
     const urgentBookings = await prisma.urgentBooking.findMany({
       include: {
-        user: true, // Match schema
+        user: true,
       },
       orderBy: {
         createdAt: 'desc',
@@ -23,8 +24,9 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Create a new urgent booking request
-router.post('/', async (req, res) => {
+// Create a new urgent booking request - PROTECTED
+router.post('/', requireAuth, async (req, res) => {
+    // proposerId is now taken from the authenticated user, not the body
     const {
         artistName,
         eventName,
@@ -32,10 +34,9 @@ router.post('/', async (req, res) => {
         venue,
         budget,
         message,
-        proposerId,
     } = req.body;
 
-    if (!artistName || !eventName || !eventDate || !venue || !budget || !proposerId) {
+    if (!artistName || !eventName || !eventDate || !venue || !budget) {
         return res.status(400).json({ error: 'Missing required fields for urgent booking.' });
     }
 
@@ -54,7 +55,7 @@ router.post('/', async (req, res) => {
                 budget: numericBudget,
                 message,
                 status: 'Pending', // Default status
-                user: { connect: { id: proposerId } },
+                user: { connect: { id: req.user.id } }, // Connect to the logged-in user
             },
             include: { user: true },
         });
@@ -66,8 +67,8 @@ router.post('/', async (req, res) => {
     }
 });
 
-// Admin: Update the status of an urgent booking
-router.put('/:id/status', async (req, res) => {
+// Admin: Update the status of an urgent booking - PROTECTED (Admin Only)
+router.put('/:id/status', requireAuth, requireRole('ADMIN'), async (req, res) => {
     const { id } = req.params;
     const { status } = req.body; // Expecting "Approved" or "Rejected"
 
