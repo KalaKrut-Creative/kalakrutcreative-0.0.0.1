@@ -8,7 +8,7 @@ const { requireAuth, requireRole } = require('../middleware.js');
 const router = express.Router();
 const prismaClient = new PrismaClient();
 
-// Validation schema for profile updates, adapted from the original file
+// Validation schema for profile updates
 const profileUpdateSchema = z.object({
     name: z.string().optional(),
     avatar: z.string().url().optional(),
@@ -40,8 +40,8 @@ const profileUpdateSchema = z.object({
 });
 
 
-// Enhanced route to get users. Can filter by role or walletAddress.
-router.get('/', async (req, res) => {
+// SECURED: Listing users is now restricted to Admins only.
+router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { role, walletAddress } = req.query;
 
   const where = {};
@@ -72,7 +72,7 @@ router.get('/', async (req, res) => {
         organizerProfile: true,
         serviceProviderProfile: true,
         revellerProfile: true,
-        accounts: true, // Also include accounts to get wallet address if needed
+        accounts: true,
       },
     });
     res.json(users);
@@ -82,8 +82,8 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Get a single user by ID, including all their profile data
-router.get('/:id', async (req, res) => {
+// SECURED: Getting a single user now requires authentication.
+router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
     const user = await prismaClient.user.findUnique({
@@ -108,9 +108,9 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create a new user
-router.post('/', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
-  const { email, name, role } = req.body; // Added role
+// CONFIRMED SECURE: Creating a user is restricted to Admins.
+router.post('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
+  const { email, name, role } = req.body;
   if (!email || !name || !role) {
       return res.status(400).json({ error: 'Email, name, and role are required.' });
   }
@@ -124,7 +124,6 @@ router.post('/', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
         email,
         name,
         role,
-        // password, // Note: In a real app, you should hash the password
       },
     });
     res.status(201).json(newUser);
@@ -137,17 +136,13 @@ router.post('/', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
   }
 });
 
-/**
- * Enhanced route to update a user's profile based on their role.
- * This replaces the logic from the misplaced `pages/api/profile.ts`.
- */
+// CONFIRMED SECURE: Users can update themselves, Admins can update anyone.
 router.put('/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
-    if (req.user.id !== id && req.user.role !== UserRole.ADMIN) {
+    if (req.user.id !== id && req.user.role !== 'ADMIN' && req.user.role !== 'SYSTEM_ADMIN_LIVE') {
         return res.status(403).json({ error: 'Forbidden: You can only update your own profile.' });
     }
 
-    // 1. Validate the incoming data
     const result = profileUpdateSchema.safeParse(req.body);
     if (!result.success) {
         return res.status(400).json({ message: 'Invalid data', errors: result.error.errors });
@@ -155,16 +150,12 @@ router.put('/:id', requireAuth, async (req, res) => {
     const data = result.data;
 
     try {
-        // 2. Find the user to ensure they exist and to get their role
-        const user = await prismaClient.user.findUnique({
-            where: { id },
-        });
+        const user = await prismaClient.user.findUnique({ where: { id } });
 
         if (!user) {
             return res.status(404).json({ message: 'User not found' });
         }
 
-        // 3. Prepare the update payload with role-specific logic
         const updatePayload = {
             name: data.name,
             avatar: data.avatar,
@@ -222,11 +213,10 @@ router.put('/:id', requireAuth, async (req, res) => {
             }),
         };
 
-        // 4. Execute the update
         const updatedUser = await prismaClient.user.update({
             where: { id },
             data: updatePayload,
-            include: { // Include all profiles to return the full, updated user object
+            include: { 
                 artistProfile: true,
                 venueProfile: true,
                 sponsorProfile: true,
@@ -248,12 +238,10 @@ router.put('/:id', requireAuth, async (req, res) => {
 });
 
 
-// Delete a user
-router.delete('/:id', requireAuth, requireRole(UserRole.ADMIN), async (req, res) => {
+// CONFIRMED SECURE: Deleting a user is restricted to Admins.
+router.delete('/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   try {
-    // Note: Deleting a user might require deleting related profile entries first
-    // depending on the database schema's cascade rules.
     await prismaClient.user.delete({
       where: { id },
     });

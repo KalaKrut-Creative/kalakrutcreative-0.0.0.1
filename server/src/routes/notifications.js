@@ -1,39 +1,20 @@
 const express = require('express');
 const { getPrisma } = require('../db');
 const notificationService = require('../services/notificationService');
+const { requireAuth, requireRole } = require('../middleware.js'); // Correctly import the middleware
 
 const router = express.Router();
 const prisma = getPrisma();
 
-// Middleware to check for ADMIN role
-const isAdmin = (req, res, next) => {
-    // This is a placeholder for your actual authentication/authorization logic
-    // In a real app, you would verify a JWT, session, or other auth token
-    // and check if the user associated with it has the ADMIN role.
-    // For now, we'll assume a user object is attached to the request.
-    const { user } = req; // Hypothetical user object
-    if (user && user.role === 'ADMIN') {
-        next();
-    } else {
-        // A more secure approach would be to not even hint that the endpoint exists.
-        // So, a 404 might be better here in a production environment.
-        res.status(403).json({ error: 'Forbidden: Access is restricted to administrators.' });
-    }
-};
+// The old, unused isAdmin placeholder has been removed.
 
 /**
  * GET /api/notifications/logs
  * Retrieves a paginated and filterable list of email logs.
  * Accessible only by Admins.
- * 
- * Query Parameters:
- * - recipient (string): Filter by the recipient's email address.
- * - status (string - e.g., FAILED, SENT): Filter by email status.
- * - emailType (string): Filter by the type of email (e.g., WELCOME, BOOKING_CONFIRMED).
- * - page (number): For pagination, the page number to retrieve.
- * - limit (number): For pagination, the number of results per page.
  */
-router.get('/logs', async (req, res) => {
+// SECURED: Added requireAuth and requireRole to restrict access to Admins.
+router.get('/logs', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
     const {
         recipient,
         status,
@@ -81,11 +62,9 @@ router.get('/logs', async (req, res) => {
  * POST /api/notifications/resend
  * Attempts to resend an email based on its log ID.
  * Accessible only by Admins.
- * 
- * Body Parameters:
- * - logId (string): The ID of the email log to retry.
  */
-router.post('/resend', async (req, res) => {
+// SECURED: Added requireAuth and requireRole to restrict access to Admins.
+router.post('/resend', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
     const { logId } = req.body;
 
     if (!logId) {

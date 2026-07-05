@@ -4,8 +4,9 @@ const axios = require('axios');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const { getPrisma } = require('../db');
-const notificationService = require('../services/notificationService');
+const { SiweMessage } = require('siwe');
+const { getPrisma } = require('../db.js');
+const notificationService = require('../services/notificationService.js');
 
 const router = Router();
 const prisma = getPrisma();
@@ -22,16 +23,123 @@ const createDefaultUser = (email, name, githubId, avatarUrl) => {
       bio: 'New user from GitHub!',
       memberSince: new Date().toISOString(),
       status: 'ACTIVE',
-      balance: '0',
-      assets: {create: {}},
-      socials: {create: []},
-      skills: {create: []},
-      portfolio: {create: []},
-      calendar: {create: []},
     };
   };
 
-// GitHub OAuth
+// Helper function to sign a JWT and return user data for login
+const signAndReturnUser = (user, res, message) => {
+    const token = jwt.sign(
+        { userId: user.id, email: user.email, role: user.role },
+        process.env.IPFS_JWT, 
+        { expiresIn: '24h' }
+    );
+    const { password, ...userWithoutPassword } = user;
+    res.json({
+        message,
+        token,
+        user: userWithoutPassword,
+    });
+};
+
+
+// --- SECURE WALLET LOGIN (SIWE) ---
+
+// 1. Challenge Route
+router.post('/wallet/challenge', async (req, res) => {
+    try {
+        const { address } = req.body;
+        if (!address) {
+            return res.status(400).json({ message: 'Wallet address is required.' });
+        }
+
+        const nonce = crypto.randomBytes(16).toString('hex');
+        const expiration = new Date();
+        expiration.setMinutes(expiration.getMinutes() + 5); // Nonce valid for 5 minutes
+
+        await prisma.nonce.create({
+            data: {
+                nonce,
+                address,
+                expiresAt: expiration,
+            }
+        });
+
+        res.json({ nonce });
+
+    } catch (error) {
+        console.error('SIWE challenge error:', error);
+        res.status(500).json({ message: 'Error generating challenge.' });
+    }
+});
+
+// 2. Verify Route
+router.post('/wallet/verify', async (req, res) => {
+    try {
+        const { message, signature } = req.body;
+        const siweMessage = new SiweMessage(message);
+
+        const storedNonce = await prisma.nonce.findUnique({
+            where: { nonce: siweMessage.nonce }
+        });
+
+        if (!storedNonce || new Date() > storedNonce.expiresAt) {
+            return res.status(400).json({ message: 'Invalid or expired challenge. Please try again.' });
+        }
+
+        const fields = await siweMessage.verify({ signature });
+
+        if (fields.success === false) {
+            return res.status(400).json({ message: 'Signature verification failed.' })
+        }
+        
+        const walletAddress = fields.data.address.toLowerCase();
+
+        await prisma.nonce.delete({ where: { nonce: siweMessage.nonce } });
+
+        let account = await prisma.account.findUnique({
+            where: { provider_providerAccountId: { provider: 'ethereum', providerAccountId: walletAddress } },
+            include: { user: true }
+        });
+
+        let user;
+        if (account && account.user) {
+            user = account.user;
+        } else {
+            const defaultName = `KalaKrut Member #${Math.floor(Math.random() * 10000)}`;
+            user = await prisma.user.create({
+                data: {
+                    name: defaultName,
+                    role: 'REVELLER',
+                    accounts: {
+                        create: {
+                            type: 'oauth',
+                            provider: 'ethereum',
+                            providerAccountId: walletAddress,
+                        }
+                    }
+                },
+                include: { accounts: true }
+            });
+        }
+
+        signAndReturnUser(user, res, 'Wallet login successful.');
+
+    } catch (error) {
+        console.error('SIWE login error:', error);
+        if (req.body.message) {
+            try {
+                const siweMessage = new SiweMessage(req.body.message);
+                await prisma.nonce.deleteMany({ where: { nonce: siweMessage.nonce } });
+            } catch (cleanupError) {
+                console.error("Failed to cleanup nonce on error:", cleanupError);
+            }
+        }
+        res.status(500).json({ message: 'Internal server error during wallet login.' });
+    }
+});
+
+
+// --- GITHUB OAUTH ---
 router.get('/github', (req, res) => {
     const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
     const inCloudIDE = process.env.PROJECT_ID;
@@ -108,69 +216,52 @@ router.get('/github/callback', async (req, res) => {
     }
   });
 
+// --- PRESERVED EMAIL/PASSWORD LOGIN & ADDED ROUTES ---
 
-// Password-based authentication
+// Verify Token (for auto-login from email link)
+router.post('/verify-token', async (req, res) => {
+    const { email, token, role } = req.body;
 
-// Set Password (for new users)
-router.post('/set-password', async (req, res) => {
-    const { email, token, password } = req.body;
-
-    if (!email || !token || !password) {
-        return res.status(400).json({ error: 'Email, token, and password are required.' });
+    if (!email || !token || !role) {
+        return res.status(400).json({ message: 'Email, token, and role are required.' });
     }
 
     try {
         const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
-        // Use a transaction to ensure atomicity
-        const result = await prisma.$transaction(async (tx) => {
-            const passwordResetToken = await tx.passwordResetToken.findFirst({
-                where: {
-                    token: hashedToken,
-                    identifier: email,
-                    expires: { gt: new Date() },
-                },
-            });
-
-            if (!passwordResetToken) {
-                throw new Error('Invalid or expired password reset token.');
-            }
-
-            const hashedPassword = await bcrypt.hash(password, 10);
-
-            const updatedUser = await tx.user.update({
-                where: { email },
-                data: {
-                    password: hashedPassword,
-                    status: 'ACTIVE', // Explicitly set status to ACTIVE
-                },
-            });
-
-            await tx.passwordResetToken.deleteMany({
-                where: { identifier: email },
-            });
-
-            return updatedUser;
+        const passwordResetToken = await prisma.passwordResetToken.findFirst({
+            where: {
+                token: hashedToken,
+                identifier: email,
+                expires: { gt: new Date() },
+            },
         });
 
-        res.json({ message: 'Password has been set successfully. You can now log in.' });
+        if (!passwordResetToken) {
+            return res.status(401).json({ message: 'Invalid or expired token. Please request a new link.' });
+        }
+
+        const user = await prisma.user.findUnique({ where: { email } });
+
+        if (!user || user.role !== role) {
+            return res.status(401).json({ message: 'User not found or role mismatch.' });
+        }
+        
+        // Token is valid, user exists. Log them in to proceed to password setup.
+        signAndReturnUser(user, res, 'Token verified successfully.');
 
     } catch (error) {
-        console.error('Error setting password:', error);
-        // Distinguish between client and server errors
-        if (error.message.includes('token')) {
-            return res.status(400).json({ error: error.message });
-        }
-        res.status(500).json({ error: 'Internal server error.' });
+        console.error('Verify token error:', error);
+        res.status(500).json({ message: 'Internal server error.' });
     }
 });
-  
-  // Login
-  router.post('/login', async (req, res) => {
+
+// THIS ROUTE NOW ONLY HANDLES EMAIL AND PASSWORD
+router.post('/login', async (req, res) => {
     const { email, password } = req.body;
-  
+
     if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required.' });
+      return res.status(400).json({ error: 'Email and password are required for this login method.' });
     }
   
     try {
@@ -190,28 +281,69 @@ router.post('/set-password', async (req, res) => {
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
   
-      const token = jwt.sign(
-        { userId: user.id, email: user.email, role: user.role },
-        process.env.IPFS_JWT, // FIX: Standardizing to IPFS_JWT as the consistent secret
-        { expiresIn: '24h' }
-      );
-
-      const { password: _, ...userWithoutPassword } = user;
-
-      res.json({
-        message: 'Login successful.',
-        token,
-        user: userWithoutPassword
-      });
+      signAndReturnUser(user, res, 'Login successful.');
 
     } catch (error) {
       console.error('Login error:', error);
       res.status(500).json({ error: 'Internal server error.' });
     }
-  });
+});
+
+// MODIFIED: Set Password to include auto-login
+router.post('/set-password', async (req, res) => {
+    const { email, token, password } = req.body;
+
+    if (!email || !token || !password) {
+        return res.status(400).json({ error: 'Email, token, and password are required.' });
+    }
+
+    try {
+        const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+
+        const updatedUser = await prisma.$transaction(async (tx) => {
+            const passwordResetToken = await tx.passwordResetToken.findFirst({
+                where: {
+                    token: hashedToken,
+                    identifier: email,
+                    expires: { gt: new Date() },
+                },
+            });
+
+            if (!passwordResetToken) {
+                throw new Error('Invalid or expired password reset token.');
+            }
+
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            const user = await tx.user.update({
+                where: { email },
+                data: {
+                    password: hashedPassword,
+                    status: 'ACTIVE', // Explicitly set status to ACTIVE
+                },
+            });
+
+            await tx.passwordResetToken.deleteMany({
+                where: { identifier: email },
+            });
+
+            return user;
+        });
+
+        // Instead of a simple message, log the user in
+        signAndReturnUser(updatedUser, res, 'Password has been set successfully. You are now logged in.');
+
+    } catch (error) {
+        console.error('Error setting password:', error);
+        if (error.message.includes('token')) {
+            return res.status(400).json({ error: error.message });
+        }
+        res.status(500).json({ error: 'Internal server error.' });
+    }
+});
   
-  // Forgot Password
-  router.post('/forgot-password', async (req, res) => {
+// Forgot Password (existing logic is sound, no changes needed to endpoint)
+router.post('/forgot-password', async (req, res) => {
     const { email } = req.body;
   
     if (!email) {
@@ -246,6 +378,7 @@ router.post('/set-password', async (req, res) => {
         }
       }
   
+      // Important: Generic message to prevent email enumeration
       res.json({ message: 'If an account with that email exists and is active, a password reset link has been sent.' });
     } catch (error) {
       console.error('Forgot password error:', error);
@@ -253,8 +386,8 @@ router.post('/set-password', async (req, res) => {
     }
   });
   
-  // Reset Password
-  router.post('/reset-password', async (req, res) => {
+// MODIFIED: Reset Password to include auto-login
+router.post('/reset-password', async (req, res) => {
     const { email, token, password } = req.body;
   
     if (!email || !token || !password) {
@@ -264,38 +397,43 @@ router.post('/set-password', async (req, res) => {
     try {
       const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
   
-      const passwordResetToken = await prisma.passwordResetToken.findFirst({
-        where: {
-          token: hashedToken,
-          identifier: email,
-          expires: { gt: new Date() },
-        },
+      const updatedUser = await prisma.$transaction(async (tx) => {
+          const passwordResetToken = await tx.passwordResetToken.findFirst({
+              where: {
+                  token: hashedToken,
+                  identifier: email,
+                  expires: { gt: new Date() },
+              },
+          });
+  
+          if (!passwordResetToken) {
+              throw new Error('Invalid or expired password reset token.');
+          }
+  
+          const hashedPassword = await bcrypt.hash(password, 10);
+  
+          const user = await tx.user.update({
+              where: { email },
+              data: { password: hashedPassword },
+          });
+  
+          await tx.passwordResetToken.deleteMany({
+              where: { identifier: email },
+          });
+
+          return user;
       });
   
-      if (!passwordResetToken) {
-        return res.status(400).json({ error: 'Invalid or expired password reset token.' });
-      }
-  
-      const hashedPassword = await bcrypt.hash(password, 10);
-  
-      await prisma.user.update({
-        where: { email },
-        data: {
-          password: hashedPassword,
-        },
-      });
-  
-      await prisma.passwordResetToken.deleteMany({
-        where: { identifier: email },
-      });
-  
-      res.json({ message: 'Password has been reset successfully.' });
+      // Instead of a simple message, log the user in
+      signAndReturnUser(updatedUser, res, 'Password has been reset successfully. You are now logged in.');
+
     } catch (error) {
       console.error('Error resetting password:', error);
+      if (error.message.includes('token')) {
+          return res.status(400).json({ error: error.message });
+      }
       res.status(500).json({ error: 'Internal server error.' });
     }
-  });
-
-// REMOVED: The temporary admin token route has been removed as per the security audit.
+});
 
 module.exports = router;

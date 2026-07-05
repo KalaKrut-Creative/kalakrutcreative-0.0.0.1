@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
-import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
+import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
 import { UserRole, SponsorProfile } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface SponsorFormProps {
   onComplete: () => void;
@@ -22,15 +23,17 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
   role
 }) => {
   const { notify } = useToast();
+  const { isNewWeb3User } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<SponsorProfile & { password?: string }>({
     sponsorName: '',
     contactPerson: '',
     email: '',
+    password: '',
     phone: '',
     website: '',
     location: '',
@@ -43,8 +46,10 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
   });
 
   useEffect(() => {
-    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
-  }, [walletAddress]);
+    if (mode === 'join') {
+      setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+    }
+  }, [walletAddress, mode]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -88,28 +93,45 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
 
   const handleJoinSubmit = async () => {
     setSubmitError(null);
-    if (!formData.sponsorName || !formData.email || !formData.location || !formData.sponsorshipInterests || !formData.budgetRange || !formData.contactPerson) {
-      setSubmitError('Please fill out all required fields.');
-      return;
+    setIsSubmitting(true);
+
+    const baseRequiredFields = ['sponsorName', 'contactPerson', 'location', 'sponsorshipInterests', 'budgetRange'];
+    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+
+    const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
+    if (missingFields.length > 0) {
+        setSubmitError(`Please fill out all required fields: ${missingFields.join(', ')}.`);
+        setIsSubmitting(false);
+        return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setSubmitError('Please enter a valid email address.');
-      return;
+    if (mode === 'join' && !isNewWeb3User) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            setSubmitError('Please enter a valid email address.');
+            setIsSubmitting(false);
+            return;
+        }
+        if (!formData.password || formData.password.length < 8) {
+            setSubmitError('Password must be at least 8 characters long.');
+            setIsSubmitting(false);
+            return;
+        }
     }
+
     if (checkContentForViolation(Object.values(formData).join(' '))) {
       onBlockUser();
+      setIsSubmitting(false);
       return;
     }
     
-    setIsSubmitting(true);
+    const { password, ...restOfFormData } = formData;
     const finalPayload = {
       name: formData.sponsorName,
-      email: formData.email,
-      location: formData.location,
-      walletAddress: formData.walletAddress,
       role,
-      formData: { ...formData }
+      ...(mode === 'join' && isNewWeb3User
+          ? { walletAddress: formData.walletAddress, email: null, password: null }
+          : { email: formData.email, password: formData.password, walletAddress: formData.walletAddress || null }),
+      formData: restOfFormData
     };
 
     try {
@@ -141,10 +163,11 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
       return;
     }
     try {
+      const { password, ...restOfFormData } = formData;
       const response = await fetch('/sponsors.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(restOfFormData),
       });
 
       if (!response.ok) {
@@ -195,7 +218,17 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
         <input name="sponsorName" onChange={handleChange} value={formData.sponsorName} placeholder="Name (Individual, Trust, or Company)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (if different)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required name="contactPerson" onChange={handleChange} value={formData.contactPerson} placeholder="Primary Contact Person" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        
+        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
+          <input required={mode !== 'edit'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        )}
+        {mode === 'join' && !isNewWeb3User && (
+          <div className="relative">
+            <Lock className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
+            <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
+          </div>
+        )}
+
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Website (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <div className="flex items-center gap-2 md:col-span-2">
@@ -219,7 +252,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
               name="walletAddress"
               onChange={handleChange}
               value={formData.walletAddress}
-              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
+              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${ 
                 walletAddress && formData.walletAddress === walletAddress
                   ? 'border-green-500/50'
                   : 'border-kala-700'
@@ -231,7 +264,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
             )}
           </div>
            <p className="text-[10px] text-kala-500 mt-1">
-              {walletAddress ? 'Your connected wallet address is pre-filled.' : 'You can connect your wallet or enter an address manually.'}
+              {mode === 'join' && isNewWeb3User ? 'Your connected wallet is pre-filled. You can override if needed.' : 'Optional: Add a wallet for crypto payments.'}
             </p>
         </div>
         {(formData.sponsorType === 'Company' || formData.sponsorType === 'Trust') &&

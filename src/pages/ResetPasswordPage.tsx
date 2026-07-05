@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { API_BASE_URL } from '@/config';
 import { useToast } from '@/contexts/ToastContext';
+import { useAuth } from '@/contexts/AuthContext'; // Import the useAuth hook
 import { Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 
 const ResetPasswordPage: React.FC = () => {
@@ -16,6 +17,7 @@ const ResetPasswordPage: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { notify } = useToast();
+  const { setCurrentUser } = useAuth(); // Get the setCurrentUser function
 
   useEffect(() => {
     const searchParams = new URLSearchParams(location.search);
@@ -35,8 +37,12 @@ const ResetPasswordPage: React.FC = () => {
       setError('Passwords do not match.');
       return;
     }
-    if (!token || !email || !password) {
-      setError('Missing required information.');
+    if (password.length < 8) {
+        setError('Password must be at least 8 characters long.');
+        return;
+    }
+    if (!token || !email) {
+      setError('Missing required information from the reset link.');
       return;
     }
 
@@ -54,12 +60,23 @@ const ResetPasswordPage: React.FC = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.error || 'Failed to reset password.');
+        throw new Error(data.error || data.message || 'Failed to reset password.');
+      }
+      
+      // --- SUCCESS AND AUTO-LOGIN ---
+      setSuccess(data.message);
+      notify('Password reset successfully! You are now being logged in.', 'success');
+
+      // Use the data returned from the backend to log the user in
+      if (data.user && data.token) {
+        setCurrentUser(data.user);
+        // Optionally, you might want to store the token in localStorage/sessionStorage
+        // depending on your session management strategy.
       }
 
-      setSuccess(data.message);
-      notify('Password reset successfully! You can now log in with your new password.', 'success');
-      setTimeout(() => navigate('/'), 3000);
+      // Redirect to the dashboard after a short delay
+      setTimeout(() => navigate('/dashboard'), 2000);
+
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : 'An unknown error occurred.';
       setError(message);
@@ -81,14 +98,15 @@ const ResetPasswordPage: React.FC = () => {
           </div>
         )}
 
-        {success && (
+        {success ? (
           <div className="bg-green-900/20 border border-green-500/30 p-4 rounded-lg mb-6 flex items-center gap-3">
             <CheckCircle className="w-5 h-5 text-green-500" />
-            <p className="text-green-200 text-sm">{success}</p>
+            <div>
+                <p className="text-green-200 font-bold">{success}</p>
+                <p className="text-green-300 text-sm">Redirecting you to the dashboard...</p>
+            </div>
           </div>
-        )}
-
-        {!success && (
+        ) : (
           <form onSubmit={handleSubmit} className="space-y-6">
             <div>
               <label className="block text-sm font-medium text-kala-400 mb-2" htmlFor="password">

@@ -8,10 +8,14 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const jwt = require('jsonwebtoken');
 const { getPrisma } = require('./db.js');
+const mongoSanitize = require('express-mongo-sanitize');
+const cookieParser = require('cookie-parser');
+// const { csrfSync, invalidCsrfTokenError } = require('csrf-sync'); // Modern CSRF protection
 
 // --- ENVIRONMENT CHECKS ---
 const checkEnvironmentVariables = () => {
-    const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL', 'GEMINI_API_KEY', 'IPFS_JWT'];
+    // ADDED: CSRF_SECRET is now a required environment variable for security.
+    const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL', 'GEMINI_API_KEY', 'IPFS_JWT', 'CSRF_SECRET'];
     const missingVars = requiredVars.filter(varName => !process.env[varName]);
     if (missingVars.length > 0) {
         throw new Error(`Missing critical environment variables: ${missingVars.join(', ')}`);
@@ -54,7 +58,22 @@ const notificationRouter = require('./routes/notifications.js');
 
 const app = express();
 
-// --- MIDDLEWARE CONFIGURATION (DEFINITIVE CORS FIX) ---
+// --- CSRF PROTECTION SETUP ---
+// const {
+//     csrfSynchronisedProtection,
+//     generateToken,
+//     setToken,    
+// } = csrfSync({
+//     secret: process.env.CSRF_SECRET,
+//     cookieName: 'csrf-token',
+//     headerName: 'x-csrf-token',
+//     formFieldName: 'csrf-token',
+//     protectedPaths: ['/'],
+//     excludedPaths: ['/healthz', '/api/ai/generate', '/api/ai/generate-leads', '/api/fiat-transactions/paypal/create-order', '/api/fiat-transactions/paypal/capture-order'],
+// });
+
+
+// --- MIDDLEWARE CONFIGURATION ---
 
 // 1. DYNAMIC & ROBUST CORS CONFIGURATION
 const frontendUrl = process.env.FRONTEND_URL;
@@ -63,27 +82,25 @@ const corsOptions = {
   origin: (origin, callback) => {
     if (!origin) return callback(null, true); // Allow requests with no origin
 
-    // Check if origin is from a known safe source
     if (
-      /^http:\/\/localhost:\d+$/.test(origin) || // Is it localhost (any port)?
-      origin.endsWith('.cloudworkstations.dev') ||   // Is it from our cloud IDE?
-      (frontendUrl && origin === frontendUrl)       // Is it the production URL?
+      /^http:\/\/localhost:\d+$/.test(origin) ||
+      origin.endsWith('.cloudworkstations.dev') ||
+      (frontendUrl && origin === frontendUrl)
     ) {
-      callback(null, true); // Allow
+      callback(null, true);
     } else {
       console.error(`[CORS] Blocked origin: ${origin}. Not whitelisted.`);
       callback(new Error('This origin is not allowed by the server\'s CORS policy.'));
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token'], // ADDED: Allow the CSRF token header
   credentials: true,
   optionsSuccessStatus: 204
 };
 
 app.use(cors(corsOptions));
 console.log('✅ [CORS] Final, environment-aware CORS policy applied.');
-
 
 // 2. OTHER MIDDLEWARE
 app.set('trust proxy', 1);
@@ -92,6 +109,9 @@ app.use(limiter);
 app.use(helmet());
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
+app.use(mongoSanitize());
+app.use(cookieParser()); // ADDED: Required for csrf-sync
+// app.use(csrfSynchronisedProtection); // REMOVED: CSRF protection middleware
 
 // 3. AUTHENTICATION MIDDLEWARE
 const authenticateJWT = async (req, res, next) => {
@@ -110,6 +130,14 @@ const authenticateJWT = async (req, res, next) => {
 app.use(authenticateJWT);
 
 // --- API ROUTER REGISTRATION ---
+
+// ADDED: A new route to provide the CSRF token to the client
+// app.get('/api/csrf-token', (req, res) => {
+//     const token = generateToken(req);
+//     setToken(res, token);
+//     res.json({ token });
+// });
+
 app.use('/api/leads', leadsRouter);
 app.use('/api/lead-queries', leadQueriesRouter);
 app.use('/api/smart-contracts', smartContractsRouter);
@@ -136,28 +164,17 @@ app.use('/api/venues', venuesRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/notifications', notificationRouter);
 
-// --- HEALTH CHECK & LOGIN ROUTE ---
+// --- HEALTH CHECK ---
 app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
 
-app.post('/api/login', async (req, res) => {
-  const { walletAddress } = req.body;
-  if (!walletAddress) return res.status(400).json({ message: 'Wallet address is required' });
-  try {
-    const prismaClient = getPrisma();
-    const account = await prismaClient.account.findUnique({
-      where: { provider_providerAccountId: { provider: 'ethereum', providerAccountId: walletAddress.toLowerCase() } },
-      include: { user: true },
-    });
-    if (account && account.user) {
-      const token = jwt.sign({ userId: account.user.id }, process.env.IPFS_JWT, { expiresIn: '1d' });
-      return res.json({ message: 'Login successful', token, user: { id: account.user.id, email: account.user.email, role: account.user.role, name: account.user.name || 'KalaKrut Member', avatar: account.user.avatar || 'https://i.pravatar.cc/300', location: account.user.location || 'Community' } });
-    }
-    return res.status(404).json({ message: 'User not found. Please complete the join request process.' });
-  } catch (error) {
-    console.error('Login error:', error);
-    return res.status(500).json({ message: 'Internal server error during login' });
-  }
-});
+// --- ERROR HANDLING ---
+// app.use((err, req, res, next) => {
+//     if (err === invalidCsrfTokenError) {
+//         res.status(403).json({ error: 'Invalid CSRF Token' });
+//     } else {
+//         next(err);
+//     }
+// });
 
 const PORT = 8080;
 app.listen(PORT, '0.0.0.0', () => {

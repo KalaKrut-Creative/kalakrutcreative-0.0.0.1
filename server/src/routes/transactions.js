@@ -1,6 +1,7 @@
 const express = require('express');
 const { PrismaClient, TransactionType } = require('@prisma/client');
 const { sendEmail } = require('../utils/email.js');
+const { requireAuth, requireRole } = require('../middleware.js');
 
 const router = express.Router();
 const prismaClient = new PrismaClient();
@@ -64,19 +65,29 @@ const validateTransaction = (req, res, next) => {
  * @swagger
  * /api/fiat-transactions:
  *   get:
- *     summary: Retrieve a list of all fiat transactions
- *     description: Fetches all fiat transactions from the database, ordered by most recent.
+ *     summary: Retrieve a list of fiat transactions
+ *     description: Fetches fiat transactions from the database. Admins can see all transactions, while regular users can only see their own. Requires authentication.
  *     tags:
  *       - Fiat Transactions
+ *     security:
+ *       - bearerAuth: []
  *     responses:
  *       200:
  *         description: A list of fiat transactions.
+ *       401:
+ *         description: Authentication required.
  *       500:
  *         description: Server error.
  */
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, async (req, res) => {
   try {
+    const whereClause = {};
+    if (req.user.role !== 'ADMIN' && req.user.role !== 'SYSTEM_ADMIN_LIVE') {
+      whereClause.userId = req.user.id;
+    }
+
     const transactions = await prismaClient.fiatTransaction.findMany({
+      where: whereClause,
       orderBy: {
         createdAt: 'desc',
       },
@@ -92,10 +103,12 @@ router.get('/', async (req, res) => {
  * @swagger
  * /api/fiat-transactions:
  *   post:
- *     summary: Create a new fiat transaction
- *     description: Adds a new fiat transaction to the database.
+ *     summary: Create a new fiat transaction (manual)
+ *     description: Adds a new fiat transaction to the database, automatically assigning it to the authenticated user. Requires authentication.
  *     tags:
  *       - Fiat Transactions
+ *     security:
+ *       - bearerAuth: []
  *     requestBody:
  *       required: true
  *       content:
@@ -112,20 +125,33 @@ router.get('/', async (req, res) => {
  *               currency: { type: 'string' }
  *               description: { type: 'string' }
  *               type: { $ref: '#/components/schemas/TransactionType' }
+ *               status: { type: 'string' }
+ *               referenceId: { type: 'string' }
+ *               notes: { type: 'string' }
  *     responses:
  *       201:
  *         description: The created fiat transaction.
  *       400:
- *         description: Bad request.
+ *         description: Bad request or missing fields.
+ *       401:
+ *         description: Authentication required.
  *       500:
  *         description: Server error.
  */
-router.post('/', validateTransaction, async (req, res) => {
+router.post('/', requireAuth, validateTransaction, async (req, res) => {
   try {
-    const { amount, currency, description, type, status, referenceId, notes, userId } = req.body;
+    const { amount, currency, description, type, status, referenceId, notes } = req.body;
+    
     const newTransaction = await prismaClient.fiatTransaction.create({
       data: {
-        amount: parseFloat(amount), currency, description, type, status, referenceId, notes, userId,
+        amount: parseFloat(amount),
+        currency,
+        description,
+        type,
+        status,
+        referenceId,
+        notes,
+        userId: req.user.id,
       },
     });
     res.status(201).json(newTransaction);
@@ -136,15 +162,18 @@ router.post('/', validateTransaction, async (req, res) => {
 });
 
 router.post('/paypal/create-order', async (req, res) => {
-  const { amount, currency = 'USD', description = 'KalaKrut Payment', userId } = req.body;
+  const { amount, currency = 'USD', description = 'KalaKrut Payment' } = req.body;
+  const userId = req.user ? req.user.id : null;
+
   const amountNum = parseFloat(amount);
   const merchantEmail = process.env.PAYPAL_MERCHANT_EMAIL;
+  const platformPayPalEmail = process.env.PLATFORM_PAYPAL_EMAIL;
 
-  if (!merchantEmail) {
-    console.error('CRITICAL: PAYPAL_MERCHANT_EMAIL environment variable is not set.');
+  if (!merchantEmail || !platformPayPalEmail) {
+    console.error('CRITICAL: PAYPAL_MERCHANT_EMAIL or PLATFORM_PAYPAL_EMAIL environment variable is not set.');
     return res.status(500).json({ 
       error: 'PayPal payment processing is not configured on the server.', 
-      details: 'The PAYPAL_MERCHANT_EMAIL is missing.'
+      details: 'A required PayPal email address is missing in the server configuration.'
     });
   }
 
@@ -170,8 +199,22 @@ router.post('/paypal/create-order', async (req, res) => {
           payee: {
             email_address: merchantEmail,
           },
+          payment_instruction: {
+            disbursement_mode: "INSTANT",
+            platform_fees: [
+              {
+                amount: {
+                  currency_code: currency,
+                  value: platformFee,
+                },
+                payee: {
+                  email_address: platformPayPalEmail,
+                },
+              },
+            ],
+          },
           custom_id: JSON.stringify({
-            userId: userId || null,
+            userId,
             platformFeePercent: PLATFORM_FEE_PERCENT,
             creatorNet,
           }),
@@ -213,18 +256,15 @@ router.post('/paypal/create-order', async (req, res) => {
 });
 
 router.post('/paypal/capture-order', async (req, res) => {
-  const { orderId, description = 'KalaKrut Fiat Payment', userId } = req.body;
+  const { orderId, description = 'KalaKrut Fiat Payment' } = req.body;
   if (!orderId) {
     return res.status(400).json({ error: 'orderId is required.' });
   }
 
-  let user = null;
+  let userForEmail = null;
+  let customData = {};
 
   try {
-    if (userId) {
-        user = await prismaClient.user.findUnique({ where: { id: userId } });
-    }
-
     const accessToken = await getPayPalAccessToken();
     const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, {
       method: 'POST',
@@ -234,13 +274,39 @@ router.post('/paypal/capture-order', async (req, res) => {
       },
     });
     const captureData = await captureResponse.json();
+
     if (!captureResponse.ok) {
       const errorMessage = captureData?.details?.[0]?.description || captureData?.message || 'Failed to capture PayPal order.';
       console.error('PayPal API error during order capture:', JSON.stringify(captureData, null, 2));
       throw new Error(errorMessage);
     }
 
-    const capture = captureData?.purchase_units?.[0]?.payments?.captures?.[0];
+    const purchaseUnit = captureData?.purchase_units?.[0];
+    const capture = purchaseUnit?.payments?.captures?.[0];
+    
+    if(purchaseUnit?.custom_id) {
+        try {
+            customData = JSON.parse(purchaseUnit.custom_id);
+        } catch(e) {
+            console.error("Failed to parse custom_id from PayPal capture", e);
+            // Do not proceed if metadata is invalid
+            throw new Error('Invalid order metadata.');
+        }
+    }
+    
+    // SECURED: Ownership check for non-anonymous orders.
+    const orderUserId = customData.userId;
+    if (orderUserId && (!req.user || req.user.id !== orderUserId)) {
+        console.warn(`SECURITY ALERT: User ${req.user?.id || '(anonymous)'} attempted to capture a PayPal order belonging to user ${orderUserId}.`);
+        return res.status(403).json({ error: 'Forbidden. You are not authorized to capture this order.' });
+    }
+    
+    let user = null;
+    if (orderUserId) {
+        user = await prismaClient.user.findUnique({ where: { id: orderUserId } });
+    }
+    userForEmail = user;
+
     const amountValue = parseFloat(capture?.amount?.value || 0);
     const currency = capture?.amount?.currency_code || 'USD';
     const platformFee = (amountValue * PLATFORM_FEE_PERCENT) / 100;
@@ -254,7 +320,7 @@ router.post('/paypal/capture-order', async (req, res) => {
         status: 'COMPLETED',
         referenceId: capture?.id || orderId,
         notes: `Platform fee ${PLATFORM_FEE_PERCENT}% = ${platformFee.toFixed(2)} ${currency}.`,
-        userId,
+        userId: user ? user.id : null,
       },
     });
 
@@ -272,11 +338,11 @@ router.post('/paypal/capture-order', async (req, res) => {
   } catch (error) {
     console.error('PayPal capture-order error:', error);
 
-    if (user && user.email) {
+    if (userForEmail && userForEmail.email) {
         const subject = 'Your Transaction Failed';
-        const text = `Hello ${user.name}, we\'re sorry, but your recent transaction for \"${description}\" could not be completed. Please try again or contact support if the issue persists.`;
-        const html = `<p>Hello ${user.name},</p><p>We\'re sorry, but your recent transaction for \"${description}\" could not be completed. Please try again or contact support if the issue persists.</p>`;
-        await sendEmail(user.email, subject, text, html);
+        const text = `Hello ${userForEmail.name}, we\'re sorry, but your recent transaction for \"${description}\" could not be completed. Please try again or contact support if the issue persists.`;
+        const html = `<p>Hello ${userForEmail.name},</p><p>We\'re sorry, but your recent transaction for \"${description}\" could not be completed. Please try again or contact support if the issue persists.</p>`;
+        await sendEmail(userForEmail.email, subject, text, html);
     }
     
     const errorMessage = error?.message || 'Internal server error during order capture.';

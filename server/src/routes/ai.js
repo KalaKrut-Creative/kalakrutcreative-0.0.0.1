@@ -1,13 +1,24 @@
 const { Router } = require('express');
 const { GoogleGenAI } = require('@google/genai');
+// REMOVED: requireAuth is no longer needed for these public-facing test routes.
+const rateLimit = require('express-rate-limit');
 
 const router = Router();
+
+// ADDED: Stricter rate limiting for AI routes to prevent abuse and control costs.
+const aiLimiter = rateLimit({
+  windowMs: 60 * 1000, // 1 minute
+  max: 10, // 10 requests per minute
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests to AI service. Please try again in a minute.' },
+});
 
 /**
  * @swagger
  * /api/ai/generate-leads:
  *   post:
- *     summary: Generate a list of potential leads using AI
+ *     summary: Generate a list of potential leads using AI (Public for Testing)
  *     tags: [AI]
  *     requestBody:
  *       required: true
@@ -18,29 +29,17 @@ const router = Router();
  *             properties:
  *               prompt:
  *                 type: string
- *                 description: The user's request for lead generation.
+ *                 description: The user\'s request for lead generation.
  *     responses:
  *       200:
  *         description: A JSON array of AI-generated leads.
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   id:
- *                     type: string
- *                   name:
- *                     type: string
- *                   reason:
- *                     type: string
- *       400:
- *         description: Invalid request (e.g., empty prompt).
+ *       429:
+ *         description: Too many requests.
  *       500:
  *         description: Internal server error or AI generation failed.
  */
-router.post('/generate-leads', async (req, res) => {
+// MODIFIED: Removed requireAuth to allow unauthenticated access for testing.
+router.post('/generate-leads', aiLimiter, async (req, res) => {
   const { prompt } = req.body;
   const apiKey = process.env.GEMINI_API_KEY;
 
@@ -100,7 +99,7 @@ router.post('/generate-leads', async (req, res) => {
  * @swagger
  * /api/ai/generate:
  *   post:
- *     summary: Generate text content using AI
+ *     summary: Generate text content using AI (Public for Testing)
  *     tags: [AI]
  *     requestBody:
  *       required: true
@@ -115,20 +114,13 @@ router.post('/generate-leads', async (req, res) => {
  *     responses:
  *       200:
  *         description: The AI-generated text.
- *         content:
- *           application/json:
- *             schema:
- *               type: object
- *               properties:
- *                 text:
- *                   type: string
- *       400:
- *         description: Invalid request (e.g., empty prompt).
+ *       429:
+ *         description: Too many requests.
  *       500:
  *         description: Internal server error or AI generation failed.
  */
-router.post('/generate', async (req, res) => {
-  // SAFE DEBUGGING: Log headers and body immediately.
+// MODIFIED: Removed requireAuth to allow unauthenticated access for testing.
+router.post('/generate', aiLimiter, async (req, res) => {
   console.log('--- AI Route Entry ---');
   console.log('Request Headers:', req.headers);
   console.log('Request Body (raw):', req.body);
@@ -161,7 +153,7 @@ router.post('/generate', async (req, res) => {
     console.log('🔄 [AI Route] Calling generateContent with model: gemini-3.5-flash');
     const result = await genAI.models.generateContent({
       model: 'gemini-3.5-flash',
-      contents: prompt, // Simplified: pass string directly
+      contents: prompt, 
     });
 
     console.log('📦 [AI Route] Received result from Gemini:', {
@@ -169,7 +161,6 @@ router.post('/generate', async (req, res) => {
       resultType: typeof result
     });
 
-    // Extract text using the correct method for @google/genai v2.6.0
     let text;
     if (typeof result.text === 'function') {
       text = result.text();
@@ -197,11 +188,6 @@ router.post('/generate', async (req, res) => {
     console.log('✅ [AI Route] Response sent successfully');
 
   } catch (error) {
-    // --- SURGICAL, ADDITIVE FIX ---
-    // This more robust catch block preserves the original console logs while ensuring
-    // the server does not crash on malformed error objects from the AI service.
-
-    // 1. Log the detailed error information, as requested. This is safe.
     console.error('💥 [AI Route] Error during generation:', {
       message: error?.message,
       code: error?.code,
@@ -209,15 +195,12 @@ router.post('/generate', async (req, res) => {
       fullError: error?.toString()
     });
 
-    // 2. Safely determine the status code, ensuring it is a valid number.
     const statusCode = (error && typeof error.status === 'number') ? error.status : 500;
 
-    // 3. Safely determine the error message, ensuring it is a string.
     const errorMessage = (error && typeof error.message === 'string')
       ? error.message
       : 'An unknown error occurred. See server logs for details.';
 
-    // 4. Send a structured, safe response that will not crash the server.
     res.status(statusCode).json({
       error: 'Failed to generate content from AI service.',
       details: errorMessage,

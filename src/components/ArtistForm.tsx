@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import {
   User,
   Mail,
+  Lock, 
   MapPin,
   Music,
   Link as LinkIcon,
@@ -19,6 +20,7 @@ import { searchArtist } from '../services/musicBrainzService';
 import { Artist } from '../data/knowledgeGraphSchema';
 import { API_BASE_URL } from '@/config';
 import { UserRole } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ArtistFormProps {
   onComplete: () => void;
@@ -28,6 +30,7 @@ interface ArtistFormProps {
 }
 
 const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, walletAddress }) => {
+  const { isNewWeb3User } = useAuth(); 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
@@ -36,6 +39,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
     firstName: '',
     lastName: '',
     email: '',
+    password: '', 
     stageName: '',
     location: '',
     genres: '',
@@ -111,21 +115,30 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const requiredFields: (keyof typeof formData)[] = [
-      'firstName', 'lastName', 'email', 'stageName', 'location', 'genres', 'bio'
-    ];
+    const baseRequiredFields: (keyof typeof formData)[] = ['firstName', 'lastName', 'stageName', 'location', 'genres', 'bio'];
+    const requiredFields = isNewWeb3User ? baseRequiredFields : [...baseRequiredFields, 'email', 'password'];
+
     const missingFields = requiredFields.filter(field => !formData[field]);
     if (missingFields.length > 0) {
       setSubmitError(`Please fill out all required fields: ${missingFields.join(', ')}.`);
       setIsSubmitting(false);
       return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setSubmitError('Please enter a valid email address.');
-      setIsSubmitting(false);
-      return;
+
+    if (!isNewWeb3User) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(formData.email)) {
+        setSubmitError('Please enter a valid email address.');
+        setIsSubmitting(false);
+        return;
+      }
+      if (formData.password.length < 8) {
+        setSubmitError('Password must be at least 8 characters long.');
+        setIsSubmitting(false);
+        return;
+      }
     }
+
     if (checkContentForViolation(Object.values(formData).join(' '))) {
       onBlockUser();
       setIsSubmitting(false);
@@ -133,17 +146,21 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
     }
 
     const finalPayload = {
-      ...formData,
       name: `${formData.firstName} ${formData.lastName}`.trim(),
-      email: formData.email,
-      location: formData.location,
-      walletAddress: formData.walletAddress,
+      email: formData.email, 
       role: role,
-      ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
+      stageName: formData.stageName,
+      location: formData.location,
       genres: formData.genres.split(',').map(s => s.trim()).filter(Boolean),
+      bio: formData.bio,
+      portfolioUrl: formData.portfolioUrl,
+      ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
       skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
       equipment: formData.equipment.split(',').map(s => s.trim()).filter(Boolean),
       musicBrainzId: selectedArtist?.id || null,
+      ...(isNewWeb3User
+        ? { walletAddress: formData.walletAddress, email: null }
+        : { email: formData.email, password: formData.password, walletAddress: null }),
     };
 
     try {
@@ -248,19 +265,32 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Last Name</label>
             <input name="lastName" onChange={handleChange} value={formData.lastName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Doe" />
           </div>
-          <div className="md:col-span-2">
-            <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Email Address</label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
-              <input type="email" name="email" onChange={handleChange} value={formData.email} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="jane@example.com" />
-            </div>
-            <p className="text-[10px] text-kala-500 mt-1">This will be used for notifications and to log in.</p>
-          </div>
+          
+          {!isNewWeb3User && (
+            <>
+              <div className="md:col-span-2">
+                <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Email Address</label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
+                  <input type="email" name="email" onChange={handleChange} value={formData.email} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="jane@example.com" />
+                </div>
+                <p className="text-[10px] text-kala-500 mt-1">This will be used for notifications and to log in.</p>
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Password</label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
+                  <input type="password" name="password" onChange={handleChange} value={formData.password} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="8+ characters" />
+                </div>
+                 <p className="text-[10px] text-kala-500 mt-1">Create a secure password for your account.</p>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
       <div className="border-t border-kala-700/50"></div>
-
+      
       <div>
         <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
           <Music className="text-purple-400 w-5 h-5" /> Creative Profile
@@ -327,28 +357,32 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Equipment List (Available for Rent/Use)</label>
             <input name="equipment" onChange={handleChange} value={formData.equipment} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="e.g. Fender Strat, Pioneer CDJs" />
           </div>
+          
+          {/* THIS IS THE ONLY CHANGED BLOCK */}
           <div className="md:col-span-2">
-          <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
-          <div className="relative">
-            <input
-              name="walletAddress"
-              onChange={handleChange}
-              value={formData.walletAddress}
-              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
-                walletAddress && formData.walletAddress === walletAddress
-                  ? 'border-green-500/50'
-                  : 'border-kala-700'
-              }`}
-              placeholder="0x... or connect wallet for auto-fill"
-            />
-            {walletAddress && formData.walletAddress === walletAddress && (
-                <CheckCircle className="absolute right-3 top-2.5 w-5 h-5 text-green-500" title="Wallet address automatically filled"/>
-            )}
-          </div>
-           <p className="text-[10px] text-kala-500 mt-1">
-              {walletAddress ? 'Your connected wallet address is pre-filled.' : 'You can connect your wallet or enter an address manually.'}
+            <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
+            <div className="relative">
+              <input
+                name="walletAddress"
+                onChange={handleChange} 
+                value={formData.walletAddress}
+                className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
+                  walletAddress && formData.walletAddress === walletAddress
+                    ? 'border-green-500/50'
+                    : 'border-kala-700'
+                }`}
+                placeholder="0x... or connect wallet for auto-fill"
+              />
+              {walletAddress && formData.walletAddress === walletAddress && (
+                  <CheckCircle className="absolute right-3 top-2.5 w-5 h-5 text-green-500" title="Wallet address matches connected wallet"/>
+              )}
+            </div>
+            <p className="text-[10px] text-kala-500 mt-1">
+              {isNewWeb3User
+                ? 'Your connected wallet is auto-filled. You can override it if needed.'
+                : 'Optional: Add a wallet address for crypto payments.'}
             </p>
-        </div>
+          </div>
         </div>
       </div>
 

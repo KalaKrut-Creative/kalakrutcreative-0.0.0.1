@@ -9,7 +9,7 @@ import { DataProvider, useData, transformRosterMemberToArtistProfile } from '@/c
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { LogProvider, useLogger } from './contexts/LogContext';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
-import { LogLevel, LogCategory } from '@/types';
+import { LogLevel, LogCategory } from '@/types/logs';
 import SystemLogPage from '@/pages/SystemLogPage';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { API_BASE_URL } from '@/config';
@@ -41,6 +41,7 @@ import {
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate as useReactRouterNavigate } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { useWalletLogin } from '@/hooks/useWalletLogin'; // Import the hook
 
 // Statically Imported Components
 import Announcements from '@/components/Announcements';
@@ -171,8 +172,9 @@ const AppContent: React.FC = () => {
   const { notify } = useToast();
   const { updateUser } = useData();
   const { currentUser, loading: authLoading, login, setCurrentUser, setIsNewWeb3User } = useAuth();
+  const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
   const [walletConnectionStatus, setWalletConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
@@ -186,55 +188,26 @@ const AppContent: React.FC = () => {
   const [profileTab, setProfileTab] = useState('overview');
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
+  // Effect to handle wallet login flow
   useEffect(() => {
-    const authenticateWallet = async () => {
-      // Do not attempt to log in if the user is already on the join page or a login is in progress.
-      if (location.pathname === '/join_request' || isLoggingIn) {
-        return;
-      }
+    const walletLoginFlow = async () => {
+      if (isWalletConnected && walletAddress && !currentUser && !isWalletLoggingIn) {
+        // Prevent processing if already on the join page, which is the destination for new users.
+        if (location.pathname === '/join_request') return;
 
-      if (isWalletConnected && walletAddress && !currentUser) {
-        setIsLoggingIn(true);
-        addLog('Attempting wallet login', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
-
-        try {
-          const response = await fetch(`${API_BASE_URL}/api/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ walletAddress }),
-            credentials: 'include',
+        const redirectPath = await processWalletLogin();
+        if (redirectPath) {
+          startTransition(() => {
+            navigate(redirectPath);
           });
-
-          if (response.ok) {
-            const data = await response.json();
-            if (data.user) {
-              setCurrentUser(data.user);
-              addLog('Wallet login successful', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
-              notify(`Welcome back, ${data.user.name}!`, 'success');
-              navigate('/dashboard');
-            } else {
-              throw new Error('Login successful, but no user data received.');
-            }
-          } else if (response.status === 404) {
-            addLog('Wallet address not found, user is new.', LogLevel.INFO, LogCategory.AUTH);
-            notify('Welcome! Please complete your profile to join.', 'info');
-            setIsNewWeb3User(true);
-            navigate('/join_request');
-          } else {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Wallet login failed.');
-          }
-        } catch (error) {
-          const message = error instanceof Error ? error.message : 'An unknown error occurred.';
-          addLog('Wallet login failed', LogLevel.ERROR, LogCategory.AUTH, { error: message });
-          notify(message, 'error');
-        } finally {
-          setIsLoggingIn(false);
         }
+        // For existing users, processWalletLogin handles setting the currentUser.
+        // The routing guard effect below will then handle the redirect to the dashboard.
       }
     };
-    authenticateWallet();
-  }, [isWalletConnected, walletAddress, currentUser, isLoggingIn, navigate, location.pathname, addLog, notify, setCurrentUser, setIsNewWeb3User]);
+    walletLoginFlow();
+  }, [isWalletConnected, walletAddress, currentUser, isWalletLoggingIn, processWalletLogin, navigate, location.pathname]);
+
 
   useEffect(() => {
     const autoLogin = async () => {
@@ -268,20 +241,18 @@ const AppContent: React.FC = () => {
               addLog('New user requires password setup. Redirecting to reset password page.', LogLevel.INFO, LogCategory.AUTH, { userId: data.user.id });
               navigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`, { replace: true });
             } else {
-              navigate(location.pathname, { replace: true });
-              navigate('/dashboard');
+              // Use replace to avoid polluting browser history and navigate to dashboard
+              navigate('/dashboard', { replace: true });
             }
           } else {
             addLog('Token verification failed.', LogLevel.WARN, LogCategory.AUTH, { email, error: data.message });
             notify(data.message || 'Automatic login failed. The link may be invalid or expired.', 'error');
-            navigate(location.pathname, { replace: true });
-            navigate('/');
+            navigate('/', { replace: true });
           }
         } catch (error) {
           addLog('Network error during auto-login.', LogLevel.ERROR, LogCategory.AUTH, { error });
           notify('An error occurred during automatic login.', 'error');
-          navigate(location.pathname, { replace: true });
-          navigate('/');
+          navigate('/', { replace: true });
         }
       }
     };
@@ -289,6 +260,7 @@ const AppContent: React.FC = () => {
     autoLogin();
   }, [currentUser, location, addLog, notify, setCurrentUser, navigate]);
 
+  // THIS IS THE ROUTING GUARD THAT REDIRECTS LOGGED-IN USERS TO THE DASHBOARD
   useEffect(() => {
     const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password'];
     
@@ -398,17 +370,17 @@ const AppContent: React.FC = () => {
       if (method === 'web3') {
         addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
         if (!isWalletConnected) {
-            open(); 
+            open(); // The useEffect will handle the rest after connection
         }
         return;
       }
   
       // --- WEB2 (EMAIL/PASSWORD) LOGIN --- 
-      setIsLoggingIn(true);
+      setIsWeb2LoggingIn(true);
   
       if (credentials?.isDemo) {
           login(role!, 'web2', { isDemo: true });
-          setIsLoggingIn(false);
+          setIsWeb2LoggingIn(false);
           return;
       }
   
@@ -433,14 +405,14 @@ const AppContent: React.FC = () => {
           if (!response.ok) {
             addLog('Web2 login failed: invalid credentials or server error', LogLevel.WARN, LogCategory.AUTH, { email: credentials.email, message: data.message });
             notify(data.message || 'Login failed.', 'error');
-            setIsLoggingIn(false);
+            setIsWeb2LoggingIn(false);
             return;
           }
           userToLogin = data.user;
         } catch (error) {
           addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });
           notify('Login request failed. Is the server running?', 'error');
-          setIsLoggingIn(false);
+          setIsWeb2LoggingIn(false);
           return;
         }
       }
@@ -449,7 +421,7 @@ const AppContent: React.FC = () => {
         addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: credentials.email });
         notify('User not found. Please register to join.', 'info');
         navigate('/join_request');
-        setIsLoggingIn(false);
+        setIsWeb2LoggingIn(false);
         return;
       }
       
@@ -466,7 +438,7 @@ const AppContent: React.FC = () => {
       setIsUserBlocked(false);
   
       notify(`Welcome back, ${finalUser.name}!`, 'info');
-      setIsLoggingIn(false);
+      setIsWeb2LoggingIn(false);
     };
 
   const addLead = (artist: Artist): Promise<boolean> => {
@@ -708,10 +680,10 @@ const AppContent: React.FC = () => {
           {!isWalletConnected ? (
             <button
               onClick={open}
-              disabled={isLoggingIn}
+              disabled={isConnecting || isWeb2LoggingIn || isWalletLoggingIn}
               className="text-xs bg-kala-secondary text-kala-900 px-3 py-1.5 rounded font-bold hover:bg-cyan-400 transition-colors flex items-center gap-2"
             >
-              {isLoggingIn ? (
+              {(isConnecting || isWeb2LoggingIn || isWalletLoggingIn) ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
               ) : (
                 'Connect Wallet'
@@ -841,13 +813,14 @@ const AppContent: React.FC = () => {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
-  if (isConnecting || isLoggingIn) {
+  // Consolidated loading modal for all auth types
+  if (isConnecting || isWalletLoggingIn || isWeb2LoggingIn) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
         <div className="bg-kala-800 p-8 rounded-lg text-center max-w-sm">
-          <h2 className="text-xl font-bold text-white mb-4">Connecting Wallet...</h2>
+          <h2 className="text-xl font-bold text-white mb-4">Authenticating...</h2>
           <p className="text-kala-400 mb-6 text-sm">
-            Please approve the connection in your wallet.
+            Please wait. Your request is being processed.
           </p>
           <Loader2 className="w-8 h-8 text-kala-secondary animate-spin mx-auto" />
         </div>

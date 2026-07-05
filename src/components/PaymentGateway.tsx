@@ -1,6 +1,6 @@
 
 import React, { useState, useMemo } from 'react';
-import { Coins, CreditCard, Loader2, ShieldCheck } from 'lucide-react';
+import { Coins, CreditCard, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 import { useWallet } from '@/contexts/WalletContext';
@@ -32,6 +32,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   const [method, setMethod] = useState<'crypto' | 'fiat'>('fiat');
   const [isProcessing, setIsProcessing] = useState(false);
   const [fiatCurrency, setFiatCurrency] = useState('USD');
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const { isConnected, swap } = useWallet();
 
   const baseAmountUSD = useMemo(() => {
@@ -52,15 +53,21 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
     }
 
     setIsProcessing(true);
+    setCheckoutError(null);
     try {
       await swap('kala', 'usd', Number(amount));
       onSuccess('crypto');
     } catch (error) {
       console.error('Crypto payment failed:', error);
-      alert('Crypto payment failed. Please check your wallet and try again.');
+      setCheckoutError('Crypto payment failed. Please check your wallet and try again.');
     } finally {
       setIsProcessing(false);
     }
+  };
+  
+  const handleFiatError = (error: string) => {
+    setCheckoutError(error);
+    setIsProcessing(false);
   };
 
   return (
@@ -100,9 +107,20 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
             </div>
           </div>
 
+          {checkoutError && (
+            <div className="bg-red-500/10 border border-red-500/30 text-red-300 p-3 rounded-lg text-sm flex items-start gap-3">
+              <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0"/>
+              <div>
+                <p className="font-bold">Payment Initialization Failed</p>
+                <p className="text-xs mt-1">{checkoutError} Please check the server configuration and try again.</p>
+              </div>
+              <button onClick={() => setCheckoutError(null)} className="ml-auto text-red-300 hover:text-white">&#x2715;</button>
+            </div>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
              <button
-                onClick={() => setMethod('fiat')}
+                onClick={() => { setMethod('fiat'); setCheckoutError(null); }}
                 className={`p-4 rounded-xl border flex flex-col items-center gap-2 transition-all relative overflow-hidden ${
                   method === 'fiat'
                     ? 'bg-green-500/20 border-green-500 text-white'
@@ -112,7 +130,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
                 <span className="text-sm font-bold">Card / Fiat</span>
             </button>
              <button
-                onClick={() => setMethod('crypto')}
+                onClick={() => { setMethod('crypto'); setCheckoutError(null); }}
                 className={`p-4 rounded-xl border flex flex-col items-center gap-2 transition-all relative overflow-hidden ${
                   method === 'crypto'
                     ? 'bg-purple-500/20 border-purple-500 text-white'
@@ -139,8 +157,8 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
                       currency={fiatCurrency}
                       description={itemDescription}
                       userId={userId}
-                      onSuccess={() => onSuccess('fiat')}
-                      onError={() => setIsProcessing(false)}
+                      onSuccess={() => { setCheckoutError(null); onSuccess('fiat'); }}
+                      onError={handleFiatError}
                   />
                 ) : (
                   <div className="text-center text-kala-400 p-4 bg-kala-900/40 rounded-lg">

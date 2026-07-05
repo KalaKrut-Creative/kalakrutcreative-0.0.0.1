@@ -1,10 +1,11 @@
 
 import React, { useState, useEffect } from 'react';
-import { User, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
+import { User, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
 import { UserRole, OrganizerProfile } from '@/types';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface OrganizerFormProps {
   onComplete: () => void;
@@ -22,14 +23,16 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
   role
 }) => {
   const { notify } = useToast();
+  const { isNewWeb3User } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<OrganizerProfile & { password?: string }>({
     organizerName: '',
     email: '',
+    password: '',
     phone: '', 
     website: '', 
     location: '',
@@ -41,8 +44,10 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
   });
 
   useEffect(() => {
-    setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
-  }, [walletAddress]);
+    if (mode === 'join') {
+        setFormData(prev => ({ ...prev, walletAddress: walletAddress || '' }));
+    }
+  }, [walletAddress, mode]);
 
   const handleAutoDetectLocation = () => {
     if (!navigator.geolocation) {
@@ -86,28 +91,45 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
 
   const handleJoinSubmit = async () => {
     setSubmitError(null);
-    if (!formData.organizerName || !formData.email || !formData.location || !formData.previousEvents) {
-      setSubmitError('Please fill out all required fields.');
-      return;
+    setIsSubmitting(true);
+
+    const baseRequiredFields = ['organizerName', 'location', 'previousEvents'];
+    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+
+    const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
+    if (missingFields.length > 0) {
+        setSubmitError(`Please fill out all required fields: ${missingFields.join(', ')}.`);
+        setIsSubmitting(false);
+        return;
     }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(formData.email)) {
-      setSubmitError('Please enter a valid email address.');
-      return;
+    if (mode === 'join' && !isNewWeb3User) {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            setSubmitError('Please enter a valid email address.');
+            setIsSubmitting(false);
+            return;
+        }
+        if (!formData.password || formData.password.length < 8) {
+            setSubmitError('Password must be at least 8 characters long.');
+            setIsSubmitting(false);
+            return;
+        }
     }
+
     if (checkContentForViolation(Object.values(formData).join(' '))) {
       onBlockUser();
+      setIsSubmitting(false);
       return;
     }
     
-    setIsSubmitting(true);
+    const { password, ...restOfFormData } = formData;
     const finalPayload = {
       name: formData.organizerName,
-      email: formData.email,
-      location: formData.location,
-      walletAddress: formData.walletAddress,
       role,
-      formData: { ...formData }
+      ...(mode === 'join' && isNewWeb3User
+          ? { walletAddress: formData.walletAddress, email: null, password: null }
+          : { email: formData.email, password: formData.password, walletAddress: formData.walletAddress || null }),
+      formData: restOfFormData
     };
 
     try {
@@ -139,10 +161,11 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
       return;
     }
     try {
+        const { password, ...restOfFormData } = formData;
       const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(restOfFormData),
       });
 
       if (!response.ok) {
@@ -185,7 +208,14 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><User className="text-purple-400" /> Organizer Profile</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <input required name="organizerName" onChange={handleChange} value={formData.organizerName} placeholder="Your Name / Collective Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        
+        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
+            <input required={mode === 'join'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        )}
+        {mode === 'join' && !isNewWeb3User && (
+            <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        )}
+
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Portfolio/Website URL" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <div className="flex items-center gap-2 md:col-span-2">
@@ -203,6 +233,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
             </button>
         </div>
         <input name="organizerType" onChange={handleChange} value={formData.organizerType} placeholder="Organizer Type (e.g., Collective, Individual)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        
         <div className="md:col-span-2">
           <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
           <div className="relative">
@@ -210,7 +241,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
               name="walletAddress"
               onChange={handleChange}
               value={formData.walletAddress}
-              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
+              className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${ 
                 walletAddress && formData.walletAddress === walletAddress
                   ? 'border-green-500/50'
                   : 'border-kala-700'
@@ -222,9 +253,10 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
             )}
           </div>
            <p className="text-[10px] text-kala-500 mt-1">
-              {walletAddress ? 'Your connected wallet address is pre-filled.' : 'You can connect your wallet or enter an address manually.'}
+              {mode === 'join' && isNewWeb3User ? 'Your connected wallet is pre-filled. You can override if needed.' : 'Optional: Add a wallet for crypto payments.'}
             </p>
         </div>
+        
         <textarea required name="previousEvents" rows={4} onChange={handleChange} value={formData.previousEvents} placeholder="Notable Past Events (Please list up to 3)" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>
       <div className="border-t border-kala-700/50"></div>

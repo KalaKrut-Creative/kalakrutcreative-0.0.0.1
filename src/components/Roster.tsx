@@ -52,7 +52,9 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       setShowSubscriptionPayment(true);
     } else {
       setSelectedMember(member);
-      setShowUrgentBookingForm(true);
+      setUrgentBookingDetails(null); // Reset previous booking details
+      setShowUrgentBookingPayment(false); // Ensure payment modal is hidden
+      setShowUrgentBookingForm(true); // Show the booking form
     }
   };
 
