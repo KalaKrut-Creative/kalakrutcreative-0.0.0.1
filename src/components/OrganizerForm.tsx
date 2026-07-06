@@ -93,8 +93,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const baseRequiredFields = ['organizerName', 'location', 'previousEvents'];
-    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+    const requiredFields = ['organizerName', 'email', 'password', 'location', 'previousEvents'];
 
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -102,18 +101,16 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
         setIsSubmitting(false);
         return;
     }
-    if (mode === 'join' && !isNewWeb3User) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setSubmitError('Please enter a valid email address.');
-            setIsSubmitting(false);
-            return;
-        }
-        if (!formData.password || formData.password.length < 8) {
-            setSubmitError('Password must be at least 8 characters long.');
-            setIsSubmitting(false);
-            return;
-        }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+        setSubmitError('Please enter a valid email address.');
+        setIsSubmitting(false);
+        return;
+    }
+    if (formData.password.length < 8) {
+        setSubmitError('Password must be at least 8 characters long.');
+        setIsSubmitting(false);
+        return;
     }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -126,9 +123,9 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     const finalPayload = {
       name: formData.organizerName,
       role,
-      ...(mode === 'join' && isNewWeb3User
-          ? { walletAddress: formData.walletAddress, email: null, password: null }
-          : { email: formData.email, password: formData.password, walletAddress: formData.walletAddress || null }),
+      email: formData.email,
+      password: formData.password,
+      walletAddress: formData.walletAddress || null,
       formData: restOfFormData
     };
 
@@ -209,12 +206,8 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <input required name="organizerName" onChange={handleChange} value={formData.organizerName} placeholder="Your Name / Collective Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         
-        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
-            <input required={mode === 'join'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        )}
-        {mode === 'join' && !isNewWeb3User && (
-            <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        )}
+        <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
 
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Portfolio/Website URL" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />

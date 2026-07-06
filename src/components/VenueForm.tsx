@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
-import { VenueProfile, UserRole } from '@/types'; // PRESERVED IMPORT
+import { VenueProfile, UserRole } from '@/types';
 import { API_BASE_URL } from '@/config';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -29,10 +29,10 @@ const VenueForm: React.FC<VenueFormProps> = ({
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   
-  const [formData, setFormData] = useState<VenueProfile & { password?: string }>({
+  const [formData, setFormData] = useState<VenueProfile & { password?: string }>(({
     venueName: '',
     email: '',
-    password: '', // ADDED
+    password: '',
     phone: '',
     website: '',
     capacity: '',
@@ -44,7 +44,7 @@ const VenueForm: React.FC<VenueFormProps> = ({
     companyName: '', 
     companyRegistrationDetails: '', 
     amenities: '',
-  });
+  }));
 
   useEffect(() => {
     if (mode === 'join') {
@@ -53,7 +53,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
   }, [walletAddress, mode]);
 
   const handleAutoDetectLocation = () => {
-    // UNCHANGED
     if (!navigator.geolocation) {
       notify('Geolocation is not supported by your browser.', 'warn');
       return;
@@ -87,9 +86,7 @@ const VenueForm: React.FC<VenueFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
 
-    // ADDITIVE CHANGE: Conditional Validation
-    const baseRequiredFields = ['venueName', 'location'];
-    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+    const requiredFields = ['venueName', 'location', 'email', 'password'];
 
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -97,18 +94,17 @@ const VenueForm: React.FC<VenueFormProps> = ({
         setIsSubmitting(false);
         return;
     }
-    if (mode === 'join' && !isNewWeb3User) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setSubmitError('Please enter a valid email address.');
-            setIsSubmitting(false);
-            return;
-        }
-        if (!formData.password || formData.password.length < 8) {
-            setSubmitError('Password must be at least 8 characters long.');
-            setIsSubmitting(false);
-            return;
-        }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+        setSubmitError('Please enter a valid email address.');
+        setIsSubmitting(false);
+        return;
+    }
+    if (!formData.password || formData.password.length < 8) {
+        setSubmitError('Password must be at least 8 characters long.');
+        setIsSubmitting(false);
+        return;
     }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -117,14 +113,13 @@ const VenueForm: React.FC<VenueFormProps> = ({
       return;
     }
     
-    // ADDITIVE CHANGE: Conditional Payload
     const { password, ...restOfFormData } = formData;
     const finalPayload = {
         name: formData.venueName,
         role,
-        ...(mode === 'join' && isNewWeb3User
-            ? { walletAddress: formData.walletAddress, email: null, password: null }
-            : { email: formData.email, password: formData.password, walletAddress: null }),
+        email: formData.email,
+        password: formData.password,
+        walletAddress: formData.walletAddress || null,
         formData: restOfFormData
     };
 
@@ -149,7 +144,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
   };
 
   async function handleEditSubmit(e: React.FormEvent) {
-    // UNCHANGED
     e.preventDefault();
     setIsSubmitting(true);
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -183,7 +177,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
   }
 
   const parseErrorResponse = async (response: Response) => {
-    // UNCHANGED
     const responseText = await response.text();
     if (!responseText) return null;
     try {
@@ -194,7 +187,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
   };
 
   if (formSubmitted) {
-    // UNCHANGED
     return (
       <div className="text-center py-10">
         <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
@@ -216,20 +208,13 @@ const VenueForm: React.FC<VenueFormProps> = ({
     }} className="space-y-6 pt-8">
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Building className="text-purple-400" /> Venue Details</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* UNCHANGED FIELDS */}
         <input required name="venueName" onChange={handleChange} value={formData.venueName} placeholder="Venue Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company Registration Details (Optional)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         
-        {/* SURGICAL CHANGE: WRAPPED EMAIL AND ADDED PASSWORD */}
-        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
-            <input required={mode === 'join'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        )}
-        {mode === 'join' && !isNewWeb3User && (
-            <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        )}
+        <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
 
-        {/* UNCHANGED FIELDS */}
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Website URL" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="capacity" type="number" onChange={handleChange} value={formData.capacity} placeholder="Capacity" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
@@ -253,7 +238,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
       <div className="border-t border-kala-700/50"></div>
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Globe className="text-green-400" /> Digital Presence</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-      {/* SURGICAL CHANGE: WRAPPED WALLET FIELD */}
       {mode === 'edit' && (
           <div className="md:col-span-2">
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
@@ -262,14 +246,13 @@ const VenueForm: React.FC<VenueFormProps> = ({
                 name="walletAddress"
                 onChange={handleChange}
                 value={formData.walletAddress}
-                className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary border-kala-700'
-                }`}
+                className={'w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary border-kala-700'}
                 placeholder="0x..."
               />
             </div>
           </div>
       )}
-      {mode === 'join' && isNewWeb3User && (
+      {mode === 'join' && (
           <div className="md:col-span-2">
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
             <div className="relative">
@@ -294,7 +277,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
           </div>
       )}
 
-        {/* UNCHANGED FIELDS */}
         <input name="instagram" onChange={handleChange} value={formData.instagram} placeholder="Instagram Handle" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="x" onChange={handleChange} value={formData.x} placeholder="X (Twitter) Handle" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
       </div>

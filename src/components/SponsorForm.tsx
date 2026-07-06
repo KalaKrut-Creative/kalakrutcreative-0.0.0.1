@@ -95,8 +95,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const baseRequiredFields = ['sponsorName', 'contactPerson', 'location', 'sponsorshipInterests', 'budgetRange'];
-    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+    const requiredFields = ['sponsorName', 'contactPerson', 'email', 'password', 'location', 'sponsorshipInterests', 'budgetRange'];
 
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -104,18 +103,16 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
         setIsSubmitting(false);
         return;
     }
-    if (mode === 'join' && !isNewWeb3User) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setSubmitError('Please enter a valid email address.');
-            setIsSubmitting(false);
-            return;
-        }
-        if (!formData.password || formData.password.length < 8) {
-            setSubmitError('Password must be at least 8 characters long.');
-            setIsSubmitting(false);
-            return;
-        }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+        setSubmitError('Please enter a valid email address.');
+        setIsSubmitting(false);
+        return;
+    }
+    if (!formData.password || formData.password.length < 8) {
+        setSubmitError('Password must be at least 8 characters long.');
+        setIsSubmitting(false);
+        return;
     }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -128,9 +125,9 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
     const finalPayload = {
       name: formData.sponsorName,
       role,
-      ...(mode === 'join' && isNewWeb3User
-          ? { walletAddress: formData.walletAddress, email: null, password: null }
-          : { email: formData.email, password: formData.password, walletAddress: formData.walletAddress || null }),
+      email: formData.email,
+      password: formData.password,
+      walletAddress: formData.walletAddress || null,
       formData: restOfFormData
     };
 
@@ -219,15 +216,12 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
         <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (if different)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required name="contactPerson" onChange={handleChange} value={formData.contactPerson} placeholder="Primary Contact Person" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         
-        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
-          <input required={mode !== 'edit'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
-        )}
-        {mode === 'join' && !isNewWeb3User && (
-          <div className="relative">
+        <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
+        
+        <div className="relative">
             <Lock className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
             <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
-          </div>
-        )}
+        </div>
 
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Website (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />

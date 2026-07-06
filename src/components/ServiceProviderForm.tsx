@@ -92,8 +92,7 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
     
-    const baseRequiredFields = ['serviceName', 'contactPerson', 'location', 'servicesOffered'];
-    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+    const requiredFields = ['serviceName', 'contactPerson', 'email', 'password', 'location', 'servicesOffered'];
 
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -101,18 +100,17 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
         setIsSubmitting(false);
         return;
     }
-    if (mode === 'join' && !isNewWeb3User) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setSubmitError('Please enter a valid email address.');
-            setIsSubmitting(false);
-            return;
-        }
-        if (formData.password.length < 8) {
-            setSubmitError('Password must be at least 8 characters long.');
-            setIsSubmitting(false);
-            return;
-        }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+        setSubmitError('Please enter a valid email address.');
+        setIsSubmitting(false);
+        return;
+    }
+    if (formData.password.length < 8) {
+        setSubmitError('Password must be at least 8 characters long.');
+        setIsSubmitting(false);
+        return;
     }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -125,9 +123,9 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     const finalPayload = {
       name: formData.serviceName,
       role,
-      ...(mode === 'join' && isNewWeb3User
-          ? { walletAddress: formData.walletAddress, email: null, password: null }
-          : { email: formData.email, password: formData.password, walletAddress: formData.walletAddress || null }),
+      email: formData.email,
+      password: formData.password,
+      walletAddress: formData.walletAddress || null,
       formData: restOfFormData
     };
 
@@ -211,19 +209,15 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
         <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company Registration Details (Optional)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required name="contactPerson" onChange={handleChange} value={formData.contactPerson} placeholder="Primary Contact" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
 
-        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
-            <div className="relative">
-                <Mail className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
-                <input required={mode !== 'edit'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
-            </div>
-        )}
+        <div className="relative">
+            <Mail className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
+            <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
+        </div>
 
-        {mode === 'join' && !isNewWeb3User && (
-            <div className="relative">
-                <Lock className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
-                <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
-            </div>
-        )}
+        <div className="relative">
+            <Lock className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
+            <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
+        </div>
 
         <input name="phone" onChange={handleChange} value={formData.phone} placeholder="Phone (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="website" onChange={handleChange} value={formData.website} placeholder="Website URL" className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />

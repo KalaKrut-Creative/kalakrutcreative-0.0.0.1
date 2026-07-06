@@ -86,8 +86,7 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const baseRequiredFields = ['name', 'location'];
-    const requiredFields = (mode === 'join' && !isNewWeb3User) ? [...baseRequiredFields, 'email', 'password'] : baseRequiredFields;
+    const requiredFields = ['name', 'email', 'password', 'location'];
     
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -95,18 +94,17 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
         setIsSubmitting(false);
         return;
     }
-    if (mode === 'join' && !isNewWeb3User) {
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) {
-            setSubmitError('Please enter a valid email address.');
-            setIsSubmitting(false);
-            return;
-        }
-        if (formData.password.length < 8) {
-            setSubmitError('Password must be at least 8 characters long.');
-            setIsSubmitting(false);
-            return;
-        }
+    
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+        setSubmitError('Please enter a valid email address.');
+        setIsSubmitting(false);
+        return;
+    }
+    if (!formData.password || formData.password.length < 8) {
+        setSubmitError('Password must be at least 8 characters long.');
+        setIsSubmitting(false);
+        return;
     }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -119,9 +117,9 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
     const finalPayload = {
       name: formData.name,
       role,
-      ...(mode === 'join' && isNewWeb3User
-          ? { walletAddress: formData.walletAddress, email: null, password: null }
-          : { email: formData.email, password: formData.password, walletAddress: formData.walletAddress || null }),
+      email: formData.email,
+      password: formData.password,
+      walletAddress: formData.walletAddress || null,
       formData: restOfFormData
     };
 
@@ -202,19 +200,15 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
       <div className="grid grid-cols-1 gap-4">
         <input required name="name" onChange={handleChange} value={formData.name} placeholder="Your Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         
-        {(mode === 'edit' || (mode === 'join' && !isNewWeb3User)) && (
-          <div className="relative">
+        <div className="relative">
             <Mail className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
-            <input required={mode !== 'edit'} type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Email Address" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
-          </div>
-        )}
+            <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Email Address" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
+        </div>
 
-        {mode === 'join' && !isNewWeb3User && (
-          <div className="relative">
+        <div className="relative">
             <Lock className="absolute left-3 top-3 w-4 h-4 text-kala-500" />
             <input required type="password" name="password" onChange={handleChange} value={formData.password} placeholder="Password (8+ characters)" className="w-full bg-kala-900 border border-kala-700 pl-10 pr-4 py-2 rounded-lg text-white outline-none focus:border-kala-secondary" />
-          </div>
-        )}
+        </div>
 
         <div className="flex items-center gap-2">
             <div className="relative w-full">

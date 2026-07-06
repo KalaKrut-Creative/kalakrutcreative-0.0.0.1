@@ -115,8 +115,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const baseRequiredFields: (keyof typeof formData)[] = ['firstName', 'lastName', 'stageName', 'location', 'genres', 'bio'];
-    const requiredFields = isNewWeb3User ? baseRequiredFields : [...baseRequiredFields, 'email', 'password'];
+    const requiredFields: (keyof typeof formData)[] = ['firstName', 'lastName', 'email', 'password', 'stageName', 'location', 'genres', 'bio'];
 
     const missingFields = requiredFields.filter(field => !formData[field]);
     if (missingFields.length > 0) {
@@ -125,18 +124,16 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
       return;
     }
 
-    if (!isNewWeb3User) {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.email)) {
-        setSubmitError('Please enter a valid email address.');
-        setIsSubmitting(false);
-        return;
-      }
-      if (formData.password.length < 8) {
-        setSubmitError('Password must be at least 8 characters long.');
-        setIsSubmitting(false);
-        return;
-      }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(formData.email)) {
+      setSubmitError('Please enter a valid email address.');
+      setIsSubmitting(false);
+      return;
+    }
+    if (formData.password.length < 8) {
+      setSubmitError('Password must be at least 8 characters long.');
+      setIsSubmitting(false);
+      return;
     }
 
     if (checkContentForViolation(Object.values(formData).join(' '))) {
@@ -147,7 +144,8 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
 
     const finalPayload = {
       name: `${formData.firstName} ${formData.lastName}`.trim(),
-      email: formData.email, 
+      email: formData.email,
+      password: formData.password,
       role: role,
       stageName: formData.stageName,
       location: formData.location,
@@ -158,9 +156,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
       skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
       equipment: formData.equipment.split(',').map(s => s.trim()).filter(Boolean),
       musicBrainzId: selectedArtist?.id || null,
-      ...(isNewWeb3User
-        ? { walletAddress: formData.walletAddress, email: null }
-        : { email: formData.email, password: formData.password, walletAddress: null }),
+      walletAddress: formData.walletAddress || null,
     };
 
     try {
@@ -266,26 +262,22 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
             <input name="lastName" onChange={handleChange} value={formData.lastName} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="Doe" />
           </div>
           
-          {!isNewWeb3User && (
-            <>
-              <div className="md:col-span-2">
-                <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Email Address</label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
-                  <input type="email" name="email" onChange={handleChange} value={formData.email} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="jane@example.com" />
-                </div>
-                <p className="text-[10px] text-kala-500 mt-1">This will be used for notifications and to log in.</p>
-              </div>
-              <div className="md:col-span-2">
-                <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
-                  <input type="password" name="password" onChange={handleChange} value={formData.password} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="8+ characters" />
-                </div>
-                 <p className="text-[10px] text-kala-500 mt-1">Create a secure password for your account.</p>
-              </div>
-            </>
-          )}
+          <div className="md:col-span-2">
+            <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Email Address</label>
+            <div className="relative">
+              <Mail className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
+              <input type="email" name="email" onChange={handleChange} value={formData.email} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="jane@example.com" />
+            </div>
+            <p className="text-[10px] text-kala-500 mt-1">This will be used for notifications and to log in.</p>
+          </div>
+          <div className="md:col-span-2">
+            <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Password</label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
+              <input type="password" name="password" onChange={handleChange} value={formData.password} className="w-full bg-kala-900 border border-kala-700 rounded-lg pl-10 pr-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="8+ characters" />
+            </div>
+             <p className="text-[10px] text-kala-500 mt-1">Create a secure password for your account.</p>
+          </div>
         </div>
       </div>
 
@@ -358,7 +350,6 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
             <input name="equipment" onChange={handleChange} value={formData.equipment} className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary" placeholder="e.g. Fender Strat, Pioneer CDJs" />
           </div>
           
-          {/* THIS IS THE ONLY CHANGED BLOCK */}
           <div className="md:col-span-2">
             <label className="block text-xs text-kala-400 mb-1 uppercase font-bold">Wallet Address</label>
             <div className="relative">

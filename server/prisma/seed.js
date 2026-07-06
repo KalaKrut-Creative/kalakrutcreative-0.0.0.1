@@ -14,9 +14,9 @@ async function main() {
                  <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
                      <h1 style="color: #444; text-align: center;">Welcome to KalaKrut, {{name}}!</h1>
                      <p>We are thrilled to have you join our community. Your request to join as a/an <strong>{{role}}</strong> has been approved.</p>
-                     <p>To get started, please set a password for your account by clicking the button below. This link is valid for the next 24 hours.</p>
+                     <p>You can now log in to your account using the email and password you provided during registration.</p>
                      <div style="text-align: center; margin: 30px 0;">
-                         <a href="{{link}}" style="background-color: #007bff; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">Set Your Password</a>
+                         <a href="{{link}}" style="background-color: #007bff; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">Log in to Your Account</a>
                      </div>
                      <p>If the button doesn't work, you can copy and paste the following link into your browser:</p>
                      <p style="word-break: break-all; text-align: center; font-size: 12px;"><a href="{{link}}">{{link}}</a></p>
