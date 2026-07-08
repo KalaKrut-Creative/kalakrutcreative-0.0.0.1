@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock } from 'lucide-react';
+import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock, User } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { VenueProfile, UserRole } from '@/types';
@@ -29,7 +29,8 @@ const VenueForm: React.FC<VenueFormProps> = ({
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   
-  const [formData, setFormData] = useState<VenueProfile & { password?: string }>(({
+  const [formData, setFormData] = useState({
+    name: '', // ADDED: Field for the contact person's full name
     venueName: '',
     email: '',
     password: '',
@@ -44,7 +45,7 @@ const VenueForm: React.FC<VenueFormProps> = ({
     companyName: '', 
     companyRegistrationDetails: '', 
     amenities: '',
-  }));
+  });
 
   useEffect(() => {
     if (mode === 'join') {
@@ -86,7 +87,8 @@ const VenueForm: React.FC<VenueFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const requiredFields = ['venueName', 'location', 'email', 'password'];
+    // UPDATED: Added 'name' to the list of required fields.
+    const requiredFields = ['name', 'venueName', 'location', 'email', 'password'];
 
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -113,14 +115,16 @@ const VenueForm: React.FC<VenueFormProps> = ({
       return;
     }
     
-    const { password, ...restOfFormData } = formData;
+    // UPDATED: Payload structure to match the backend expectation.
+    const { name, email, password, walletAddress, ...venueSpecificData } = formData;
+
     const finalPayload = {
-        name: formData.venueName,
+        name: name, // The contact person's name
         role,
-        email: formData.email,
-        password: formData.password,
-        walletAddress: formData.walletAddress || null,
-        formData: restOfFormData
+        email: email,
+        password: password,
+        walletAddress: walletAddress || null,
+        formData: venueSpecificData // All other fields are nested
     };
 
     try {
@@ -208,6 +212,9 @@ const VenueForm: React.FC<VenueFormProps> = ({
     }} className="space-y-6 pt-8">
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><Building className="text-purple-400" /> Venue Details</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* ADDED: Input for the contact person's full name */}
+        <input required name="name" onChange={handleChange} value={formData.name} placeholder="Your Full Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white md:col-span-2" />
+
         <input required name="venueName" onChange={handleChange} value={formData.venueName} placeholder="Venue Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input name="companyName" onChange={handleChange} value={formData.companyName} placeholder="Company Name (Optional)" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <textarea name="companyRegistrationDetails" onChange={handleChange} value={formData.companyRegistrationDetails} placeholder="Company Registration Details (Optional)" rows={3} className="md:col-span-2 bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />

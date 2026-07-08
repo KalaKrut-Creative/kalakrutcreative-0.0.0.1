@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import {
   User,
   Mail,
-  Lock, 
+  Lock,
   MapPin,
   Music,
   Link as LinkIcon,
@@ -27,10 +27,11 @@ interface ArtistFormProps {
   onBlockUser: () => void;
   role: UserRole;
   walletAddress?: string;
+  initialData?: Artist;
 }
 
-const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, walletAddress }) => {
-  const { isNewWeb3User } = useAuth(); 
+const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, walletAddress, initialData }) => {
+  const { isNewWeb3User } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
@@ -39,22 +40,22 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
     firstName: '',
     lastName: '',
     email: '',
-    password: '', 
-    stageName: '',
+    password: '',
+    stageName: initialData?.name || '',
     location: '',
-    genres: '',
-    bio: '',
+    genres: initialData?.genres?.join(', ') || '',
+    bio: initialData?.bio || '',
     portfolioUrl: '',
     ratePerGig: '',
     skills: '',
     equipment: '',
-    musicBrainzId: '',
+    musicBrainzId: initialData?.id || '',
     walletAddress: walletAddress || '',
   });
 
   const [musicBrainzSearch, setMusicBrainzSearch] = useState('');
   const [searchResults, setSearchResults] = useState<Artist[]>([]);
-  const [selectedArtist, setSelectedArtist] = useState<Artist | null>(null);
+  const [selectedArtist, setSelectedArtist] = useState<Artist | null>(initialData || null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -142,21 +143,26 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
       return;
     }
 
+    // Standardize the payload to match other forms
+    const nestedFormData = {
+        stageName: formData.stageName,
+        location: formData.location,
+        genres: formData.genres.split(',').map(s => s.trim()).filter(Boolean),
+        bio: formData.bio,
+        portfolioUrl: formData.portfolioUrl,
+        ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
+        skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
+        equipment: formData.equipment.split(',').map(s => s.trim()).filter(Boolean),
+        musicBrainzId: selectedArtist?.id || null,
+    };
+
     const finalPayload = {
       name: `${formData.firstName} ${formData.lastName}`.trim(),
       email: formData.email,
       password: formData.password,
       role: role,
-      stageName: formData.stageName,
-      location: formData.location,
-      genres: formData.genres.split(',').map(s => s.trim()).filter(Boolean),
-      bio: formData.bio,
-      portfolioUrl: formData.portfolioUrl,
-      ratePerGig: formData.ratePerGig ? parseInt(formData.ratePerGig, 10) : null,
-      skills: formData.skills.split(',').map(s => s.trim()).filter(Boolean),
-      equipment: formData.equipment.split(',').map(s => s.trim()).filter(Boolean),
-      musicBrainzId: selectedArtist?.id || null,
       walletAddress: formData.walletAddress || null,
+      formData: nestedFormData,
     };
 
     try {
@@ -167,8 +173,16 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || errorData.message || 'Failed to submit application.');
+        // Try to parse the error response as JSON, but fall back to text if it fails
+        const responseText = await response.text();
+        let errorData = { error: 'Failed to submit application.' };
+        try {
+          errorData = JSON.parse(responseText);
+        } catch (e) {
+          console.error("Could not parse error response as JSON:", responseText);
+          errorData.error = responseText.substring(0, 100); // Show first 100 chars as a fallback
+        }
+        throw new Error(errorData.error || 'Failed to submit application.');
       }
 
       setFormSubmitted(true);
@@ -194,49 +208,51 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
 
   return (
     <div className="space-y-6 pt-8">
-      <div>
-        <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
-          <BrainCircuit className="text-kala-secondary w-5 h-5" /> Knowledge Graph Link (Optional)
-        </h3>
-        <p className="text-sm text-kala-300 mb-2">
-          Bootstrap your profile by linking to a MusicBrainz artist entry.
-        </p>
-        <div className="flex gap-2">
-          <input
-            value={musicBrainzSearch}
-            onChange={(e) => setMusicBrainzSearch(e.target.value)}
-            className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary"
-            placeholder="Search for your artist name on MusicBrainz..."
-          />
-          <button
-            type="button"
-            onClick={handleSearch}
-            disabled={isSubmitting}
-            className="bg-kala-secondary text-kala-900 font-bold py-2 px-4 rounded-lg hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
-          >
-            <Search className="w-5 h-5" /> Search
-          </button>
-        </div>
-        {searchResults.length > 0 && (
-          <div className="mt-4 bg-kala-900/50 border border-kala-700 rounded-lg p-4 max-h-60 overflow-y-auto">
-            <h4 className="text-white font-bold mb-2">Select your artist profile:</h4>
-            <ul>
-              {searchResults.map((artist) => (
-                <li key={artist.id}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectArtist(artist)}
-                    className="w-full text-left p-2 hover:bg-kala-700 rounded-md transition-colors"
-                  >
-                    <p className="font-bold">{artist.name}</p>
-                    <p className="text-sm text-kala-400 line-clamp-2">{artist.bio}</p>
-                  </button>
-                </li>
-              ))}
-            </ul>
+      {!selectedArtist && (
+        <div>
+          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <BrainCircuit className="text-kala-secondary w-5 h-5" /> Knowledge Graph Link (Optional)
+          </h3>
+          <p className="text-sm text-kala-300 mb-2">
+            Bootstrap your profile by linking to a MusicBrainz artist entry.
+          </p>
+          <div className="flex gap-2">
+            <input
+              value={musicBrainzSearch}
+              onChange={(e) => setMusicBrainzSearch(e.target.value)}
+              className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary"
+              placeholder="Search for your artist name on MusicBrainz..."
+            />
+            <button
+              type="button"
+              onClick={handleSearch}
+              disabled={isSubmitting}
+              className="bg-kala-secondary text-kala-900 font-bold py-2 px-4 rounded-lg hover:bg-cyan-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+            >
+              <Search className="w-5 h-5" /> Search
+            </button>
           </div>
-        )}
-      </div>
+          {searchResults.length > 0 && (
+            <div className="mt-4 bg-kala-900/50 border border-kala-700 rounded-lg p-4 max-h-60 overflow-y-auto">
+              <h4 className="text-white font-bold mb-2">Select your artist profile:</h4>
+              <ul>
+                {searchResults.map((artist) => (
+                  <li key={artist.id}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectArtist(artist)}
+                      className="w-full text-left p-2 hover:bg-kala-700 rounded-md transition-colors"
+                    >
+                      <p className="font-bold">{artist.name}</p>
+                      <p className="text-sm text-kala-400 line-clamp-2">{artist.bio}</p>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
 
       {selectedArtist && (
         <div className="bg-green-900/20 border border-green-500/30 rounded-xl p-3 flex items-center gap-3">
@@ -355,7 +371,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
             <div className="relative">
               <input
                 name="walletAddress"
-                onChange={handleChange} 
+                onChange={handleChange}
                 value={formData.walletAddress}
                 className={`w-full bg-kala-900 border rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary ${
                   walletAddress && formData.walletAddress === walletAddress

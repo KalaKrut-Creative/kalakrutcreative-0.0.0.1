@@ -1,11 +1,11 @@
 const express = require('express');
 const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const { getPrisma } = require('../db.js');
 const ethers = require('ethers');
 const notificationService = require('../services/notificationService.js');
 
 const parseUnits = ethers.parseUnits || (ethers.utils && ethers.utils.parseUnits);
-const formatUnits = ethers.formatUnits || (ethers.utils && ethers.utils.formatUnits);
 
 if (typeof parseUnits !== 'function') {
   throw new Error("Could not find a valid 'parseUnits' function in the 'ethers' library.");
@@ -68,57 +68,70 @@ router.get('/status/:walletAddress', async (req, res) => {
 });
 
 router.post('/', async (req, res) => {
+    console.log('[JOIN REQUEST] Received new request.');
     try {
-      const { email, name, walletAddress, role } = req.body;
-      const roleEnum = mapRoleToEnum(role);
-      const normalizedWalletAddress = walletAddress?.toLowerCase();
+        console.log('[JOIN REQUEST] Body:', JSON.stringify(req.body, null, 2));
+        const { email, name, walletAddress, role, password, formData } = req.body;
+        const roleEnum = mapRoleToEnum(role);
+        console.log(`[JOIN REQUEST] Mapped role '${role}' to '${roleEnum}'.`);
 
-      if (!email || !name || !role || !roleEnum) {
-        return res.status(400).json({ error: 'Missing or invalid required fields: email, name, role.', receivedRole: role });
-      }
-
-      const existingUser = await prismaClient.user.findUnique({ where: { email } });
-      if (existingUser) {
-        return res.status(409).json({ error: 'A user with this email already exists.' });
-      }
-
-      const existingRequest = await prismaClient.joinRequest.findUnique({ where: { email } });
-
-      const requestData = {
-        name,
-        walletAddress: normalizedWalletAddress,
-        role: roleEnum,
-        formData: req.body,
-        status: 'PENDING',
-      };
-
-      if (existingRequest) {
-        if (['PENDING', 'APPROVED'].includes(existingRequest.status)) {
-          return res.status(409).json({ error: `A join request with this email already exists with status: ${existingRequest.status}.` });
+        if (!email || !name || !role || !roleEnum || !password) {
+            console.error('[JOIN REQUEST] Validation failed. Missing fields.');
+            return res.status(400).json({ error: 'Missing required fields: email, name, role, password.' });
         }
 
-        if (existingRequest.status === 'DENIED') {
-          const updatedRequest = await prismaClient.joinRequest.update({
-            where: { email },
-            data: { ...requestData, updatedAt: new Date() },
-          });
-          return res.status(200).json(updatedRequest);
+        console.log('[JOIN REQUEST] Checking for existing user...');
+        const existingUser = await prismaClient.user.findUnique({ where: { email } });
+        if (existingUser) {
+            console.warn(`[JOIN REQUEST] User with email ${email} already exists.`);
+            return res.status(409).json({ error: 'A user with this email already exists.' });
         }
 
-      } else {
-        const newRequest = await prismaClient.joinRequest.create({
-          data: { email, ...requestData },
-        });
-        return res.status(201).json(newRequest);
-      }
+        console.log('[JOIN REQUEST] Preparing form data...');
+        const fullFormData = { ...(formData || {}), password };
+
+        const requestData = {
+            name,
+            walletAddress: walletAddress?.toLowerCase(),
+            role: roleEnum,
+            formData: fullFormData,
+        };
+        console.log('[JOIN REQUEST] Prepared requestData.');
+
+        console.log('[JOIN REQUEST] Checking for existing join request...');
+        const existingRequest = await prismaClient.joinRequest.findUnique({ where: { email } });
+
+        if (existingRequest) {
+            switch (existingRequest.status) {
+                case 'PENDING':
+                case 'APPROVED':
+                    console.warn(`[JOIN REQUEST] Join request for ${email} already exists with status ${existingRequest.status}.`);
+                    return res.status(409).json({ error: `A request for this email already exists with status: '${existingRequest.status}'.` });
+                case 'DENIED':
+                    console.log(`[JOIN REQUEST] Found DENIED request for ${email}. Updating and setting to PENDING.`);
+                    const updatedRequest = await prismaClient.joinRequest.update({
+                        where: { email },
+                        data: { ...requestData, status: 'PENDING', updatedAt: new Date() },
+                    });
+                    return res.status(200).json(updatedRequest);
+                default:
+                    console.error(`[JOIN REQUEST] Unhandled status for existing request: ${existingRequest.status}`);
+                    return res.status(409).json({ error: `Request in unhandled state: '${existingRequest.status}'. Please contact support.` });
+            }
+        } else {
+            console.log('[JOIN REQUEST] Creating new join request in DB...');
+            const newRequest = await prismaClient.joinRequest.create({
+                data: { email, ...requestData, status: 'PENDING' },
+            });
+            console.log(`[JOIN REQUEST] Successfully created request ID: ${newRequest.id}`);
+            return res.status(201).json(newRequest);
+        }
     } catch (error) {
-      if (error.code === 'P2002') {
-        return res.status(409).json({ error: 'A join request with this email or wallet address already exists.' });
-      }
-      console.error('Failed to process join request:', error);
-      res.status(500).json({ error: 'Failed to process join request', details: error.message });
+        console.error('[JOIN REQUEST] CRITICAL ERROR IN POST HANDLER:', error);
+        return res.status(500).json({ error: 'Failed to process join request due to a server error.', details: error.message });
     }
-  });
+});
+
 
 router.get('/admin/all', async (req, res) => {
     try {
@@ -150,16 +163,23 @@ router.post('/admin/approve/:id', async (req, res) => {
     }
 
     let newUser;
-    const token = crypto.randomBytes(32).toString('hex');
+    const formData = typeof joinRequest.formData === 'object' && joinRequest.formData !== null ? joinRequest.formData : {};
+
+    if (!formData.password) {
+        return res.status(400).json({ error: 'The join request is missing a password and cannot be approved.' });
+    }
 
     try {
+        const hashedPassword = await bcrypt.hash(formData.password, 10);
+
         newUser = await prismaClient.$transaction(async (tx) => {
             console.log(`[Transaction Start] Processing approval for ${joinRequest.email}`);
-            const formData = typeof joinRequest.formData === 'object' && joinRequest.formData !== null ? joinRequest.formData : {};
             
             let profileData = {};
             switch (joinRequest.role) {
-                case 'ARTIST': profileData = { artistProfile: { create: { artistName: joinRequest.name, bio: formData.bio||'', musicBrainzId: formData.musicBrainzId||null } } }; break;
+                case 'ARTIST': 
+                    profileData = { artistProfile: { create: { artistName: formData.stageName || joinRequest.name, bio: formData.bio || '', musicBrainzId: formData.musicBrainzId || null } } }; 
+                    break;
                 case 'VENUE': profileData = { venueProfile: { create: { venueName: formData.venueName || joinRequest.name, capacity: formData.capacity ? parseInt(formData.capacity,10):null, amenities: formData.amenities||[] } } }; break;
                 case 'SPONSOR': profileData = { sponsorProfile: { create: { sponsorName: formData.sponsorName || joinRequest.name, sponsorshipTier: formData.sponsorshipTier || 'BRONZE' } } }; break;
                 case 'ORGANIZER': profileData = { organizerProfile: { create: { organizerName: formData.organizerName || joinRequest.name } } }; break;
@@ -172,9 +192,10 @@ router.post('/admin/approve/:id', async (req, res) => {
                 data: {
                     email: joinRequest.email,
                     name: joinRequest.name,
+                    password: hashedPassword,
                     walletAddress: joinRequest.walletAddress,
                     role: joinRequest.role || 'REVELLER',
-                    status: 'PENDING_PASSWORD_SETUP',
+                    status: 'ACTIVE',
                     location: formData.location || '',
                     ...profileData,
                 },
@@ -190,14 +211,6 @@ router.post('/admin/approve/:id', async (req, res) => {
                 });
                 console.log(`[Transaction] Upserted account for wallet: ${joinRequest.walletAddress}`);
             }
-
-            const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
-            const expiration = new Date();
-            expiration.setHours(expiration.getHours() + 24);
-            await tx.passwordResetToken.create({
-                data: { identifier: createdUser.email, token: hashedToken, expires: expiration },
-            });
-            console.log(`[Transaction] Created password reset token for ${createdUser.email}`);
 
             await tx.joinRequest.update({ where: { id }, data: { status: 'APPROVED' } });
             console.log(`[Transaction] Marked join request ${id} as APPROVED.`);
@@ -234,9 +247,9 @@ router.post('/admin/approve/:id', async (req, res) => {
     }
 
     // 2. Send Welcome Email
-    const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(newUser.email)}`;
+    const loginLink = `${process.env.FRONTEND_URL}/auth/login`;
     console.log(`[Email] Attempting to send welcome email to ${newUser.email}...`);
-    const emailResult = await notificationService.sendWelcomeEmail(newUser, setPasswordLink);
+    const emailResult = await notificationService.sendWelcomeEmail(newUser, loginLink);
 
     if (emailResult.success) {
         console.log(`[Approval Success] Welcome email sent. Log ID: ${emailResult.logId}`);

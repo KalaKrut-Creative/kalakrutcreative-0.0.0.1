@@ -113,14 +113,15 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
       return;
     }
     
-    const { password, ...restOfFormData } = formData;
+    // UPDATED: Correct payload structure.
+    const { name, email, password, walletAddress, ...revellerSpecificData } = formData;
     const finalPayload = {
-      name: formData.name,
+      name: name,
       role,
-      email: formData.email,
-      password: formData.password,
-      walletAddress: formData.walletAddress || null,
-      formData: restOfFormData
+      email: email,
+      password: password,
+      walletAddress: walletAddress || null,
+      formData: revellerSpecificData
     };
 
     try {

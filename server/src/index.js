@@ -58,6 +58,13 @@ const notificationRouter = require('./routes/notifications.js');
 
 const app = express();
 
+// +++ START DIAGNOSTIC LOGGING +++
+app.use((req, res, next) => {
+    console.log(`[REQUEST ENTRY] Path: ${req.path}, Method: ${req.method}`);
+    next();
+});
+// +++ END DIAGNOSTIC LOGGING +++
+
 // --- CSRF PROTECTION SETUP ---
 // const {
 //     csrfSynchronisedProtection,
@@ -175,6 +182,24 @@ app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
 //         next(err);
 //     }
 // });
+
+// +++ START DIAGNOSTIC ERROR HANDLER +++
+app.use((err, req, res, next) => {
+    console.error('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!');
+    console.error('[FATAL CRASH HANDLER] An uncaught error occurred!');
+    console.error('!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!');
+    console.error(`Path: ${req.path}`);
+    console.error('Error:', err);
+    console.error('Stack:', err.stack); 
+    if (res.headersSent) {
+        return next(err);
+    }
+    res.status(500).json({
+        error: 'A critical server error occurred. This has been logged.',
+        details: err.message
+    });
+});
+// +++ END DIAGNOSTIC ERROR HANDLER +++
 
 const PORT = 8080;
 app.listen(PORT, '0.0.0.0', () => {

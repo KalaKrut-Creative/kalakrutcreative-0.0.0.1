@@ -121,14 +121,16 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
       return;
     }
     
-    const { password, ...restOfFormData } = formData;
+    // UPDATED: Correct payload structure.
+    const { contactPerson, email, password, walletAddress, ...sponsorSpecificData } = formData;
+
     const finalPayload = {
-      name: formData.sponsorName,
+      name: contactPerson,
       role,
-      email: formData.email,
-      password: formData.password,
-      walletAddress: formData.walletAddress || null,
-      formData: restOfFormData
+      email: email,
+      password: password,
+      walletAddress: walletAddress || null,
+      formData: sponsorSpecificData
     };
 
     try {

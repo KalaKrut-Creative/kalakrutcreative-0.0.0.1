@@ -29,7 +29,8 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState<OrganizerProfile & { password?: string }>({
+  const [formData, setFormData] = useState<OrganizerProfile & { password?: string; name: string; }>(({
+    name: '',
     organizerName: '',
     email: '',
     password: '',
@@ -41,7 +42,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     companyName: '',
     companyRegistrationDetails: '', 
     walletAddress: walletAddress || '',
-  });
+  }));
 
   useEffect(() => {
     if (mode === 'join') {
@@ -93,7 +94,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     setSubmitError(null);
     setIsSubmitting(true);
 
-    const requiredFields = ['organizerName', 'email', 'password', 'location', 'previousEvents'];
+    const requiredFields = ['name', 'organizerName', 'email', 'password', 'location'];
 
     const missingFields = requiredFields.filter(field => !formData[field as keyof typeof formData]);
     if (missingFields.length > 0) {
@@ -119,14 +120,14 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
       return;
     }
     
-    const { password, ...restOfFormData } = formData;
+    const { name, email, password, walletAddress, ...organizerSpecificData } = formData;
     const finalPayload = {
-      name: formData.organizerName,
+      name: name,
       role,
-      email: formData.email,
-      password: formData.password,
-      walletAddress: formData.walletAddress || null,
-      formData: restOfFormData
+      email: email,
+      password: password,
+      walletAddress: walletAddress || null,
+      formData: organizerSpecificData
     };
 
     try {
@@ -204,6 +205,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     }} className="space-y-6 pt-8">
       <h3 className="text-xl font-bold text-white flex items-center gap-2"><User className="text-purple-400" /> Organizer Profile</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <input required name="name" onChange={handleChange} value={formData.name} placeholder="Your Full Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         <input required name="organizerName" onChange={handleChange} value={formData.organizerName} placeholder="Your Name / Collective Name" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
         
         <input required type="email" name="email" onChange={handleChange} value={formData.email} placeholder="Contact Email" className="bg-kala-900 border border-kala-700 p-2 rounded-lg text-white" />
