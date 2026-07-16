@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { ForumThread, UserRole } from '../types';
+import { ForumThread, ForumReply, UserRole } from '../types';
 import {
   MessageSquare,
   Users,
@@ -12,6 +12,7 @@ import {
   MoreVertical,
   Edit,
   Trash2,
+  ArrowLeft,
 } from 'lucide-react';
 import {
   checkContentForViolation,
@@ -28,7 +29,7 @@ const getMockThreads = (): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
     authorId: 'user-1',
     title: 'Looking for a bassist for a synthwave project in Brooklyn',
     category: 'Collaboration',
-    replies: 14,
+    replies: 3,
     views: 342,
     lastActive: '2h ago',
     isPinned: true,
@@ -38,7 +39,7 @@ const getMockThreads = (): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
     authorId: 'user-2',
     title: 'Selling my Moog Sub 37 - Mint Condition',
     category: 'Gear Swap',
-    replies: 5,
+    replies: 1,
     views: 120,
     lastActive: '4h ago',
   },
@@ -47,7 +48,7 @@ const getMockThreads = (): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
     authorId: 'user-2',
     title: 'Tips for efficient DAO proposal drafting?',
     category: 'General',
-    replies: 28,
+    replies: 1,
     views: 890,
     lastActive: '1d ago',
   },
@@ -56,17 +57,166 @@ const getMockThreads = (): Omit<ForumThread, 'author' | 'authorAvatar'>[] => [
     authorId: 'u_artist',
     title: 'My latest visual set for The Warehouse (Showcase)',
     category: 'Showcase',
-    replies: 42,
+    replies: 0,
     views: 1500,
     lastActive: '1d ago',
   },
 ];
 
-interface ForumProps {
-  onBlockUser: () => void;
-  currentUserRole: UserRole;
-  currentUserId: string;
+const getMockReplies = (threadId: string): Omit<ForumReply, 'author' | 'authorAvatar'>[] => {
+    const allReplies = [
+        { id: 'rep-1', threadId: '1', authorId: 'user-2', content: 'Hey, I play bass. What are your influences?', createdAt: '2023-10-27T10:00:00Z', updatedAt: '2023-10-27T10:00:00Z' },
+        { id: 'rep-2', threadId: '1', authorId: 'user-1', content: 'Awesome! Stuff like The Midnight, Com Truise, PYLOT.', createdAt: '2023-10-27T10:05:00Z', updatedAt: '2023-10-27T10:05:00Z' },
+        { id: 'rep-3', threadId: '1', authorId: 'user-2', content: 'Cool, I\'m into that. Got any demos?', createdAt: '2023-10-27T10:10:00Z', updatedAt: '2023-10-27T10:10:00Z' },
+        { id: 'rep-4', threadId: '2', authorId: 'u_artist', content: 'Is it still available? DM me.', createdAt: '2023-10-27T11:00:00Z', updatedAt: '2023-10-27T11:00:00Z' },
+        { id: 'rep-5', threadId: '3', authorId: 'user-1', content: 'Start with a clear problem statement and proposed solution. Keep it concise.', createdAt: '2023-10-26T14:00:00Z', updatedAt: '2023-10-26T14:00:00Z' },
+    ];
+    return allReplies.filter(r => r.threadId === threadId);
 }
+
+const ThreadReplies: React.FC<{ thread: ForumThread, replies: ForumReply[], onReply: (newReply: ForumReply) => void, currentUserId: string }> = ({ thread, replies, onReply, currentUserId }) => {
+  const [newReplyContent, setNewReplyContent] = useState('');
+  const { notify } = useToast();
+  const { getUserById } = useData();
+
+  const handlePostReply = async () => {
+    if (!newReplyContent.trim()) {
+      notify('Reply content cannot be empty.', 'warn');
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/forum-threads/${thread.id}/replies`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ content: newReplyContent, authorId: currentUserId }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to post reply.');
+      }
+
+      const createdReply: ForumReply = await response.json();
+      const author = getUserById(createdReply.authorId);
+      onReply({
+        ...createdReply,
+        author: author?.name || 'You',
+        authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
+      });
+      setNewReplyContent('');
+      notify('Reply posted successfully!', 'success');
+    } catch (error) {
+      console.error(error);
+      notify('Could not post reply.', 'error');
+    }
+  };
+
+  return (
+    <div className="mt-6">
+      <h4 className="text-lg font-bold text-white mb-4">Replies</h4>
+      <div className="space-y-4">
+        {replies.map((reply) => {
+          const author = getUserById(reply.authorId);
+          return (
+            <div key={reply.id} className="bg-kala-800/40 p-3 rounded-lg border border-kala-700">
+              <div className="flex items-start gap-3">
+                <img src={author?.avatar || 'https://picsum.photos/seed/placeholder/50'} className="w-8 h-8 rounded-full" alt={author?.name} />
+                <div>
+                  <p className="text-sm text-kala-200">{reply.content}</p>
+                  <div className="text-xs text-kala-400 mt-1">
+                    <span>{author?.name || 'Unknown User'}</span> &middot; <span>{new Date(reply.createdAt).toLocaleString()}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-6">
+        <textarea
+          rows={3}
+          value={newReplyContent}
+          onChange={(e) => setNewReplyContent(e.target.value)}
+          className="w-full bg-kala-800 border border-kala-700 rounded-lg px-4 py-2 text-white outline-none focus:border-kala-secondary resize-none"
+          placeholder="Add your reply..."
+        />
+        <button
+          onClick={handlePostReply}
+          className="mt-2 bg-kala-secondary text-kala-900 font-bold px-4 py-2 rounded-lg hover:bg-cyan-400 transition-colors"
+        >
+          Post Reply
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const ForumThreadDetail: React.FC<{
+  thread: ForumThread & { content?: string };
+  onBack: () => void;
+  currentUserId: string;
+  currentUserRole: UserRole;
+}> = ({ thread, onBack, currentUserId, currentUserRole }) => {
+  const [replies, setReplies] = useState<ForumReply[]>([]);
+  const { getUserById } = useData();
+
+  useEffect(() => {
+    const enrichReply = (reply: Omit<ForumReply, 'author' | 'authorAvatar'>): ForumReply => {
+        const author = getUserById(reply.authorId);
+        return {
+            ...reply,
+            author: author?.name || 'Unknown User',
+            authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
+        } as ForumReply;
+    };
+
+    const fetchReplies = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/forum-threads/${thread.id}/replies`, { credentials: 'include' });
+        if (!response.ok) throw new Error('Could not fetch replies.');
+        const apiReplies: ForumReply[] = await response.json();
+        if (apiReplies && apiReplies.length > 0) {
+            setReplies(apiReplies.map(enrichReply));
+        } else {
+             // If API returns no replies, use mock ones for mock threads
+            setReplies(getMockReplies(thread.id).map(enrichReply));
+        }
+      } catch (error) {
+        console.error(error);
+        // On error, use mock replies
+        setReplies(getMockReplies(thread.id).map(enrichReply));
+      }
+    };
+    if (thread.id && getUserById) fetchReplies();
+  }, [thread.id, getUserById]);
+
+  const handleAddReply = (newReply: ForumReply) => {
+    setReplies([...replies, newReply]);
+  };
+
+  return (
+    <div>
+      <button onClick={onBack} className="flex items-center gap-2 text-kala-400 hover:text-white mb-4">
+        <ArrowLeft className="w-4 h-4" /> Back to Forum
+      </button>
+      <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-6">
+        <h2 className="text-2xl font-bold text-white mb-2">{thread.title}</h2>
+        <div className="flex items-center gap-3 text-sm text-kala-400 mb-4">
+          <span className="flex items-center gap-1.5">
+            <img src={thread.authorAvatar} className="w-5 h-5 rounded-full" alt={thread.author} />
+            {thread.author}
+          </span>
+          &middot;
+          <span>{new Date(thread.lastActive).toLocaleString()}</span>
+        </div>
+        <p className="text-kala-300 whitespace-pre-wrap">{thread.content || "No content available."}</p>
+        <ThreadReplies thread={thread} replies={replies} onReply={handleAddReply} currentUserId={currentUserId} />
+      </div>
+    </div>
+  );
+};
+
 
 const ForumThreadRow: React.FC<{
   thread: ForumThread;
@@ -74,6 +224,7 @@ const ForumThreadRow: React.FC<{
   currentUserRole: UserRole;
   onEdit: (thread: ForumThread) => void;
   onDelete: (threadId: string) => void;
+  onSelect: (thread: ForumThread) => void;
   activeDropdown: string | null;
   setActiveDropdown: (id: string | null) => void;
 }> = ({
@@ -82,6 +233,7 @@ const ForumThreadRow: React.FC<{
   currentUserRole,
   onEdit,
   onDelete,
+  onSelect,
   activeDropdown,
   setActiveDropdown,
 }) => {
@@ -91,95 +243,99 @@ const ForumThreadRow: React.FC<{
 
   return (
     <div className="bg-kala-800/50 border border-kala-700 rounded-xl p-4 hover:border-kala-500 transition-colors group relative">
-      <div className="flex justify-between items-start gap-4">
-        <div className="flex gap-4">
-          <div className="flex flex-col items-center gap-1 min-w-[40px]">
-            <MessageSquare className="w-5 h-5 text-kala-500 group-hover:text-kala-secondary transition-colors" />
-            <span className="text-xs text-kala-400 font-mono">
-              {thread.replies}
-            </span>
-          </div>
-          <div className="cursor-pointer">
-            <h3 className="text-lg font-bold text-white group-hover:text-kala-secondary transition-colors mb-1">
-              {thread.isPinned && (
-                <span className="text-yellow-400 mr-2 text-xs border border-yellow-500/30 bg-yellow-500/10 px-1.5 rounded">
-                  PINNED
+       <div onClick={() => onSelect(thread)} className="cursor-pointer">
+        <div className="flex justify-between items-start gap-4">
+          <div className="flex gap-4">
+            <div className="flex flex-col items-center gap-1 min-w-[40px]">
+              <MessageSquare className="w-5 h-5 text-kala-500 group-hover:text-kala-secondary transition-colors" />
+              <span className="text-xs text-kala-400 font-mono">
+                {thread.replies}
+              </span>
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white group-hover:text-kala-secondary transition-colors mb-1">
+                {thread.isPinned && (
+                  <span className="text-yellow-400 mr-2 text-xs border border-yellow-500/30 bg-yellow-500/10 px-1.5 rounded">
+                    PINNED
+                  </span>
+                )}
+                {thread.title}
+              </h3>
+              <div className="flex items-center gap-3 text-xs text-kala-400">
+                <span
+                  className={`px-2 py-0.5 rounded border ${
+                    thread.category === 'Collaboration'
+                      ? 'bg-purple-500/10 border-purple-500/20 text-purple-400'
+                      : thread.category === 'Gear Swap'
+                        ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
+                        : 'bg-kala-700 border-kala-600'
+                  }`}
+                >
+                  {thread.category}
                 </span>
-              )}
-              {thread.title}
-            </h3>
-            <div className="flex items-center gap-3 text-xs text-kala-400">
-              <span
-                className={`px-2 py-0.5 rounded border ${
-                  thread.category === 'Collaboration'
-                    ? 'bg-purple-500/10 border-purple-500/20 text-purple-400'
-                    : thread.category === 'Gear Swap'
-                      ? 'bg-orange-500/10 border-orange-500/20 text-orange-400'
-                      : 'bg-kala-700 border-kala-600'
-                }`}
-              >
-                {thread.category}
-              </span>
-              <span className="flex items-center gap-1">
-                <img
-                  src={thread.authorAvatar || 'https://picsum.photos/seed/placeholder/50'}
-                  className="w-4 h-4 rounded-full"
-                  alt={author?.name}
-                />
-                {thread.author || 'Unknown User'}
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" /> {thread.lastActive}
-              </span>
+                <span className="flex items-center gap-1">
+                  <img
+                    src={thread.authorAvatar || 'https://picsum.photos/seed/placeholder/50'}
+                    className="w-4 h-4 rounded-full"
+                    alt={author?.name}
+                  />
+                  {thread.author || 'Unknown User'}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Clock className="w-3 h-3" /> {thread.lastActive}
+                </span>
+              </div>
+            </div>
+          </div>
+  
+          <div className="hidden md:flex flex-col items-end text-xs text-kala-500">
+            <div className="flex items-center gap-1">
+              <Eye className="w-3 h-3" /> {thread.views}
             </div>
           </div>
         </div>
-
-        <div className="hidden md:flex flex-col items-end text-xs text-kala-500">
-          <div className="flex items-center gap-1">
-            <Eye className="w-3 h-3" /> {thread.views}
-          </div>
-        </div>
-
-        {canManage && (
-          <div className="absolute top-2 right-2">
-            <div className="relative">
-              <button
-                onClick={() =>
-                  setActiveDropdown(
-                    activeDropdown === thread.id ? null : thread.id
-                  )
-                }
-                className="p-1.5 bg-kala-900/50 rounded-full text-kala-400 hover:bg-kala-700 transition-colors"
-              >
-                <MoreVertical className="w-4 h-4" />
-              </button>
-              {activeDropdown === thread.id && (
-                <div className="absolute right-0 mt-2 w-36 bg-kala-800 border border-kala-700 rounded-md shadow-lg z-10 py-1">
-                  <button
-                    onClick={() => onEdit(thread as ForumThread)}
-                    className="w-full text-left px-3 py-1.5 text-sm text-kala-300 hover:bg-kala-700 flex items-center gap-2"
-                  >
-                    <Edit className="w-3 h-3" /> Edit
-                  </button>
-                  <button
-                    onClick={() => onDelete(thread.id)}
-                    className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 flex items-center gap-2"
-                  >
-                    <Trash2 className="w-3 h-3" /> Delete
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
       </div>
+      {canManage && (
+        <div className="absolute top-2 right-2" onClick={(e) => e.stopPropagation()}>
+          <div className="relative">
+            <button
+              onClick={() =>
+                setActiveDropdown(
+                  activeDropdown === thread.id ? null : thread.id
+                )
+              }
+              className="p-1.5 bg-kala-900/50 rounded-full text-kala-400 hover:bg-kala-700 transition-colors"
+            >
+              <MoreVertical className="w-4 h-4" />
+            </button>
+            {activeDropdown === thread.id && (
+              <div className="absolute right-0 mt-2 w-36 bg-kala-800 border border-kala-700 rounded-md shadow-lg z-10 py-1">
+                <button
+                  onClick={() => onEdit(thread)}
+                  className="w-full text-left px-3 py-1.5 text-sm text-kala-300 hover:bg-kala-700 flex items-center gap-2"
+                >
+                  <Edit className="w-3 h-3" /> Edit
+                </button>
+                <button
+                  onClick={() => onDelete(thread.id)}
+                  className="w-full text-left px-3 py-1.5 text-sm text-red-400 hover:bg-red-500/10 flex items-center gap-2"
+                >
+                  <Trash2 className="w-3 h-3" /> Delete
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   )
 }
 
-const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUserId }) => {
+const Forum: React.FC<{
+  onBlockUser: () => void;
+  currentUserRole: UserRole;
+  currentUserId: string;
+}> = ({ onBlockUser, currentUserRole, currentUserId }) => {
   const { notify } = useToast();
   const { getUserById } = useData();
   const [filter, setFilter] = useState('All');
@@ -189,17 +345,19 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
   const [newContent, setNewContent] = useState('');
   const [threads, setThreads] = useState<ForumThread[]>([]);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
+  const [editingThread, setEditingThread] = useState<ForumThread | null>(null);
+  const [selectedThread, setSelectedThread] = useState<(ForumThread & { content?: string }) | null>(null);
 
   const filters = ['All', 'Collaboration', 'Gear Swap', 'General', 'Showcase'];
 
   useEffect(() => {
-    const enrich = (thread: Omit<ForumThread, 'author' | 'authorAvatar'>) => {
+    const enrich = (thread: Omit<ForumThread, 'author' | 'authorAvatar'>): ForumThread => {
       const author = getUserById(thread.authorId);
       return {
         ...thread,
         author: author?.name || 'Unknown User',
         authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
-      };
+      } as ForumThread;
     };
 
     const fetchThreads = async () => {
@@ -223,8 +381,8 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
     };
     if (getUserById) fetchThreads();
   }, [currentUserId, getUserById]);
-
-  const handleCreateTopic = async () => {
+  
+  const handleCreateOrUpdateTopic = async () => {
     if (checkContentForViolation(`${newTitle} ${newContent}`)) {
       onBlockUser();
       setIsModalOpen(false);
@@ -233,48 +391,51 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
 
     if (!newTitle || !newContent) return;
 
-    const currentUser = getUserById(currentUserId);
-    const newThread: ForumThread = {
-      id: Date.now().toString(),
-      authorId: currentUserId,
-      author: currentUser?.name || 'You',
-      authorAvatar: currentUser?.avatar || 'https://picsum.photos/seed/placeholder/50',
-      title: newTitle,
-      category: newCategory,
-      replies: 0,
-      views: 0,
-      lastActive: 'Just now',
-    };
+    const url = editingThread
+      ? `${API_BASE_URL}/api/forum-threads/${editingThread.id}`
+      : `${API_BASE_URL}/api/forum-threads`;
+
+    const method = editingThread ? 'PUT' : 'POST';
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/forum-threads`, {
-        method: 'POST',
+      const response = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
           title: newTitle,
           category: newCategory,
           content: newContent,
-          authorId: currentUserId,
+          authorId: editingThread ? undefined : currentUserId,
         }),
       });
-      if (!response.ok) throw new Error('Failed to persist forum thread.');
-      const created: ForumThread = await response.json();
-      const author = getUserById(created.authorId);
-      setThreads([{
-        ...created,
+      if (!response.ok) throw new Error(`Failed to ${editingThread ? 'update' : 'create'} thread.`);
+      
+      const savedThread: ForumThread = await response.json();
+      const author = getUserById(savedThread.authorId);
+      const enrichedThread = {
+        ...savedThread,
         author: author?.name || "You",
         authorAvatar: author?.avatar || 'https://picsum.photos/seed/placeholder/50',
-        lastActive: created.lastActive ? new Date(created.lastActive).toLocaleString() : 'Just now',
-      }, ...threads]);
+        lastActive: savedThread.lastActive ? new Date(savedThread.lastActive).toLocaleString() : 'Just now',
+      };
+
+      if (editingThread) {
+        setThreads(threads.map(t => t.id === editingThread.id ? enrichedThread : t));
+        notify('Topic updated successfully!', 'success');
+      } else {
+        setThreads([enrichedThread, ...threads]);
+        notify('Topic posted successfully!', 'success');
+      }
     } catch (error) {
       console.error(error);
-      setThreads([newThread, ...threads]);
+      notify(`Error: ${error.message}`, 'error');
     }
+
     setIsModalOpen(false);
     setNewTitle('');
     setNewContent('');
-    notify('Topic posted successfully!', 'success');
+    setEditingThread(null);
   };
 
   const handleDeleteThread = async (threadId: string) => {
@@ -284,23 +445,49 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to delete thread.');
+      setThreads(threads.filter(t => t.id !== threadId));
+      notify(`Thread deleted.`, 'success');
     } catch (error) {
       console.error(error);
-      // Fallback to local delete.
+      notify('Failed to delete thread.', 'error');
     }
-    setThreads(threads.filter(t => t.id !== threadId));
-    notify(`Thread ${threadId} deleted.`, 'success');
     setActiveDropdown(null);
   };
-
+  
   const handleEditThread = (thread: ForumThread) => {
-    notify(`Editing "${thread.title}". (Not implemented)`, 'info');
+    setEditingThread(thread);
+    setNewTitle(thread.title);
+    setNewCategory(thread.category);
+    setNewContent("Loading content..."); 
+    setIsModalOpen(true);
     setActiveDropdown(null);
+
+    fetch(`${API_BASE_URL}/api/forum-threads/${thread.id}`)
+      .then(res => res.json())
+      .then(data => setNewContent(data.content || ''))
+      .catch(() => setNewContent('Could not load content.'));
+  };
+
+  const handleSelectThread = async (thread: ForumThread) => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/forum-threads/${thread.id}`, { credentials: 'include' });
+      if (!response.ok) throw new Error('Could not fetch thread details.');
+      const threadDetails = await response.json();
+      setSelectedThread({ ...thread, ...threadDetails });
+    } catch (error) {
+      console.error(error);
+      notify('Could not load thread details.', 'error');
+      setSelectedThread(thread); // Fallback to basic info
+    }
   };
 
   const filteredThreads = useMemo(() => {
     return threads.filter((t) => filter === 'All' || t.category === filter);
   }, [threads, filter]);
+
+  if (selectedThread) {
+    return <ForumThreadDetail thread={selectedThread} onBack={() => setSelectedThread(null)} currentUserId={currentUserId} currentUserRole={currentUserRole} />
+  }
 
   return (
     <div className="space-y-6">
@@ -314,7 +501,7 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
           </p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={() => { setEditingThread(null); setNewTitle(''); setNewContent(''); setNewCategory('General'); setIsModalOpen(true); }}
           className="bg-kala-secondary text-kala-900 font-bold px-4 py-2 rounded-lg hover:bg-cyan-400 transition-colors flex items-center gap-2 shadow-lg shadow-cyan-900/20"
         >
           <Plus className="w-4 h-4" /> New Topic
@@ -356,6 +543,7 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
               currentUserRole={currentUserRole}
               onEdit={handleEditThread}
               onDelete={handleDeleteThread}
+              onSelect={handleSelectThread}
               activeDropdown={activeDropdown}
               setActiveDropdown={setActiveDropdown}
             />
@@ -366,7 +554,7 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
           <div className="bg-kala-900 border border-kala-700 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden">
             <div className="p-4 bg-kala-800 border-b border-kala-700 flex justify-between items-center">
-              <h3 className="text-white font-bold">Start New Discussion</h3>
+              <h3 className="text-white font-bold">{editingThread ? 'Edit Discussion' : 'Start New Discussion'}</h3>
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="text-kala-400 hover:text-white"
@@ -426,10 +614,10 @@ const Forum: React.FC<ForumProps> = ({ onBlockUser, currentUserRole, currentUser
               </div>
 
               <button
-                onClick={handleCreateTopic}
+                onClick={handleCreateOrUpdateTopic}
                 className="w-full py-3 bg-kala-secondary text-kala-900 font-bold rounded-xl hover:bg-cyan-400 transition-colors"
               >
-                Post Topic
+                {editingThread ? 'Update Topic' : 'Post Topic'}
               </button>
             </div>
           </div>

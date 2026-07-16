@@ -15,18 +15,18 @@ import { LogLevel, LogCategory } from '@/types/logs';
 
 // Helper for safe storage
 const createSafeStorage = () => {
-  const inMemoryStore: { [key: string]: string } = {};
   try {
     window.localStorage.setItem('__test', '1');
     window.localStorage.removeItem('__test');
     return window.localStorage;
   } catch {
     console.warn('localStorage is not available. Using in-memory storage.');
+    const inMemoryStore: { [key: string]: string } = {};
     return {
       getItem: (key: string) => inMemoryStore[key] || null,
       setItem: (key: string, value: string) => { inMemoryStore[key] = value; },
       removeItem: (key: string) => { delete inMemoryStore[key]; },
-      clear: () => { for (const key in inMemoryStore) delete inMemoryStore[key]; }
+      clear: () => { Object.keys(inMemoryStore).forEach(key => delete inMemoryStore[key]); }
     };
   }
 };
@@ -35,6 +35,8 @@ const safeStorage = createSafeStorage();
 
 interface AuthContextType {
   currentUser: RosterMember | null;
+  token: string | null;
+  setToken: (token: string | null) => void; // ADDED: Expose setToken
   loading: boolean;
   walletConnecting: boolean;
   isNewWeb3User: boolean;
@@ -58,6 +60,7 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<RosterMember | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [walletConnecting, setWalletConnecting] = useState(false);
   const [isNewWeb3User, setIsNewWeb3User] = useState(false);
@@ -67,13 +70,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     try {
       const storedUser = safeStorage.getItem('kk_currentUser');
-      if (storedUser) {
+      const storedToken = safeStorage.getItem('kk_token');
+      if (storedUser && storedToken) {
         const user: RosterMember = JSON.parse(storedUser);
         setCurrentUser(user);
-        loggingService.log('Restored user from storage', LogLevel.INFO, LogCategory.AUTH, user);
+        setToken(storedToken);
+        loggingService.log('Restored user and token from storage', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
       }
     } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const handleSetToken = useCallback((newToken: string | null) => {
+    setToken(newToken);
+    if (newToken) {
+      safeStorage.setItem('kk_token', newToken);
+    } else {
+      safeStorage.removeItem('kk_token');
     }
   }, []);
 
@@ -82,7 +96,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     loggingService.log('connectWallet called', LogLevel.INFO, LogCategory.AUTH, { walletAddress });
     setWalletConnecting(true);
-    let user: RosterMember | null = null;
     try {
       const response = await fetch(`${API_BASE_URL}/api/login`, {
         method: 'POST',
@@ -95,37 +108,37 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       loggingService.log('Login API response', LogLevel.INFO, LogCategory.AUTH, { status: response.status, data });
 
       if (response.ok) {
-        user = data.user;
+        const { user, token: apiToken } = data;
         setCurrentUser(user);
+        handleSetToken(apiToken);
         safeStorage.setItem('kk_currentUser', JSON.stringify(user));
         notify(`Welcome back, ${user.name}!`, 'success');
         setIsNewWeb3User(false);
+        return user;
       } else if (response.status === 404) {
         setCurrentUser(null);
+        handleSetToken(null);
         safeStorage.removeItem('kk_currentUser');
         notify(data.message || 'Please complete your registration.', 'info');
         setIsNewWeb3User(true);
-        loggingService.log('New web3 user detected', LogLevel.INFO, LogCategory.AUTH);
       } else {
         throw new Error(data.message || 'An error occurred during login.');
       }
     } catch (error) {
-      console.error('Web3 login error:', error);
       const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
       notify(errorMessage, 'error');
-      loggingService.log('Web3 login error', LogLevel.ERROR, LogCategory.AUTH, { errorMessage });
       setCurrentUser(null);
+      handleSetToken(null);
       safeStorage.removeItem('kk_currentUser');
     } finally {
       setWalletConnecting(false);
     }
-    return user;
-  }, [notify]);
+    return null;
+  }, [notify, handleSetToken]);
 
   const login = useCallback(
     async (role: UserRole, method: 'web2' | 'web3', credentials?: { email: string; password: string }) => {
       if (method === 'web3') {
-        // Wallet connection is handled by the App.tsx useEffect which calls connectWallet
         return;
       }
 
@@ -137,94 +150,78 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setLoading(true);
       try {
         const { email, password } = credentials;
-        const existingUser = findUserByEmail(email);
+        
+        const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
 
-        if (existingUser) {
-          if (existingUser.password === password) {
-            if (existingUser.role !== role) {
-              notify(`Role Mismatch: Your account is a ${existingUser.role}, not a ${role}.`,'error');
-              loggingService.log('Login role mismatch', LogLevel.WARN, LogCategory.AUTH, { email, requestedRole: role, actualRole: existingUser.role });
-            } else {
-              setCurrentUser(existingUser);
-              safeStorage.setItem('kk_currentUser', JSON.stringify(existingUser));
-              notify(`Welcome back, ${existingUser.name}!`, 'success');
-              loggingService.log('User logged in', LogLevel.INFO, LogCategory.AUTH, { email });
-            }
-          } else {
-            notify('Invalid Credentials: The password you entered is incorrect.','error');
-            loggingService.log('Invalid password attempt', LogLevel.WARN, LogCategory.AUTH, { email });
-          }
-        } else {
-          notify('New User? Creating Account... You will be guided through onboarding.','info');
-          const newProfile: ArtistProfile = {
-            id: `user_${Date.now()}`,
-            name: email.split('@')[0],
-            email,
-            password,
-            role,
-            avatar: '', 
-            xp: 0, 
-            level: 1, 
-            coverImage: '', 
-            bio: '', 
-            description: '', // Added description property
-            location: '', 
-            genres: [], 
-            verified: false, 
-            pressKit: { photos: [], topTracks: [], techRiderUrl: '', socials: [] }, 
-            stats: { gigsCompleted: 0, activeGigs: 0, rating: 0, responseTime: 'N/A' },
-            onboardingComplete: false,
-          };
-          await addUser(newProfile);
-          const newUser = findUserByEmail(email);
-          if (newUser) {
-            setCurrentUser(newUser);
-            safeStorage.setItem('kk_currentUser', JSON.stringify(newUser));
-            notify(`Account created for ${newUser.name}!`, 'success');
-            loggingService.log('New user account created', LogLevel.INFO, LogCategory.AUTH, { email });
-          } else {
-            notify('Error creating account. Please try again.', 'error');
-            loggingService.log('Account creation failed', LogLevel.ERROR, LogCategory.AUTH, { email });
-          }
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'An unknown login error occurred.');
         }
+        
+        const { user, token: apiToken } = data;
+
+        if (user.role !== role) {
+            notify(`Role Mismatch: Your account is a ${user.role}, not a ${role}.`, 'error');
+            return;
+        }
+
+        setCurrentUser(user);
+        handleSetToken(apiToken);
+        safeStorage.setItem('kk_currentUser', JSON.stringify(user));
+
+        notify(`Welcome back, ${user.name}!`, 'success');
+        loggingService.log('User logged in via web2', LogLevel.INFO, LogCategory.AUTH, { email: user.email });
+
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
+        notify(errorMessage, 'error');
+        setCurrentUser(null);
+        handleSetToken(null);
+        safeStorage.removeItem('kk_currentUser');
       } finally {
         setLoading(false);
       }
     },
-    [findUserByEmail, addUser, notify]
+    [notify, handleSetToken]
   );
 
   const signup = useCallback(
     async (profile: ArtistProfile) => {
       if (findUserByEmail(profile.email)) {
         notify('Registration Failed: An account with this email already exists.', 'error');
-        loggingService.log('Signup failed: email exists', LogLevel.WARN, LogCategory.AUTH, { email: profile.email });
         return;
       }
       await addUser(profile);
       const newUser = findUserByEmail(profile.email);
       if (newUser) {
         setCurrentUser(newUser);
+        handleSetToken(null); // A new signup does not grant a token
         safeStorage.setItem('kk_currentUser', JSON.stringify(newUser));
         notify(`Account created for ${newUser.name}! Please complete your profile.`, 'success');
-        loggingService.log('User signed up successfully', LogLevel.INFO, LogCategory.AUTH, { email: profile.email });
       } else {
         notify('Error creating account.', 'error');
-        loggingService.log('Signup failed after add', LogLevel.ERROR, LogCategory.AUTH, { email: profile.email });
       }
     },
-    [findUserByEmail, addUser, notify]
+    [findUserByEmail, addUser, notify, handleSetToken]
   );
 
   const logout = useCallback(() => {
     loggingService.log('User logged out', LogLevel.INFO, LogCategory.AUTH, { userId: currentUser?.id });
     setCurrentUser(null);
+    handleSetToken(null);
     safeStorage.removeItem('kk_currentUser');
     notify('You have been logged out.', 'success');
-  }, [notify, currentUser]);
+  }, [notify, currentUser, handleSetToken]);
 
   const value = { 
     currentUser, 
+    token,
+    setToken: handleSetToken, // ADDED: Expose the wrapped setter
     loading,
     walletConnecting,
     login, 

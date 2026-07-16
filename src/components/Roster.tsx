@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { knowledgeGraph } from '@/services/knowledgeGraphService';
 import PaymentGateway from '@/components/PaymentGateway';
 import {
@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/Button';
 import { UrgentBookingRequestDetails, RosterMember } from '@/types';
 import { API_BASE_URL } from '@/config';
 import { useSubscription } from '@/contexts/SubscriptionContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface RosterProps {
   onNavigate: (view: string) => void;
@@ -32,12 +33,25 @@ interface RosterProps {
 const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserId }) => {
   const { notify } = useToast();
   const { isSubscribed, activateSubscription } = useSubscription();
+  const { token, setToken } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
   const [showUrgentBookingPayment, setShowUrgentBookingPayment] = useState(false);
   const [showUrgentBookingForm, setShowUrgentBookingForm] = useState(false);
   const [selectedMember, setSelectedMember] = useState<RosterMember | null>(null);
   const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
+
+  useEffect(() => {
+    // If the context's token is missing, try to get it directly from storage.
+    // This can happen if the component renders before the Auth context has fully updated after a login redirect.
+    if (!token) {
+      const storedToken = localStorage.getItem('kk_token');
+      if (storedToken) {
+        setToken(storedToken);
+      }
+    }
+  }, [token, setToken]);
+
 
   const rosterMembers = knowledgeGraph.getRosterMembers();
 
@@ -76,6 +90,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
         },
         body: JSON.stringify({
           eventName: details.eventName,
@@ -369,6 +384,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           onSuccess={handleSubscriptionSuccess}
           onCancel={() => setShowSubscriptionPayment(false)}
           userId={currentUserId}
+          token={token}
         />
       )}
 
@@ -388,6 +404,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           onSuccess={handleUrgentBookingPaymentSuccess}
           onCancel={() => setShowUrgentBookingPayment(false)}
           userId={currentUserId}
+          token={token}
         />
       )}
     </div>

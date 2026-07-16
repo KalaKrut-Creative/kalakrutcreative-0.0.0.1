@@ -79,6 +79,16 @@ enum MarketplaceItemStatus {
   SOLD
 }
 
+enum OrderStatus {
+  PAYMENT_PENDING
+  COMPLETED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+  DISPUTED
+}
+
 enum HRStatus {
   ACTIVE
   ON_LEAVE
@@ -130,6 +140,16 @@ enum EmailTemplateType {
   MARKETPLACE_ITEM_REJECTED
 }
 
+enum TicketStatus {
+  RESERVED
+  PAYMENT_PENDING
+  PAID
+  ISSUED
+  REDEEMED
+  REFUNDED
+  CANCELLED
+}
+
 // ========= AUTH & CORE USER MODELS =========
 
 model Account {
@@ -166,11 +186,10 @@ model User {
   emailVerified DateTime?
   password      String?
   status        UserStatus @default(PENDING_PASSWORD_SETUP)
-  avatar        String?   // Renamed from 'image' for consistency
+  avatar        String?
   role          UserRole  @default(REVELLER)
-  walletAddress String?   @unique // Wallet address should be unique for each user
+  walletAddress String?   @unique
   
-  // Common Profile Fields
   location      String?
   website       String?
   tags          String[]  @default([])
@@ -179,24 +198,20 @@ model User {
   sessions      Session[]
   leads         Lead[]
   
-  // Timestamps
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
-  // Onboarding
   onboardingRequest OnboardingRequest?
 
-  // Profile relationships
   artistProfile      ArtistProfile?
   venueProfile       VenueProfile?
   sponsorProfile     SponsorProfile?
   organizerProfile   OrganizerProfile?
   serviceProviderProfile ServiceProviderProfile?
-  revellerProfile    RevellerProfile? // Added for Revellers
+  revellerProfile    RevellerProfile?
   daoMemberProfile   DaoMemberProfile?
-  hrProfile          HumanResources? // Added for HR
+  hrProfile          HumanResources?
 
-  // User Actions
   gigsAsArtist     Gig[]             @relation("ArtistGigs")
   gigsAsVenue      Gig[]             @relation("VenueGigs")
   initiatedContracts Contract[]      @relation("InitiatedContracts")
@@ -205,13 +220,18 @@ model User {
   collabProposals  CollabProposal[]
   votes            Vote[]
   ownedNFTs        NFT[]
-  ownedTickets     EventTicket[]
+  ownedTickets     EventTicket[]     @relation("OwnedTickets")
+  redeemedTickets  EventTicket[]     @relation("RedeemedBy")
   ownedFractions   FractionalTokenOwner[]
   escrowsAsParty   EscrowContract[]
   fiatTransactions FiatTransaction[]
   urgentBookings   UrgentBooking[]
-  marketplaceItems MarketplaceItem[]
+  marketplaceItems MarketplaceItem[] @relation("SoldItems")
+  marketplaceOrders MarketplaceOrder[] @relation("BoughtOrders")
   forumThreads     ForumThread[]
+  organizedEvents  Event[]           @relation("OrganizedEvents")
+  // SURGICAL ADDITION: Add relation to replies authored by user
+  forumReplies     ForumReply[]
 }
 
 model VerificationToken {
@@ -257,8 +277,6 @@ model HumanResources {
     user      User?     @relation(fields: [userId], references: [id])
 }
 
-// ========= USER ONBOARDING =========
-
 model OnboardingRequest {
   id          String           @id @default(cuid())
   user        User             @relation(fields: [userId], references: [id])
@@ -270,13 +288,11 @@ model OnboardingRequest {
 }
 
 
-// ========= USER PROFILES =========
-
 model ArtistProfile {
   id            String  @id @default(cuid())
   user          User    @relation(fields: [userId], references: [id])
   userId        String  @unique
-  artistName    String  @unique // Added for explicit naming
+  artistName    String  @unique
   genre         String?
   bio           String? @db.Text
   techRiderUrl  String?
@@ -288,34 +304,35 @@ model VenueProfile {
   id                        String   @id @default(cuid())
   user                      User     @relation(fields: [userId], references: [id])
   userId                    String   @unique
-  venueName                 String   @unique // Added for explicit naming
+  venueName                 String   @unique
   companyName               String?
   companyRegistrationDetails String?
   location                  String?
-  bookingEmail              String?  // Added for direct contact
+  bookingEmail              String?
   address                   String?
   capacity                  Int?
   amenities                 String[]
+  hostedEvents              Event[]  @relation("HostedEvents")
 }
 
 model SponsorProfile {
   id                        String   @id @default(cuid())
   user                      User     @relation(fields: [userId], references: [id])
   userId                    String   @unique
-  sponsorName               String   @unique // Added for explicit naming
+  sponsorName               String   @unique
   companyName               String?
   companyRegistrationDetails String?
-  sponsorType               String? // e.g., Individual, Trust, Charitable, Company
+  sponsorType               String?
   website                   String?
   focusAreas                String[]
-  sponsorshipTier           String?  // Added from form
+  sponsorshipTier           String?
 }
 
 model OrganizerProfile {
   id                        String   @id @default(cuid())
   user                      User     @relation(fields: [userId], references: [id])
   userId                    String   @unique
-  organizerName             String   @unique // Added for explicit naming
+  organizerName             String   @unique
   organization              String?
   companyName               String?
   companyRegistrationDetails String?
@@ -326,10 +343,10 @@ model ServiceProviderProfile {
   id                        String   @id @default(cuid())
   user                      User     @relation(fields: [userId], references: [id])
   userId                    String   @unique
-  serviceProviderName       String   @unique // Added for explicit naming
+  serviceProviderName       String   @unique
   companyName               String?
   companyRegistrationDetails String?
-  serviceType               String   // e.g., "Sound Engineer", "Lighting Tech", "Security"
+  serviceType               String
   rate                      String?
   availability              String?
 }
@@ -350,14 +367,12 @@ model DaoMemberProfile {
 }
 
 
-// ========= CORE BUSINESS LOGIC =========
-
 model Gig {
   id          String     @id @default(cuid())
   title       String
   description String?    @db.Text
   date        DateTime
-  status      String     // e.g., PENDING, CONFIRMED, CANCELED, COMPLETED
+  status      String
   
   artist      User       @relation("ArtistGigs", fields: [artistId], references: [id])
   artistId    String
@@ -388,7 +403,6 @@ model Contract {
   updatedAt DateTime       @updatedAt
 }
 
-// ========= DAO & GOVERNANCE =========
 
 model DAOProposal {
   id          String         @id @default(cuid())
@@ -415,7 +429,7 @@ model CollabProposal {
   currency        String
   sentDate        DateTime  @default(now())
   paymentType     String
-  milestones      Json?     // Storing array of milestone objects
+  milestones      Json?
   contractContent String    @db.Text
   isUrgent        String   @default("false")
   receiverNote    String?
@@ -434,7 +448,7 @@ model Vote {
   voter      User     @relation(fields: [voterId], references: [id])
   voterId    String
 
-  choice     Boolean  // true for 'Yes', false for 'No'
+  choice     Boolean
   votingPower Float
   
   createdAt  DateTime @default(now())
@@ -443,8 +457,6 @@ model Vote {
 }
 
 
-// ========= SMART CONTRACT & WEB3 MODELS =========
-
 model Event {
   id                       String    @id @default(cuid())
   name                     String
@@ -452,8 +464,11 @@ model Event {
   date                     DateTime
   location                 String
   image                    String?
-  venueName                String
-  organizedBy              String
+
+  organizer                User      @relation("OrganizedEvents", fields: [organizerId], references: [id])
+  organizerId              String
+  venue                    VenueProfile @relation("HostedEvents", fields: [venueId], references: [id])
+  venueId                  String
 
   gig                      Gig?      @relation(fields: [gigId], references: [id])
   gigId                    String?   @unique
@@ -461,7 +476,6 @@ model Event {
   tickets                  EventTicket[]
   contractAddress          String?   @unique
 
-  // Ticketing specific fields
   totalTickets             Int       @default(0)
   ticketPrice              Float     @default(0)
   ticketCurrency           String    @default("USD")
@@ -473,15 +487,24 @@ model Event {
 }
 
 model EventTicket {
-  id              String  @id @default(cuid())
-  event           Event   @relation(fields: [eventId], references: [id])
-  eventId         String
-  owner           User    @relation(fields: [ownerId], references: [id])
-  ownerId         String
+  id                  String       @id @default(cuid())
+  event               Event        @relation(fields: [eventId], references: [id])
+  eventId             String
+  owner               User         @relation("OwnedTickets", fields: [ownerId], references: [id])
+  ownerId             String
   
-  // Smart contract details
-  tokenId         Int     @unique
-  contractAddress String
+  status              TicketStatus @default(ISSUED)
+  purchaseReferenceId String?      
+
+  redeemCodeHash      String?      @unique
+  redeemedAt          DateTime?    
+  redeemedBy          User?        @relation("RedeemedBy", fields: [redeemedById], references: [id])
+  redeemedById        String?      
+
+  tokenId             Int?         @unique
+  contractAddress     String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 }
 
 model NFT {
@@ -489,7 +512,6 @@ model NFT {
   owner           User    @relation(fields: [ownerId], references: [id])
   ownerId         String
   
-  // Smart contract details
   tokenId         Int
   contractAddress String
   metadataUrl     String
@@ -504,7 +526,6 @@ model Fractionalize {
   nft            NFT                    @relation(fields: [nftId], references: [id])
   nftId          String                 @unique
   
-  // Smart contract details
   tokenAddress   String                 @unique
   totalSupply    BigInt
   
@@ -528,9 +549,8 @@ model EscrowContract {
   id              String      @id @default(cuid())
   contract        Contract?    @relation(fields: [contractId], references: [id])
   contractId      String?      @unique
-  collabProposal  CollabProposal? // one-to-one relation
+  collabProposal  CollabProposal? 
   
-  // Smart contract details
   escrowAddress   String?     @unique
   status          EscrowStatus @default(CREATED)
   amount          Decimal
@@ -551,6 +571,8 @@ model FiatTransaction {
   user        User?           @relation(fields: [userId], references: [id])
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
+  
+  marketplaceOrder MarketplaceOrder?
 }
 
 model JoinRequest {
@@ -558,7 +580,7 @@ model JoinRequest {
   email         String    @unique
   name          String
   location      String?
-  walletAddress String?   // Optional, no longer unique here
+  walletAddress String?   
   status        String    @default("PENDING")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -597,31 +619,75 @@ model MarketplaceItem {
   type        String
   image       String?
   status      MarketplaceItemStatus   @default(PENDING)
+  quantity    Int      @default(1) 
+  
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  seller      User     @relation(fields: [sellerId], references: [id])
+  
+  seller      User     @relation("SoldItems", fields: [sellerId], references: [id])
   sellerId    String
+  
+  orders      MarketplaceOrder[]
+}
+
+model MarketplaceOrder {
+  id          String   @id @default(cuid())
+  item        MarketplaceItem @relation(fields: [itemId], references: [id])
+  itemId      String
+  buyer       User     @relation("BoughtOrders", fields: [buyerId], references: [id])
+  buyerId     String
+  
+  status      OrderStatus @default(PAYMENT_PENDING)
+  quantity    Int
+  priceAtPurchase Float
+  
+  transaction FiatTransaction @relation(fields: [transactionId], references: [id])
+  transactionId String @unique
+  
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model ForumThread {
   id         String   @id @default(cuid())
   title      String
   category   String
-  content    String
+  content    String   @db.Text
   replies    Int      @default(0)
   views      Int      @default(0)
   isPinned   Boolean  @default(false)
+  // SURGICAL ADDITION: Fields for moderation and edit tracking
+  isLocked   Boolean  @default(false)
+  isEdited   Boolean  @default(false)
   lastActive DateTime @default(now())
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   author     User     @relation(fields: [authorId], references: [id])
   authorId   String
+  
+  // SURGICAL ADDITION: Relation to the new ForumReply model
+  forumReplies ForumReply[]
+}
+
+// SURGICAL ADDITION: The core model for forum replies/comments
+model ForumReply {
+  id        String      @id @default(cuid())
+  content   String      @db.Text
+  isEdited  Boolean     @default(false)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  threadId  String
+  
+  author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId  String
 }
 
 model EmailTemplate {
   id        String            @id @default(cuid())
-  name      String            // User-friendly name for the admin panel, e.g., "Password Reset"
-  type      EmailTemplateType @unique // Programmatic identifier, e.g., "PASSWORD_RESET"
+  name      String            
+  type      EmailTemplateType @unique 
   subject   String
   body      String            @db.Text
   createdAt DateTime          @default(now())
@@ -631,17 +697,16 @@ model EmailTemplate {
 model EmailLog {
   id        String      @id @default(cuid())
   recipient String
-  sender    String      // The email address from which the email was sent
+  sender    String      
   subject   String
   status    EmailStatus @default(PENDING)
-  emailType String?     // Corresponds to EmailTemplateType for templated emails
-  sentAt    DateTime?   // Only set when the email is successfully sent
+  emailType String?     
+  sentAt    DateTime?   
   error     String?     @db.Text
-  createdAt DateTime    @default(now()) // When the log was created
-  updatedAt DateTime    @updatedAt // When the log was last updated
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 }
 
-// ========= LEAD INTELLIGENCE MODELS =========
 
 model Lead {
   id        String    @id @default(cuid())
@@ -651,12 +716,11 @@ model Lead {
   phone     String?
   website   String?
   status    String    @default("NEW")
-  source    String?   // e.g., 'MANUAL', 'AI_GENERATED', 'MUSICBRAINZ'
+  source    String?   
 
   owner     User      @relation(fields: [ownerId], references: [id])
   ownerId   String
 
-  // AI-gen fields are now optional
   query     String?
   results   Json?
 
@@ -666,7 +730,6 @@ model Lead {
   collection  LeadCollection? @relation(fields: [leadCollectionId], references: [id])
   leadCollectionId String?
 
-  // A user shouldn't have two leads with the same name.
   @@unique([ownerId, name])
   @@index([ownerId])
 }
@@ -684,8 +747,8 @@ model LeadQuery {
 model LeadResult {
   id          String   @id @default(cuid())
   leadQueryId String
-  entityId    String // Can be a user ID, artist ID, etc.
-  entityType  String // e.g., 'ARTIST', 'VENUE'
+  entityId    String 
+  entityType  String 
   score       Float
   rationale   String?
   createdAt   DateTime @default(now())
@@ -713,7 +776,7 @@ model LeadFeedback {
 model LeadSyncJob {
   id          String   @id @default(cuid())
   userId      String
-  frequency   String   // e.g., 'DAILY', 'WEEKLY'
+  frequency   String   
   lastRun     DateTime?
   nextRun     DateTime
   createdAt   DateTime @default(now())

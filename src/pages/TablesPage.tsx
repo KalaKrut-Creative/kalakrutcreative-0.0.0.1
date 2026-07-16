@@ -104,6 +104,8 @@ const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, current
   const handleNavigation = (view: string) => {
     if (view === 'dashboard') {
       onNavigate('/dashboard');
+    } else if (view === 'roster') {
+      onNavigate('/roster');
     } else {
       onNavigate(`/tables/${view}`);
     }
@@ -161,7 +163,7 @@ const TablesPage: React.FC<TablesPageProps> = ({ activeView, onNavigate, current
         case 'roster_management':
             return <RosterRealDataTable currentUserId={currentUserId} />;
         case 'roster_analytics':
-            return <RosterAnalyticsPage onNavigate={onNavigate} />;
+            return <RosterAnalyticsPage onNavigate={handleNavigation} />;
         case 'contractfactory':
             return <PageWrapper onNavigate={handleNavigation} title="Contracts & Agreements"><ContractFactoryRealDataTable {...passProps} /></PageWrapper>;
         case 'contracts':

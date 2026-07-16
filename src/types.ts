@@ -61,6 +61,9 @@ export enum EventTicketStatus {
   CHECKED_IN = "CHECKED_IN",
 }
 
+/**
+ * @deprecated This enum is obsolete and will be removed. Use MarketplaceItemStatus instead.
+ */
 export enum ItemStatus {
   AVAILABLE = "AVAILABLE",
   SOLD = "SOLD",
@@ -104,6 +107,30 @@ export enum SupportTicketStatus {
     RESOLVED = 'Resolved',
     CLOSED = 'Closed',
 }
+
+// ADDED: Enums to match backend Prisma schema
+export enum MarketplaceItemStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  REJECTED = 'REJECTED',
+  SOLD = 'SOLD',
+}
+
+export enum OrderStatus {
+  PAYMENT_PENDING = 'PAYMENT_PENDING',
+  COMPLETED = 'COMPLETED',
+  SHIPPED = 'SHIPPED',
+  DELIVERED = 'DELIVERED',
+  CANCELLED = 'CANCELLED',
+  REFUNDED = 'REFUNDED',
+  DISPUTED = 'DISPUTED',
+}
+
+export enum TransactionType {
+  INCOME = 'INCOME',
+  EXPENSE = 'EXPENSE',
+}
+
 
 // ========= AUTH & CORE USER MODELS =========
 
@@ -493,30 +520,64 @@ export interface Lead {
   bio?: string;
 }
 
+// UPDATED: MarketplaceItem to align with fixed-price backend schema and preserve auction fields as optional.
 export interface MarketplaceItem {
   id: string;
-  sellerId: string;
   title: string;
-  type: 'NFT' | 'Physical Art' | 'Ticket' | 'Instrument' | 'Equipment';
+  description?: string;
   price: number;
   currency: 'ETH' | 'USD' | 'KALA' | 'USDC' | 'EUR' | 'MATIC' | 'INR';
-  image: string;
+  type: 'NFT' | 'Physical Art' | 'Ticket' | 'Instrument' | 'Equipment';
+  image?: string;
+  status: MarketplaceItemStatus;
+  quantity: number;
+  sellerId: string;
   seller: {
     name: string;
-    avatar: string;
-    verified: boolean;
+    avatar?: string;
   };
-  isAuction: boolean;
+  createdAt: string; 
+  updatedAt: string;
+  // Preserving fields as optional for future auction feature, as requested.
+  isAuction?: boolean;
   endTime?: string;
-  description?: string;
   condition?: 'New' | 'Like New' | 'Good' | 'Fair' | 'Digital';
-  name?: string; 
-  status?: ItemStatus;
-  createdAt?: Date;
-  updatedAt?: Date;
-  category?: string;
-  isMock?: boolean;
-  className?: string;
+  className?: string; // Keep className as it was in the original
+}
+
+// ADDED: FiatTransaction for order details
+export interface FiatTransaction {
+    id: string;
+    amount: number;
+    currency: string;
+    status: string;
+    description?: string | null;
+    type: TransactionType;
+    referenceId?: string | null;
+    notes?: string | null;
+    userId?: string | null;
+    createdAt: string;
+    updatedAt: string;
+    marketplaceOrderId?: string | null;
+}
+
+// ADDED: MarketplaceOrder for purchase/sale history
+export interface MarketplaceOrder {
+    id: string;
+    itemId: string;
+    item: MarketplaceItem;
+    buyerId: string;
+    buyer?: { 
+        id: string;
+        name: string;
+    };
+    status: OrderStatus;
+    quantity: number;
+    priceAtPurchase: number;
+    transactionId: string;
+    transaction: FiatTransaction;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export interface HumanResources {
@@ -527,6 +588,18 @@ export interface HumanResources {
     joinDate: Date;
     salary: number;
     tasksAssigned: string[];
+}
+
+// ADDED: A new, non-destructive type for a single reply.
+export interface ForumReply {
+  id: string;
+  threadId: string;
+  authorId: string;
+  content: string;
+  createdAt: string;
+  updatedAt: string;
+  author?: string;
+  authorAvatar?: string;
 }
 
 export interface ForumThread {

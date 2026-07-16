@@ -1,6 +1,8 @@
 const express = require('express');
 const { getPrisma } = require('../db.js');
 const { requireAuth, requireRole } = require('../middleware.js');
+const { TicketStatus } = require('@prisma/client');
+const crypto = require('crypto');
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -59,10 +61,16 @@ router.get('/:id', requireAuth, async (req, res) => {
 
 // SECURED: Create a new event ticket manually (Admins only)
 router.post('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
-  const { eventId, ownerId, tokenId, contractAddress } = req.body;
+  const { eventId, ownerId, status, purchaseReferenceId } = req.body;
   try {
     const newEventTicket = await prismaClient.eventTicket.create({
-      data: { eventId, ownerId, tokenId, contractAddress },
+      data: { 
+        eventId, 
+        ownerId, 
+        status: status || TicketStatus.ISSUED,
+        purchaseReferenceId,
+        // Note: Manually created tickets will not have a redeem code unless one is added separately.
+      },
       include: { event: true, owner: true },
     });
     res.status(201).json(newEventTicket);
@@ -71,97 +79,89 @@ router.post('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async
   }
 });
 
-// SECURED: Buy a ticket for an event
-router.post('/buy', requireAuth, async (req, res) => {
-  const { eventId, quantity } = req.body;
+// NOTE: The /buy endpoint is now obsolete. The purchasing logic is handled atomically
+// within the /api/fiat-transactions/paypal/capture-order endpoint.
 
-  // 1. ADDED: Strict validation for quantity
-  if (!Number.isInteger(quantity) || quantity <= 0) {
-    return res.status(400).json({ error: 'Invalid purchase quantity. Quantity must be a positive integer.' });
+/**
+ * @swagger
+ * /api/event-tickets/validate:
+ *   post:
+ *     summary: Validate and redeem an event ticket
+ *     description: Validates a ticket using its redemption code. Only the event organizer or an admin can redeem a ticket. The ticket status must be ISSUED.
+ *     tags: [EventTickets]
+ *     security:
+ *       - bearerAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required:
+ *               - redeemCode
+ *             properties:
+ *               redeemCode: { type: 'string', description: 'The unique code provided to the user upon ticket purchase.' }
+ *     responses:
+ *       200:
+ *         description: Ticket successfully validated and redeemed.
+ *       400:
+ *         description: Redeem code is required, or the ticket is not in a redeemable state.
+ *       403:
+ *         description: Forbidden. User is not authorized to validate this ticket.
+ *       404:
+ *         description: Ticket not found or invalid code.
+ *       409:
+ *         description: This ticket has already been redeemed.
+ */
+router.post('/validate', requireAuth, requireRole(['ORGANIZER', 'ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
+  const { redeemCode } = req.body;
+  const validatorId = req.user.id;
+  const isAdmin = req.user.role === 'ADMIN' || req.user.role === 'SYSTEM_ADMIN_LIVE';
+
+  if (!redeemCode) {
+    return res.status(400).json({ error: 'Redemption code is required.' });
   }
 
-  if (!eventId) {
-    return res.status(400).json({ error: 'Missing required field: eventId' });
-  }
+  const redeemCodeHash = crypto.createHash('sha256').update(redeemCode).digest('hex');
 
   try {
-    const result = await prismaClient.$transaction(async (prisma) => {
-      const event = await prisma.event.findUnique({
-        where: { id: eventId },
-        include: { marketplaceItem: true }, // Include marketplace data to check the price
-      });
-
-      if (!event) { throw new Error('Event not found'); }
-
-      // 2. ADDED: Payment verification logic
-      // Check if the associated marketplace item has a price.
-      const eventPrice = event.marketplaceItem?.price ?? 0;
-      if (eventPrice > 0) {
-        // This is a paid event. Block the purchase until payment is integrated.
-        throw new Error('PaymentRequired');
-      }
-
-      // This is a free event, so proceed.
-      if (event.totalTickets < quantity) { throw new Error('Not enough tickets available'); }
-
-      const updatedEvent = await prisma.event.update({
-        where: { id: eventId },
-        data: { totalTickets: { decrement: quantity } },
-      });
-
-      const tickets = [];
-      for (let i = 0; i < quantity; i++) {
-        const newTicket = await prisma.eventTicket.create({
-          data: {
-            eventId: eventId,
-            ownerId: req.user.id, // Use authenticated user's ID
-          },
-        });
-        tickets.push(newTicket);
-      }
-      return { updatedEvent, tickets };
+    const ticketToValidate = await prismaClient.eventTicket.findUnique({
+      where: { redeemCodeHash },
+      include: { event: true },
     });
 
-    res.status(201).json({
-      message: `${quantity} ticket(s) purchased successfully for event ${result.updatedEvent.name}`,
-      tickets: result.tickets,
-    });
-
-  } catch (error) {
-    console.error('Failed to buy ticket:', error);
-    if (error.message === 'Event not found') { return res.status(404).json({ error: error.message }); }
-    if (error.message === 'Not enough tickets available') { return res.status(400).json({ error: error.message }); }
-    // Handle our custom payment error
-    if (error.message === 'PaymentRequired') {
-      return res.status(402).json({ error: 'This is a paid event. Ticket purchase via this endpoint requires payment integration.' });
+    if (!ticketToValidate) {
+      return res.status(404).json({ error: 'Ticket not found or invalid code.' });
     }
-    res.status(500).json({ error: 'Failed to process ticket purchase' });
-  }
-});
 
-
-// SECURED: Validate/redeem a ticket (Organizer or Admin only)
-router.post('/:id/validate', requireAuth, requireRole(['ORGANIZER', 'ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
-  const { id } = req.params;
-  try {
-    const ticket = await prismaClient.eventTicket.findUnique({ where: { id } });
-    if (!ticket) {
-      return res.status(404).json({ error: 'Ticket not found.' });
+    // Preserve the security check: only the organizer of this specific event can validate.
+    if (ticketToValidate.event.organizerId !== validatorId && !isAdmin) {
+      return res.status(403).json({ error: 'Forbidden: You are not authorized to validate tickets for this event.' });
     }
-    if (ticket.status === 'REDEEMED') {
+
+    if (ticketToValidate.status === TicketStatus.REDEEMED) {
       return res.status(409).json({ error: 'This ticket has already been redeemed.' });
     }
 
+    // Enforce the state machine: only ISSUED tickets can be redeemed.
+    if (ticketToValidate.status !== TicketStatus.ISSUED) {
+      return res.status(400).json({ error: `Cannot redeem a ticket with status: ${ticketToValidate.status}` });
+    }
+
     const updatedTicket = await prismaClient.eventTicket.update({
-      where: { id },
-      data: { status: 'REDEEMED' },
+      where: { id: ticketToValidate.id },
+      data: { 
+        status: TicketStatus.REDEEMED,
+        redeemedAt: new Date(),
+        redeemedById: validatorId,
+       },
       include: { event: true, owner: true },
     });
 
-    res.json({ message: 'Ticket successfully validated.', ticket: updatedTicket });
+    res.json({ message: 'Ticket successfully validated and redeemed.', ticket: updatedTicket });
 
   } catch (error) {
-    console.error(`Failed to validate ticket ${id}:`, error);
+    console.error(`Failed to validate ticket:`, error);
     res.status(500).json({ error: 'Failed to validate ticket.' });
   }
 });
@@ -170,9 +170,7 @@ router.post('/:id/validate', requireAuth, requireRole(['ORGANIZER', 'ADMIN', 'SY
 router.delete('/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   try {
-    await prismaClient.eventTicket.delete({
-      where: { id },
-    });
+    await prismaClient.eventTicket.delete({ where: { id } });
     res.status(204).send();
   } catch (error) {
     if (error.code === 'P2025') {

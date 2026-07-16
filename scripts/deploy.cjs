@@ -1,88 +1,50 @@
-const { ethers } = require("hardhat");
+const { ethers, network } = require("hardhat");
+const fs = require("fs");
+const path = require("path");
 require('dotenv').config();
 
 async function main() {
   const [deployer] = await ethers.getSigners();
   console.log("Deploying contracts with the account:", deployer.address);
 
-  // Deploy KalaKrutToken
-  const KalaKrutToken = await ethers.getContractFactory("KalaKrutToken");
-  const token = await KalaKrutToken.deploy(deployer.address);
-  await token.waitForDeployment();
-  console.log("KalaKrutToken deployed to:", token.target);
+  const contracts = {
+    KalaKrutToken: { name: "KalaKrutToken", args: [deployer.address] },
+    TimelockController: { name: "TimelockController", args: [3600, [deployer.address], [deployer.address], deployer.address] },
+    KalaKrutGovernor: { name: "KalaKrutGovernor", args: ["KalaKrutToken", "TimelockController"] },
+    Treasury: { name: "Treasury", args: ["KalaKrutGovernor"] },
+    KalaKrutNFT: { name: "KalaKrutNFT", args: [deployer.address, "KalaKrut NFT", "KKT"] },
+    Fractionalizer: { name: "Fractionalizer", args: [deployer.address, "KalaKrut Fractionalizer", "KKTF", "KalaKrutNFT", 0, 1000] },
+    EventTicket: { name: "EventTicket", args: [deployer.address, "ipfs://some-uri"] },
+    Escrow: { name: "Escrow", args: [deployer.address, deployer.address, deployer.address] },
+    ServiceAgreement: { name: "ServiceAgreement", args: [deployer.address, deployer.address, deployer.address, "Sample Service Agreement"] },
+  };
 
-  // Deploy TimelockController
-  const TimelockController = await ethers.getContractFactory("TimelockController");
-  const timelock = await TimelockController.deploy(3600, [deployer.address], [deployer.address], deployer.address);
-  await timelock.waitForDeployment();
-  console.log("TimelockController deployed to:", timelock.target);
+  const addresses = {};
 
-  // Deploy KalaKrutGovernor
-  const KalaKrutGovernor = await ethers.getContractFactory("KalaKrutGovernor");
-  const governor = await KalaKrutGovernor.deploy(token.target, timelock.target);
-  await governor.waitForDeployment();
-  console.log("KalaKrutGovernor deployed to:", governor.target);
+  for (const [key, { name, args }] of Object.entries(contracts)) {
+    const resolvedArgs = args.map(arg => addresses[arg] || arg);
+    const Contract = await ethers.getContractFactory(name);
+    const contract = await Contract.deploy(...resolvedArgs);
+    await contract.waitForDeployment();
+    addresses[key] = contract.target;
+    console.log(`${name} deployed to:`, contract.target);
+  }
 
-  // Deploy Treasury
-  const Treasury = await ethers.getContractFactory("Treasury");
-  const treasury = await Treasury.deploy(governor.target);
-  await treasury.waitForDeployment();
-  console.log("Treasury deployed to:", treasury.target);
+  const addressesPath = path.join(__dirname, "..", "src", "data", "contractAddresses.json");
+  let existingAddresses = {};
 
-  // Deploy KalaKrutNFT
-  const KalaKrutNFT = await ethers.getContractFactory("KalaKrutNFT");
-  const nft = await KalaKrutNFT.deploy(deployer.address, "KalaKrut NFT", "KKT");
-  await nft.waitForDeployment();
-  console.log("KalaKrutNFT deployed to:", nft.target);
+  if (fs.existsSync(addressesPath)) {
+    try {
+      existingAddresses = JSON.parse(fs.readFileSync(addressesPath, "utf-8"));
+    } catch (e) {
+      console.error("Could not parse existing contract addresses file:", e);
+    }
+  }
 
-  // Mint a new NFT
-  const mintTx = await nft.safeMint(deployer.address, "ipfs://some-uri");
-  await mintTx.wait();
-  console.log("Minted a new NFT with tokenId 0");
+  existingAddresses[network.name] = addresses;
 
-  // Deploy Fractionalizer
-  const Fractionalizer = await ethers.getContractFactory("Fractionalizer");
-  const fractionalizer = await Fractionalizer.deploy(deployer.address, "KalaKrut Fractionalizer", "KKTF", nft.target, 0, 1000);
-  await fractionalizer.waitForDeployment();
-  console.log("Fractionalizer deployed to:", fractionalizer.target);
-
-  // Deploy EventTicket
-  const EventTicket = await ethers.getContractFactory("EventTicket");
-  const eventTicket = await EventTicket.deploy(deployer.address, "ipfs://some-uri");
-  await eventTicket.waitForDeployment();
-  console.log("EventTicket deployed to:", eventTicket.target);
-
-  // Approve and deposit the NFT
-  console.log(`Approving tokenId 0 for Fractionalizer ${fractionalizer.target}...`);
-  const approveTx = await nft.approve(fractionalizer.target, 0);
-  await approveTx.wait(); // Wait for the transaction to be mined
-  console.log("Approval transaction hash:", approveTx.hash);
-
-  // VERIFY blockchain state
-  const ownerOfToken = await nft.ownerOf(0);
-  console.log("Owner of tokenId 0 is:", ownerOfToken);
-  console.log("Deployer address is:", deployer.address);
-
-  const approvedAddress = await nft.getApproved(0);
-  console.log("Approved address for tokenId 0 is:", approvedAddress);
-  console.log("Fractionalizer address is:", fractionalizer.target);
-
-  console.log("Depositing NFT into Fractionalizer...");
-  const depositTx = await fractionalizer.depositNFT();
-  await depositTx.wait();
-  console.log("NFT deposited. Transaction hash:", depositTx.hash);
-
-  // Deploy Escrow
-  const Escrow = await ethers.getContractFactory("Escrow");
-  const escrow = await Escrow.deploy(deployer.address, deployer.address, deployer.address);
-  await escrow.waitForDeployment();
-  console.log("Escrow deployed to:", escrow.target);
-  
-    // Deploy ServiceAgreement
-  const ServiceAgreement = await ethers.getContractFactory("ServiceAgreement");
-  const serviceAgreement = await ServiceAgreement.deploy(deployer.address, deployer.address, deployer.address, "Sample Service Agreement");
-  await serviceAgreement.waitForDeployment();
-  console.log("ServiceAgreement deployed to:", serviceAgreement.target);
+  fs.writeFileSync(addressesPath, JSON.stringify(existingAddresses, null, 2));
+  console.log(`Contract addresses saved to ${addressesPath}`);
 }
 
 main()

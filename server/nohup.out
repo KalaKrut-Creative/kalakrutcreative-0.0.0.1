@@ -1,0 +1,55 @@
+
+> kalakrut-creative-server@1.0.0 dev
+> nodemon src/index.js
+
+[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node src/index.js`[39m
+Initializing Prisma Client...
+Creating new Prisma Client instance.
+Storing new Prisma Client instance on global object.
+Prisma Client connected successfully.
+✅ [ENV] All critical environment variables are present.
+✅ [CORS] Final, environment-aware CORS policy applied.
+node:events:496
+      throw er; // Unhandled 'error' event
+      ^
+
+Error: listen EADDRINUSE: address already in use 0.0.0.0:8080
+    at Server.setupListenHandle [as _listen2] (node:net:1907:16)
+    at listenInCluster (node:net:1964:12)
+    at node:net:2170:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1943:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -98,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 8080
+}
+
+Node.js v22.10.0
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m
+
+> kalakrut-creative-server@1.0.0 dev
+> nodemon src/index.js
+
+[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node src/index.js`[39m
+Initializing Prisma Client...
+Creating new Prisma Client instance.
+Storing new Prisma Client instance on global object.
+Prisma Client connected successfully.
+✅ [ENV] All critical environment variables are present.
+✅ [CORS] Final, environment-aware CORS policy applied.
+🚀 Server running on port 8080
+prisma:info Starting a postgresql pool with 9 connections.
+[REQUEST ENTRY] Path: /api/login, Method: POST
+[31m[nodemon] app crashed - waiting for file changes before starting...[39m

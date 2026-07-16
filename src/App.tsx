@@ -171,7 +171,7 @@ const AppContent: React.FC = () => {
   const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, setCurrentUser, setIsNewWeb3User } = useAuth();
+  const { currentUser, loading: authLoading, login, setCurrentUser, setToken, setIsNewWeb3User } = useAuth();
   const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
   const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
@@ -235,7 +235,6 @@ const AppContent: React.FC = () => {
           if (response.ok && data.user) {
             addLog('Token verification successful, logging in user.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
             setCurrentUser(data.user);
-            notify(`Welcome, ${data.user.name}!`, 'success');
             
             if (requiresPasswordSetup) {
               addLog('New user requires password setup. Redirecting to reset password page.', LogLevel.INFO, LogCategory.AUTH, { userId: data.user.id });
@@ -333,7 +332,7 @@ const AppContent: React.FC = () => {
             requestedRole: lead.user ? lead.user.role : UserRole.GUEST,
             role: lead.user ? lead.user.role : UserRole.GUEST,
             location: lead.user ? lead.user.location ?? '' : '',
-            bio: lead.user ? lead.user.bio ?? '' : ''
+            bio: lead.user ? (lead.user.bio ?? '') : '',
         }));
   
           const transformedJoinRequests: OnboardingRequest[] = joinRequestsData.map((req) => ({
@@ -341,12 +340,12 @@ const AppContent: React.FC = () => {
               name: req.name,
               email: req.email,
               type: 'Join Request',
-              date: new Date(req.createdAt),
+              date: new Date(req.submittedAt!),
               status: req.status,
               requestedRole: req.role,
               role: req.role,
               location: req.location,
-              bio: req.bio
+              bio: req.bio,
           }));
   
           setOnboardingRequests([...transformedOnboardingLeads, ...transformedJoinRequests]);
@@ -395,7 +394,7 @@ const AppContent: React.FC = () => {
         userToLogin = MOCK_USERS_BY_ROLE[role!] as unknown as RosterMember;
       } else {
         try {
-          const response = await fetch(`${API_BASE_URL}/api/login`, {
+          const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(credentials),
@@ -408,6 +407,7 @@ const AppContent: React.FC = () => {
             setIsWeb2LoggingIn(false);
             return;
           }
+          setToken(data.token);
           userToLogin = data.user;
         } catch (error) {
           addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });

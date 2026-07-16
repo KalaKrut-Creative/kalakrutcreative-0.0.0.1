@@ -7,6 +7,7 @@ interface PayPalFiatCheckoutProps {
   currency: string;
   description: string;
   userId?: string;
+  token?: string;
   onSuccess: (data: any) => void;
   onError: (message: string) => void;
 }
@@ -16,6 +17,7 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
   currency,
   description,
   userId,
+  token,
   onSuccess,
   onError,
 }) => {
@@ -49,31 +51,56 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = ({
         <PayPalButtons
           style={{ layout: 'vertical' }}
           createOrder={async () => {
+            if (!token) {
+                onError('Authentication token not found. Please log in again.');
+                throw new Error('Auth token not found');
+            }
+
             try {
               const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({ amount: amount.toFixed(2), currency, description, userId }),
               });
-              const data = await response.json();
-              if (!response.ok || !data.orderId) {
-                // THIS IS THE FIX: Extract the detailed error message from the server
-                const errorDetail = data.details?.[0]?.description || data.message || 'Failed to create PayPal order.';
+              
+              if (!response.ok) {
+                let errorDetail = 'Failed to create PayPal order.';
+                try {
+                    const data = await response.json();
+                    errorDetail = data.details?.[0]?.description || data.message || errorDetail;
+                } catch (e) {
+                    errorDetail = response.statusText;
+                }
                 throw new Error(errorDetail);
               }
+
+              const data = await response.json();
+              if (!data.orderId) {
+                throw new Error('Failed to retrieve order ID from PayPal.');
+              }
+
               return data.orderId;
             } catch (error) {
               onError(error instanceof Error ? error.message : 'An unknown error occurred.');
-              throw error; // Re-throw to keep PayPal's error flow consistent
+              throw error;
             }
           }}
           onApprove={async (data) => {
+            if (!token) {
+                onError('Authentication token not found. Please log in again.');
+                throw new Error('Auth token not found');
+            }
+
             try {
               const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({ orderId: data.orderID, description, userId }),
               });
               const result = await response.json();

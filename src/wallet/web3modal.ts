@@ -3,6 +3,17 @@ import { createAppKit } from '@reown/appkit/react';
 import { EthersAdapter } from '@reown/appkit-adapter-ethers';
 // DO NOT import networks from '@reown/appkit'
 import { mainnet, sepolia, polygon, polygonAmoy } from '@reown/appkit/networks';
+import { defineChain } from 'viem';
+
+// Define the Hardhat network configuration using the library's own utility
+export const hardhat = defineChain({
+  id: 31337,
+  name: 'Hardhat',
+  nativeCurrency: { name: 'ETH', symbol: 'ETH', decimals: 18 },
+  rpcUrls: {
+    default: { http: ['https://8555-firebase-kalakrutcreativekg1-1769075240619.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev/'] },
+  },
+});
 
 // 1. Get project ID from WalletConnect Cloud
 const projectId = 'af6a6ff3baf7e99199d839ea4bce5c45';
@@ -18,20 +29,20 @@ const metadata = {
 // 3. Create the AppKit instance
 export const web3Modal = createAppKit({
   adapters: [new EthersAdapter()],
-  networks: [polygonAmoy, polygon, sepolia, mainnet], // use polygonAmoy here
+  networks: [hardhat, polygonAmoy, polygon, sepolia, mainnet],
   metadata,
   projectId,
   allowUnsupportedChain: true,
-  enableEIP6963: true,   // Essential for fast MetaMask discovery
-  enableInjected: true,  // This was false, causing the modal to hang
+  enableEIP6963: true,
+  enableInjected: true,
   showWallets: true,
   featuredWalletIds: [
     'c57ca95b47569778a828d19178114f4db18a6353b59583d9a11c97ca945d', // MetaMask
-    'fd20dc426c395345cf0e8344e5907794361e5a3863079b5a74c079b5c92f4e93'  // Coinbase
+    'fd20dc426c395345cf0e8344e5907794361e5a74c079b5c92f4e93'  // Coinbase
   ],
   features: {
-    analytics: false,    // Set to true if you want to track usage in Reown dashboard
-    email: true,         // Enables social/email login
+    analytics: false,
+    email: true,
     socials: ['google', 'x', 'apple'],
     onramp: false,
     swaps: false

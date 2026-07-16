@@ -4,81 +4,71 @@ const { getPrisma } = require('../db.js');
 const router = express.Router();
 const prismaClient = getPrisma();
 
-// Get all events, with optional filtering by organizer
+// GET all events, with efficient relational fetching
 router.get('/', async (req, res) => {
   const { organizerId } = req.query;
   const whereClause = {};
 
   if (organizerId) {
-    whereClause.organizedBy = organizerId;
+    whereClause.organizerId = organizerId;
   }
 
   try {
     const events = await prismaClient.event.findMany({
       where: whereClause,
+      include: {
+        organizer: {
+          select: { name: true, id: true }, // Eagerly load organizer's name and ID
+        },
+        venue: {
+          select: { venueName: true, id: true }, // Eagerly load venue's name and ID
+        },
+      },
       orderBy: { date: 'asc' },
     });
 
-    if (events.length === 0) {
-      return res.json([]);
-    }
-
-    const organizerIds = [...new Set(events.map(event => event.organizedBy))];
-
-    const organizers = await prismaClient.user.findMany({
-      where: {
-        id: { in: organizerIds },
-      },
-      select: {
-        id: true,
-        name: true,
-      },
-    });
-
-    const organizerMap = organizers.reduce((map, user) => {
-      map[user.id] = user.name;
-      return map;
-    }, {});
-
-    const eventsWithOrganizer = events.map(event => ({
+    // Format the events to maintain frontend compatibility
+    const formattedEvents = events.map(event => ({
       ...event,
       startTime: event.date,
       endTime: event.date,
       date: new Date(event.date).toLocaleString(),
       organizer: {
-        name: organizerMap[event.organizedBy] || 'Unknown Organizer',
+        name: event.organizer ? event.organizer.name : 'Unknown Organizer',
       },
+      venueName: event.venue ? event.venue.venueName : 'Unknown Venue',
     }));
 
-    res.json(eventsWithOrganizer);
+    res.json(formattedEvents);
   } catch (error) {
     console.error('Failed to fetch events:', error);
     res.status(500).json({ error: 'Failed to fetch events' });
   }
 });
 
-// Get a single event by ID
+// GET a single event by ID, with efficient relational fetching
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
     const event = await prismaClient.event.findUnique({
       where: { id },
-      include: { tickets: true },
+      include: {
+        organizer: { select: { name: true } },
+        venue: { select: { venueName: true } },
+        tickets: true,
+      },
     });
 
     if (event) {
-      const organizer = await prismaClient.user.findUnique({
-        where: { id: event.organizedBy },
-        select: { name: true },
-      });
-
-      const eventWithOrganizer = {
+      // Format the event to maintain frontend compatibility
+      const formattedEvent = {
         ...event,
         organizer: {
-          name: organizer ? organizer.name : 'Unknown Organizer',
+          name: event.organizer ? event.organizer.name : 'Unknown Organizer',
         },
+        venueName: event.venue ? event.venue.venueName : 'Unknown Venue',
       };
-      res.json(eventWithOrganizer);
+      res.json(formattedEvent);
     } else {
       res.status(404).json({ error: 'Event not found' });
     }
@@ -88,7 +78,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create a new event and a corresponding marketplace item
+// CREATE a new event using relational IDs
 router.post('/', async (req, res) => {
   const {
     name,
@@ -96,8 +86,8 @@ router.post('/', async (req, res) => {
     date,
     location,
     image,
-    organizedBy,
-    venueName,
+    organizerId, // Correct: Use the foreign key ID
+    venueId,     // Correct: Use the foreign key ID
     totalTickets,
     ticketPrice,
     ticketCurrency,
@@ -105,57 +95,57 @@ router.post('/', async (req, res) => {
     areTicketsFractionalized,
   } = req.body;
 
-  let newEvent;
   try {
-    newEvent = await prismaClient.event.create({
+    const newEvent = await prismaClient.event.create({
       data: {
         name,
         description,
         date: new Date(date),
         location,
         image,
-        organizedBy,
-        venueName,
+        organizerId, // Store the relation
+        venueId,     // Store the relation
         totalTickets: parseInt(totalTickets, 10),
         ticketPrice: parseFloat(ticketPrice),
         ticketCurrency,
         areTicketsNft: !!areTicketsNft,
         areTicketsFractionalized: !!areTicketsFractionalized,
       },
+      include: {
+        organizer: { select: { name: true } },
+        venue: { select: { venueName: true } },
+      }
     });
 
-    // Now, create the corresponding marketplace item
-    try {
-      await prismaClient.marketplaceItem.create({
-        data: {
-          title: newEvent.name,
-          description: `${newEvent.description} EVENT_ID::${newEvent.id};;`,
-          price: newEvent.ticketPrice,
-          currency: newEvent.ticketCurrency,
-          type: 'Event Ticket',
-          image: newEvent.image,
-          sellerId: newEvent.organizedBy,
-          status: 'APPROVED', // Automatically approved as it's linked to a created event
-        },
-      });
-    } catch (marketplaceError) {
+    // Create the corresponding marketplace item using the correct IDs
+    await prismaClient.marketplaceItem.create({
+      data: {
+        title: newEvent.name,
+        description: `${newEvent.description} EVENT_ID::${newEvent.id};;`,
+        price: newEvent.ticketPrice,
+        currency: newEvent.ticketCurrency,
+        type: 'Event Ticket',
+        image: newEvent.image,
+        sellerId: newEvent.organizerId, // Correctly use the organizerId
+        status: 'APPROVED',
+      },
+    }).catch(marketplaceError => {
       console.error('Failed to create marketplace item for new event:', marketplaceError);
-      // We don't want to fail the whole process if this fails, so we just log it.
-      // Optionally, we could add cleanup logic here to delete the event if the marketplace item is critical
-    }
+    });
 
     res.status(201).json(newEvent);
   } catch (error) {
     console.error('Failed to create event:', error);
-    res.status(500).json({ error: 'Failed to create event' });
+    res.status(500).json({ error: 'Failed to create event, check relational IDs' });
   }
 });
 
-
-// Update an event
+// UPDATE an event
 router.put('/:id', async (req, res) => {
   const { id } = req.params;
-  const { name, description, date, location, image, venueName } = req.body;
+  // Only include fields that are meant to be updatable
+  const { name, description, date, location, image, venueId } = req.body;
+  
   try {
     const updatedEvent = await prismaClient.event.update({
       where: { id },
@@ -165,7 +155,7 @@ router.put('/:id', async (req, res) => {
         date: date ? new Date(date) : undefined,
         location,
         image,
-        venueName,
+        venueId, // Allow updating the venue relation
       },
     });
     res.json(updatedEvent);
@@ -173,11 +163,12 @@ router.put('/:id', async (req, res) => {
     if (error.code === 'P2025') {
       return res.status(404).json({ error: 'Event not found' });
     }
+    console.error('Failed to update event:', error);
     res.status(500).json({ error: 'Failed to update event' });
   }
 });
 
-// Delete an event
+// DELETE an event
 router.delete('/:id', async (req, res) => {
   const { id } = req.params;
   try {
@@ -189,6 +180,7 @@ router.delete('/:id', async (req, res) => {
     if (error.code === 'P2025') {
       return res.status(404).json({ error: 'Event not found' });
     }
+    console.error('Failed to delete event:', error);
     res.status(500).json({ error: 'Failed to delete event' });
   }
 });

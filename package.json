@@ -6,7 +6,7 @@
   "scripts": {
     "start": "nodemon --delay 1 --ignore server/src/sent-emails.log server/src/index.js",
     "start:frontend": "sleep 3 && vite --host 0.0.0.0 --port 9000",
-    "dev": "npx kill-port 8080 || true && concurrently --kill-others-on-fail \"npm:start\" \"npm:start:frontend\"",
+    "dev": "npx kill-port 8555 || true && npx kill-port 8080 || true && concurrently \"npx hardhat node --hostname 0.0.0.0 --port 8555\" \"npm:start\" \"npm:start:frontend\"",
     "start:prod": "concurrently \"npm:start\" \"npm:preview\"",
     "build": "vite build",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
@@ -56,7 +56,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^7.0.0",
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
     "@tailwindcss/vite": "^4.0.0-alpha.13",
     "@types/node": "^20.14.10",
     "@types/react": "^18.3.5",
@@ -72,7 +72,7 @@
     "eslint-plugin-react-hooks": "^4.6.2",
     "eslint-plugin-react-refresh": "^0.4.11",
     "globals": "^17.6.0",
-    "hardhat": "^3.7.0",
+    "hardhat": "^2.22.6",
     "nodemon": "^3.1.14",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.10",
