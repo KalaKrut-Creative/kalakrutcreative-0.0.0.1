@@ -1,74 +1,102 @@
+
 const express = require('express');
 const router = express.Router();
 const { getPrisma } = require('../db.js');
 const { requireAuth, requireRole } = require('../middleware.js');
 const notificationService = require('../services/notificationService.js');
+const { Storage } = require('@google-cloud/storage');
 
 const prismaClient = getPrisma();
+const storage = new Storage();
+const bucketName = 'kalakrut-marketplace-contents';
 
-// --- Item Listing and Management Routes (Preserved) ---
+async function generateSignedUrls(items) {
+    const signedUrlPromises = items.map(async (item) => {
+        if (item.image && !(item.image.startsWith('http'))) {
+            try {
+                const [signedUrl] = await storage.bucket(bucketName).file(item.image).getSignedUrl({
+                    version: 'v4', action: 'read', expires: Date.now() + 15 * 60 * 1000, // 15 minutes
+                });
+                item.imageUrl = signedUrl;
+            } catch (error) {
+                console.error(`Failed to generate signed URL for ${item.image}:`, error);
+                item.imageUrl = null;
+            }
+        } else {
+            item.imageUrl = item.image;
+        }
+        return item;
+    });
+    return Promise.all(signedUrlPromises);
+}
 
-// Reading items is a public action, no auth required.
+router.post('/upload', requireAuth, async (req, res) => {
+  const { image } = req.body;
+  if (!image || !image.startsWith('data:image')) {
+    return res.status(400).json({ error: 'Invalid image data format.' });
+  }
+  try {
+    const { v4: uuidv4 } = await import('uuid');
+    const base64EncodedString = image.split(';base64,').pop();
+    const imageBuffer = Buffer.from(base64EncodedString, 'base64');
+    const fileExtension = image.substring('data:image/'.length, image.indexOf(';base64'));
+    const uniqueFilename = `${uuidv4()}.${fileExtension || 'jpg'}`;
+    const file = storage.bucket(bucketName).file(`marketplace/${uniqueFilename}`);
+    await file.save(imageBuffer, { metadata: { contentType: `image/${fileExtension}` } });
+    res.status(200).json({ objectName: file.name });
+  } catch (error) {
+    console.error('Error uploading image to GCS:', error);
+    res.status(500).json({ error: 'Failed to upload image.' });
+  }
+});
+
 router.get('/', async (_req, res) => {
   try {
-    const items = await prismaClient.marketplaceItem.findMany({
-      where: { status: 'APPROVED' },
+    let items = await prismaClient.marketplaceItem.findMany({
       include: { seller: { select: { id: true, name: true, avatar: true } } },
       orderBy: { createdAt: 'desc' },
     });
-    res.json(items);
+    res.json(await generateSignedUrls(items));
   } catch (error) {
     console.error('Failed to fetch marketplace items:', error);
     res.status(500).json({ error: 'Failed to fetch marketplace items' });
   }
 });
 
-// SECURED: Get a single marketplace item by its ID.
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
   try {
-    const item = await prismaClient.marketplaceItem.findUnique({
+    let item = await prismaClient.marketplaceItem.findUnique({
       where: { id },
       include: { seller: { select: { id: true, name: true, avatar: true } } },
     });
-    if (!item) {
-      return res.status(404).json({ error: 'Item not found.' });
-    }
-    res.json(item);
+    if (!item) return res.status(404).json({ error: 'Item not found.' });
+    res.json((await generateSignedUrls([item]))[0]);
   } catch (error) {
     console.error(`Failed to fetch item ${id}:`, error);
     res.status(500).json({ error: 'Failed to fetch item.' });
   }
 });
 
-// SECURED: Creating an item requires authentication.
 router.post('/', requireAuth, async (req, res) => {
   const { title, description, price, currency = 'USD', type, image, quantity } = req.body;
-  if (!title || !price || !type) {
-    return res.status(400).json({ error: 'title, price, and type are required.' });
+  if (!title || !price || !type || !image) { 
+    return res.status(400).json({ error: 'Title, price, type, and image object name are required.' });
   }
-
   try {
     const item = await prismaClient.marketplaceItem.create({
       data: {
-        title,
-        description,
+        title, description, image,
         price: Number(price),
-        currency,
-        type,
-        image,
         quantity: Number(quantity) || 1,
+        currency, type, 
         sellerId: req.user.id,
       },
       include: { seller: true },
     });
-
     notificationService.sendMarketplaceItemSubmitted(req.user, item);
     const adminUsers = await prismaClient.user.findMany({ where: { role: { in: ['ADMIN', 'SYSTEM_ADMIN_LIVE'] } } });
-    for (const admin of adminUsers) {
-      notificationService.sendMarketplaceItemForApproval(admin, req.user, item);
-    }
-
+    adminUsers.forEach(admin => notificationService.sendMarketplaceItemForApproval(admin, req.user, item));
     res.status(201).json(item);
   } catch (error) {
     console.error('Failed to create marketplace item:', error);
@@ -76,35 +104,23 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-// SECURED: Updating an item requires authentication and ownership.
 router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const { title, description, price, currency, type, image, quantity } = req.body;
-
   try {
     const item = await prismaClient.marketplaceItem.findUnique({ where: { id } });
-    if (!item) {
-      return res.status(404).json({ error: 'Item not found.' });
-    }
-    if (item.sellerId !== req.user.id) {
-      return res.status(403).json({ error: 'Forbidden: You do not own this item.' });
-    }
-
+    if (!item) return res.status(404).json({ error: 'Item not found.' });
+    if (item.sellerId !== req.user.id) return res.status(403).json({ error: 'Forbidden: You do not own this item.' });
     const updatedItem = await prismaClient.marketplaceItem.update({
       where: { id },
       data: {
-        title,
-        description,
+        title, description, currency, type, image,
         price: price ? Number(price) : undefined,
         quantity: quantity ? Number(quantity) : undefined,
-        currency,
-        type,
-        image,
-        status: 'PENDING', // Require re-approval after edit
+        status: 'PENDING',
       },
       include: { seller: true },
     });
-    
     res.json(updatedItem);
   } catch (error) {
     console.error(`Failed to update item ${id}:`, error);
@@ -112,28 +128,26 @@ router.put('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// SECURED: Deleting an item requires authentication and ownership or admin rights.
 router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
     const item = await prismaClient.marketplaceItem.findUnique({ where: { id } });
     if (!item) return res.status(404).json({ error: 'Item not found.' });
-    
-    const isAdmin = req.user.role === 'ADMIN' || req.user.role === 'SYSTEM_ADMIN_LIVE';
+    const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
     if (item.sellerId !== req.user.id && !isAdmin) {
-      return res.status(403).json({ error: 'Forbidden: You do not have permission to delete this item.' });
+      return res.status(403).json({ error: 'Forbidden' });
     }
-
-    // Add cleanup logic for orders if necessary in the future
+    if (item.image && !(item.image.startsWith('http'))) {
+        try { await storage.bucket(bucketName).file(item.image).delete(); } catch (error) {
+            console.error(`Failed to delete GCS object ${item.image}:`, error); 
+        }
+    }
     await prismaClient.marketplaceItem.delete({ where: { id } });
     res.status(204).send();
-
   } catch (error) {
     res.status(500).json({ error: 'Failed to delete item' });
   }
 });
-
-// --- Moderation Routes (Preserved) ---
 
 router.post('/:itemId/approve', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { itemId } = req.params;
@@ -146,15 +160,14 @@ router.post('/:itemId/approve', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN
     notificationService.sendMarketplaceItemApproved(item.seller, item);
     res.json(item);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to approve marketplace item' });
+    res.status(500).json({ error: 'Failed to approve item' });
   }
 });
 
 router.post('/:itemId/reject', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { itemId } = req.params;
   const { rejectionReason } = req.body;
-  if (!rejectionReason) return res.status(400).json({ error: 'A rejection reason is required.' });
-
+  if (!rejectionReason) return res.status(400).json({ error: 'Rejection reason required.' });
   try {
     const item = await prismaClient.marketplaceItem.update({
       where: { id: itemId },
@@ -164,33 +177,111 @@ router.post('/:itemId/reject', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_
     notificationService.sendMarketplaceItemRejected(item.seller, item, rejectionReason);
     res.json(item);
   } catch (error) {
-    res.status(500).json({ error: 'Failed to reject marketplace item' });
+    res.status(500).json({ error: 'Failed to reject item' });
   }
 });
 
-// --- ADDED: Order Management Routes ---
+router.post('/orders', requireAuth, async (req, res) => {
+  const { itemId, quantity } = req.body;
+  const buyerId = req.user.id;
 
-// Get all orders placed by the currently authenticated user (their purchases)
+  if (!itemId || !quantity || quantity <= 0) {
+    return res.status(400).json({ error: 'Item ID and a valid quantity are required.' });
+  }
+
+  try {
+    const result = await prismaClient.$transaction(async (prisma) => {
+      const item = await prisma.marketplaceItem.findUnique({
+        where: { id: itemId },
+        include: { seller: true } 
+      });
+
+      if (!item) throw new Error('Item not found.');
+      if (item.sellerId === buyerId) throw new Error('You cannot purchase your own item.');
+      if (item.status !== 'APPROVED') throw new Error('This item is not currently for sale.');
+      if (item.quantity < quantity) throw new Error('Not enough stock available.');
+
+      await prisma.marketplaceItem.update({
+        where: { id: itemId },
+        data: { quantity: { decrement: quantity } },
+      });
+
+      const totalAmount = item.price * quantity;
+
+      const order = await prisma.marketplaceOrder.create({
+        data: {
+          quantity,
+          priceAtPurchase: item.price,
+          status: 'PAYMENT_PENDING',
+          item: {
+            connect: { id: itemId }
+          },
+          buyer: {
+            connect: { id: buyerId }
+          },
+          transaction: {
+            create: {
+              amount: totalAmount,
+              currency: item.currency,
+              description: `Pending purchase of "${item.title}"`,
+              type: 'INCOME',
+              status: 'PENDING',
+              user: {
+                connect: { id: buyerId }
+              }
+            }
+          }
+        },
+        include: {
+          transaction: true
+        }
+      });
+      
+      return { order, transaction: order.transaction, item };
+    });
+    
+    if (result.item) {
+        const signedUrlItems = await generateSignedUrls([result.item]);
+        result.item.imageUrl = signedUrlItems[0].imageUrl;
+    }
+    
+    res.status(201).json(result);
+  } catch (error) {
+    console.error('Order creation failed:', error);
+    res.status(400).json({ error: error.message || 'Failed to create order.' });
+  }
+});
+
 router.get('/orders/my-purchases', requireAuth, async (req, res) => {
   try {
-    const orders = await prismaClient.marketplaceOrder.findMany({
+    let orders = await prismaClient.marketplaceOrder.findMany({
       where: { buyerId: req.user.id },
       include: { item: { include: { seller: { select: { name: true, id: true } } } }, transaction: true },
       orderBy: { createdAt: 'desc' },
     });
+    const items = orders.map(order => order.item).filter(Boolean);
+    const signedUrlItemMap = new Map((await generateSignedUrls(items)).map(item => [item.id, item]));
+    orders.forEach(order => {
+        if (order.item) order.item = signedUrlItemMap.get(order.item.id);
+    });
     res.json(orders);
   } catch (error) {
+    console.error(error);
     res.status(500).json({ error: 'Failed to fetch your purchases.' });
   }
 });
 
-// Get all orders for items sold by the currently authenticated user (their sales)
 router.get('/orders/my-sales', requireAuth, async (req, res) => {
   try {
-    const orders = await prismaClient.marketplaceOrder.findMany({
+    let orders = await prismaClient.marketplaceOrder.findMany({
       where: { item: { sellerId: req.user.id } },
       include: { item: true, buyer: { select: { name: true, id: true } }, transaction: true },
       orderBy: { createdAt: 'desc' },
+    });
+    const items = orders.map(order => order.item).filter(Boolean);
+    const signedUrlItemMap = new Map((await generateSignedUrls(items)).map(item => [item.id, item]));
+     orders.forEach(order => {
+        if (order.item) order.item = signedUrlItemMap.get(order.item.id);
     });
     res.json(orders);
   } catch (error) {
@@ -198,24 +289,20 @@ router.get('/orders/my-sales', requireAuth, async (req, res) => {
   }
 });
 
-// Get a single order by its ID, secured for buyer or seller
 router.get('/orders/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
-    const order = await prismaClient.marketplaceOrder.findUnique({
+    let order = await prismaClient.marketplaceOrder.findUnique({
       where: { id },
       include: { item: { include: { seller: true } }, buyer: true, transaction: true },
     });
-
-    if (!order) {
-      return res.status(404).json({ error: 'Order not found.' });
-    }
-
-    // Security check: only the buyer or the item's seller can view the order
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
     if (order.buyerId !== req.user.id && order.item.sellerId !== req.user.id) {
-      return res.status(403).json({ error: 'Forbidden: You do not have permission to view this order.' });
+      return res.status(403).json({ error: 'Forbidden' });
     }
-
+    if(order.item) {
+        [order.item] = await generateSignedUrls([order.item]);
+    }
     res.json(order);
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch order.' });

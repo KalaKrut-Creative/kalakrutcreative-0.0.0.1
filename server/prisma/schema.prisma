@@ -1,3 +1,4 @@
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
@@ -150,6 +151,22 @@ enum TicketStatus {
   CANCELLED
 }
 
+enum AirdropStatus {
+  PLANNED
+  ACTIVE
+  COMPLETED
+  ARCHIVED
+}
+
+enum AirdropEligibilityCriterion {
+  EARLY_ADOPTER
+  DAO_MEMBER
+  NFT_CREATOR
+  EVENT_ORGANIZER
+  BETA_TESTER
+  ADMIN_APPROVED
+}
+
 // ========= AUTH & CORE USER MODELS =========
 
 model Account {
@@ -230,8 +247,8 @@ model User {
   marketplaceOrders MarketplaceOrder[] @relation("BoughtOrders")
   forumThreads     ForumThread[]
   organizedEvents  Event[]           @relation("OrganizedEvents")
-  // SURGICAL ADDITION: Add relation to replies authored by user
   forumReplies     ForumReply[]
+  AirdropRecipient AirdropRecipient[]
 }
 
 model VerificationToken {
@@ -406,6 +423,7 @@ model Contract {
 
 model DAOProposal {
   id          String         @id @default(cuid())
+  proposalId  String?        @unique // SURGICAL ADDITION: On-chain ID of the proposal
   title       String
   description String         @db.Text
   status      ProposalStatus @default(PENDING)
@@ -619,7 +637,9 @@ model MarketplaceItem {
   type        String
   image       String?
   status      MarketplaceItemStatus   @default(PENDING)
-  quantity    Int      @default(1) 
+  quantity    Int      @default(1)
+  condition   String?
+  isAuction   Boolean  @default(false)
   
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -656,7 +676,6 @@ model ForumThread {
   replies    Int      @default(0)
   views      Int      @default(0)
   isPinned   Boolean  @default(false)
-  // SURGICAL ADDITION: Fields for moderation and edit tracking
   isLocked   Boolean  @default(false)
   isEdited   Boolean  @default(false)
   lastActive DateTime @default(now())
@@ -665,11 +684,9 @@ model ForumThread {
   author     User     @relation(fields: [authorId], references: [id])
   authorId   String
   
-  // SURGICAL ADDITION: Relation to the new ForumReply model
   forumReplies ForumReply[]
 }
 
-// SURGICAL ADDITION: The core model for forum replies/comments
 model ForumReply {
   id        String      @id @default(cuid())
   content   String      @db.Text
@@ -782,4 +799,29 @@ model LeadSyncJob {
   createdAt   DateTime @default(now())
 
   @@index([userId])
+}
+
+model Airdrop {
+  id              String             @id @default(cuid())
+  name            String             @unique
+  description     String?
+  status          AirdropStatus      @default(PLANNED)
+  totalAmount     Decimal
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  recipients      AirdropRecipient[]
+}
+
+model AirdropRecipient {
+  id                String                       @id @default(cuid())
+  airdrop           Airdrop                      @relation(fields: [airdropId], references: [id])
+  airdropId         String
+  user              User                         @relation(fields: [userId], references: [id])
+  userId            String
+  eligibilityCriterion AirdropEligibilityCriterion
+  amount            Decimal
+  claimedAt         DateTime?                    
+  transactionHash   String?                      
+
+  @@unique([airdropId, userId])
 }

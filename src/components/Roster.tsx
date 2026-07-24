@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { knowledgeGraph } from '@/services/knowledgeGraphService';
 import PaymentGateway from '@/components/PaymentGateway';
@@ -51,7 +50,6 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       }
     }
   }, [token, setToken]);
-
 
   const rosterMembers = knowledgeGraph.getRosterMembers();
 
@@ -396,7 +394,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
         />
       )}
 
-      {showUrgentBookingPayment && urgentBookingDetails && selectedMember &&(
+      {showUrgentBookingPayment && urgentBookingDetails && selectedMember && (
         <PaymentGateway
           amount={urgentBookingDetails.totalRate}
           currency={urgentBookingDetails.currency}

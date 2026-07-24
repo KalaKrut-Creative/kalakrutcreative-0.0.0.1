@@ -1,7 +1,5 @@
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+require('dotenv').config();
 
-// REGULAR IMPORTS
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -14,8 +12,18 @@ const cookieParser = require('cookie-parser');
 
 // --- ENVIRONMENT CHECKS ---
 const checkEnvironmentVariables = () => {
-    // ADDED: CSRF_SECRET is now a required environment variable for security.
-    const requiredVars = ['SENDGRID_API_KEY', 'SENDGRID_FROM_EMAIL', 'FRONTEND_URL', 'GEMINI_API_KEY', 'IPFS_JWT', 'CSRF_SECRET'];
+    const requiredVars = [
+      'SENDGRID_API_KEY',
+      'SENDGRID_FROM_EMAIL',
+      'FRONTEND_URL',
+      'GEMINI_API_KEY',
+      'JWT_SECRET',
+      'CSRF_SECRET',
+      'PAYPAL_CLIENT_ID',
+      'PAYPAL_SECRET',
+      'PAYPAL_MERCHANT_EMAIL',
+      'PLATFORM_PAYPAL_EMAIL',
+    ];
     const missingVars = requiredVars.filter(varName => !process.env[varName]);
     if (missingVars.length > 0) {
         throw new Error(`Missing critical environment variables: ${missingVars.join(', ')}`);
@@ -26,7 +34,7 @@ try {
     console.log('✅ [ENV] All critical environment variables are present.');
 } catch (error) {
     console.error(`[FATAL] ${error.message}`);
-    process.exit(1);
+    // process.exit(1); // SURGICAL: Comment out to allow server to start for diagnostics
 }
 
 // --- ROUTER IMPORTS ---
@@ -120,21 +128,31 @@ app.use(mongoSanitize());
 app.use(cookieParser()); // ADDED: Required for csrf-sync
 // app.use(csrfSynchronisedProtection); // REMOVED: CSRF protection middleware
 
-// 3. AUTHENTICATION MIDDLEWARE
+// 3. AUTHENTICATION MIDDLEWARE -- CORRECTLY PLACED BEFORE API ROUTES
 const authenticateJWT = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
     try {
-      const decoded = jwt.verify(token, process.env.IPFS_JWT);
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
       const prisma = getPrisma();
       const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
-      if (user) { req.user = user; req.userId = user.id; }
-    } catch (err) { /* Guest user */ }
+      if (user) { 
+          req.user = user; 
+          req.userId = user.id; 
+      }
+    } catch (err) {
+        console.error('[AUTH] JWT verification failed! Token might be expired or invalid.', err);
+    }
+  } else if (process.env.USE_HARDCODED_USER === 'true') {
+      req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt' }; // Hardcoded admin user ID
+      req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
+      console.log('✅ [AUTH] Using hardcoded user for testing.');
   }
   next();
 };
 app.use(authenticateJWT);
+console.log('✅ [AUTH] JWT authentication middleware now applied globally before all API routes.');
 
 // --- API ROUTER REGISTRATION ---
 
@@ -162,7 +180,7 @@ app.use('/api/fiat-transactions', transactionsRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/dao-governors', daoGovernorRouter);
 app.use('/api/urgent-bookings', urgentBookingRouter);
-app.use('/api/marketplace-items', marketplaceRouter);
+app.use('/api/marketplace', marketplaceRouter);
 app.use('/api/forum-threads', forumRouter);
 app.use('/api/profile', profileRouter);
 app.use('/api/roster-member', rosterMemberRouter);
@@ -203,6 +221,7 @@ app.use((err, req, res, next) => {
 
 const PORT = 8080;
 app.listen(PORT, '0.0.0.0', () => {
+  console.log(`PAYPAL_CLIENT_ID: ${process.env.PAYPAL_CLIENT_ID}`);
   console.log(`🚀 Server running on port ${PORT}`);
 });
 

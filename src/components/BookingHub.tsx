@@ -35,6 +35,7 @@ import {
 import ContractEditor from './ContractEditor';
 import { useToast } from '../contexts/ToastContext';
 import { API_BASE_URL } from '../config';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface BookingHubProps {
   onBlockUser: () => void;
@@ -68,6 +69,7 @@ const MOCK_PROPOSALS: CollabProposal[] = [
 
 const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, currentUserId }) => {
   const { notify } = useToast();
+  const { token } = useAuth();
   const [activeTab, setActiveTab] = useState<'create' | 'manage'>('manage');
   const [isGenerating, setIsGenerating] = useState(false);
   const [description, setDescription] = useState('');
@@ -242,6 +244,10 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
   };
 
   const handleFundEscrow = (proposal: CollabProposal) => {
+    if (!token) {
+      notify('Please log in before funding a proposal.', 'error');
+      return;
+    }
     setProposalToFund(proposal);
     setShowPayment(true);
   };
@@ -767,6 +773,8 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
             setShowPayment(false);
             setProposalToFund(null);
           }}
+          token={token}
+		  userId={currentUserId}
         />
       )}
 

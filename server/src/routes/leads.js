@@ -4,26 +4,14 @@ const { getPrisma } = require('../db.js');
 const router = Router();
 const prisma = getPrisma();
 
-// DEFINITIVE FIX: Use the correct, existing Admin User ID.
-const getUserId = (req) => {
-  return 'cmq26fmzn0000wux8lbxq1xf6';
-};
-
-// Middleware to check for authenticated user
 const ensureAuthenticated = (req, res, next) => {
-  const userId = getUserId(req);
-  if (!userId) {
-    return res.status(401).json({ message: 'Unauthorized: You must be logged in to perform this action.' });
+  if (!req.user || !req.user.id) {
+    return res.status(401).json({ message: 'Unauthorized: You must be logged in to perform this action. A valid user session is required.' });
   }
-  // Attach userId to the request for subsequent handlers
-  req.userId = userId;
+  req.userId = req.user.id;
   next();
 };
 
-/**
- * GET /api/leads
- * Fetches leads for the authenticated user.
- */
 router.get('/', ensureAuthenticated, async (req, res) => {
   try {
     const leads = await prisma.lead.findMany({
@@ -37,14 +25,9 @@ router.get('/', ensureAuthenticated, async (req, res) => {
   }
 });
 
-/**
- * POST /api/leads
- * Creates a new lead (or batch of leads) for the authenticated user.
- */
 router.post('/', ensureAuthenticated, async (req, res) => {
   const { prompt, results } = req.body;
 
-  // Route to the correct handler based on the payload
   if (prompt && Array.isArray(results)) {
     return saveAiSearchResult(req, res, req.userId, prompt, results);
   } else {
@@ -52,9 +35,6 @@ router.post('/', ensureAuthenticated, async (req, res) => {
   }
 });
 
-/**
- * Handles single lead creation. Now requires a valid userId.
- */
 async function saveSingleLead(req, res, userId, leadData) {
   const { name, bio, status, email, phone, website, source, query } = leadData;
 
@@ -73,7 +53,7 @@ async function saveSingleLead(req, res, userId, leadData) {
         website: website || null,
         source: source || 'MANUAL',
         query: query || null,
-        results: [], // Correctly initialize the results array
+        results: {},
         owner: { 
           connect: { id: userId } 
         }
@@ -82,16 +62,13 @@ async function saveSingleLead(req, res, userId, leadData) {
     res.status(201).json(newLead);
   } catch (error) {
     if (error.code === 'P2002') {
-      return res.status(409).json({ message: `A lead with the name "${name}" already exists.` });
+      return res.status(409).json({ message: `A lead with the name "${name}" already exists for this user.` });
     }
     console.error('[Leads Route] Failed to create lead:', error);
     res.status(500).json({ message: 'Failed to create lead', error: error.message });
   }
 }
 
-/**
- * Handles batch creation of AI-generated leads. Now requires a valid userId.
- */
 async function saveAiSearchResult(req, res, userId, prompt, results) {
   try {
     const transaction = await prisma.$transaction(async (tx) => {
@@ -115,7 +92,7 @@ async function saveAiSearchResult(req, res, userId, prompt, results) {
             status: 'NEW',
             source: 'AI_GENERATED',
             query: prompt,
-            results: [],
+            results: {},
             owner: { 
               connect: { id: userId } 
             }
@@ -137,10 +114,6 @@ async function saveAiSearchResult(req, res, userId, prompt, results) {
   }
 }
 
-/**
- * PUT /api/leads/:id
- * Updates a lead owned by the authenticated user.
- */
 router.put('/:id', ensureAuthenticated, async (req, res) => {
   const { id } = req.params;
   const { name, bio, status, email, phone, website } = req.body;
@@ -165,17 +138,13 @@ router.put('/:id', ensureAuthenticated, async (req, res) => {
 
   } catch (error) {
     if (error.code === 'P2002') {
-      return res.status(409).json({ message: `A lead with the name "${name}" already exists.` });
+      return res.status(409).json({ message: `A lead with the name "${name}" already exists for this user.` });
     }
     console.error(`[Leads Route] Failed to update lead ${id}:`, error);
     res.status(500).json({ message: 'Failed to update lead', error: error.message });
   }
 });
 
-/**
- * DELETE /api/leads/:id
- * Deletes a lead owned by the authenticated user.
- */
 router.delete('/:id', ensureAuthenticated, async (req, res) => {
   const { id } = req.params;
 

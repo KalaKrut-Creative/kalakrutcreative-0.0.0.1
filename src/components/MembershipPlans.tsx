@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import PaymentGateway from '../components/PaymentGateway';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 const PLANS: SubscriptionPlan[] = [
   {
@@ -70,16 +71,35 @@ interface MembershipPlansProps {
   currentUser: User;
 }
 
-const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
+const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser: initialCurrentUser }) => {
   const { notify } = useToast();
+  const { currentUser, token } = useAuth();
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(
     null
   );
   const [showDaoPayment, setShowDaoPayment] = useState(false);
 
+  const finalCurrentUser = currentUser || initialCurrentUser;
+
   // Check Eligibility
-  const isDaoEligible = currentUser.level >= DAO_MIN_LEVEL;
-  const xpProgress = Math.min(100, (currentUser.level / DAO_MIN_LEVEL) * 100);
+  const isDaoEligible = finalCurrentUser.level >= DAO_MIN_LEVEL;
+  const xpProgress = Math.min(100, (finalCurrentUser.level / DAO_MIN_LEVEL) * 100);
+
+  const handlePlanSelection = (plan: SubscriptionPlan) => {
+    if (!token) {
+      notify('Please log in before upgrading your plan.', 'error');
+      return;
+    }
+    setSelectedPlan(plan);
+  };
+
+  const handleDaoPayment = () => {
+    if (!token) {
+      notify('Please log in before joining the DAO.', 'error');
+      return;
+    }
+    setShowDaoPayment(true);
+  };
 
   return (
     <div className="space-y-12 animate-in fade-in pb-10">
@@ -174,7 +194,7 @@ const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
               </div>
 
               <button
-                onClick={() => setSelectedPlan(plan)}
+                onClick={() => handlePlanSelection(plan)}
                 disabled={plan.id === 'free'}
                 className={`w-full py-3 rounded-xl font-bold transition-all ${
                   plan.id === 'free'
@@ -229,7 +249,7 @@ const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
                   </p>
                   <div className="space-y-1">
                     <div className="flex justify-between text-xs text-kala-500">
-                      <span>Current: Lvl {currentUser.level}</span>
+                      <span>Current: Lvl {finalCurrentUser.level}</span>
                       <span>Target: Lvl {DAO_MIN_LEVEL}</span>
                     </div>
                     <div className="w-full h-2 bg-kala-800 rounded-full overflow-hidden">
@@ -247,7 +267,7 @@ const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
                   </div>
                   <p className="text-sm text-kala-300">
                     Congratulations! Your contributions (Level{' '}
-                    {currentUser.level}) have qualified you for full governance
+                    {finalCurrentUser.level}) have qualified you for full governance
                     rights.
                   </p>
                   <ul className="text-sm text-kala-400 space-y-1 mt-2 grid grid-cols-1 md:grid-cols-2">
@@ -282,7 +302,7 @@ const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
               </div>
 
               <button
-                onClick={() => setShowDaoPayment(true)}
+                onClick={handleDaoPayment}
                 disabled={!isDaoEligible}
                 className={`w-full py-3 rounded-xl font-bold transition-all flex items-center justify-center gap-2 ${
                   isDaoEligible
@@ -359,6 +379,8 @@ const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
             setSelectedPlan(null);
           }}
           onCancel={() => setSelectedPlan(null)}
+          userId={finalCurrentUser?.id}
+          token={token}
         />
       )}
 
@@ -376,6 +398,8 @@ const MembershipPlans: React.FC<MembershipPlansProps> = ({ currentUser }) => {
             setShowDaoPayment(false);
           }}
           onCancel={() => setShowDaoPayment(false)}
+		  userId={finalCurrentUser?.id}
+          token={token}
         />
       )}
     </div>

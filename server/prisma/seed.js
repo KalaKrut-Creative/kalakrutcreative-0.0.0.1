@@ -1,4 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
+const { PrismaClient, MarketplaceItemStatus } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 async function main() {
@@ -550,17 +550,91 @@ async function main() {
 
     // Create a test user
     console.log("Creating a test user...");
-    await prisma.user.upsert({
+    const adminUser = await prisma.user.upsert({
         where: { email: 'kalakrutconceptminers@gmail.com' },
-        update: {},
+        update: {
+          avatar: 'https://i.pravatar.cc/50?u=seller4'
+        },
         create: {
             email: 'kalakrutconceptminers@gmail.com',
             name: 'KalaKrut Concept Miners',
             status: 'ACTIVE',
-            role: 'ADMIN'
+            role: 'ADMIN',
+            avatar: 'https://i.pravatar.cc/50?u=seller4'
         },
     });
     console.log("Test user created.");
+
+    const marketplaceItems = [
+      {
+        id: 'clg1x1fma0000wucg3j3q7b1z',
+        title: 'Cyberpunk Guitar (Limited Ed.)',
+        description: 'A one-of-a-kind, custom-built guitar with neon inlays and a built-in pre-amp. Only 10 were ever made.',
+        price: 800,
+        currency: 'USDC',
+        type: 'Instrument',
+        image: 'https://placehold.co/800x600/1e1e1e/ffffff/png?text=Cyberpunk+Guitar',
+        status: MarketplaceItemStatus.APPROVED,
+        quantity: 1,
+        condition: 'New',
+        isAuction: false,
+      },
+      {
+        id: 'clg1x2h9d0001wucg3j3q7b2a',
+        title: 'KalaKrut Founders NFT #42',
+        description: 'A rare NFT from the genesis collection. Holder benefits include governance rights and a share of platform fees.',
+        price: 10,
+        currency: 'ETH',
+        type: 'NFT',
+        image: 'https://placehold.co/800x600/1e1e1e/ffffff/png?text=Founders+NFT+%2342',
+        status: MarketplaceItemStatus.APPROVED,
+        quantity: 1,
+        condition: 'Digital',
+        isAuction: true,
+      },
+      {
+        id: 'clg1x3k2c0002wucg3j3q7b3b',
+        title: 'Signed "Chromatic Dreams" Vinyl',
+        description: 'Limited edition vinyl record of the album "Chromatic Dreams" by The Virtualists, signed by the full band.',
+        price: 95,
+        currency: 'USD',
+        type: 'Physical Art',
+        image: 'https://placehold.co/800x600/1e1e1e/ffffff/png?text=Signed+Vinyl',
+        status: MarketplaceItemStatus.APPROVED,
+        quantity: 25,
+        condition: 'New',
+        isAuction: false,
+      },
+      {
+        id: 'clg1x4m5d0003wucg3j3q7b4c',
+        title: 'Backstage Pass: SYNTHETICA Live',
+        description: 'Exclusive backstage pass for the SYNTHETICA concert. Meet the artists and get a behind-the-scenes look.',
+        price: 1.2,
+        currency: 'ETH',
+        type: 'Ticket',
+        image: 'https://placehold.co/800x600/1e1e1e/ffffff/png?text=Backstage+Pass',
+        status: MarketplaceItemStatus.SOLD,
+        quantity: 0,
+        condition: 'Digital',
+        isAuction: false,
+      },
+    ];
+
+    console.log('Seeding marketplace items...');
+    for (const item of marketplaceItems) {
+      await prisma.marketplaceItem.upsert({
+        where: { id: item.id },
+        update: {
+            ...item,
+            sellerId: adminUser.id,
+        },
+        create: {
+            ...item,
+            sellerId: adminUser.id,
+        },
+      });
+      console.log(`Upserted item: ${item.title}`);
+    }
 
     console.log('Seeding process finished.');
 }

@@ -36,7 +36,7 @@ const safeStorage = createSafeStorage();
 interface AuthContextType {
   currentUser: RosterMember | null;
   token: string | null;
-  setToken: (token: string | null) => void; // ADDED: Expose setToken
+  setToken: (token: string | null) => void;
   loading: boolean;
   walletConnecting: boolean;
   isNewWeb3User: boolean;
@@ -67,21 +67,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const { notify } = useToast();
   const { findUserByEmail, addUser } = useData();
 
-  useEffect(() => {
-    try {
-      const storedUser = safeStorage.getItem('kk_currentUser');
-      const storedToken = safeStorage.getItem('kk_token');
-      if (storedUser && storedToken) {
-        const user: RosterMember = JSON.parse(storedUser);
-        setCurrentUser(user);
-        setToken(storedToken);
-        loggingService.log('Restored user and token from storage', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   const handleSetToken = useCallback((newToken: string | null) => {
     setToken(newToken);
     if (newToken) {
@@ -89,6 +74,33 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } else {
       safeStorage.removeItem('kk_token');
     }
+  }, []);
+
+  // This hook runs ONCE on app load to restore the user session.
+  useEffect(() => {
+    setLoading(true);
+    try {
+      const storedToken = safeStorage.getItem('kk_token');
+      const storedUser = safeStorage.getItem('kk_currentUser');
+
+      if (storedUser && storedToken) {
+        const user: RosterMember = JSON.parse(storedUser);
+        setCurrentUser(user);
+        // Use handleSetToken to ensure state and localStorage are in sync.
+        // This is the single source of truth for setting the token.
+        handleSetToken(storedToken);
+        loggingService.log('Restored user session from storage', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
+      }
+    } catch (error) {
+      loggingService.log('Could not restore session, clearing storage.', LogLevel.WARN, LogCategory.AUTH, { error });
+      // If storage is corrupted or fails, ensure a clean state.
+      handleSetToken(null);
+      setCurrentUser(null);
+      safeStorage.removeItem('kk_currentUser');
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const connectWallet = useCallback(async (walletAddress: string): Promise<RosterMember | null> => {
@@ -221,7 +233,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const value = { 
     currentUser, 
     token,
-    setToken: handleSetToken, // ADDED: Expose the wrapped setter
+    setToken: handleSetToken,
     loading,
     walletConnecting,
     login, 

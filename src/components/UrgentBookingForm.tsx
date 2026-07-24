@@ -4,6 +4,7 @@ import { X, DollarSign, Zap } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { Milestone, UrgentBookingRequestDetails } from '../types';
 import PaymentGateway from './PaymentGateway';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface UrgentBookingFormProps {
   artistName: string;
@@ -19,6 +20,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
   currentUserId,
 }) => {
   const { notify } = useToast();
+  const { token } = useAuth();
   const [eventName, setEventName] = useState('');
   const [daysUntilEvent, setDaysUntilEvent] = useState('3');
   const [totalRate, setTotalRate] = useState('');
@@ -70,6 +72,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({
         onSuccess={handlePaymentSuccess}
         onCancel={() => setShowPayment(false)}
         userId={currentUserId}
+        token={token}
       />
     );
   }

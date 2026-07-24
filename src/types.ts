@@ -1,3 +1,4 @@
+
 import { LogLevel, LogCategory } from './types/logs';
 import { FC } from 'react';
 
@@ -528,7 +529,8 @@ export interface MarketplaceItem {
   price: number;
   currency: 'ETH' | 'USD' | 'KALA' | 'USDC' | 'EUR' | 'MATIC' | 'INR';
   type: 'NFT' | 'Physical Art' | 'Ticket' | 'Instrument' | 'Equipment';
-  image?: string;
+  image?: string; // This will now store the GCS object name
+  imageUrl?: string; // This will store the temporary signed URL for display
   status: MarketplaceItemStatus;
   quantity: number;
   sellerId: string;

@@ -13,6 +13,8 @@ interface PaymentGatewayProps {
   onCancel: () => void;
   userId?: string;
   token?: string;
+  marketplaceItemId?: string;
+  quantity?: number;
 }
 
 const MOCK_RATES: Record<string, number> = {
@@ -30,6 +32,8 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   onCancel,
   userId,
   token,
+  marketplaceItemId,
+  quantity,
 }) => {
   const [method, setMethod] = useState<'crypto' | 'fiat'>('fiat');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -160,6 +164,8 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
                       description={itemDescription}
                       userId={userId}
                       token={token}
+                      marketplaceItemId={marketplaceItemId}
+                      quantity={quantity}
                       onSuccess={() => { setCheckoutError(null); onSuccess('fiat'); }}
                       onError={handleFiatError}
                   />

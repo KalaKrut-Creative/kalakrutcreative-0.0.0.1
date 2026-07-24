@@ -30,7 +30,7 @@ const createDefaultUser = (email, name, githubId, avatarUrl) => {
 const signAndReturnUser = (user, res, message) => {
     const token = jwt.sign(
         { userId: user.id, email: user.email, role: user.role },
-        process.env.IPFS_JWT, 
+        process.env.JWT_SECRET, // CORRECTED: Use the standard JWT secret for signing
         { expiresIn: '24h' }
     );
     const { password, ...userWithoutPassword } = user;

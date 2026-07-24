@@ -121,4 +121,29 @@ router.delete('/:id', requireAuth, async (req, res) => {
   }
 });
 
+// -- Fractionalization Endpoint (Placeholder) --
+// This endpoint is reserved for the future implementation of NFT fractionalization.
+// WARNING: The current fractionalization contract and logic are a prototype and
+// have been disabled pending a full security audit and legal review, as per
+// the "Comprehensive Portal Features Status" report. Do not enable without clearance.
+router.post('/:id/fractionalize', requireAuth, async (req, res) => {
+    const { id } = req.params;
+    
+    // 1. Verify NFT ownership
+    const nftToFractionalize = await prismaClient.nFT.findUnique({ where: { id } });
+    if (!nftToFractionalize) {
+        return res.status(404).json({ error: 'NFT not found' });
+    }
+    if (nftToFractionalize.ownerId !== req.user.id) {
+        return res.status(403).json({ error: 'Forbidden: You do not own this NFT.' });
+    }
+
+    // 2. Return 'Not Implemented' status
+    // This prevents the execution of the unaudited prototype code.
+    return res.status(501).json({
+        message: 'Feature Not Implemented: NFT fractionalization is under development.',
+        details: 'This feature is pending a mandatory security audit and legal review before activation. Please contact the system administrator for more information.'
+    });
+});
+
 module.exports = router;

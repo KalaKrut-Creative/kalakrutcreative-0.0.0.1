@@ -103,7 +103,6 @@ const notificationService = {
         }, user.id);
     },
 
-    // ... (rest of the original service functions) ...
     sendProposalApproved(user, proposal) {
         return sendTemplatedEmail(user.email, 'PROPOSAL_APPROVED', {
             name: user.name,
@@ -211,6 +210,8 @@ const notificationService = {
         }, user.id);
     },
 
+    // --- Marketplace Listing Notifications ---
+
     sendMarketplaceItemSubmitted(seller, item) {
         return sendTemplatedEmail(seller.email, 'MARKETPLACE_ITEM_SUBMITTED', {
             sellerName: seller.name,
@@ -241,6 +242,30 @@ const notificationService = {
             rejectionReason: rejectionReason,
         }, seller.id);
     },
+
+    // --- Marketplace Purchase Notifications (NEW) ---
+
+    sendMarketplacePurchaseToBuyer(buyer, seller, order) {
+        return sendTemplatedEmail(buyer.email, 'MARKETPLACE_PURCHASE_BUYER', {
+            buyerName: buyer.name,
+            itemName: order.item.title,
+            itemPrice: `${order.priceAtPurchase} ${order.item.currency}`,
+            sellerName: seller.name,
+            sellerEmail: seller.email,
+        }, buyer.id);
+    },
+
+    sendMarketplaceSaleToSeller(seller, buyer, order) {
+        return sendTemplatedEmail(seller.email, 'MARKETPLACE_SALE_SELLER', {
+            sellerName: seller.name,
+            itemName: order.item.title,
+            itemPrice: `${order.priceAtPurchase} ${order.item.currency}`,
+            buyerName: buyer.name,
+            buyerEmail: buyer.email,
+        }, seller.id);
+    },
+
+    // --- Other Notifications ---
 
     sendEventCreated(user, event) {
         return sendTemplatedEmail(user.email, 'EVENT_CREATED', {
