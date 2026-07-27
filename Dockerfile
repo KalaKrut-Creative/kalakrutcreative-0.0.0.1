@@ -2,26 +2,19 @@
 FROM node:22-slim
 
 # Set working directory
-WORKDIR /app
+WORKDIR /app/server
 
 # Install OpenSSL for Prisma
 RUN apt-get update && apt-get install -y openssl
 
-# Copy root package files and install dependencies
-COPY package*.json ./
+# Copy all server files and package manifests first
+# This ensures the postinstall script can find the prisma schema
+COPY server/package*.json ./
+COPY server/ ./ 
+COPY run.sh ./
+
+# Now run npm install, which will trigger the postinstall script
 RUN npm install --legacy-peer-deps
-
-# Copy the entire server directory
-COPY server/ ./server/
-
-# Set server directory as working directory from now on
-WORKDIR /app/server
-
-# Install server dependencies
-RUN npm install --legacy-peer-deps
-
-# Copy the run script
-COPY run.sh .
 
 # Make the run script executable
 RUN chmod +x run.sh
@@ -32,5 +25,5 @@ ENV NODE_ENV=production
 # Expose the port
 EXPOSE 8080
 
-# Generate client and then start the server dynamically
+# Run container startup script
 CMD ["./run.sh"]

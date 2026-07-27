@@ -116,5 +116,4 @@ images:
   - 'us-east4-docker.pkg.dev/$PROJECT_ID/kalakrut-containers/kalakrut-server:latest'
 
 options:
-  logging: CLOUD_LOGGING_ONLY
   machineType: 'E2_HIGHCPU_8'

@@ -190,7 +190,7 @@ app.use('/api/ai', aiRouter);
 app.use('/api/notifications', notificationRouter);
 
 // --- HEALTH CHECK ---
-app.get('/healthz', (req, res) => res.status(200).json({ status: 'ok' }));
+app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 
 // --- ERROR HANDLING ---
 // app.use((err, req, res, next) => {
@@ -219,10 +219,10 @@ app.use((err, req, res, next) => {
 });
 // +++ END DIAGNOSTIC ERROR HANDLER +++
 
-const PORT = 8080;
+const PORT = process.env.PORT || 8080;
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`PAYPAL_CLIENT_ID: ${process.env.PAYPAL_CLIENT_ID}`);
-  console.log(`🚀 Server running on port ${PORT}`);
+  console.log(`🚀 Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
 });
 
 module.exports = app;

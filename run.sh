@@ -6,4 +6,4 @@ set -e
 npx prisma generate --schema=./prisma/schema.prisma
 
 # Start the Node.js server
-exec npm start
+exec node src/index.js

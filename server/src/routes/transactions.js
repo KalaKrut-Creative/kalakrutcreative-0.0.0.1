@@ -1,4 +1,4 @@
-require('dotenv').config(); // DEFINITIVE FIX: Load the server-specific .env file.
+require('dotenv').config();
 const express = require('express');
 const { PrismaClient, TransactionType, TicketStatus, MarketplaceItemStatus, OrderStatus } = require('@prisma/client');
 const notificationService = require('../services/notificationService.js');
@@ -10,18 +10,15 @@ const router = express.Router();
 const prismaClient = new PrismaClient();
 const PLATFORM_FEE_PERCENT = 5;
 
-// This middleware ensures that if no user is authenticated (e.g., in a service-to-service call
-// or a flow where JWT is not passed), a hardcoded fallback user is applied.
 const ensureFallbackUser = (req, res, next) => {
     if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
-        req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt' }; // Hardcoded fallback user ID
+        req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt' }; 
         req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
         console.log('[AUTH_FIX] Applied hardcoded fallback user to transaction route.');
     }
     next();
 };
 
-// --- HELPER FUNCTIONS ---
 const getPlatformSettlementDetails = () => ({
   walletAddress: process.env.PLATFORM_WALLET_ADDRESS || 'PLATFORM_WALLET_ADDRESS_PLACEHOLDER',
   bankAccountName: process.env.PLATFORM_BANK_ACCOUNT_NAME || 'PLATFORM_BANK_ACCOUNT_NAME_PLACEHOLDER',
@@ -266,7 +263,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     const purchaseUnit = captureData?.purchase_units?.[0];
     const capture = purchaseUnit?.payments?.captures?.[0];
     const customData = JSON.parse(purchaseUnit.custom_id);
-    const { userId, eventId, quantity, marketplaceItemId } = customData;
+    const { userId, eventId, quantity, marketplaceItemId, platformFeePercent } = customData;
 
     if (userId && req.user.id !== userId) {
         return res.status(403).json({ error: 'Forbidden. You are not authorized to capture this order.' });
@@ -274,7 +271,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     
     const amountValue = parseFloat(capture?.amount?.value || 0);
     const currency = capture?.amount?.currency_code || 'USD';
-    const platformFee = (amountValue * PLATFORM_FEE_PERCENT) / 100;
+    const calculatedPlatformFee = (amountValue * (platformFeePercent || 0)) / 100;
 
     const result = await prismaClient.$transaction(async (prisma) => {
       let tickets = [];
@@ -299,7 +296,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
           type: TransactionType.INCOME,
           status: 'COMPLETED',
           referenceId: capture?.id || orderId,
-          notes: `Platform fee ${PLATFORM_FEE_PERCENT}% = ${platformFee.toFixed(2)} ${currency}.`,
+          notes: `Platform fee ${platformFeePercent || 0}% = ${calculatedPlatformFee.toFixed(2)} ${currency}.`,
           userId: userId,
           marketplaceOrderId: marketplaceOrder ? marketplaceOrder.id : null,
         },
@@ -320,14 +317,28 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
       return { transaction: savedTx, tickets, marketplaceOrder, seller };
     });
 
-    if (result.marketplaceOrder && result.seller) {
-        await notificationService.sendMarketplacePurchaseToBuyer(buyer, result.seller, result.marketplaceOrder);
-        await notificationService.sendMarketplaceSaleToSeller(result.seller, buyer, result.marketplaceOrder);
-    } else if (buyer && buyer.email) {
-        await sendEmail(buyer.email, 'Your Transaction was Successful', `Hello ${buyer.name}, your transaction of ${result.transaction.amount} ${result.transaction.currency} for \"${result.transaction.description}\" was successful.`);
+    try {
+        if (result.marketplaceOrder && result.seller) {
+            await notificationService.sendMarketplacePurchaseToBuyer(buyer, result.seller, result.marketplaceOrder);
+            await notificationService.sendMarketplaceSaleToSeller(result.seller, buyer, result.marketplaceOrder);
+        } else if (buyer && buyer.email) {
+            await sendEmail(buyer.email, 'Your Transaction was Successful', `Hello ${buyer.name}, your transaction of ${result.transaction.amount} ${result.transaction.currency} for \"${result.transaction.description}\" was successful.`);
+        }
+    } catch (notificationError) {
+        console.error('PayPal capture-order: Notification failed after successful transaction:', notificationError);
     }
 
-    return res.status(200).json({ success: true, transaction: result.transaction, tickets: result.tickets, marketplaceOrder: result.marketplaceOrder });
+    // DEFINITIVE FIX: Manually construct a plain JS object for the response to prevent serialization errors with complex Prisma objects.
+    const plainTransaction = { ...result.transaction };
+    const plainTickets = result.tickets.map(t => ({ ...t }));
+    const plainMarketplaceOrder = result.marketplaceOrder
+      ? {
+          ...result.marketplaceOrder,
+          item: { ...result.marketplaceOrder.item },
+        }
+      : null;
+
+    return res.status(200).json({ success: true, transaction: plainTransaction, tickets: plainTickets, marketplaceOrder: plainMarketplaceOrder });
 
   } catch (error) {
     if (error.message === 'InsufficientTickets' || error.message === 'InsufficientQuantity' || error.message === 'ItemNotForSale') {
@@ -335,8 +346,12 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     }
     console.error('PayPal capture-order error:', error);
 
-    if (buyer && buyer.email) {
-        await sendEmail(buyer.email, 'Your Transaction Failed', `Hello ${buyer.name}, we\'re sorry, but your recent transaction for \"${description}\" could not be completed.`);
+    try {
+        if (buyer && buyer.email) {
+            await sendEmail(buyer.email, 'Your Transaction Failed', `Hello ${buyer.name}, we\'re sorry, but your recent transaction for \"${description}\" could not be completed.`);
+        }
+    } catch (errorEmail) {
+        console.error('Failed to send transaction failure email:', errorEmail);
     }
     
     return res.status(500).json({ error: error.message || 'Internal server error during order capture.' });
