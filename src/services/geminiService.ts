@@ -1,21 +1,23 @@
 import { API_BASE_URL } from '../config';
 
-export const runAIGeneration = async (prompt: string): Promise<string> => {
+export const runAIGeneration = async (prompt: string, token: string | null): Promise<string> => {
+  if (!token) {
+    const errorMessage = 'Authentication token is missing. Cannot call AI service.';
+    console.error(`💥 [AI Service] Fatal error: ${errorMessage}`);
+    throw new Error(errorMessage);
+  }
+
   try {
     console.log('🚀 [AI Service] Starting AI generation request...');
     
-    // COMBINING YOUR CODE WITH THE AUTHENTICATION FIX
-    const token = localStorage.getItem('authToken');
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
     };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
 
     const response = await fetch(`${API_BASE_URL}/api/ai/generate`, {
       method: 'POST',
-      headers: headers, // Using headers with the auth token
+      headers: headers,
       body: JSON.stringify({ prompt }),
     });
 
@@ -27,9 +29,8 @@ export const runAIGeneration = async (prompt: string): Promise<string> => {
 
     if (!response.ok) {
       console.error('❌ [AI Service] HTTP Error:', response.status);
-      const errorText = await response.text(); // Read the body ONCE as text
+      const errorText = await response.text();
 
-      // Try to parse the error text as JSON
       try {
         const errorData = JSON.parse(errorText);
         console.error('🔴 [AI Service] Backend error response (from JSON):', errorData);
@@ -37,7 +38,6 @@ export const runAIGeneration = async (prompt: string): Promise<string> => {
         const details = errorData.details ? ` - ${errorData.details}` : '';
         throw new Error(`${errorMsg}${details}`);
       } catch (jsonParseErr) {
-        // If JSON parsing fails, it means the error response was not JSON. Use the raw text.
         console.error('🔴 [AI Service] Backend error response (raw text):', errorText);
         throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
       }

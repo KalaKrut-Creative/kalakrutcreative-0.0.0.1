@@ -63,6 +63,7 @@ const walletRouter = require('./routes/wallet.js');
 const venuesRouter = require('./routes/venues.js');
 const aiRouter = require('./routes/ai.js');
 const notificationRouter = require('./routes/notifications.js');
+const supportRouter = require('./routes/support.js');
 
 const app = express();
 
@@ -109,7 +110,7 @@ const corsOptions = {
     }
   },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token'], // ADDED: Allow the CSRF token header
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token', 'X-API-Key'],
   credentials: true,
   optionsSuccessStatus: 204
 };
@@ -121,7 +122,16 @@ console.log('✅ [CORS] Final, environment-aware CORS policy applied.');
 app.set('trust proxy', 1);
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 500, standardHeaders: true, legacyHeaders: false });
 app.use(limiter);
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        "frame-ancestors": ["'self'", "https://www.paypal.com"],
+      },
+    },
+  })
+);
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(mongoSanitize());
@@ -131,26 +141,59 @@ app.use(cookieParser()); // ADDED: Required for csrf-sync
 // 3. AUTHENTICATION MIDDLEWARE -- CORRECTLY PLACED BEFORE API ROUTES
 const authenticateJWT = async (req, res, next) => {
   const authHeader = req.headers.authorization;
+  req.user = null; // Always reset user
+
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      const prisma = getPrisma();
-      const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
-      if (user) { 
-          req.user = user; 
-          req.userId = user.id; 
+      
+      // STANDARDIZED: Only check for 'userId'
+      if (decoded.userId) { 
+          const prisma = getPrisma();
+          const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+          if (user) {
+              req.user = user; 
+              req.userId = user.id; 
+          }
       }
     } catch (err) {
         console.error('[AUTH] JWT verification failed! Token might be expired or invalid.', err);
     }
-  } else if (process.env.USE_HARDCODED_USER === 'true') {
-      req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt' }; // Hardcoded admin user ID
-      req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
-      console.log('✅ [AUTH] Using hardcoded user for testing.');
+  } 
+
+  // DANGEROUS FALLBACK - PRESERVED FOR TESTING AS REQUESTED
+  if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
+    // CORRECTED: Using the correct Admin User ID as specified
+    req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'ADMIN' };
+    req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
   }
+
   next();
 };
+
+const authenticateAIService = (req, res, next) => {
+    // Case 1: A user is already authenticated via JWT from the global middleware.
+    if (req.user && req.user.id) {
+        console.log(`✅ [AUTH-AI] AI Service access granted to user: ${req.user.id}`);
+        return next();
+    }
+
+    // Case 2: A backend service is calling with a secret API key.
+    const apiKey = req.headers['x-api-key'];
+    if (apiKey && apiKey === process.env.GEMINI_API_KEY) {
+        // Assign a mock service user for context
+        req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'SERVICE' };
+        req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
+        console.log('✅ [AUTH-AI] AI Service authenticated via API Key.');
+        return next();
+    }
+
+    // Case 3: No valid authentication.
+    console.log('[AUTH-AI] AI Service access denied. No valid JWT or API Key.');
+    return res.status(401).json({ error: 'AI Service: Invalid or missing API Key or user token.' });
+};
+
 app.use(authenticateJWT);
 console.log('✅ [AUTH] JWT authentication middleware now applied globally before all API routes.');
 
@@ -186,8 +229,9 @@ app.use('/api/profile', profileRouter);
 app.use('/api/roster-member', rosterMemberRouter);
 app.use('/api/wallet', walletRouter);
 app.use('/api/venues', venuesRouter);
-app.use('/api/ai', aiRouter);
+app.use('/api/ai', authenticateAIService, aiRouter);
 app.use('/api/notifications', notificationRouter);
+app.use('/api/support', supportRouter);
 
 // --- HEALTH CHECK ---
 app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));

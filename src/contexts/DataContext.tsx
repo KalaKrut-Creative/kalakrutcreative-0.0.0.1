@@ -15,11 +15,13 @@ import {
   Notification,
   ApprovalStatus,
   ProposalStatus,
+  SupportTicket,
 } from '../types';
 import {
   MOCK_ROSTER,
   MOCK_MARKETPLACE_ITEMS,
   MOCK_PROPOSALS,
+  MOCK_SUPPORT_TICKETS,
 } from '../mockData';
 import { useLogger } from './LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
@@ -30,6 +32,7 @@ export interface DataContextType {
   proposals: Proposal[];
   leads: ArtistProfile[];
   notifications: Notification[];
+  supportTickets: SupportTicket[];
   addUser: (user: ArtistProfile) => void;
   updateUser: (user: Partial<RosterMember>) => void;
   addMarketItem: (item: MarketplaceItem) => void;
@@ -138,6 +141,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [allMarketItems, setAllMarketItems] = useState<MarketplaceItem[]>([]);
   const [allProposals, setAllProposals] = useState<Proposal[]>([]);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
   const [isDemoMode, setIsDemoMode] = useState(true);
   const [demoModeAvailable, setDemoModeAvailable] = useState(() => {
     const saved = localStorage.getItem('kk_demo_available');
@@ -174,6 +178,14 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       } else {
         setAllProposals(tagMocks(MOCK_PROPOSALS));
       }
+
+      const savedSupportTickets = localStorage.getItem('kk_support_tickets');
+      if (savedSupportTickets) {
+        setSupportTickets(JSON.parse(savedSupportTickets));
+      } else {
+        setSupportTickets(MOCK_SUPPORT_TICKETS);
+      }
+
     } else {
       addLog('Operating in Live Mode', LogLevel.INFO, LogCategory.SYSTEM);
       const fetchData = async () => {
@@ -226,6 +238,19 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           addLog('Error fetching proposals. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
           setAllProposals(tagMocks(MOCK_PROPOSALS));
         }
+
+        // Fetch Support Tickets
+        try {
+          addLog('Fetching support tickets...', LogLevel.INFO, LogCategory.DATA);
+          const supportResponse = await fetch('/api/support');
+          if (!supportResponse.ok) throw new Error(`Server responded with ${supportResponse.status}`);
+          const supportData = await supportResponse.json();
+          setSupportTickets(supportData);
+          addLog('Support tickets fetched successfully', LogLevel.INFO, LogCategory.DATA, { ticketCount: supportData.length });
+        } catch (error) {
+          addLog('Error fetching support tickets. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
+          setSupportTickets(MOCK_SUPPORT_TICKETS);
+        }
       };
       fetchData();
     }
@@ -261,6 +286,12 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       localStorage.setItem('kk_proposals', JSON.stringify(allProposals)); 
     }
   }, [allProposals, isDemoMode]);
+
+  useEffect(() => { 
+    if(isDemoMode) {
+      localStorage.setItem('kk_support_tickets', JSON.stringify(supportTickets)); 
+    }
+  }, [supportTickets, isDemoMode]);
 
   useEffect(() => {
     localStorage.setItem('kk_demo_available', JSON.stringify(demoModeAvailable));
@@ -395,6 +426,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         proposals: visibleProposals,
         leads: allLeads,
         notifications,
+        supportTickets,
         addUser,
         updateUser,
         addMarketItem,

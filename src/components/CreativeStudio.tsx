@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { useDrag, useDrop } from 'react-dnd';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext'; // IMPORT useAuth
 import { IPFSAsset } from '../types';
 import { useWallet } from '../contexts/WalletContext';
 import {
@@ -456,6 +457,7 @@ const createPromptForTool = (toolName: string, _project: string, _contextTools: 
 
 const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) => {
   const { notify } = useToast();
+  const { token } = useAuth(); // ADDED useAuth hook
   const [canvasTools, setCanvasTools] = useState<CanvasToolProps[]>([]);
   const [projectName, setProjectName] = useState('My Awesome Project');
   const [isDragging, setIsDragging] = useState(false);
@@ -531,8 +533,8 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
     try {
       console.log("Sending prompt to backend:", { tool: tool.name, promptLength: prompt.length });
       
-      // The runAIGeneration service now directly returns the string result.
-      const result = await runAIGeneration(prompt);
+      // CORRECTED: Pass the auth token to the generation service
+      const result = await runAIGeneration(prompt, token);
 
       // We need to check if the result is a valid, non-empty string.
       if (!result || typeof result !== 'string' || result.trim().length === 0) {

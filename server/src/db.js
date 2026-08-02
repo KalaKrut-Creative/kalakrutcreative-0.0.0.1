@@ -16,7 +16,7 @@ const prisma =
     log: ['query', 'info', 'warn', 'error'],
     datasources: {
       db: {
-        url: process.env.DATABASE_URL,
+        url: process.env.DATABASE_URL || "postgresql://prisma:prisma@db:5432/kalakrut?schema=public",
       },
     },
   });

@@ -1,32 +1,62 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useCallback } from 'react';
 import { MOCK_SUPPORT_TICKETS } from '@/mockData';
 import { useAuth } from '@/contexts/AuthContext';
 import { SupportTicket, SupportTicketStatus, TicketPriority } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { X, Send, AlertCircle, LifeBuoy } from 'lucide-react';
+import { API_BASE_URL } from '@/config';
 
 interface MySupportTicketsProps {
     onNavigate: (view: string) => void;
 }
 
 const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
+    const { token } = useAuth();
     const [formData, setFormData] = useState({
         category: 'Transaction',
         priority: 'Medium',
         subject: '',
         description: '',
     });
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSubmitted, setIsSubmitted] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        // Simulate API call
-        setTimeout(() => {
+        if (!token) {
+            setError("You must be logged in to create a ticket.");
+            return;
+        }
+
+        setIsSubmitting(true);
+        setError(null);
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/support`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify(formData),
+            });
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to create ticket.');
+            }
+
             setIsSubmitted(true);
             setTimeout(() => {
                 onSubmitSuccess();
             }, 2000);
-        }, 1000);
+        } catch (err: any) {
+            setError(err.message);
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     return (
@@ -48,12 +78,16 @@ const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
                         </div>
                         <h4 className="text-xl font-bold text-white">Ticket Created!</h4>
                         <p className="text-sm text-kala-400">
-                            Ticket #TK-4829 has been assigned. You will receive an email shortly.
+                            Your ticket has been successfully submitted.
                         </p>
                     </div>
                 ) : (
                     <form onSubmit={handleSubmit} className="p-4 space-y-4">
-                        {/* Form fields from SupportWidget */}
+                        {error && (
+                            <div className="bg-red-900/50 border border-red-500/50 text-red-300 text-xs p-3 rounded-lg">
+                                {error}
+                            </div>
+                        )}
                         <div>
                             <label className="block text-xs text-kala-400 font-bold uppercase mb-1">Issue Category</label>
                             <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="w-full bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-sm text-white focus:border-kala-secondary outline-none">
@@ -85,7 +119,9 @@ const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
                             <AlertCircle className="w-4 h-4 shrink-0" />
                             <p>For transaction disputes, please include the TX Hash if available.</p>
                         </div>
-                        <button type="submit" className="w-full bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold py-3 rounded-xl transition-colors">Submit Ticket</button>
+                        <button type="submit" disabled={isSubmitting} className="w-full bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold py-3 rounded-xl transition-colors disabled:opacity-50">
+                            {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
+                        </button>
                     </form>
                 )}
             </div>
@@ -95,24 +131,63 @@ const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
 
 
 const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
-  const { currentUser } = useAuth();
+  const { currentUser, token } = useAuth(); // DEFINITIVE FIX: Also get currentUser
   const [myTickets, setMyTickets] = useState<SupportTicket[]>([]);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const fetchTickets = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
+
+    // For logged-out users, immediately show the mock data for the demo mode.
+    if (!currentUser || !token) {
+      setMyTickets(MOCK_SUPPORT_TICKETS);
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/support`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        // For a logged-in user, any non-OK response is a genuine error.
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch support tickets.');
+      }
+
+      const allTickets = await response.json();
+
+      // DEFENSIVE FILTERING: Even if the backend sends all tickets due to the fallback,
+      // we filter them on the frontend to ensure a regular user only sees their own.
+      const userTickets = allTickets.filter(ticket => ticket.submittedById === currentUser.id);
+      
+      setMyTickets(userTickets);
+
+    } catch (err: any) {
+      setError(err.message);
+      setMyTickets([]); 
+    } finally {
+      setIsLoading(false);
+    }
+  }, [currentUser, token]);
 
   useEffect(() => {
-    if (currentUser) {
-      const userTickets = MOCK_SUPPORT_TICKETS.filter(ticket => ticket.userId === currentUser.id);
-      setMyTickets(userTickets);
-    }
-  }, [currentUser]);
+    fetchTickets();
+  }, [fetchTickets]);
 
   const handleCreateTicket = () => {
     setCreateModalOpen(true);
   };
 
-  const handleCloseModal = () => {
+  const handleCloseModalAndRefresh = () => {
       setCreateModalOpen(false);
-      //Potentially refresh the ticket list here
+      fetchTickets();
   }
 
   const getStatusClass = (status: SupportTicketStatus) => {
@@ -137,7 +212,7 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
 
   return (
     <>
-        {isCreateModalOpen && <CreateTicketModal onClose={handleCloseModal} onSubmitSuccess={handleCloseModal} />}
+        {isCreateModalOpen && <CreateTicketModal onClose={() => setCreateModalOpen(false)} onSubmitSuccess={handleCloseModalAndRefresh} />}
         
         <div className="bg-kala-900 text-white p-8 rounded-lg shadow-lg animate-in fade-in">
         <div className="flex justify-between items-center mb-6">
@@ -153,14 +228,21 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
             </div>
         </div>
         
-        {myTickets.length > 0 ? (
+        {isLoading ? (
+            <div className="text-center py-12 text-kala-400">Loading tickets...</div>
+        ) : error ? (
+            <div className="text-center py-12 border-2 border-dashed border-red-500/50 rounded-lg bg-red-900/20">
+                <p className="text-red-300 font-bold">An error occurred while fetching your tickets.</p>
+                <p className="text-red-400 text-sm mt-2">{error}</p>
+            </div>
+        ) : myTickets.length > 0 ? (
             <div className="space-y-4">
             {myTickets.map((ticket) => (
                 <div key={ticket.id} className="bg-kala-800 border border-kala-700 p-5 rounded-xl transition-all hover:border-kala-secondary">
                 <div className="flex justify-between items-start">
                     <div>
                     <p className="text-lg font-semibold text-white">{ticket.subject}</p>
-                    <p className="text-sm text-kala-400 mt-1">Last updated: {new Date(ticket.lastUpdate).toLocaleDateString()}</p>
+                    <p className="text-sm text-kala-400 mt-1">Last updated: {new Date(ticket.lastUpdate || ticket.updatedAt).toLocaleDateString()}</p>
                     </div>
                     <div className="text-right">
                         <span className={`px-3 py-1 text-xs font-bold rounded-full ${getStatusClass(ticket.status)}`}>

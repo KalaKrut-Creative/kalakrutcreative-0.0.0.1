@@ -167,6 +167,29 @@ enum AirdropEligibilityCriterion {
   ADMIN_APPROVED
 }
 
+enum SupportTicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum SupportTicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum SupportTicketCategory {
+  TRANSACTION_ESCROW_ISSUE
+  PROPOSAL_DISPUTE
+  PAYMENT_GATEWAY_FAILURE
+  PLATFORM_BUG_GLITCH
+  ACCOUNT_VERIFICATION
+  GENERAL
+}
+
 // ========= AUTH & CORE USER MODELS =========
 
 model Account {
@@ -249,6 +272,8 @@ model User {
   organizedEvents  Event[]           @relation("OrganizedEvents")
   forumReplies     ForumReply[]
   AirdropRecipient AirdropRecipient[]
+  supportTickets    SupportTicket[]   @relation("SubmittedTickets")
+  assignedTickets   SupportTicket[]   @relation("AssignedTickets")
 }
 
 model VerificationToken {
@@ -423,7 +448,7 @@ model Contract {
 
 model DAOProposal {
   id          String         @id @default(cuid())
-  proposalId  String?        @unique // SURGICAL ADDITION: On-chain ID of the proposal
+  proposalId  String?        @unique
   title       String
   description String         @db.Text
   status      ProposalStatus @default(PENDING)
@@ -824,4 +849,19 @@ model AirdropRecipient {
   transactionHash   String?                      
 
   @@unique([airdropId, userId])
+}
+
+model SupportTicket {
+  id            String                  @id @default(cuid())
+  submittedBy   User                    @relation("SubmittedTickets", fields: [submittedById], references: [id])
+  submittedById String
+  assignedTo    User?                   @relation("AssignedTickets", fields: [assignedToId], references: [id])
+  assignedToId  String?
+  status        SupportTicketStatus     @default(OPEN)
+  priority      SupportTicketPriority   @default(MEDIUM)
+  category      SupportTicketCategory   @default(GENERAL)
+  subject       String
+  description   String                  @db.Text
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
 }

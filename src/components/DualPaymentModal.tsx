@@ -7,7 +7,7 @@ import blockchainService from '../services/blockchainService';
 import { MarketplaceOrder, Transaction } from '../types';
 
 interface DualPaymentModalProps {
-  order?: MarketplaceOrder; 
+  order?: MarketplaceOrder;
   transaction: Transaction;
   serviceName: string;
   onSuccess: () => void;
@@ -27,14 +27,21 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
   serviceName,
   onSuccess,
   onClose,
+  onCancel,
   token,
 }) => {
+  // SAFEGUARD: If required props are missing, do not render.
+  if (!transaction) {
+    console.error("DualPaymentModal rendered without a transaction object.");
+    return null;
+  }
+
   const [paymentMethod, setPaymentMethod] = useState<'fiat' | 'crypto'>('fiat');
   const [transactionState, setTransactionState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
-  const amountToPay = order 
-    ? order.priceAtPurchase * order.quantity 
+  const amountToPay = order
+    ? order.priceAtPurchase * order.quantity
     : transaction.amount;
 
   const platformFee = ((amountToPay * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
@@ -63,15 +70,16 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
 
   const handlePayPalSuccess = async (paypalOrderId: string) => {
     setTransactionState('pending');
+    const endpoint = order ? '/api/marketplace/orders/capture' : '/api/proposals/fund';
+    const body = order 
+      ? { orderId: order.id, transactionId: transaction.id, paypalOrderId }
+      : { proposalId: transaction.details.proposalId, transactionId: transaction.id, paypalOrderId };
+
     try {
-      const response = await fetch(`${API_BASE_URL}/api/marketplace/orders/capture` , {
+      const response = await fetch(`${API_BASE_URL}${endpoint}` , {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ 
-          orderId: order?.id,
-          transactionId: transaction.id, 
-          paypalOrderId: paypalOrderId 
-        }),
+        body: JSON.stringify(body),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Failed to finalize purchase.');
@@ -80,12 +88,10 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
       handleTransactionError(error.message);
     }
   };
-  
+
   const handleCryptoTransactionStart = async (details: CryptoDetails) => {
-    // DEFINITIVE FIX: Add a guard clause to prevent this function from running
-    // in a non-marketplace context where 'order' will be undefined.
     if (!order) {
-      handleTransactionError('Crypto payments are not available for this type of transaction.');
+      handleTransactionError('Crypto payments are not available for this type of transaction yet.');
       return;
     }
 
@@ -103,7 +109,7 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
 
       const receipt = await blockchainService.sendTransaction(order.item.seller.ethAddress, amountInEth.toString());
       if (receipt) {
-        await handlePayPalSuccess('CRYPTO_TX_' + receipt.transactionHash); 
+        await handlePayPalSuccess('CRYPTO_TX_' + receipt.transactionHash);
       } else {
         throw new Error('Crypto transaction failed to return a receipt.');
       }

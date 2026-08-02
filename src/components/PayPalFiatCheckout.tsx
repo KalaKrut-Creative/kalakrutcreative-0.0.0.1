@@ -28,7 +28,6 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
 }) => {
     const [{ isPending }] = usePayPalScriptReducer();
 
-    // SURGICAL FIX: This helper provides dual-authentication logic.
     const getAuthHeaders = () => {
       const headers: HeadersInit = {
         'Content-Type': 'application/json',
@@ -54,7 +53,8 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                         try {
                           const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
                             method: 'POST',
-                            headers: getAuthHeaders(), // Applied fix
+                            headers: getAuthHeaders(),
+                            credentials: 'include',
                             body: JSON.stringify({
                               amount: amount.toFixed(2),
                               currency,
@@ -65,16 +65,11 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                             }),
                           });
                           
+                          const data = await response.json();
                           if (!response.ok) {
-                            let errorDetail = 'Failed to create PayPal order.';
-                            try {
-                                const data = await response.json();
-                                errorDetail = data.details?.[0]?.description || data.error || data.message || errorDetail;
-                            } catch (e) { errorDetail = response.statusText; }
-                            throw new Error(errorDetail);
+                            throw new Error(data.error || 'Failed to create PayPal order.');
                           }
 
-                          const data = await response.json();
                           if (!data.orderId) {
                             throw new Error('Failed to retrieve order ID from PayPal.');
                           }
@@ -88,13 +83,15 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                         try {
                           const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
                             method: 'POST',
-                            headers: getAuthHeaders(), // Applied fix
+                            headers: getAuthHeaders(),
+                            credentials: 'include',
                             body: JSON.stringify({ orderId: data.orderID, description, userId }),
                           });
                           const result = await response.json();
-                          if (!response.ok || !result.success) {
-                            const errorDetail = result.details?.[0]?.description || result.message || 'Failed to capture payment.';
-                            throw new Error(errorDetail);
+                          // SURGICAL FIX: Aligned with the standardized backend response.
+                          // The check for `!response.ok` is no longer necessary as handled errors return 200 OK.
+                          if (!result.success) {
+                            throw new Error(result.error || 'Failed to capture payment.');
                           }
                           onSuccess(result);
                         } catch (error) {
@@ -120,14 +117,12 @@ const PayPalFiatCheckout: React.FC<PayPalFiatCheckoutProps> = (props) => {
     );
   }
 
-  // RESTORED: The platform fee calculation and display logic is restored.
   const { amount, currency } = props;
   const platformFee = ((amount * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
   const netAfterFee = (amount - Number(platformFee)).toFixed(2);
 
   return (
     <div className="space-y-3">
-      {/* RESTORED: This block is now present as requested */}
       <div className="text-xs bg-kala-900/40 border border-kala-700 rounded-lg p-3 text-kala-300">
         <p>
           Platform fee: <span className="font-bold">{PLATFORM_FEE_PERCENT}%</span> ({platformFee} {currency})

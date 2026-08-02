@@ -1,3 +1,4 @@
+
 require('dotenv').config();
 const express = require('express');
 const { PrismaClient, TransactionType, TicketStatus, MarketplaceItemStatus, OrderStatus } = require('@prisma/client');
@@ -10,11 +11,12 @@ const router = express.Router();
 const prismaClient = new PrismaClient();
 const PLATFORM_FEE_PERCENT = 5;
 
+// DEFINITIVE FIX: This local fallback is now consistent with the global fallback.
 const ensureFallbackUser = (req, res, next) => {
     if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
-        req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt' }; 
+        req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'ADMIN' }; 
         req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
-        console.log('[AUTH_FIX] Applied hardcoded fallback user to transaction route.');
+        console.log('[AUTH_FIX] Applied consistent hardcoded fallback user to transaction route.');
     }
     next();
 };
@@ -30,13 +32,13 @@ const getPayPalBaseUrl = () =>
   process.env.PAYPAL_API_BASE_URL ||
   'https://api-m.sandbox.paypal.com';
 
-const getPayPalAccessToken = async () => {
+const getPayPalAccessToken = async (res) => {
   const clientId = process.env.PAYPAL_CLIENT_ID;
   const clientSecret = process.env.PAYPAL_SECRET;
 
   if (!clientId || !clientSecret) {
     console.error('[PAYPAL_ERROR] FATAL: PayPal credentials could not be loaded.');
-    throw new Error('PayPal credentials are not configured in the environment.');
+    return res.status(500).json({ success: false, error: 'PayPal credentials are not configured in the environment.' });
   }
 
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
@@ -67,13 +69,13 @@ const getPayPalAccessToken = async () => {
 const validateTransaction = (req, res, next) => {
   const { amount, currency, description, type } = req.body;
   if (!amount || !currency || !description || !type) {
-    return res.status(400).json({ error: 'Missing required fields: amount, currency, description, type' });
+    return res.status(400).json({ success: false, error: 'Missing required fields: amount, currency, description, type' });
   }
   if (isNaN(parseFloat(amount))) {
-      return res.status(400).json({ error: 'Amount must be a valid number.' });
+      return res.status(400).json({ success: false, error: 'Amount must be a valid number.' });
   }
   if (!Object.values(TransactionType).includes(type)) {
-      return res.status(400).json({ error: `Invalid transaction type: ${type}` });
+      return res.status(400).json({ success: false, error: `Invalid transaction type: ${type}` });
   }
   next();
 };
@@ -99,10 +101,10 @@ router.get('/', requireAuth, async (req, res) => {
       whereClause.userId = req.user.id;
     }
     const transactions = await prismaClient.fiatTransaction.findMany({ where: whereClause, orderBy: { createdAt: 'desc' } });
-    res.json(transactions);
+    res.status(200).json(transactions);
   } catch (error) {
     console.error("Failed to fetch fiat transactions:", error);
-    res.status(500).json({ error: 'Failed to fetch fiat transactions' });
+    res.status(500).json({ success: false, error: 'Failed to fetch fiat transactions' });
   }
 });
 
@@ -130,7 +132,7 @@ router.post('/', requireAuth, validateTransaction, async (req, res) => {
     res.status(201).json(newTransaction);
   } catch (error) {
     console.error("Failed to create fiat transaction:", error);
-    res.status(500).json({ error: 'Failed to create fiat transaction' });
+    res.status(500).json({ success: false, error: 'Failed to create fiat transaction' });
   }
 });
 
@@ -167,26 +169,26 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
   const platformPayPalEmail = process.env.PLATFORM_PAYPAL_EMAIL;
 
   if (!merchantEmail || !platformPayPalEmail) {
-    return res.status(500).json({ error: 'PayPal payment processing is not configured on the server.' });
+    return res.status(500).json({ success: false, error: 'PayPal payment processing is not configured on the server.' });
   }
   if (Number.isNaN(amountNum) || amountNum <= 0) {
-    return res.status(400).json({ error: 'A valid amount is required.' });
+    return res.status(400).json({ success: false, error: 'A valid amount is required.' });
   }
 
   try {
-    const accessToken = await getPayPalAccessToken();
+    const accessToken = await getPayPalAccessToken(res);
 
     if (eventId && quantity) {
         const event = await prismaClient.event.findUnique({ where: { id: eventId }, select: { totalTickets: true } });
-        if (!event) return res.status(404).json({ error: 'Event not found.' });
-        if (event.totalTickets < quantity) return res.status(400).json({ error: 'Insufficient tickets available.' });
+        if (!event) return res.status(404).json({ success: false, error: 'Event not found.' });
+        if (event.totalTickets < quantity) return res.status(400).json({ success: false, error: 'Insufficient tickets available.' });
     }
 
     if (marketplaceItemId && typeof marketplaceItemId === 'string' && marketplaceItemId.length > 0 && quantity) {
         const item = await prismaClient.marketplaceItem.findUnique({ where: { id: marketplaceItemId } });
-        if (!item) return res.status(404).json({ error: 'Marketplace item not found.' });
-        if (item.status !== MarketplaceItemStatus.APPROVED) return res.status(400).json({ error: 'Item is not approved for sale.' });
-        if (item.quantity < quantity) return res.status(400).json({ error: 'Insufficient quantity available.' });
+        if (!item) return res.status(404).json({ success: false, error: 'Marketplace item not found.' });
+        if (item.status !== MarketplaceItemStatus.APPROVED) return res.status(400).json({ success: false, error: 'Item is not approved for sale.' });
+        if (item.quantity < quantity) return res.status(400).json({ success: false, error: 'Insufficient quantity available.' });
     }
 
     const total = amountNum.toFixed(2);
@@ -217,11 +219,11 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
     const orderResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(orderPayload) });
     const orderData = await orderResponse.json();
     if (!orderResponse.ok) {
-      return res.status(orderResponse.status).json({ error: orderData?.details?.[0]?.description || orderData?.message, details: orderData });
+      return res.status(orderResponse.status).json({ success: false, error: orderData?.details?.[0]?.description || orderData?.message, details: orderData });
     }
     return res.status(200).json({ orderId: orderData.id, platformFeePercent: PLATFORM_FEE_PERCENT, platformFee, creatorNet, settlement: getPlatformSettlementDetails() });
   } catch (error) {
-    return res.status(500).json({ error: 'Failed to initiate PayPal transaction.', details: error.message });
+    return res.status(500).json({ success: false, error: 'Failed to initiate PayPal transaction.', details: error.message });
   }
 });
 
@@ -238,27 +240,33 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
  *       content: { application/json: { schema: { properties: { orderId: { type: 'string' } } } } }
  *     responses:
  *       200:
- *         description: Successfully captured payment.
+ *         description: Describes the result of the capture operation, which can be either a success or a handled failure.
  *         content:
  *           application/json:
  *             schema:
- *               properties:
- *                 success: { type: 'boolean' }
- *                 transaction: { $ref: '#/components/schemas/FiatTransaction' }
- *                 tickets: { type: 'array', items: { $ref: '#/components/schemas/EventTicket' } }
- *                 marketplaceOrder: { $ref: '#/components/schemas/MarketplaceOrder' }
+ *               oneOf:
+ *                 - $ref: '#/components/schemas/CaptureSuccess'
+ *                 - $ref: '#/components/schemas/CaptureError'
  */
 router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req, res) => {
   const { orderId, description = 'KalaKrut Fiat Payment' } = req.body;
-  if (!orderId) return res.status(400).json({ error: 'orderId is required.' });
+  if (!orderId) {
+    // Return 400 for a bad request, but keep the consistent error structure.
+    return res.status(400).json({ success: false, error: 'orderId is required.' });
+  }
 
   const buyer = req.user;
 
   try {
-    const accessToken = await getPayPalAccessToken();
-    const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` } });
+    const accessToken = await getPayPalAccessToken(res);
+    const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({}) });
     const captureData = await captureResponse.json();
-    if (!captureResponse.ok) throw new Error(captureData?.details?.[0]?.description || captureData?.message);
+    
+    if (!captureResponse.ok) {
+      // PayPal capture failed. Return a 200 OK with the specific error from PayPal.
+      // This allows the frontend to parse the error message without being stopped by a non-200 status code.
+      return res.status(200).json({ success: false, error: captureData?.details?.[0]?.description || captureData?.message || 'Failed to capture PayPal payment.' });
+    }
 
     const purchaseUnit = captureData?.purchase_units?.[0];
     const capture = purchaseUnit?.payments?.captures?.[0];
@@ -266,7 +274,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     const { userId, eventId, quantity, marketplaceItemId, platformFeePercent } = customData;
 
     if (userId && req.user.id !== userId) {
-        return res.status(403).json({ error: 'Forbidden. You are not authorized to capture this order.' });
+        return res.status(403).json({ success: false, error: 'Forbidden. You are not authorized to capture this order.' });
     }
     
     const amountValue = parseFloat(capture?.amount?.value || 0);
@@ -328,7 +336,6 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
         console.error('PayPal capture-order: Notification failed after successful transaction:', notificationError);
     }
 
-    // DEFINITIVE FIX: Manually construct a plain JS object for the response to prevent serialization errors with complex Prisma objects.
     const plainTransaction = { ...result.transaction };
     const plainTickets = result.tickets.map(t => ({ ...t }));
     const plainMarketplaceOrder = result.marketplaceOrder
@@ -341,10 +348,8 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     return res.status(200).json({ success: true, transaction: plainTransaction, tickets: plainTickets, marketplaceOrder: plainMarketplaceOrder });
 
   } catch (error) {
-    if (error.message === 'InsufficientTickets' || error.message === 'InsufficientQuantity' || error.message === 'ItemNotForSale') {
-      return res.status(400).json({ error: 'This item cannot be purchased at this time.' });
-    }
-    console.error('PayPal capture-order error:', error);
+    const errorMessage = error.message || 'An unexpected error occurred during order capture.';
+    console.error('PayPal capture-order main catch block:', error);
 
     try {
         if (buyer && buyer.email) {
@@ -354,7 +359,8 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
         console.error('Failed to send transaction failure email:', errorEmail);
     }
     
-    return res.status(500).json({ error: error.message || 'Internal server error during order capture.' });
+    // For internal errors (e.g., database), also return a 200 OK with the consistent error structure.
+    return res.status(200).json({ success: false, error: errorMessage });
   }
 });
 

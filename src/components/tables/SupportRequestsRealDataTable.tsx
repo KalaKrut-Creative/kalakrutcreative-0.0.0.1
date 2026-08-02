@@ -55,7 +55,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
     setError(null);
     try {
         const params = new URLSearchParams({ page: pageNum.toString(), limit: PAGE_SIZE.toString(), search: search });
-        const url = `${API_BASE_URL}/api/support-tickets?${params.toString()}`;
+        const url = `${API_BASE_URL}/api/support?${params.toString()}`;
         const response = await fetch(url, { credentials: 'include' });
 
         if (!response.ok) {
@@ -117,7 +117,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
         notify(`(Mock) Support ticket ${id} deleted.`, 'success');
     } else {
         try {
-            const response = await fetch(`${API_BASE_URL}/api/support-tickets/${id}`, { method: 'DELETE', credentials: 'include' });
+            const response = await fetch(`${API_BASE_URL}/api/support/${id}`, { method: 'DELETE', credentials: 'include' });
             if (!response.ok) {
                 throw new Error('Failed to delete support ticket from API');
             }
@@ -136,7 +136,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
     if (!usingMockData) return supportRequests;
     const filtered = allSupportRequests.filter(req => 
       req.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      req.userName.toLowerCase().includes(searchTerm.toLowerCase())
+      (req.userName && req.userName.toLowerCase().includes(searchTerm.toLowerCase()))
     );
     return filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   }, [supportRequests, allSupportRequests, page, searchTerm, usingMockData]);
@@ -145,7 +145,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
     if (!usingMockData) return 0;
     return allSupportRequests.filter(req => 
         req.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        req.userName.toLowerCase().includes(searchTerm.toLowerCase())
+        (req.userName && req.userName.toLowerCase().includes(searchTerm.toLowerCase()))
     ).length;
   }, [allSupportRequests, searchTerm, usingMockData]);
 
@@ -159,7 +159,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
             <p className="ml-4 text-kala-400">Loading support requests...</p>
         </div>
     );
-    if (error) return <div className="text-center p-8 text-red-500 bg-red-500/10 rounded-lg">Error: {error}</div>;
+    if (error && !usingMockData) return <div className="text-center p-8 text-red-500 bg-red-500/10 rounded-lg">Error: {error}</div>;
 
   return (
     <div className="bg-kala-900 text-white rounded-lg p-6">
@@ -191,7 +191,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
           {displayedRequests.map((request) => (
             <TableRow key={request.id}>
               <TableCell className="font-mono text-xs">{request.id}</TableCell>
-              <TableCell className="font-medium">{request.userName}</TableCell>
+              <TableCell className="font-medium">{request.submittedBy?.name || request.userName}</TableCell>
               <TableCell>{request.subject}</TableCell>
               <TableCell><StatusPill status={request.status as SupportTicketStatus} /></TableCell>
               <TableCell><PriorityPill priority={request.priority as TicketPriority} /></TableCell>

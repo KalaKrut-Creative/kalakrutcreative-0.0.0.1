@@ -12,6 +12,7 @@ import DAOMemberRealDataTable from '@/components/tables/DAOMemberRealDataTable';
 import EventTicketRealDataTable from '@/components/tables/EventTicketRealDataTable';
 import TransactionRealDataTable from '@/components/tables/TransactionRealDataTable';
 import SystemLogRealDataTable from '@/components/tables/SystemLogRealDataTable';
+import SupportRequestsRealDataTable from '@/components/tables/SupportRequestsRealDataTable';
 import { UserRole } from '@/types';
 
 const DashboardPage: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
@@ -61,6 +62,14 @@ const DashboardPage: React.FC<{ onNavigate: (view: string) => void }> = ({ onNav
             {(currentUser.role === UserRole.DAO_MEMBER || currentUser.role === UserRole.DAO_GOVERNOR) && (
               <DAOMemberRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
             )}
+          </div>
+          <div className="mt-8">
+            <h2 className="text-xl font-bold text-white mb-4">
+              {currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE
+                ? 'All Support Requests'
+                : 'My Support Tickets'}
+            </h2>
+            <SupportRequestsRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
           </div>
           <div className="mt-8">
             <h2 className="text-xl font-bold text-white mb-4">Transaction History</h2>

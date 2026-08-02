@@ -117,8 +117,8 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
             <div className="bg-red-500/10 border border-red-500/30 text-red-300 p-3 rounded-lg text-sm flex items-start gap-3">
               <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0"/>
               <div>
-                <p className="font-bold">Payment Initialization Failed</p>
-                <p className="text-xs mt-1">{checkoutError} Please check the server configuration and try again.</p>
+                <p className="font-bold">Payment Error</p>
+                <p className="text-xs mt-1">{checkoutError}</p>
               </div>
               <button onClick={() => setCheckoutError(null)} className="ml-auto text-red-300 hover:text-white">&#x2715;</button>
             </div>

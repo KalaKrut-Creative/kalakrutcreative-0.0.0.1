@@ -17,6 +17,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext'; // CORRECTED IMPORT
 import { knowledgeGraph } from '../services/knowledgeGraphService';
 import { searchArtist } from '../services/musicBrainzService';
 import { Artist, Lead as LeadType, LeadQuery as LeadQueryType } from '../types';
@@ -143,6 +144,7 @@ const LeadEnrichmentModal: React.FC<{
 
 const AdminLeads: React.FC = () => {
   const { notify } = useToast();
+  const { user, token } = useAuth(); // CORRECTED: Use the useAuth hook
   const [activeTab, setActiveTab] = useState<'discover' | 'leads' | 'queries'>('discover');
 
   // State for original props and local UI
@@ -167,16 +169,20 @@ const AdminLeads: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [currentLead, setCurrentLead] = useState<DetailedLead | null>(null);
   
+  // Reusable authenticated headers function
+  const getAuthHeaders = () => ({
+    'Content-Type': 'application/json',
+    'Authorization': `Bearer ${token}`,
+  });
+
   // Function to fetch all DB data
   const fetchData = async () => {
+    if (!token) return;
     setIsLoadingData(true);
-    const headers = {
-      'Content-Type': 'application/json',
-    };
     try {
       const [leadsRes, queriesRes] = await Promise.all([
-        fetch(`${API_BASE_URL}/api/leads`, { headers, credentials: 'include' }),
-        fetch(`${API_BASE_URL}/api/lead-queries`, { headers, credentials: 'include' }),
+        fetch(`${API_BASE_URL}/api/leads`, { headers: getAuthHeaders(), credentials: 'include' }),
+        fetch(`${API_BASE_URL}/api/lead-queries`, { headers: getAuthHeaders(), credentials: 'include' }),
       ]);
       const leadsData = await leadsRes.json();
       const queriesData = await queriesRes.json();
@@ -196,9 +202,13 @@ const AdminLeads: React.FC = () => {
   
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [token]);
 
   const handleSaveOrUpdateLead = async (leadData: DetailedLead): Promise<boolean> => {
+    if (!token) {
+      notify('Authentication error. Please log in again.', 'error');
+      return false;
+    }
     const isNew = !leadData.id;
     const method = isNew ? 'POST' : 'PUT';
     const endpoint = isNew ? `${API_BASE_URL}/api/leads` : `${API_BASE_URL}/api/leads/${leadData.id}`;
@@ -214,22 +224,17 @@ const AdminLeads: React.FC = () => {
       query: leadData.query || 'N/A',
     };
 
-    console.log('📨 [AdminLeads] Saving lead:', { method, payload });
-
     try {
       const response = await fetch(endpoint, {
         method,
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getAuthHeaders(),
         credentials: 'include',
         body: JSON.stringify(payload),
       });
 
       const data = await response.json();
-      
       if (!response.ok) {
-        throw new Error(data.error || data.message || 'An unknown server error occurred.');
+        throw new Error(data.message || 'An unknown server error occurred.');
       }
       
       if (isNew) {
@@ -239,7 +244,6 @@ const AdminLeads: React.FC = () => {
       }
 
       notify(`Lead successfully ${isNew ? 'created' : 'updated'}!`, 'success');
-      console.log('✅ [AdminLeads] Lead saved successfully');
       return true;
 
     } catch (error) {
@@ -267,43 +271,31 @@ const AdminLeads: React.FC = () => {
       notify('Please enter a query for the AI.', 'warn');
       return;
     }
+    if (!token) {
+      notify('Authentication error. Please log in again.', 'error');
+      return;
+    }
     setIsSearchingLeads(true);
     setAILeadResults([]);
 
-    const headers = {
-      'Content-Type': 'application/json',
-    };
-
     try {
-      // DEFINITIVE FIX: The /api/lead-queries endpoint expects `query`, not `prompt`.
-      const queryResponse = await fetch(`${API_BASE_URL}/api/lead-queries`, {
-        method: 'POST',
-        headers: headers,
-        credentials: 'include',
-        body: JSON.stringify({ query: aiLeadQuery }),
-      });
-
-      const newQuery = await queryResponse.json();
-      if (!queryResponse.ok) throw new Error(newQuery.message || 'Failed to save query');
-      
-      setSavedQueries(prevQueries => [newQuery, ...prevQueries]);
-      
-      // The /api/ai/generate-leads endpoint expects `prompt`.
       const leadsResponse = await fetch(`${API_BASE_URL}/api/ai/generate-leads`, {
         method: 'POST',
-        headers: headers,
+        headers: getAuthHeaders(),
         credentials: 'include',
         body: JSON.stringify({ prompt: aiLeadQuery }),
       });
-
+      
       if (!leadsResponse.ok) {
-        const errorText = await leadsResponse.text();
-        throw new Error(errorText || 'The AI service failed to generate leads.');
-       }
+        const errorData = await leadsResponse.json().catch(() => ({ message: 'The AI service responded with an error.' }));
+        throw new Error(errorData.message || 'Failed to generate leads.');
+      }
 
       const leadsData = await leadsResponse.json();
       setAILeadResults(leadsData);
-      notify(`Found ${leadsData.length} potential leads. Your query has been saved.`, 'info');
+      notify(`Found ${leadsData.length} potential leads.`, 'info');
+      
+      await handleSaveAiResults(aiLeadQuery, leadsData);
 
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unknown error occurred';
@@ -312,14 +304,34 @@ const AdminLeads: React.FC = () => {
     }
     setIsSearchingLeads(false);
   };
+
+  const handleSaveAiResults = async (prompt: string, results: AILeadResult[]) => {
+    if (!token) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/leads`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ prompt, results }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to save AI results');
+      notify('AI search results saved successfully!', 'success');
+      fetchData();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'An unknown error occurred';
+      notify(`Error saving AI results: ${message}`, 'error');
+    }
+  };
   
   const handleDeleteQuery = async (queryId: string) => {
-    if (!window.confirm('Are you sure you want to delete this query?')) return;
+    if (!window.confirm('Are you sure you want to delete this query?') || !token) return;
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/lead-queries/${queryId}`,
         {
           method: 'DELETE',
+          headers: getAuthHeaders(),
           credentials: 'include',
         }
       );
@@ -337,7 +349,7 @@ const AdminLeads: React.FC = () => {
         notify(`Error deleting query: ${message}`, 'error');
     }
   };
-
+  
   const addLead = (artist: Artist): boolean => {
     if (leads.find(l => l.name === artist.name)) {
       return false;
@@ -360,7 +372,7 @@ const AdminLeads: React.FC = () => {
         notify(`${artist.name} added to this session. Saving to database...`, 'info');
         
         const leadToSave: DetailedLead = {
-          id: '', 
+          id: '',
           name: artist.name,
           bio: artist.bio || '',
           status: 'NEW',
@@ -393,15 +405,14 @@ const AdminLeads: React.FC = () => {
 
     try {
       const leadToSave: DetailedLead = {
-        id: '', // New lead
+        id: '',
         name: lead.name,
         bio: lead.reason,
         status: 'NEW',
         source: 'AI_GENERATED',
-        query: aiLeadQuery, // The query that generated this lead
+        query: aiLeadQuery,
       };
 
-      console.log('📨 [AdminLeads] Adding AI lead:', leadToSave);
       const success = await handleSaveOrUpdateLead(leadToSave);
       if (success) {
         notify(`${lead.name} added from AI search!`, 'success');
@@ -421,9 +432,9 @@ const AdminLeads: React.FC = () => {
   
   const openManualAddModal = () => { 
     setCurrentLead({ 
-      id: '', 
-      name: '', 
-      status: 'NEW', 
+      id: '',
+      name: '',
+      status: 'NEW',
       bio: '',
       email: '',
       phone: '',

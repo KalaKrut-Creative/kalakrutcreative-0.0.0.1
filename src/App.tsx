@@ -214,19 +214,44 @@ const AppContent: React.FC = () => {
       if (currentUser) return;
   
       const urlParams = new URLSearchParams(location.search);
+      const tokenFromUrl = urlParams.get('token');
+
+      if (tokenFromUrl) {
+        addLog('Found token in URL, attempting to log in.', LogLevel.INFO, LogCategory.AUTH, { token: tokenFromUrl });
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
+                headers: { 'Authorization': `Bearer ${tokenFromUrl}` },
+                credentials: 'include',
+            });
+            const data = await response.json();
+            if (response.ok && data.user) {
+                addLog('Successfully authenticated with token from URL.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
+                setToken(tokenFromUrl); // Set token in AuthContext
+                setCurrentUser(data.user);
+                navigate('/dashboard', { replace: true });
+            } else {
+                throw new Error(data.message || 'Invalid token from URL');
+            }
+        } catch (error) {
+            addLog('Failed to authenticate with token from URL.', LogLevel.ERROR, LogCategory.AUTH, { error });
+            notify('Login failed: The link may be invalid or expired.', 'error');
+            navigate('/', { replace: true });
+        }
+        return; // End execution here
+      }
+
       const email = urlParams.get('email');
-      const token = urlParams.get('token');
       const role = urlParams.get('role') as UserRole;
       const requiresPasswordSetup = urlParams.get('requiresPasswordSetup') === 'true';
   
-      if (email && token && role) {
+      if (email && urlParams.get('token') && role) {
         addLog('Attempting auto-login with email, token, and role from URL.', LogLevel.INFO, LogCategory.AUTH, { email, role });
         
         try {
           const response = await fetch(`${API_BASE_URL}/api/auth/verify-token`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, token, role }),
+            body: JSON.stringify({ email, token: urlParams.get('token'), role }),
             credentials: 'include',
           });
   
@@ -238,7 +263,7 @@ const AppContent: React.FC = () => {
             
             if (requiresPasswordSetup) {
               addLog('New user requires password setup. Redirecting to reset password page.', LogLevel.INFO, LogCategory.AUTH, { userId: data.user.id });
-              navigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(token)}`, { replace: true });
+              navigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(urlParams.get('token'))}`, { replace: true });
             } else {
               // Use replace to avoid polluting browser history and navigate to dashboard
               navigate('/dashboard', { replace: true });
@@ -257,7 +282,7 @@ const AppContent: React.FC = () => {
     };
   
     autoLogin();
-  }, [currentUser, location, addLog, notify, setCurrentUser, navigate]);
+  }, [currentUser, location, addLog, notify, setCurrentUser, navigate, setToken]);
 
   // THIS IS THE ROUTING GUARD THAT REDIRECTS LOGGED-IN USERS TO THE DASHBOARD
   useEffect(() => {
@@ -924,7 +949,6 @@ const AppContent: React.FC = () => {
 };
 
 const App: React.FC = () => {
-
   return (
     <Router>
       <ErrorBoundary>

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { LifeBuoy, X, Send, AlertCircle } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext'; // Assuming useAuth provides user info
 
 const SupportWidget: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -10,11 +11,32 @@ const SupportWidget: React.FC = () => {
     description: '',
   });
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { currentUser } = useAuth(); // Get authenticated user
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate API call
-    setTimeout(() => {
+    if (!currentUser) {
+      setError('You must be logged in to submit a ticket.');
+      return;
+    }
+
+    setError(null);
+
+    try {
+      const response = await fetch('/api/support', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to submit ticket.');
+      }
+
       setIsSubmitted(true);
       setTimeout(() => {
         setIsOpen(false);
@@ -26,7 +48,9 @@ const SupportWidget: React.FC = () => {
           description: '',
         });
       }, 2000);
-    }, 1000);
+    } catch (err: any) {
+      setError(err.message);
+    }
   };
 
   return (
@@ -62,12 +86,17 @@ const SupportWidget: React.FC = () => {
               </div>
               <h4 className="text-xl font-bold text-white">Ticket Created!</h4>
               <p className="text-sm text-kala-400">
-                Ticket #TK-4829 has been assigned to our Tier 1 support team.
-                You will receive an email shortly.
+                Your support ticket has been successfully submitted. You will receive an email confirmation shortly.
               </p>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="p-4 space-y-4">
+              {error && (
+                <div className="bg-red-500/20 p-3 rounded text-xs text-red-400 flex gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <p>{error}</p>
+                </div>
+              )}
               <div>
                 <label className="block text-xs text-kala-400 font-bold uppercase mb-1">
                   Issue Category
@@ -79,9 +108,7 @@ const SupportWidget: React.FC = () => {
                   }
                   className="w-full bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-sm text-white focus:border-kala-secondary outline-none"
                 >
-                  <option value="Transaction">
-                    Transaction / Escrow Issue
-                  </option>
+                  <option value="Transaction">Transaction / Escrow Issue</option>
                   <option value="Proposal">Proposal Dispute</option>
                   <option value="Payment">Payment Gateway Failure</option>
                   <option value="Technical">Platform Bug / Glitch</option>

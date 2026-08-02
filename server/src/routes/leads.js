@@ -4,18 +4,42 @@ const { getPrisma } = require('../db.js');
 const router = Router();
 const prisma = getPrisma();
 
-const ensureAuthenticated = (req, res, next) => {
-  if (!req.user || !req.user.id) {
-    return res.status(401).json({ message: 'Unauthorized: You must be logged in to perform this action. A valid user session is required.' });
+// A. NEW: CONTEXT-AWARE AUTHENTICATION & AUTHORIZATION MIDDLEWARE
+const resolveUserContext = async (req, res, next) => {
+  // Case 1: A user is properly logged in via JWT.
+  if (req.user && req.user.id) {
+    req.userId = req.user.id;
+    console.log(`[AUTH-LEAD] Authenticated as USER: ${req.userId}`);
+    return next();
   }
-  req.userId = req.user.id;
-  next();
+
+  // Case 2: The AI service is making a request via API Key.
+  const apiKey = req.headers['x-api-key'];
+  if (apiKey && apiKey === process.env.GEMINI_API_KEY) {
+    const adminUserId = 'cmrwzvvck0000xqtq8zi4osnt';
+    req.userId = adminUserId;
+    req.user = { id: adminUserId, role: 'ADMIN' }; // Use ADMIN role to grant full access
+    console.log(`[AUTH-LEAD] Authenticated as AI SERVICE (ADMIN)`);
+    return next();
+  }
+
+  // Case 3: No valid authentication method found.
+  console.log('[AUTH-LEAD] Unauthorized. No valid JWT or API Key provided.');
+  return res.status(401).json({ message: 'Unauthorized: A valid user session or API key is required.' });
 };
 
-router.get('/', ensureAuthenticated, async (req, res) => {
+// B. UPDATED: Apply the new middleware to all routes
+router.use(resolveUserContext);
+
+router.get('/', async (req, res) => {
   try {
+    // C. NEW: Role-based data fetching
+    const whereClause = req.user.role === 'ADMIN' 
+      ? {} 
+      : { ownerId: req.userId };
+
     const leads = await prisma.lead.findMany({
-      where: { ownerId: req.userId },
+      where: whereClause,
       orderBy: { createdAt: 'desc' },
     });
     res.status(200).json(leads);
@@ -25,9 +49,9 @@ router.get('/', ensureAuthenticated, async (req, res) => {
   }
 });
 
-router.post('/', ensureAuthenticated, async (req, res) => {
+router.post('/', async (req, res) => {
   const { prompt, results } = req.body;
-
+  // D. CORRECTED: userId is now reliably provided by resolveUserContext
   if (prompt && Array.isArray(results)) {
     return saveAiSearchResult(req, res, req.userId, prompt, results);
   } else {
@@ -54,9 +78,7 @@ async function saveSingleLead(req, res, userId, leadData) {
         source: source || 'MANUAL',
         query: query || null,
         results: {},
-        owner: { 
-          connect: { id: userId } 
-        }
+        owner: { connect: { id: userId } }
       },
     });
     res.status(201).json(newLead);
@@ -82,10 +104,7 @@ async function saveAiSearchResult(req, res, userId, prompt, results) {
         const leadName = result.name.trim();
         await tx.lead.upsert({
           where: { ownerId_name: { ownerId: userId, name: leadName } },
-          update: { 
-            bio: result.reason, 
-            updatedAt: new Date() 
-          },
+          update: { bio: result.reason, updatedAt: new Date() },
           create: {
             name: leadName,
             bio: result.reason || null,
@@ -93,9 +112,7 @@ async function saveAiSearchResult(req, res, userId, prompt, results) {
             source: 'AI_GENERATED',
             query: prompt,
             results: {},
-            owner: { 
-              connect: { id: userId } 
-            }
+            owner: { connect: { id: userId } }
           },
         });
       }
@@ -114,25 +131,25 @@ async function saveAiSearchResult(req, res, userId, prompt, results) {
   }
 }
 
-router.put('/:id', ensureAuthenticated, async (req, res) => {
+router.put('/:id', async (req, res) => {
   const { id } = req.params;
   const { name, bio, status, email, phone, website } = req.body;
 
   try {
-    const leadToUpdate = await prisma.lead.findFirst({
-      where: { id: id, ownerId: req.userId },
-    });
+    const leadToUpdate = await prisma.lead.findUnique({ where: { id: id } });
 
     if (!leadToUpdate) {
-      return res.status(404).json({ message: 'Lead not found or you do not have permission to edit it.' });
+      return res.status(404).json({ message: 'Lead not found.' });
+    }
+
+    // E. NEW: Role-based authorization for edits
+    if (req.user.role !== 'ADMIN' && leadToUpdate.ownerId !== req.userId) {
+      return res.status(403).json({ message: 'Permission denied. You can only edit your own leads.' });
     }
 
     const updatedLead = await prisma.lead.update({
       where: { id: id },
-      data: { 
-        name: name.trim(), bio, status, email, phone, website, 
-        updatedAt: new Date() 
-      },
+      data: { name: name.trim(), bio, status, email, phone, website, updatedAt: new Date() },
     });
     res.status(200).json(updatedLead);
 
@@ -145,16 +162,19 @@ router.put('/:id', ensureAuthenticated, async (req, res) => {
   }
 });
 
-router.delete('/:id', ensureAuthenticated, async (req, res) => {
+router.delete('/:id', async (req, res) => {
   const { id } = req.params;
 
   try {
-    const leadToDelete = await prisma.lead.findFirst({
-      where: { id: id, ownerId: req.userId },
-    });
+    const leadToDelete = await prisma.lead.findUnique({ where: { id: id } });
 
     if (!leadToDelete) {
-      return res.status(404).json({ message: 'Lead not found or you do not have permission to delete it.' });
+      return res.status(404).json({ message: 'Lead not found.' });
+    }
+
+    // F. NEW: Role-based authorization for deletes
+    if (req.user.role !== 'ADMIN' && leadToDelete.ownerId !== req.userId) {
+      return res.status(403).json({ message: 'Permission denied. You can only delete your own leads.' });
     }
 
     await prisma.lead.delete({ where: { id: id } });

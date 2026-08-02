@@ -139,7 +139,7 @@ router.post('/wallet/verify', async (req, res) => {
 });
 
 
-// --- GITHUB OAUTH ---
+// --- GITHUB OAUTH (Handled by Reown Wallet Modal) ---
 router.get('/github', (req, res) => {
     const GITHUB_CLIENT_ID = process.env.GITHUB_CLIENT_ID;
     const inCloudIDE = process.env.PROJECT_ID;
@@ -208,13 +208,38 @@ router.get('/github/callback', async (req, res) => {
           user = await prisma.user.create({ data: defaultUserData });
       }
   
-      res.redirect(`${frontendHost}/?userId=${user.id}&name=${encodeURIComponent(user.name)}`);
+      const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET, { expiresIn: '24h' });
+      res.redirect(`${frontendHost}/?token=${token}`);
   
     } catch (error) {
       console.error('Error during GitHub OAuth callback:', error);
       res.redirect(`${frontendHost}/?error=auth_failed`);
     }
   });
+
+// --- GET USER FROM TOKEN --- 
+router.get('/me', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ message: 'Authentication token is required.' });
+    }
+    const token = authHeader.split(' ')[1];
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (decoded.userId) {
+            const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+            if (user) {
+                const { password, ...userWithoutPassword } = user;
+                return res.json({ user: userWithoutPassword });
+            }
+        }
+        throw new Error('User not found from token.');
+    } catch (error) {
+        console.error('[/me] endpoint error:', error.message);
+        return res.status(401).json({ message: 'Invalid or expired token.' });
+    }
+});
+
 
 // --- PRESERVED EMAIL/PASSWORD LOGIN & ADDED ROUTES ---
 
