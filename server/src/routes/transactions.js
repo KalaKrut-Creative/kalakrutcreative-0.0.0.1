@@ -1,4 +1,3 @@
-
 require('dotenv').config();
 const express = require('express');
 const { PrismaClient, TransactionType, TicketStatus, MarketplaceItemStatus, OrderStatus } = require('@prisma/client');
@@ -11,7 +10,6 @@ const router = express.Router();
 const prismaClient = new PrismaClient();
 const PLATFORM_FEE_PERCENT = 5;
 
-// DEFINITIVE FIX: This local fallback is now consistent with the global fallback.
 const ensureFallbackUser = (req, res, next) => {
     if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
         req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'ADMIN' }; 
@@ -32,17 +30,19 @@ const getPayPalBaseUrl = () =>
   process.env.PAYPAL_API_BASE_URL ||
   'https://api-m.sandbox.paypal.com';
 
-const getPayPalAccessToken = async (res) => {
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_SECRET;
+const getPayPalAccessToken = async () => {
+  const clientId = process.env.PAYPAL_CLIENT_ID?.trim();
+  const clientSecret = process.env.PAYPAL_SECRET?.trim();
 
   if (!clientId || !clientSecret) {
-    console.error('[PAYPAL_ERROR] FATAL: PayPal credentials could not be loaded.');
-    return res.status(500).json({ success: false, error: 'PayPal credentials are not configured in the environment.' });
+    console.error('[PAYPAL_ERROR] FATAL: PayPal client ID or secret is missing or empty in environment variables.');
+    throw new Error('PayPal service is not configured on the server.');
   }
 
   const auth = Buffer.from(`${clientId}:${clientSecret}`).toString('base64');
-  const tokenResponse = await fetch(`${getPayPalBaseUrl()}/v1/oauth2/token`, {
+  const url = `${getPayPalBaseUrl()}/v1/oauth2/token`;
+  
+  const tokenResponse = await fetch(url, {
     method: 'POST',
     headers: {
       Authorization: `Basic ${auth}`,
@@ -52,17 +52,33 @@ const getPayPalAccessToken = async (res) => {
   });
 
   const responseBodyText = await tokenResponse.text();
+
   if (!tokenResponse.ok) {
-    console.error(`[PAYPAL_ERROR] Failed to get PayPal token. Status: ${tokenResponse.status}. Body: ${responseBodyText}`);
-    throw new Error(`Failed to get PayPal token. Status: ${tokenResponse.status}.`);
+    let errorDetails = 'Could not authenticate with PayPal.';
+    try {
+        const errorJson = JSON.parse(responseBodyText);
+        if (errorJson && errorJson.error_description) {
+            errorDetails = errorJson.error_description;
+        }
+    } catch(e) {
+        console.warn('[PAYPAL_WARN] PayPal error response was not valid JSON.');
+    }
+    
+    if (tokenResponse.status === 401) {
+        console.error(`[PAYPAL_ERROR] Authentication failed (401). Please verify that PAYPAL_CLIENT_ID and PAYPAL_SECRET are correct in your .env file.`);
+        throw new Error(`PayPal authentication failed. Please check server credentials.`);
+    }
+
+    console.error(`[PAYPAL_ERROR] Failed to get access token. Status: ${tokenResponse.status}. Details: ${errorDetails}.`);
+    throw new Error(`PayPal authentication failed: ${errorDetails}`);
   }
 
   try {
     const tokenData = JSON.parse(responseBodyText);
     return tokenData.access_token;
   } catch (e) {
-    console.error('[PAYPAL_ERROR] Failed to parse JSON from PayPal response.', e);
-    throw new Error('Could not parse the JSON response from PayPal.');
+    console.error('[PAYPAL_ERROR] Failed to parse successful JSON response from PayPal.', e);
+    throw new Error('Could not process the response from PayPal.');
   }
 };
 
@@ -162,21 +178,33 @@ router.post('/', requireAuth, validateTransaction, async (req, res) => {
  *         description: PayPal order created successfully.
  */
 router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req, res) => {
-  const { amount, currency = 'USD', description, eventId, quantity, marketplaceItemId } = req.body;
-  const userId = req.user.id;
-  const amountNum = parseFloat(amount);
-  const merchantEmail = process.env.PAYPAL_MERCHANT_EMAIL;
-  const platformPayPalEmail = process.env.PLATFORM_PAYPAL_EMAIL;
-
-  if (!merchantEmail || !platformPayPalEmail) {
-    return res.status(500).json({ success: false, error: 'PayPal payment processing is not configured on the server.' });
-  }
-  if (Number.isNaN(amountNum) || amountNum <= 0) {
-    return res.status(400).json({ success: false, error: 'A valid amount is required.' });
-  }
-
   try {
-    const accessToken = await getPayPalAccessToken(res);
+    const { amount, currency = 'USD', description, eventId, quantity, marketplaceItemId } = req.body;
+    const userId = req.user.id;
+    const amountNum = parseFloat(amount);
+
+    const finalMerchantEmail = process.env.PAYPAL_MERCHANT_EMAIL?.trim();
+
+    if (!finalMerchantEmail) {
+      console.error('[SERVER_CONFIG_ERROR] FATAL: The primary PAYPAL_MERCHANT_EMAIL is not configured.');
+      return res.status(500).json({ success: false, error: 'Server payment configuration is critically incomplete.' });
+    }
+
+    if (process.env.PAYPAL_ENABLE_PLATFORM_FEES === 'true' && !process.env.PLATFORM_PAYPAL_EMAIL?.trim()) {
+      console.error('[SERVER_CONFIG_ERROR] PayPal platform fees are enabled, but PLATFORM_PAYPAL_EMAIL is not set.');
+      return res.status(500).json({ success: false, error: 'Server payment configuration is incomplete.' });
+    }
+    if (Number.isNaN(amountNum) || amountNum <= 0) {
+      return res.status(400).json({ success: false, error: 'A valid amount is required.' });
+    }
+
+    if (marketplaceItemId && typeof marketplaceItemId === 'string' && marketplaceItemId.length > 0) {
+      const item = await prismaClient.marketplaceItem.findUnique({ where: { id: marketplaceItemId } });
+
+      if (!item) return res.status(404).json({ success: false, error: 'Marketplace item not found.' });
+      if (item.status !== MarketplaceItemStatus.APPROVED) return res.status(400).json({ success: false, error: 'This item is not approved for sale.' });
+      if (item.quantity < (quantity || 1)) return res.status(400).json({ success: false, error: 'Insufficient item quantity available.' });
+    }
 
     if (eventId && quantity) {
         const event = await prismaClient.event.findUnique({ where: { id: eventId }, select: { totalTickets: true } });
@@ -184,13 +212,7 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
         if (event.totalTickets < quantity) return res.status(400).json({ success: false, error: 'Insufficient tickets available.' });
     }
 
-    if (marketplaceItemId && typeof marketplaceItemId === 'string' && marketplaceItemId.length > 0 && quantity) {
-        const item = await prismaClient.marketplaceItem.findUnique({ where: { id: marketplaceItemId } });
-        if (!item) return res.status(404).json({ success: false, error: 'Marketplace item not found.' });
-        if (item.status !== MarketplaceItemStatus.APPROVED) return res.status(400).json({ success: false, error: 'Item is not approved for sale.' });
-        if (item.quantity < quantity) return res.status(400).json({ success: false, error: 'Insufficient quantity available.' });
-    }
-
+    const accessToken = await getPayPalAccessToken();
     const total = amountNum.toFixed(2);
     const platformFee = ((amountNum * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
     const creatorNet = (amountNum - Number(platformFee)).toFixed(2);
@@ -201,9 +223,8 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
         {
           description: description || 'KalaKrut Payment',
           amount: { currency_code: currency, value: total },
-          payee: { email_address: merchantEmail },
-          payment_instruction: { disbursement_mode: "INSTANT", platform_fees: [{ amount: { currency_code: currency, value: platformFee }, payee: { email_address: platformPayPalEmail } }] },
-          custom_id: JSON.stringify({
+          payee: { email_address: finalMerchantEmail },
+          reference_id: JSON.stringify({
             userId,
             eventId,
             quantity,
@@ -216,14 +237,29 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
       application_context: { shipping_preference: 'NO_SHIPPING' },
     };
 
+    if (process.env.PAYPAL_ENABLE_PLATFORM_FEES === 'true' && marketplaceItemId) {
+      orderPayload.purchase_units[0].payment_instruction = {
+          disbursement_mode: "INSTANT",
+          platform_fees: [{
+              amount: { currency_code: currency, value: platformFee },
+              payee: { email_address: process.env.PLATFORM_PAYPAL_EMAIL.trim() }
+          }]
+      };
+    }
+
     const orderResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify(orderPayload) });
     const orderData = await orderResponse.json();
+
     if (!orderResponse.ok) {
-      return res.status(orderResponse.status).json({ success: false, error: orderData?.details?.[0]?.description || orderData?.message, details: orderData });
+      console.error('[PAYPAL_CREATE_ORDER_API_ERROR] Failed to create PayPal order. API response:', JSON.stringify(orderData, null, 2));
+      return res.status(500).json({ success: false, error: orderData?.details?.[0]?.description || orderData?.message || 'Failed to create PayPal order.', details: orderData });
     }
-    return res.status(200).json({ orderId: orderData.id, platformFeePercent: PLATFORM_FEE_PERCENT, platformFee, creatorNet, settlement: getPlatformSettlementDetails() });
+    
+    return res.status(200).json({ success: true, orderId: orderData.id, platformFeePercent: PLATFORM_FEE_PERCENT, platformFee, creatorNet, settlement: getPlatformSettlementDetails() });
+  
   } catch (error) {
-    return res.status(500).json({ success: false, error: 'Failed to initiate PayPal transaction.', details: error.message });
+    console.error(`[PAYPAL_CREATE_ORDER_EXCEPTION] An unexpected error occurred: ${error.message}`);
+    return res.status(500).json({ success: false, error: 'An internal server error occurred while initiating the PayPal transaction.' });
   }
 });
 
@@ -249,28 +285,128 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
  *                 - $ref: '#/components/schemas/CaptureError'
  */
 router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req, res) => {
-  const { orderId, description = 'KalaKrut Fiat Payment' } = req.body;
+  const { orderId, description = 'KalaKrut Fiat Payment', paypalOrderId, marketplaceOrderId } = req.body;
+  const buyer = req.user;
+
+  if (paypalOrderId && marketplaceOrderId) {
+    try {
+      const orderForValidation = await prismaClient.marketplaceOrder.findUnique({
+        where: { id: marketplaceOrderId },
+        select: { quantity: true, itemId: true, status: true, buyerId: true },
+      });
+
+      if (!orderForValidation) {
+        return res.status(404).json({ success: false, error: 'Marketplace order not found.' });
+      }
+      if (orderForValidation.buyerId !== buyer.id) {
+        return res.status(403).json({ success: false, error: 'You are not authorized to pay for this order.' });
+      }
+      if (orderForValidation.status !== OrderStatus.PAYMENT_PENDING) {
+        return res.status(400).json({ success: false, error: `This order is not pending payment. Its status is ${orderForValidation.status}.` });
+      }
+
+      const accessToken = await getPayPalAccessToken();
+      const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${paypalOrderId}/capture`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
+        body: JSON.stringify({}),
+      });
+      const captureData = await captureResponse.json();
+
+      if (!captureResponse.ok) {
+        await prismaClient.marketplaceOrder.update({
+          where: { id: marketplaceOrderId },
+          data: { status: OrderStatus.FAILED },
+        });
+        return res.status(200).json({ success: false, error: captureData?.details?.[0]?.description || 'Failed to capture PayPal payment.' });
+      }
+
+      const capture = captureData?.purchase_units?.[0]?.payments?.captures?.[0];
+      if (!capture) {
+        throw new Error('Could not retrieve capture details from PayPal response.');
+      }
+
+      const result = await prismaClient.$transaction(async (prisma) => {
+        const updatedOrder = await prisma.marketplaceOrder.update({
+          where: { id: marketplaceOrderId },
+          data: { status: OrderStatus.COMPLETED },
+          include: { item: { include: { seller: true } }, transaction: true },
+        });
+
+        await prisma.fiatTransaction.update({
+          where: { id: updatedOrder.transactionId },
+          data: {
+            status: 'COMPLETED',
+            referenceId: capture.id,
+            notes: `Payment completed via PayPal. Capture ID: ${capture.id}`,
+          },
+        });
+
+        const item = await prisma.marketplaceItem.findUnique({ where: { id: updatedOrder.itemId } });
+        if (item && item.quantity <= 0) {
+          await prisma.marketplaceItem.update({
+            where: { id: item.id },
+            data: { status: MarketplaceItemStatus.SOLD },
+          });
+        }
+        return { marketplaceOrder: updatedOrder, seller: updatedOrder.item.seller };
+      });
+
+      try {
+        if (result.marketplaceOrder && result.seller) {
+          await notificationService.sendMarketplacePurchaseToBuyer(buyer, result.seller, result.marketplaceOrder);
+          await notificationService.sendMarketplaceSaleToSeller(result.seller, buyer, result.marketplaceOrder);
+        }
+      } catch (notificationError) {
+        console.error('PayPal capture-order: Notification failed after successful transaction:', notificationError);
+      }
+
+      return res.status(200).json({ success: true, marketplaceOrder: result.marketplaceOrder });
+
+    } catch (error) {
+      const errorMessage = error.message || 'An unexpected error occurred during order capture.';
+      console.error('[PAYPAL_CAPTURE_ORDER_ERROR]', errorMessage);
+
+      /*
+      if (orderForValidation) {
+        await prismaClient.marketplaceItem.update({
+          where: { id: orderForValidation.itemId },
+          data: { quantity: { increment: orderForValidation.quantity } },
+        });
+        await prismaClient.marketplaceOrder.update({
+          where: { id: marketplaceOrderId },
+          data: { status: OrderStatus.FAILED },
+        });
+      }
+      */
+
+      return res.status(500).json({ success: false, error: errorMessage });
+    }
+  }
+  
+  // --- LEGACY/EXISTING FLOW FOR ROSTER AND OTHER CHECKOUTS ---
   if (!orderId) {
-    // Return 400 for a bad request, but keep the consistent error structure.
     return res.status(400).json({ success: false, error: 'orderId is required.' });
   }
 
-  const buyer = req.user;
-
   try {
-    const accessToken = await getPayPalAccessToken(res);
+    const accessToken = await getPayPalAccessToken();
     const captureResponse = await fetch(`${getPayPalBaseUrl()}/v2/checkout/orders/${orderId}/capture`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` }, body: JSON.stringify({}) });
     const captureData = await captureResponse.json();
     
     if (!captureResponse.ok) {
-      // PayPal capture failed. Return a 200 OK with the specific error from PayPal.
-      // This allows the frontend to parse the error message without being stopped by a non-200 status code.
       return res.status(200).json({ success: false, error: captureData?.details?.[0]?.description || captureData?.message || 'Failed to capture PayPal payment.' });
     }
 
     const purchaseUnit = captureData?.purchase_units?.[0];
     const capture = purchaseUnit?.payments?.captures?.[0];
-    const customData = JSON.parse(purchaseUnit.custom_id);
+
+    if (!purchaseUnit || typeof purchaseUnit.reference_id !== 'string' || purchaseUnit.reference_id.length === 0) {
+        console.error(`[PAYPAL_CAPTURE_ERROR] Critical: Missing or invalid reference_id in PayPal response for order ${orderId}. Full purchase unit:`, JSON.stringify(purchaseUnit, null, 2));
+        throw new Error('Could not process transaction due to missing or invalid custom data from PayPal.');
+    }
+
+    const customData = JSON.parse(purchaseUnit.reference_id);
     const { userId, eventId, quantity, marketplaceItemId, platformFeePercent } = customData;
 
     if (userId && req.user.id !== userId) {
@@ -285,30 +421,61 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
       let tickets = [];
       let marketplaceOrder = null;
       let seller = null;
+      let savedTx = null;
 
       if (marketplaceItemId && quantity > 0) {
         const item = await prisma.marketplaceItem.findUnique({ where: { id: marketplaceItemId }, include: { seller: true } });
-        if (!item || item.quantity < quantity) throw new Error('InsufficientQuantity');
-        if (item.status !== MarketplaceItemStatus.APPROVED) throw new Error('ItemNotForSale');
-        seller = item.seller;
-        marketplaceOrder = await prisma.marketplaceOrder.create({ data: { itemId: marketplaceItemId, buyerId: userId, status: OrderStatus.COMPLETED, quantity: quantity, priceAtPurchase: item.price }, include: { item: true } });
-        const newQuantity = item.quantity - quantity;
-        await prisma.marketplaceItem.update({ where: { id: marketplaceItemId }, data: { quantity: newQuantity, status: newQuantity === 0 ? MarketplaceItemStatus.SOLD : item.status } });
-      }
 
-      const savedTx = await prisma.fiatTransaction.create({
-        data: {
-          amount: amountValue,
-          currency: currency,
-          description: purchaseUnit.description || description,
-          type: TransactionType.INCOME,
-          status: 'COMPLETED',
-          referenceId: capture?.id || orderId,
-          notes: `Platform fee ${platformFeePercent || 0}% = ${calculatedPlatformFee.toFixed(2)} ${currency}.`,
-          userId: userId,
-          marketplaceOrderId: marketplaceOrder ? marketplaceOrder.id : null,
-        },
-      });
+        if (item && item.quantity >= quantity && item.status === MarketplaceItemStatus.APPROVED) {
+            seller = item.seller;
+
+            marketplaceOrder = await prisma.marketplaceOrder.create({
+                data: {
+                    status: OrderStatus.COMPLETED,
+                    quantity: quantity,
+                    priceAtPurchase: item.price,
+                    item: { connect: { id: marketplaceItemId } },
+                    buyer: { connect: { id: userId } },
+                    transaction: { 
+                        create: {
+                            amount: amountValue,
+                            currency: currency,
+                            description: purchaseUnit.description || description,
+                            type: TransactionType.INCOME,
+                            status: 'COMPLETED',
+                            referenceId: capture?.id || orderId,
+                            notes: `Platform fee ${platformFeePercent || 0}% = ${calculatedPlatformFee.toFixed(2)} ${currency}.`,
+                            user: { connect: { id: userId } },
+                        }
+                    }
+                },
+                include: { item: true, transaction: true }
+            });
+
+            savedTx = marketplaceOrder.transaction;
+
+            const newQuantity = item.quantity - quantity;
+            await prisma.marketplaceItem.update({ where: { id: marketplaceItemId }, data: { quantity: newQuantity, status: newQuantity === 0 ? MarketplaceItemStatus.SOLD : item.status } });
+        } else {
+            if (!item) throw new Error('Marketplace item not found during transaction.');
+            if (item.quantity < quantity) throw new Error('Insufficient item quantity during transaction.');
+            if (item.status !== MarketplaceItemStatus.APPROVED) throw new Error('Item not for sale during transaction.');
+            throw new Error('Could not complete marketplace purchase due to an unknown item error.');
+        }
+      } else {
+        savedTx = await prisma.fiatTransaction.create({
+            data: {
+                amount: amountValue,
+                currency: currency,
+                description: purchaseUnit.description || description,
+                type: TransactionType.INCOME,
+                status: 'COMPLETED',
+                referenceId: capture?.id || orderId,
+                notes: `Platform fee ${platformFeePercent || 0}% = ${calculatedPlatformFee.toFixed(2)} ${currency}.`,
+                user: { connect: { id: userId } },
+            }
+        });
+      }
 
       if (eventId && quantity > 0) {
         const event = await prisma.event.findUnique({ where: { id: eventId }, select: { totalTickets: true } });
@@ -326,7 +493,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     });
 
     try {
-        if (result.marketplaceOrder && result.seller) {
+        if (result.marketplaceOrder && result.seller && result.marketplaceOrder.item) {
             await notificationService.sendMarketplacePurchaseToBuyer(buyer, result.seller, result.marketplaceOrder);
             await notificationService.sendMarketplaceSaleToSeller(result.seller, buyer, result.marketplaceOrder);
         } else if (buyer && buyer.email) {
@@ -341,7 +508,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     const plainMarketplaceOrder = result.marketplaceOrder
       ? {
           ...result.marketplaceOrder,
-          item: { ...result.marketplaceOrder.item },
+          item: result.marketplaceOrder.item ? { ...result.marketplaceOrder.item } : null,
         }
       : null;
 
@@ -349,7 +516,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
 
   } catch (error) {
     const errorMessage = error.message || 'An unexpected error occurred during order capture.';
-    console.error('PayPal capture-order main catch block:', error);
+    console.error('[PAYPAL_CAPTURE_ORDER_ERROR]', errorMessage);
 
     try {
         if (buyer && buyer.email) {
@@ -359,7 +526,6 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
         console.error('Failed to send transaction failure email:', errorEmail);
     }
     
-    // For internal errors (e.g., database), also return a 200 OK with the consistent error structure.
     return res.status(200).json({ success: false, error: errorMessage });
   }
 });

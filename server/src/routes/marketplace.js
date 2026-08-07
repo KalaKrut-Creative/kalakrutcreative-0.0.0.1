@@ -1,12 +1,12 @@
 
 const express = require('express');
 const router = express.Router();
-const { getPrisma } = require('../db.js');
+const { PrismaClient } = require('@prisma/client'); // DEFINITIVE FIX: Use a local, reliable Prisma Client instance.
 const { requireAuth, requireRole } = require('../middleware.js');
 const notificationService = require('../services/notificationService.js');
 const { Storage } = require('@google-cloud/storage');
 
-const prismaClient = getPrisma();
+const prismaClient = new PrismaClient(); // DEFINITIVE FIX: Instantiate the client directly.
 const storage = new Storage();
 const bucketName = 'kalakrut-marketplace-contents';
 

@@ -527,6 +527,43 @@ async function main() {
                 </div>
             </div>
             `
+        },
+        {
+            name: 'Marketplace Purchase Confirmation (Buyer)',
+            type: 'MARKETPLACE_PURCHASE_BUYER',
+            subject: 'Your purchase of {{itemName}} is complete!',
+            body: `
+             <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                 <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                     <h1 style="color: #444; text-align: center;">Purchase Complete!</h1>
+                     <p>Hello {{buyerName}},</p>
+                     <p>Congratulations! You have successfully purchased <strong>{{itemName}}</strong> for <strong>{{itemPrice}}</strong>.</p>
+                     <p>The seller, <strong>{{sellerName}}</strong> ({{sellerEmail}}), has been notified and will be in touch with you shortly regarding the next steps.</p>
+                     <p>You can view your order details in your account dashboard.</p>
+                     <p>Thank you for using our marketplace.</p>
+                     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                     <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                 </div>
+             </div>
+            `
+        },
+        {
+            name: 'Marketplace Item Sold (Seller)',
+            type: 'MARKETPLACE_SALE_SELLER',
+            subject: 'You have sold your item: {{itemName}}!',
+            body: `
+             <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                 <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                     <h1 style="color: #444; text-align: center;">Item Sold!</h1>
+                     <p>Hello {{sellerName}},</p>
+                     <p>Great news! Your item, <strong>{{itemName}}</strong>, has been sold for <strong>{{itemPrice}}</strong>.</p>
+                     <p>The buyer, <strong>{{buyerName}}</strong> ({{buyerEmail}}), has completed the payment.</p>
+                     <p>Please get in touch with the buyer as soon as possible to arrange for delivery or fulfillment.</p>
+                     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                     <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                 </div>
+             </div>
+            `
         }
     ];
 

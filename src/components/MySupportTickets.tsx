@@ -131,7 +131,7 @@ const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
 
 
 const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
-  const { currentUser, token } = useAuth(); // DEFINITIVE FIX: Also get currentUser
+  const { currentUser, token } = useAuth();
   const [myTickets, setMyTickets] = useState<SupportTicket[]>([]);
   const [isCreateModalOpen, setCreateModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -141,7 +141,6 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
     setIsLoading(true);
     setError(null);
 
-    // For logged-out users, immediately show the mock data for the demo mode.
     if (!currentUser || !token) {
       setMyTickets(MOCK_SUPPORT_TICKETS);
       setIsLoading(false);
@@ -156,17 +155,14 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
       });
 
       if (!response.ok) {
-        // For a logged-in user, any non-OK response is a genuine error.
         const errorData = await response.json();
         throw new Error(errorData.error || 'Failed to fetch support tickets.');
       }
 
-      const allTickets = await response.json();
+      const userTickets = await response.json();
 
-      // DEFENSIVE FILTERING: Even if the backend sends all tickets due to the fallback,
-      // we filter them on the frontend to ensure a regular user only sees their own.
-      const userTickets = allTickets.filter(ticket => ticket.submittedById === currentUser.id);
-      
+      // The redundant client-side filter has been removed.
+      // The backend is now the single source of truth for filtering.
       setMyTickets(userTickets);
 
     } catch (err: any) {
@@ -190,8 +186,9 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
       fetchTickets();
   }
 
+  // Normalize backend enum values before rendering.
   const getStatusClass = (status: SupportTicketStatus) => {
-    switch (status) {
+    switch (status?.toUpperCase()) {
       case SupportTicketStatus.OPEN: return 'bg-green-500/20 text-green-300';
       case SupportTicketStatus.IN_PROGRESS: return 'bg-blue-500/20 text-blue-300';
       case SupportTicketStatus.RESOLVED: return 'bg-purple-500/20 text-purple-300';
@@ -201,7 +198,7 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
   };
 
   const getPriorityClass = (priority: TicketPriority) => {
-    switch (priority) {
+    switch (priority?.toUpperCase()) {
       case TicketPriority.CRITICAL: return 'text-red-500';
       case TicketPriority.HIGH: return 'text-red-400';
       case TicketPriority.MEDIUM: return 'text-yellow-400';

@@ -50,35 +50,43 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                 <PayPalButtons
                     style={{ layout: 'vertical' }}
                     createOrder={async () => {
-                        try {
-                          const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
-                            method: 'POST',
-                            headers: getAuthHeaders(),
-                            credentials: 'include',
-                            body: JSON.stringify({
-                              amount: amount.toFixed(2),
-                              currency,
-                              description,
-                              userId,
-                              marketplaceItemId,
-                              quantity,
-                            }),
-                          });
-                          
-                          const data = await response.json();
-                          if (!response.ok) {
-                            throw new Error(data.error || 'Failed to create PayPal order.');
-                          }
+                      // FINAL, CORRECTED, SURGICAL FIX:
+                      // This robustly handles all server responses by checking for HTTP errors *before* attempting to parse the JSON body.
+                      const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
+                        method: 'POST',
+                        headers: getAuthHeaders(),
+                        credentials: 'include',
+                        body: JSON.stringify({
+                          amount: amount.toFixed(2),
+                          currency,
+                          description,
+                          userId,
+                          marketplaceItemId,
+                          quantity,
+                        }),
+                      });
 
-                          if (!data.orderId) {
-                            throw new Error('Failed to retrieve order ID from PayPal.');
-                          }
-                          return data.orderId;
-                        } catch (error) {
-                          onError(error instanceof Error ? error.message : 'An unknown error occurred.');
-                          throw error;
+                      if (!response.ok) {
+                        let errorMessage = `Server error: ${response.status}`;
+                        try {
+                            // Try to get a more specific error message from the JSON body.
+                            const errorData = await response.json();
+                            errorMessage = errorData.error || errorMessage;
+                        } catch (e) {
+                            // Ignore if the body isn't JSON; the HTTP status is the best error we have.
                         }
-                      }}
+                        // This throw is critical. It rejects the promise, and PayPal's onError catches it.
+                        throw new Error(errorMessage);
+                      }
+
+                      const data = await response.json();
+
+                      if (!data.orderId) {
+                        throw new Error('Server returned a success status but did not provide an order ID.');
+                      }
+
+                      return data.orderId;
+                    }}
                       onApprove={async (data) => {
                         try {
                           const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
@@ -88,8 +96,6 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                             body: JSON.stringify({ orderId: data.orderID, description, userId }),
                           });
                           const result = await response.json();
-                          // SURGICAL FIX: Aligned with the standardized backend response.
-                          // The check for `!response.ok` is no longer necessary as handled errors return 200 OK.
                           if (!result.success) {
                             throw new Error(result.error || 'Failed to capture payment.');
                           }
@@ -99,7 +105,8 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                         }
                       }}
                       onError={(err) => {
-                        onError(err instanceof Error ? err.message : 'PayPal checkout error');
+                        // This is the correct, safe place to handle state updates for any failure in createOrder.
+                        onError(err.message);
                       }}
                 />
             </div>

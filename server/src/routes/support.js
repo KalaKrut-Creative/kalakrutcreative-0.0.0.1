@@ -8,6 +8,12 @@ const prisma = new PrismaClient();
 
 // POST a new support ticket
 router.post('/', requireAuth, async (req, res) => {
+  // DIAGNOSTIC: Check if user object is missing after auth middleware.
+  if (!req.user || !req.user.id) {
+      console.error('[SUPPORT_TICKET_ERROR] /api/support POST: req.user object is missing or malformed after requireAuth middleware.', { user: req.user });
+      return res.status(401).json({ error: 'Authentication error: User could not be verified to create ticket.' });
+  }
+
   const { subject, description, category, priority } = req.body;
   const submittedById = req.user.id;
 
@@ -32,6 +38,10 @@ router.post('/', requireAuth, async (req, res) => {
 
   const mappedCategory = categoryMapping[category];
   const mappedPriority = priorityMapping[priority];
+
+  if (!mappedCategory || !mappedPriority) {
+      return res.status(400).json({ error: 'Invalid category or priority provided.' });
+  }
 
   try {
     const newTicket = await prisma.supportTicket.create({
@@ -62,7 +72,15 @@ router.post('/', requireAuth, async (req, res) => {
 // GET all support tickets (for admins) or user's own tickets
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const whereClause = req.user.role === 'ADMIN'
+    // DIAGNOSTIC: Check if user object is missing after auth middleware.
+    if (!req.user || !req.user.id) {
+        console.error('[SUPPORT_TICKET_ERROR] /api/support GET: req.user object is missing or malformed after requireAuth middleware.', { user: req.user });
+        return res.status(401).json({ error: 'Authentication error: User could not be verified to fetch tickets.' });
+    }
+
+    const isAdmin = req.user.role === 'ADMIN' || req.user.role === 'SYSTEM_ADMIN_LIVE';
+    
+    const whereClause = isAdmin
       ? {}
       : { submittedById: req.user.id };
 
