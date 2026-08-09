@@ -16,10 +16,13 @@ import {
   FileCode,
   Zap,
   MessageSquare,
+  Users,
+  Calendar, 
+  MapPin
 } from 'lucide-react';
 import { runAIGeneration } from '../services/geminiService';
 import PaymentGateway from './PaymentGateway';
-import ArtistSearch from './ArtistSearch';
+import UserSearch from './UserSearch'; // Import the new UserSearch component
 import DualPaymentModal from './DualPaymentModal';
 import {
   UserRole,
@@ -27,7 +30,7 @@ import {
   Milestone,
   SmartContractDraft,
   User,
-  Transaction, // Import Transaction type
+  Transaction,
 } from '../types';
 import {
   checkContentForViolation,
@@ -44,7 +47,6 @@ interface BookingHubProps {
   currentUserId?: string;
 }
 
-// MOCK_PROPOSALS for fallback
 const MOCK_PROPOSALS: CollabProposal[] = [
   {
     id: 'p-urgent-1',
@@ -82,12 +84,14 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
   const [currentProposalId, setCurrentProposalId] = useState<string>('');
 
   const [eventName, setEventName] = useState('');
-  const [selectedArtist, setSelectedArtist] = useState<User | null>(null);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null); // Changed from selectedArtist
   const [genre, setGenre] = useState('');
   const [rate, setRate] = useState('');
   const [currency, setCurrency] = useState<'USD' | 'ETH' | 'KALA'>('USD');
 
   const [isUrgent, setIsUrgent] = useState(false);
+  const [eventDate, setEventDate] = useState(''); // Added for urgent bookings
+  const [venue, setVenue] = useState(''); // Added for urgent bookings
   const [receiverNote, setReceiverNote] = useState('');
   const [showDualPayment, setShowDualPayment] = useState(false);
 
@@ -115,7 +119,6 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       
       const data = await response.json();
 
-      // FIX: If the API returns an empty array, show the mock data instead of a blank screen.
       if (data.length === 0) {
         setMyProposals(MOCK_PROPOSALS);
         notify('You have no proposals yet. Showing an example.', 'info');
@@ -137,12 +140,12 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
   }, [activeTab, token]);
 
   const handleAIGenerate = async () => {
-    if (!selectedArtist || !genre) {
-      notify('Please select an Artist and Genre first.', 'warn');
+    if (!selectedUser || !genre) {
+      notify('Please select a Recipient and Genre first.', 'warn');
       return;
     }
     setIsGenerating(true);
-    const prompt = `Generate a compelling, one-paragraph event description for an event named "${eventName}" featuring the artist "${selectedArtist.name}". The genre is "${genre}". The tone should be exciting and professional, suitable for a booking proposal.`;
+    const prompt = `Generate a compelling, one-paragraph event description for an event named "${eventName}" featuring the artist "${selectedUser.name}". The genre is "${genre}". The tone should be exciting and professional, suitable for a booking proposal.`;
     try {
       const desc = await runAIGeneration(prompt, token);
       setDescription(desc);
@@ -156,12 +159,8 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
   const totalPercentage = milestones.reduce((sum, m) => sum + Number(m.percentage), 0);
 
-  const handleArtistSelect = (artist: User) => {
-    if (artist && artist.id) {
-      setSelectedArtist(artist);
-    } else {
-      setSelectedArtist(null);
-    }
+  const handleUserSelect = (user: User | null) => {
+    setSelectedUser(user);
   };
 
   const handleMilestoneChange = (index: number, field: keyof Milestone, value: string | number) => {
@@ -185,7 +184,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
   const handleSendProposal = async () => {
     if (!isFormValid) {
-        notify('Please fill all required fields: Proposal Name, Artist, and Budget.', 'warn');
+        notify('Please fill all required fields: Proposal Name, Recipient, and Budget.', 'warn');
         return;
     }
 
@@ -194,9 +193,15 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       return;
     }
     
-    if (!selectedArtist || !selectedArtist.id) {
-        notify('Please select a main artist for the proposal.', 'warn');
+    if (!selectedUser || !selectedUser.id) {
+        notify('Please select a recipient for the proposal.', 'warn');
         return;
+    }
+
+    // Check for eventDate and venue only if the booking is urgent
+    if (isUrgent && (!eventDate || !venue)) {
+      notify('For urgent bookings, please provide both an Event Date and Venue.', 'warn');
+      return;
     }
 
     const contentToCheck = `${eventName} ${genre} ${description} ${receiverNote} ${milestones.map((m) => m.task).join(' ')}`;
@@ -210,13 +215,15 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       return;
     }
 
-    const contractContent = `// DRAFT CONTRACT for ${eventName}\n// Artist: ${selectedArtist.name}\n// Budget: ${rate} ${currency}\n\n${description}`;
+    const contractContent = `// DRAFT CONTRACT for ${eventName}\n// Artist: ${selectedUser.name}\n// Budget: ${rate} ${currency}\n\n${description}`;
 
     const normalizedPaymentType = paymentType === 'Lump Sum' ? 'Lump Sum' : 'Milestone Based';
-    const proposalPayload = {
+    
+    // Conditionally add urgent booking fields to the payload
+    const proposalPayload: any = {
       eventName: eventName,
-      artistId: selectedArtist.id,
-      artistName: selectedArtist.name,
+      artistId: selectedUser.id,
+      artistName: selectedUser.name,
       budget: rate,
       currency: currency,
       paymentType: normalizedPaymentType,
@@ -226,6 +233,11 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       isUrgent: isUrgent,
       receiverNote: receiverNote,
     };
+
+    if (isUrgent) {
+      proposalPayload.eventDate = eventDate;
+      proposalPayload.venue = venue;
+    }
 
     try {
       const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
@@ -237,7 +249,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || errorData.error || 'Failed to send proposal.');
+        throw new Error(errorData.error || 'Failed to send proposal.');
       }
 
       notify('Proposal Sent! The artist will be notified and you can track progress in your dashboard.', 'success');
@@ -249,8 +261,10 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       setRate('');
       setGenre('');
       setDescription('');
-      setSelectedArtist(null);
+      setSelectedUser(null);
       setIsUrgent(false);
+      setEventDate('');
+      setVenue('');
       setReceiverNote('');
       setMilestones([
         { id: 'm1', task: 'Initial Deposit', percentage: 50, status: 'Pending', deadline: new Date().toISOString().split('T')[0] },
@@ -305,7 +319,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
     notify(`Contract status changed to ${status}`, 'info');
   };
 
-  const isFormValid = eventName && selectedArtist && selectedArtist.id && rate;
+  const isFormValid = eventName && selectedUser && selectedUser.id && rate;
 
   const sortedProposals = [...myProposals].sort(
     (a, b) => Number(b.isUrgent) - Number(a.isUrgent)
@@ -399,9 +413,9 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                     <label className="block text-sm text-kala-300 mb-1 font-medium">
-                      Primary Recipient (Artist)
+                      Recipient
                     </label>
-                    <ArtistSearch onSelectArtist={handleArtistSelect} selectedArtistName={selectedArtist?.name} />
+                    <UserSearch onSelectUser={handleUserSelect} selectedUserName={selectedUser?.name} />
                   </div>
                   <div>
                     <label className="block text-sm text-kala-300 mb-1 font-medium">
@@ -418,7 +432,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
                 </div>
                 <div className="mt-4">
                   <label className="block text-sm text-kala-300 mb-1 font-medium">
-                    Note for Receiver (Optional)
+                    Note for Recipient (Optional)
                   </label>
                   <div className="relative">
                     <MessageSquare className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
@@ -440,9 +454,33 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
                     className="h-4 w-4 rounded border-kala-600 bg-kala-800 text-kala-secondary focus:ring-kala-secondary"
                   />
                   <label htmlFor="isUrgent" className="ml-2 text-sm font-medium text-kala-300">
-                    Mark as Urgent (requires faster admin review)
+                    Mark as Urgent Booking (requires event date & venue)
                   </label>
                 </div>
+
+                {isUrgent && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-4 p-4 bg-red-900/20 border border-red-500/30 rounded-lg animate-in fade-in">
+                        <div>
+                            <label className="block text-sm text-red-300 mb-1 font-medium flex items-center gap-2"><Calendar className="w-4 h-4"/>Event Date (Required)</label>
+                            <input
+                                type="date"
+                                value={eventDate}
+                                onChange={(e) => setEventDate(e.target.value)}
+                                className="w-full bg-kala-900 border-kala-700 rounded px-2 py-1.5 text-sm mt-1 focus:ring-1 focus:ring-kala-secondary outline-none"
+                            />
+                        </div>
+                        <div>
+                            <label className="block text-sm text-red-300 mb-1 font-medium flex items-center gap-2"><MapPin className="w-4 h-4"/>Venue (Required)</label>
+                            <input
+                                type="text"
+                                value={venue}
+                                onChange={(e) => setVenue(e.target.value)}
+                                placeholder="e.g. The Grand Arena"
+                                className="w-full bg-kala-900 border-kala-700 rounded px-2 py-1.5 text-sm mt-1 focus:ring-1 focus:ring-kala-secondary outline-none"
+                            />
+                        </div>
+                    </div>
+                )}
               </div>
 
               <div>
@@ -456,7 +494,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
                     </span>
                     <button
                       onClick={handleAIGenerate}
-                      disabled={isGenerating || !selectedArtist}
+                      disabled={isGenerating || !selectedUser}
                       className="text-xs text-kala-secondary hover:text-purple-400 flex items-center gap-1 transition-colors disabled:opacity-50"
                     >
                       {isGenerating ? (
@@ -591,7 +629,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
                             if (isFormValid) {
                                 setShowDualPayment(true);
                             } else {
-                                notify('Please fill name, artist, and budget to see payment options.', 'warn');
+                                notify('Please fill name, recipient, and budget to see payment options.', 'warn');
                             }
                         }}
                         className="text-xs text-kala-secondary hover:text-white font-bold flex items-center gap-1 bg-kala-900 px-3 py-1.5 rounded border border-kala-700 hover:border-kala-500 transition-colors"

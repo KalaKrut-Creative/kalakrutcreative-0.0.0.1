@@ -79,7 +79,6 @@ const notificationService = {
         }
 
         // --- GENERIC CASE: All other emails ---
-        // For other emails, we can typically reuse the original template data.
         console.log(`[Retry] Processing generic retry for email type: ${originalLog.emailType}`);
         
         const recipient = originalLog.recipient;
@@ -119,6 +118,64 @@ const notificationService = {
         }, user.id);
     },
 
+    // --- ADDITIVE & SURGICAL FIX: NEW COLLAB PROPOSAL WORKFLOW NOTIFICATIONS ---
+
+    async sendAdminNewProposalAlert(proposal) {
+        const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+        const adminEmail = admin ? admin.email : (process.env.ADMIN_EMAIL || 'admin@kalakrut.com');
+        return sendTemplatedEmail(adminEmail, 'ADMIN_NEW_PROPOSAL_ALERT', {
+            proposalTitle: proposal.eventName,
+            proposerName: proposal.proposer.name,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        });
+    },
+
+    sendProposalReadyForReview(recipient, proposer, proposal) {
+        return sendTemplatedEmail(recipient.email, 'PROPOSAL_READY_FOR_REVIEW', {
+            recipientName: recipient.name,
+            proposerName: proposer.name,
+            proposalTitle: proposal.eventName,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        }, recipient.id);
+    },
+
+    sendProposalAcceptedByRecipient(proposer, recipient, proposal) {
+        return sendTemplatedEmail(proposer.email, 'PROPOSAL_ACCEPTED_BY_RECIPIENT', {
+            proposerName: proposer.name,
+            recipientName: recipient.name,
+            proposalTitle: proposal.eventName,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        }, proposer.id);
+    },
+
+    sendProposalRejectedByRecipient(proposer, recipient, proposal) {
+        return sendTemplatedEmail(proposer.email, 'PROPOSAL_REJECTED_BY_RECIPIENT', {
+            proposerName: proposer.name,
+            recipientName: recipient.name,
+            proposalTitle: proposal.eventName,
+        }, proposer.id);
+    },
+
+    sendEscrowFunded(recipient, proposer, proposal) {
+        return sendTemplatedEmail(recipient.email, 'ESCROW_FUNDED', {
+            recipientName: recipient.name,
+            proposerName: proposer.name,
+            proposalTitle: proposal.eventName,
+            amount: proposal.escrow.amount.toString(),
+        }, recipient.id);
+    },
+
+    sendPaymentReleased(recipient, proposer, proposal) {
+        return sendTemplatedEmail(recipient.email, 'PAYMENT_RELEASED', {
+            recipientName: recipient.name,
+            proposerName: proposer.name,
+            proposalTitle: proposal.eventName,
+            amount: proposal.escrow.amount.toString(),
+        }, recipient.id);
+    },
+
+    // --- Urgent Bookings ---
+
     sendUrgentBookingSubmitted(requester, artist) {
         return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_SUBMITTED', {
             requesterName: requester.name,
@@ -152,6 +209,8 @@ const notificationService = {
         }, requester.id);
     },
 
+    // --- DAO Proposals ---
+
     sendDaoProposalSubmitted(user, proposal) {
         return sendTemplatedEmail(user.email, 'DAO_PROPOSAL_SUBMITTED', {
             proposerName: user.name,
@@ -167,6 +226,8 @@ const notificationService = {
             proposalLink: `${process.env.FRONTEND_URL}/dao/proposals/${proposal.id}`,
         }, user.id);
     },
+
+    // --- Subscriptions & Payments ---
 
     sendLeadGeniusAiSubscriptionSuccess(user, details) {
         return sendTemplatedEmail(user.email, 'LEADGENIUSAI_SUBSCRIPTION_SUCCESS', {

@@ -52,6 +52,8 @@ enum ProposalStatus {
   PASSED
   FAILED
   EXECUTED
+  ACCEPTED // Added for collab proposals
+  REJECTED // Added for collab proposals
 }
 
 enum EscrowStatus {
@@ -114,8 +116,14 @@ enum EmailTemplateType {
   JOIN_REQUEST_DENIED
   PASSWORD_RESET
   PROPOSAL_SUBMISSION
-  PROPOSAL_APPROVED
-  PROPOSAL_REJECTED
+  PROPOSAL_APPROVED // For DAO Proposals
+  PROPOSAL_REJECTED // For DAO Proposals
+  ADMIN_NEW_PROPOSAL_ALERT // SURGICAL ADDITION
+  PROPOSAL_READY_FOR_REVIEW // SURGICAL ADDITION
+  PROPOSAL_ACCEPTED_BY_RECIPIENT // SURGICAL ADDITION
+  PROPOSAL_REJECTED_BY_RECIPIENT // SURGICAL ADDITION
+  ESCROW_FUNDED // SURGICAL ADDITION
+  PAYMENT_RELEASED // SURGICAL ADDITION
   URGENT_BOOKING_SUBMITTED
   URGENT_BOOKING_REQUEST_RECEIVED
   URGENT_BOOKING_APPROVED
@@ -259,7 +267,7 @@ model User {
   initiatedContracts Contract[]      @relation("InitiatedContracts")
   signedContracts  Contract[]        @relation("SignedContracts")
   proposals        DAOProposal[]
-  collabProposals  CollabProposal[]
+  collabProposals  CollabProposal[]  @relation("CollabProposals") // Added relation
   votes            Vote[]
   ownedNFTs        NFT[]
   ownedTickets     EventTicket[]     @relation("OwnedTickets")
@@ -276,6 +284,7 @@ model User {
   AirdropRecipient AirdropRecipient[]
   supportTickets    SupportTicket[]   @relation("SubmittedTickets")
   assignedTickets   SupportTicket[]   @relation("AssignedTickets")
+  recipientOfCollabProposals CollabProposal[] @relation("RecipientOfCollabProposals") // Added relation
 }
 
 model VerificationToken {
@@ -465,23 +474,24 @@ model DAOProposal {
 }
 
 model CollabProposal {
-  id              String    @id @default(cuid())
+  id              String         @id @default(cuid())
   eventName       String
+  artist          User           @relation("RecipientOfCollabProposals", fields: [artistId], references: [id]) // Changed to relation
   artistId        String
   artistName      String
-  status          String    @default("Pending")
+  status          ProposalStatus @default(PENDING) // Changed to enum
   budget          String
   currency        String
-  sentDate        DateTime  @default(now())
+  sentDate        DateTime       @default(now())
   paymentType     String
   milestones      Json?
-  contractContent String    @db.Text
-  isUrgent        String   @default("false")
+  contractContent String         @db.Text
+  isUrgent        String         @default("false")
   receiverNote    String?
-  proposer        User      @relation(fields: [proposerId], references: [id])
+  proposer        User           @relation("CollabProposals", fields: [proposerId], references: [id])
   proposerId      String
   escrow          EscrowContract? @relation(fields: [escrowId], references: [id])
-  escrowId        String?   @unique
+  escrowId        String?        @unique
 }
 
 model Vote {

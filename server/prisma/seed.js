@@ -83,35 +83,112 @@ async function main() {
             `
         },
         {
-            name: 'Proposal Approved',
-            type: 'PROPOSAL_APPROVED',
-            subject: 'Your Proposal "{{proposalTitle}}" Has Been Approved',
+            name: 'Admin: New Collab Proposal Alert',
+            type: 'ADMIN_NEW_PROPOSAL_ALERT',
+            subject: 'New Collaboration Proposal Submitted: {{proposalTitle}}',
             body: `
             <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
                 <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-                    <h1 style="color: #444; text-align: center;">Proposal Approved</h1>
-                    <p>Hello {{name}},</p>
-                    <p>Congratulations! Your proposal, "{{proposalTitle}}", has been approved.</p>
-                    <p>You can view the details here: <a href="{{proposalLink}}">View Proposal</a></p>
+                    <h1 style="color: #444; text-align: center;">New Proposal for Review</h1>
+                    <p>Hello Admin,</p>
+                    <p>A new collaboration proposal, <strong>"{{proposalTitle}}"</strong>, has been submitted by <strong>{{proposerName}}</strong> and requires your approval.</p>
+                    <p>Please review the details and approve or reject it from the admin dashboard.</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{{proposalLink}}" style="background-color: #007bff; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">Review Proposal</a>
+                    </div>
                     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
                 </div>
             </div>
             `
         },
         {
-            name: 'Proposal Rejected',
-            type: 'PROPOSAL_REJECTED',
-            subject: 'Update on Your Proposal "{{proposalTitle}}"',
+            name: 'Collab Proposal Ready for Review',
+            type: 'PROPOSAL_READY_FOR_REVIEW',
+            subject: 'A New Proposal from {{proposerName}} is Ready for Your Review',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">New Collaboration Proposal</h1>
+                    <p>Hello {{recipientName}},</p>
+                    <p>You have received a new collaboration proposal, <strong>"{{proposalTitle}}"</strong>, from <strong>{{proposerName}}</strong>. It has been approved by our admin and is now ready for your review.</p>
+                    <p>Please review the proposal terms and accept or reject it.</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{{proposalLink}}" style="background-color: #28a745; color: white; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">View and Respond</a>
+                    </div>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Collab Proposal Accepted by Recipient',
+            type: 'PROPOSAL_ACCEPTED_BY_RECIPIENT',
+            subject: 'Good News! Your Proposal "{{proposalTitle}}" was Accepted!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Proposal Accepted!</h1>
+                    <p>Hello {{proposerName}},</p>
+                    <p>Great news! <strong>{{recipientName}}</strong> has accepted your proposal, <strong>"{{proposalTitle}}"</strong>.</p>
+                    <p>The next step is to fund the escrow to begin the collaboration. Please go to the proposal page to complete this action.</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{{proposalLink}}" style="background-color: #ffc107; color: black; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">Fund Escrow Now</a>
+                    </div>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Collab Proposal Rejected by Recipient',
+            type: 'PROPOSAL_REJECTED_BY_RECIPIENT',
+            subject: 'Update on Your Proposal: "{{proposalTitle}}"',
             body: `
             <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
                 <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
                     <h1 style="color: #444; text-align: center;">Proposal Update</h1>
-                    <p>Hello {{name}},</p>
-                    <p>Thank you for your interest. After careful consideration, we have decided not to move forward with your proposal, "{{proposalTitle}}", at this time.</p>
-                    <p>We appreciate you taking the time to submit your proposal. You can view the details here: <a href="{{proposalLink}}">View Proposal</a></p>
+                    <p>Hello {{proposerName}},</p>
+                    <p>We are writing to inform you that <strong>{{recipientName}}</strong> has chosen to reject your proposal, <strong>"{{proposalTitle}}"</strong>.</p>
+                    <p>We encourage you to connect with other members of the community for future collaborations.</p>
+                     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Escrow has been Funded',
+            type: 'ESCROW_FUNDED',
+            subject: 'Action Required: Escrow has been Funded for "{{proposalTitle}}"',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Escrow Funded!</h1>
+                    <p>Hello {{recipientName}},</p>
+                    <p><strong>{{proposerName}}</strong> has funded the escrow for the proposal, <strong>"{{proposalTitle}}"</strong>, with the amount of <strong>{{amount}}</strong>.</p>
+                    <p>This confirms that the funds are secured. You may now begin work as outlined in the agreement. Once the work is complete, the proposer will release the payment to you.</p>
                     <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
-                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Payment has been Released',
+            type: 'PAYMENT_RELEASED',
+            subject: 'Payment Released! Funds for "{{proposalTitle}}" are on the way',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Payment Released!</h1>
+                    <p>Hello {{recipientName}},</p>
+                    <p><strong>{{proposerName}}</strong> has marked the proposal, <strong>"{{proposalTitle}}"</strong>, as complete and has released the payment of <strong>{{amount}}</strong> from escrow.</p>
+                    <p>The funds should be reflected in your account shortly. Congratulations on a successful collaboration!</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
                 </div>
             </div>
             `

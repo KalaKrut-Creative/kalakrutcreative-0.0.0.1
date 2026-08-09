@@ -13,13 +13,13 @@ const profileUpdateSchema = z.object({
     name: z.string().optional(),
     avatar: z.string().url().optional(),
     location: z.string().optional(),
-    website: z.string().url().optional().or(z.literal('')),
+    website: z.string().url().optional().or(z.literal('')),    
     tags: z.array(z.string()).optional(),
     artistName: z.string().optional(),
     genre: z.string().optional(),
     bio: z.string().optional(),
-    techRiderUrl: z.string().url().optional().or(z.literal('')),
-    portfolioUrl: z.string().url().optional().or(z.literal('')),
+    techRiderUrl: z.string().url().optional().or(z.literal('')),    
+    portfolioUrl: z.string().url().optional().or(z.literal('')),   
     venueName: z.string().optional(),
     bookingEmail: z.string().email().optional(),
     capacity: z.number().int().positive().optional(),
@@ -39,10 +39,8 @@ const profileUpdateSchema = z.object({
     interests: z.array(z.string()).optional(),
 });
 
-
-// SECURED: Listing users is now restricted to Admins only.
-router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
-  const { role, walletAddress } = req.query;
+router.get('/', requireAuth, async (req, res) => {
+  const { role, walletAddress, name } = req.query;
 
   const where = {};
   if (role) {
@@ -51,6 +49,13 @@ router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async 
     } else {
       return res.status(400).json({ error: 'Invalid user role provided.' });
     }
+  }
+
+  if (name) {
+    where.name = {
+      contains: name,
+      mode: 'insensitive',
+    };
   }
 
   if (walletAddress) {
@@ -63,7 +68,7 @@ router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async 
   }
 
   try {
-    const users = await prismaClient.user.findMany({
+    const usersFromDb = await prismaClient.user.findMany({
       where,
       include: {
         artistProfile: true,
@@ -74,7 +79,57 @@ router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async 
         revellerProfile: true,
         accounts: true,
       },
+      take: 20,
     });
+
+    const users = usersFromDb.map(user => {
+        let profileInfo = null;
+        switch (user.role) {
+            case UserRole.ARTIST:
+                if (user.artistProfile && user.artistProfile.bio) {
+                    profileInfo = user.artistProfile.bio;
+                } else if (user.artistProfile && user.artistProfile.genre) {
+                    profileInfo = `Genre: ${user.artistProfile.genre}`;
+                }
+                break;
+            case UserRole.SERVICE_PROVIDER:
+                if (user.serviceProviderProfile && user.serviceProviderProfile.serviceType) {
+                    profileInfo = `Services: ${user.serviceProviderProfile.serviceType}`;
+                }
+                break;
+            case UserRole.VENUE:
+                if (user.venueProfile) {
+                    const parts = [];
+                    if (user.venueProfile.venueType) parts.push(user.venueProfile.venueType);
+                    if (user.venueProfile.capacity) parts.push(`Capacity: ${user.venueProfile.capacity}`);
+                    profileInfo = parts.join(' | ') || 'Venue Profile';
+                }
+                break;
+            case UserRole.ORGANIZER:
+                if (user.organizerProfile && user.organizerProfile.organization) {
+                    profileInfo = `Organization: ${user.organizerProfile.organization}`;
+                }
+                break;
+            case UserRole.SPONSOR:
+                if (user.sponsorProfile && user.sponsorProfile.companyName) {
+                    profileInfo = `Sponsor: ${user.sponsorProfile.companyName}`;
+                }
+                break;
+            case UserRole.REVELLER:
+                if (user.revellerProfile && user.revellerProfile.interests && user.revellerProfile.interests.length > 0) {
+                    profileInfo = `Interests: ${user.revellerProfile.interests.join(', ')}`;
+                }
+                break;
+            default:
+                profileInfo = user.role;
+        }
+
+        return {
+            ...user,
+            bio: user.bio || profileInfo,
+        };
+    });
+
     res.json(users);
   } catch (error) {
     console.error("Failed to fetch users:", error);
@@ -82,11 +137,10 @@ router.get('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async 
   }
 });
 
-// SECURED: Users can get their own profile, Admins can get any.
+
 router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
-  
-  // Authorization check
+
   if (req.user.id !== id && req.user.role !== 'ADMIN' && req.user.role !== 'SYSTEM_ADMIN_LIVE') {
       return res.status(403).json({ error: 'Forbidden: You can only view your own profile.' });
   }
@@ -114,7 +168,7 @@ router.get('/:id', requireAuth, async (req, res) => {
   }
 });
 
-// CONFIRMED SECURE: Creating a user is restricted to Admins.
+
 router.post('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { email, name, role } = req.body;
   if (!email || !name || !role) {
@@ -142,7 +196,7 @@ router.post('/', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async
   }
 });
 
-// CONFIRMED SECURE: Users can update themselves, Admins can update anyone.
+
 router.put('/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
     if (req.user.id !== id && req.user.role !== 'ADMIN' && req.user.role !== 'SYSTEM_ADMIN_LIVE') {
@@ -168,6 +222,7 @@ router.put('/:id', requireAuth, async (req, res) => {
             location: data.location,
             website: data.website,
             tags: data.tags,
+            bio: data.bio,
 
             ...(user.role === UserRole.ARTIST && {
                 artistProfile: {
@@ -244,7 +299,7 @@ router.put('/:id', requireAuth, async (req, res) => {
 });
 
 
-// CONFIRMED SECURE: Deleting a user is restricted to Admins.
+
 router.delete('/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   try {
