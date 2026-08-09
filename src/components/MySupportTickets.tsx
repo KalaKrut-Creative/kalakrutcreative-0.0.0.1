@@ -148,26 +148,31 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/support`, {
+      const response = await fetch(`${API_BASE_URL}/api/support/mine`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
       });
 
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to fetch support tickets.');
+          const errorText = await response.text();
+          throw new Error(errorText || 'Failed to fetch support tickets.');
       }
 
-      const userTickets = await response.json();
-
-      // The redundant client-side filter has been removed.
-      // The backend is now the single source of truth for filtering.
+      const responseBody = await response.text();
+      const userTickets = responseBody ? JSON.parse(responseBody) : [];
       setMyTickets(userTickets);
 
     } catch (err: any) {
-      setError(err.message);
-      setMyTickets([]); 
+      setError(err.message + " Falling back to mock data.");
+      if (currentUser && MOCK_SUPPORT_TICKETS) {
+        const userMockTickets = MOCK_SUPPORT_TICKETS.filter(
+          (ticket) => (ticket as any).userId === currentUser.id
+        );
+        setMyTickets(userMockTickets);
+      } else {
+        setMyTickets([]);
+      }
     } finally {
       setIsLoading(false);
     }
@@ -186,7 +191,6 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
       fetchTickets();
   }
 
-  // Normalize backend enum values before rendering.
   const getStatusClass = (status: SupportTicketStatus) => {
     switch (status?.toUpperCase()) {
       case SupportTicketStatus.OPEN: return 'bg-green-500/20 text-green-300';
@@ -255,7 +259,7 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
             </div>
         ) : (
             <div className="text-center py-12 border-2 border-dashed border-kala-700 rounded-lg">
-                <p className="text-kala-400">You haven&apos;t submitted any support tickets yet.</p>
+                <p className="text-kala-400">You haven't submitted any support tickets yet.</p>
                 <Button onClick={handleCreateTicket} className="mt-4">Create Your First Ticket</Button>
             </div>
         )}

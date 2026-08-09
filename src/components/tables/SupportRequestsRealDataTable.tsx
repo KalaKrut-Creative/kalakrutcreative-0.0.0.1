@@ -14,6 +14,7 @@ import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import { Loader2, Search } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 
 // SURGICAL FIX: Import the mock data file directly.
 import mockSupportData from '@/../public/support-tickets.json';
@@ -38,7 +39,11 @@ const PriorityPill: React.FC<{ priority: TicketPriority }> = ({ priority }) => {
     return <span className={`font-bold ${priorityStyle}`}>{priority}</span>;
 };
 
-const SupportRequestsRealDataTable: React.FC = () => {
+interface SupportRequestsRealDataTableProps {
+  forCurrentUser?: boolean;
+}
+
+const SupportRequestsRealDataTable: React.FC<SupportRequestsRealDataTableProps> = ({ forCurrentUser = false }) => {
   const [supportRequests, setSupportRequests] = useState<SupportTicket[]>([]);
   const [allSupportRequests, setAllSupportRequests] = useState<SupportTicket[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,6 +53,7 @@ const SupportRequestsRealDataTable: React.FC = () => {
   const [usingMockData, setUsingMockData] = useState(false);
   const { notify } = useToast();
   const { addLog } = useLogger();
+  const { user } = useAuth();
   const PAGE_SIZE = 10;
 
   const fetchData = useCallback(async (pageNum: number, search: string) => {
@@ -55,7 +61,8 @@ const SupportRequestsRealDataTable: React.FC = () => {
     setError(null);
     try {
         const params = new URLSearchParams({ page: pageNum.toString(), limit: PAGE_SIZE.toString(), search: search });
-        const url = `${API_BASE_URL}/api/support?${params.toString()}`;
+        const apiPath = forCurrentUser ? '/api/support/mine' : '/api/support';
+        const url = `${API_BASE_URL}${apiPath}?${params.toString()}`;
         const response = await fetch(url, { credentials: 'include' });
 
         if (!response.ok) {
@@ -70,14 +77,21 @@ const SupportRequestsRealDataTable: React.FC = () => {
     } catch (apiError) {
         addLog(`API fetch failed, falling back to imported mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
-        setAllSupportRequests(mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: 'Technical', tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as unknown as SupportTicket[]);
+        const allData = mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: 'Technical', tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as unknown as SupportTicket[];
+        
+        if (forCurrentUser && user) {
+            setAllSupportRequests(allData.filter(ticket => ticket.userId === user.email));
+        } else {
+            setAllSupportRequests(allData);
+        }
+
         if (process.env.NODE_ENV === 'development') {
           notify('Displaying mock data. Server not reachable.', 'warn');
         }
     } finally {
         setIsLoading(false);
     }
-  }, [notify, addLog]);
+  }, [notify, addLog, forCurrentUser, user]);
 
   useEffect(() => {
     const debounce = setTimeout(() => {

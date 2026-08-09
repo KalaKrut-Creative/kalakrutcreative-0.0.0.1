@@ -69,23 +69,16 @@ router.post('/', requireAuth, async (req, res) => {
   }
 });
 
-// GET all support tickets (for admins) or user's own tickets
-router.get('/', requireAuth, async (req, res) => {
+// GET user's own support tickets
+router.get('/mine', requireAuth, async (req, res) => {
   try {
-    // DIAGNOSTIC: Check if user object is missing after auth middleware.
     if (!req.user || !req.user.id) {
-        console.error('[SUPPORT_TICKET_ERROR] /api/support GET: req.user object is missing or malformed after requireAuth middleware.', { user: req.user });
-        return res.status(401).json({ error: 'Authentication error: User could not be verified to fetch tickets.' });
+        console.error('[SUPPORT_TICKET_ERROR] /api/support/mine GET: req.user object is missing or malformed after requireAuth middleware.', { user: req.user });
+        return res.status(401).json({ error: "Authentication error: User could not be verified to fetch tickets." });
     }
 
-    const isAdmin = req.user.role === 'ADMIN' || req.user.role === 'SYSTEM_ADMIN_LIVE';
-    
-    const whereClause = isAdmin
-      ? {}
-      : { submittedById: req.user.id };
-
     const tickets = await prisma.supportTicket.findMany({
-      where: whereClause,
+      where: { submittedById: req.user.id },
       orderBy: {
         createdAt: 'desc',
       },
@@ -103,7 +96,46 @@ router.get('/', requireAuth, async (req, res) => {
         },
       },
     });
-    res.status(200).json(tickets);
+    res.status(200).json(tickets || []);
+  } catch (error) {
+    console.error("Error fetching user support tickets:", error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+// GET all support tickets (for admins)
+router.get('/', requireAuth, async (req, res) => {
+  try {
+    if (!req.user || !req.user.id) {
+        console.error('[SUPPORT_TICKET_ERROR] /api/support GET: req.user object is missing or malformed after requireAuth middleware.', { user: req.user });
+        return res.status(401).json({ error: 'Authentication error: User could not be verified to fetch tickets.' });
+    }
+
+    const isAdmin = req.user.role === 'ADMIN' || req.user.role === 'SYSTEM_ADMIN_LIVE';
+    
+    if (!isAdmin) {
+        return res.status(403).json({ error: "Forbidden" });
+    }
+
+    const tickets = await prisma.supportTicket.findMany({
+      orderBy: {
+        createdAt: 'desc',
+      },
+      include: {
+        submittedBy: {
+          select: {
+            name: true,
+            email: true,
+          },
+        },
+        assignedTo: {
+          select: {
+            name: true,
+          },
+        },
+      },
+    });
+    res.status(200).json(tickets || []);
   } catch (error) {
     console.error('Error fetching support tickets:', error);
     res.status(500).json({ error: 'Internal Server Error' });
