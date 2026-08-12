@@ -16,7 +16,7 @@ const resolveUserContext = async (req, res, next) => {
   // Case 2: The AI service is making a request via API Key.
   const apiKey = req.headers['x-api-key'];
   if (apiKey && apiKey === process.env.GEMINI_API_KEY) {
-    const adminUserId = 'cmrwzvvck0000xqtq8zi4osnt';
+    const adminUserId = 'cmslyva7w0000nxp5yci83rod';
     req.userId = adminUserId;
     req.user = { id: adminUserId, role: 'ADMIN' }; // Use ADMIN role to grant full access
     console.log(`[AUTH-LEAD] Authenticated as AI SERVICE (ADMIN)`);

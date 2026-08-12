@@ -165,8 +165,8 @@ const authenticateJWT = async (req, res, next) => {
   // DANGEROUS FALLBACK - PRESERVED FOR TESTING AS REQUESTED
   if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
     // CORRECTED: Using the correct Admin User ID as specified
-    req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'ADMIN' };
-    req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
+    req.user = { id: 'cmslyva7w0000nxp5yci83rod', role: 'ADMIN' };
+    req.userId = 'cmslyva7w0000nxp5yci83rod';
   }
 
   next();
@@ -183,8 +183,8 @@ const authenticateAIService = (req, res, next) => {
     const apiKey = req.headers['x-api-key'];
     if (apiKey && apiKey === process.env.GEMINI_API_KEY) {
         // Assign a mock service user for context
-        req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'SERVICE' };
-        req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
+        req.user = { id: 'cmslyva7w0000nxp5yci83rod', role: 'SERVICE' };
+        req.userId = 'cmslyva7w0000nxp5yci83rod';
         console.log('✅ [AUTH-AI] AI Service authenticated via API Key.');
         return next();
     }

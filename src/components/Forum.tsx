@@ -14,9 +14,9 @@ import {
   Trash2,
   ArrowLeft,
 } from 'lucide-react';
-import {
+import { 
   checkContentForViolation,
-  MODERATION_WARNING_TEXT,
+  MODERATION_WARNING_TEXT
 } from '../services/moderationService';
 import { useToast } from '../contexts/ToastContext';
 import { useCanManage } from '@/hooks/usePermissions';
@@ -74,7 +74,7 @@ const getMockReplies = (threadId: string): Omit<ForumReply, 'author' | 'authorAv
     return allReplies.filter(r => r.threadId === threadId);
 }
 
-const ThreadReplies: React.FC<{ thread: ForumThread, replies: ForumReply[], onReply: (newReply: ForumReply) => void, currentUserId: string }> = ({ thread, replies, onReply, currentUserId }) => {
+const ThreadReplies: React.FC<{ thread: ForumThread, replies: ForumReply[], onReply: (newReply: ForumReply) => void, onBlockUser: () => void, currentUserId: string }> = ({ thread, replies, onReply, onBlockUser, currentUserId }) => {
   const [newReplyContent, setNewReplyContent] = useState('');
   const { notify } = useToast();
   const { getUserById } = useData();
@@ -82,6 +82,12 @@ const ThreadReplies: React.FC<{ thread: ForumThread, replies: ForumReply[], onRe
   const handlePostReply = async () => {
     if (!newReplyContent.trim()) {
       notify('Reply content cannot be empty.', 'warn');
+      return;
+    }
+
+    if (checkContentForViolation(newReplyContent)) {
+      notify('Reply blocked due to forbidden language. Your account has been flagged.', 'error');
+      onBlockUser();
       return;
     }
 
@@ -155,9 +161,10 @@ const ThreadReplies: React.FC<{ thread: ForumThread, replies: ForumReply[], onRe
 const ForumThreadDetail: React.FC<{
   thread: ForumThread & { content?: string };
   onBack: () => void;
+  onBlockUser: () => void;
   currentUserId: string;
   currentUserRole: UserRole;
-}> = ({ thread, onBack, currentUserId, currentUserRole }) => {
+}> = ({ thread, onBack, onBlockUser, currentUserId, currentUserRole }) => {
   const [replies, setReplies] = useState<ForumReply[]>([]);
   const { getUserById } = useData();
 
@@ -211,7 +218,7 @@ const ForumThreadDetail: React.FC<{
           <span>{new Date(thread.lastActive).toLocaleString()}</span>
         </div>
         <p className="text-kala-300 whitespace-pre-wrap">{thread.content || "No content available."}</p>
-        <ThreadReplies thread={thread} replies={replies} onReply={handleAddReply} currentUserId={currentUserId} />
+        <ThreadReplies thread={thread} replies={replies} onReply={handleAddReply} onBlockUser={onBlockUser} currentUserId={currentUserId} />
       </div>
     </div>
   );
@@ -486,7 +493,7 @@ const Forum: React.FC<{
   }, [threads, filter]);
 
   if (selectedThread) {
-    return <ForumThreadDetail thread={selectedThread} onBack={() => setSelectedThread(null)} currentUserId={currentUserId} currentUserRole={currentUserRole} />
+    return <ForumThreadDetail thread={selectedThread} onBack={() => setSelectedThread(null)} onBlockUser={onBlockUser} currentUserId={currentUserId} currentUserRole={currentUserRole} />
   }
 
   return (

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ShieldAlert } from 'lucide-react';
 
 interface AdminPageProps {
   onNavigate: (view: string) => void;
@@ -40,6 +41,14 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate }) => {
         </button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        {/* New Moderation Button */}
+        <button
+          onClick={() => onNavigate('moderation')}
+          className="bg-red-900 hover:bg-red-800 text-white font-bold py-6 px-4 rounded-lg shadow-lg transition-transform transform hover:scale-105 flex flex-col items-center justify-center gap-2 col-span-1 md:col-span-2 lg:col-span-4"
+        >
+          <ShieldAlert className="w-8 h-8" />
+          <span>Zero-Tolerance Appeals</span>
+        </button>
         {tables.map((table) => (
           <button
             key={table.id}

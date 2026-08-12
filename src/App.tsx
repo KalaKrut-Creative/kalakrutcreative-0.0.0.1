@@ -1,4 +1,3 @@
-
 import { useWallet } from '@/contexts/WalletContext';
 import React, { useState, useEffect, useTransition, useRef, useCallback } from 'react';
 import Layout from '@/components/Layout';
@@ -20,7 +19,9 @@ import {
   OnboardingRequest,
   OnboardingStatus,
   Lead,
-  RosterMember
+  RosterMember,
+  SupportTicketCategory,
+  SupportTicketPriority,
 } from '@/types';
 import {
   Bell,
@@ -70,6 +71,7 @@ import MyNetwork from '@/components/MyNetwork';
 import AdminReview from '@/components/AdminReview';
 import ContractsDashboard from '@/components/ContractsDashboard';
 import AdminPage from '@/pages/AdminPage';
+import AdminModeration from '@/components/AdminModeration';
 import TablesPage from '@/pages/TablesPage';
 import SupportRequestsPage from '@/pages/SupportRequestsPage';
 import OnboardingPage from '@/pages/OnboardingPage';
@@ -342,8 +344,8 @@ const AppContent: React.FC = () => {
             user: lead.user,
             userId: lead.userId,
             status: lead.status,
-            createdAt: lead.createdAt,
-            updatedAt: lead.updatedAt,
+            createdAt: new Date(lead.createdAt),
+            updatedAt: new Date(lead.updatedAt),
           }));
           setAiLeads(transformedAiLeads);
   
@@ -611,16 +613,35 @@ const AppContent: React.FC = () => {
     notify('Account suspended due to policy violation.', 'error');
   };
 
-  const handleAppeal = (reason: string) => {
+  const handleAppeal = async (reason: string) => {
     if (!currentUser) return;
     addLog('User appeal submitted', LogLevel.WARN, LogCategory.SECURITY, { userId: currentUser.id, reason });
-    /* setModerationCases((prev) =>
-      prev.map((c) =>
-        c.userId === currentUser.id && c.status === 'Blocked'
-          ? { ...c, status: 'Appeal Pending', appealReason: reason }
-          : c
-      )
-    ); */
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/support-tickets`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subject: 'Zero Tolerance Appeal',
+            description: reason,
+            category: "Appeal",
+            priority: "Urgent",
+            submittedById: currentUser.id,
+          }),
+          credentials: 'include',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error('Failed to submit appeal.');
+      }
+
+      notify('Your appeal has been submitted and will be reviewed by the moderation team.', 'success');
+    } catch (error) {
+      addLog('Failed to submit user appeal', LogLevel.ERROR, LogCategory.SECURITY, { userId: currentUser.id, error });
+      notify('Could not submit your appeal. Please try again later.', 'error');
+    }
   };
 
   const handleSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -817,6 +838,7 @@ const AppContent: React.FC = () => {
           <Route path="/my-support-tickets" element={<MySupportTickets onNavigate={navigate} />} />
           <Route path="/hrd" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.DAO_GOVERNOR || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <HRDashboard onNavigate={navigate} /> : <div>Access Denied</div>} />
           <Route path="/admin" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminPage onNavigate={navigate} /> : <div>Access Denied</div>} />
+          <Route path="/admin/moderation" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminModeration /> : <div>Access Denied</div>} />
           {isTablesView && <Route path="/*" element={<TablesPage activeView={activeTableView} onNavigate={navigate} currentUserRole={currentUser.role} currentUserId={currentUser.id} requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} onDelete={handleOnboardingDelete}/>} />} 
           <Route path="/urgent_bookings" element={<UrgentBookingsPage onNavigate={navigate} />} />
           <Route path="/profile" element={<ArtistProfile artist={selectedProfile as IArtistProfile} onChat={handleOpenChat} onBook={() => navigate('/booking')} isOwnProfile={selectedProfile.id === currentUser.id} isBlocked={isUserBlocked} onUpdateProfile={handleUpdateUserProfile} initialTab={profileTab} />} />

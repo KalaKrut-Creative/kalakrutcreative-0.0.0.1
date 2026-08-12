@@ -6,7 +6,7 @@ const prisma = getPrisma();
 
 // DEFINITIVE FIX: Use the correct, existing Admin User ID.
 const getUserId = (req) => {
-  return 'cmrwzvvck0000xqtq8zi4osnt';
+  return 'cmslyva7w0000nxp5yci83rod';
 };
 
 /**

@@ -1,64 +1,18 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
-import { MOCK_SUPPORT_TICKETS } from '@/mockData';
 import { useAuth } from '@/contexts/AuthContext';
 import { SupportTicket, SupportTicketStatus, TicketPriority } from '@/types';
 import { Button } from '@/components/ui/Button';
-import { X, Send, AlertCircle, LifeBuoy } from 'lucide-react';
+import { X, LifeBuoy } from 'lucide-react';
 import { API_BASE_URL } from '@/config';
+import { SupportTicketForm } from './SupportWidget'; // Import the new reusable form
+import mockSupportData from '@/../public/support-tickets.json';
 
 interface MySupportTicketsProps {
     onNavigate: (view: string) => void;
 }
 
+// REPLACEMENT MODAL: Uses the new, standardized SupportTicketForm
 const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
-    const { token } = useAuth();
-    const [formData, setFormData] = useState({
-        category: 'Transaction',
-        priority: 'Medium',
-        subject: '',
-        description: '',
-    });
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [isSubmitted, setIsSubmitted] = useState(false);
-    const [error, setError] = useState<string | null>(null);
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!token) {
-            setError("You must be logged in to create a ticket.");
-            return;
-        }
-
-        setIsSubmitting(true);
-        setError(null);
-
-        try {
-            const response = await fetch(`${API_BASE_URL}/api/support`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`,
-                },
-                body: JSON.stringify(formData),
-            });
-
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || 'Failed to create ticket.');
-            }
-
-            setIsSubmitted(true);
-            setTimeout(() => {
-                onSubmitSuccess();
-            }, 2000);
-        } catch (err: any) {
-            setError(err.message);
-        } finally {
-            setIsSubmitting(false);
-        }
-    };
-
     return (
         <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center animate-in fade-in">
             <div className="bg-kala-900 border border-kala-700 rounded-2xl shadow-2xl overflow-hidden w-[400px]">
@@ -70,65 +24,11 @@ const CreateTicketModal = ({ onClose, onSubmitSuccess }) => {
                         <X size={20} />
                     </button>
                 </div>
-
-                {isSubmitted ? (
-                    <div className="p-8 text-center space-y-4">
-                        <div className="w-16 h-16 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mx-auto">
-                            <Send className="w-8 h-8" />
-                        </div>
-                        <h4 className="text-xl font-bold text-white">Ticket Created!</h4>
-                        <p className="text-sm text-kala-400">
-                            Your ticket has been successfully submitted.
-                        </p>
-                    </div>
-                ) : (
-                    <form onSubmit={handleSubmit} className="p-4 space-y-4">
-                        {error && (
-                            <div className="bg-red-900/50 border border-red-500/50 text-red-300 text-xs p-3 rounded-lg">
-                                {error}
-                            </div>
-                        )}
-                        <div>
-                            <label className="block text-xs text-kala-400 font-bold uppercase mb-1">Issue Category</label>
-                            <select value={formData.category} onChange={(e) => setFormData({ ...formData, category: e.target.value })} className="w-full bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-sm text-white focus:border-kala-secondary outline-none">
-                                <option value="Transaction">Transaction / Escrow Issue</option>
-                                <option value="Proposal">Proposal Dispute</option>
-                                <option value="Payment">Payment Gateway Failure</option>
-                                <option value="Technical">Platform Bug / Glitch</option>
-                                <option value="Account">Account Verification</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs text-kala-400 font-bold uppercase mb-1">Priority</label>
-                            <select value={formData.priority} onChange={(e) => setFormData({ ...formData, priority: e.target.value })} className="w-full bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-sm text-white focus:border-kala-secondary outline-none">
-                                <option value="Low">Low - General Question</option>
-                                <option value="Medium">Medium - Feature Issue</option>
-                                <option value="High">High - Transaction Stuck</option>
-                                <option value="Critical">Critical - Fund Loss Risk</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs text-kala-400 font-bold uppercase mb-1">Subject</label>
-                            <input required type="text" value={formData.subject} onChange={(e) => setFormData({ ...formData, subject: e.target.value })} placeholder="Brief summary..." className="w-full bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-sm text-white focus:border-kala-secondary outline-none" />
-                        </div>
-                        <div>
-                            <label className="block text-xs text-kala-400 font-bold uppercase mb-1">Description</label>
-                            <textarea required rows={3} value={formData.description} onChange={(e) => setFormData({ ...formData, description: e.target.value })} placeholder="Describe the issue in detail..." className="w-full bg-kala-800 border border-kala-700 rounded-lg px-3 py-2 text-sm text-white focus:border-kala-secondary outline-none resize-none"></textarea>
-                        </div>
-                        <div className="bg-kala-800/50 p-3 rounded text-xs text-kala-400 flex gap-2">
-                            <AlertCircle className="w-4 h-4 shrink-0" />
-                            <p>For transaction disputes, please include the TX Hash if available.</p>
-                        </div>
-                        <button type="submit" disabled={isSubmitting} className="w-full bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold py-3 rounded-xl transition-colors disabled:opacity-50">
-                            {isSubmitting ? 'Submitting...' : 'Submit Ticket'}
-                        </button>
-                    </form>
-                )}
+                <SupportTicketForm onSubmitSuccess={onSubmitSuccess} />
             </div>
         </div>
     );
 };
-
 
 const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
   const { currentUser, token } = useAuth();
@@ -142,7 +42,9 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
     setError(null);
 
     if (!currentUser || !token) {
-      setMyTickets(MOCK_SUPPORT_TICKETS);
+      // Fallback to mock data for users not logged in
+      const userMockTickets = mockSupportData.filter(ticket => ticket.user.email === 'john.doe@example.com');
+      setMyTickets(userMockTickets as SupportTicket[]);
       setIsLoading(false);
       return;
     }
@@ -165,11 +67,11 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
 
     } catch (err: any) {
       setError(err.message + " Falling back to mock data.");
-      if (currentUser && MOCK_SUPPORT_TICKETS) {
-        const userMockTickets = MOCK_SUPPORT_TICKETS.filter(
-          (ticket) => (ticket as any).userId === currentUser.id
+      if (currentUser) {
+        const userMockTickets = mockSupportData.filter(
+          (ticket) => ticket.user.email === currentUser.email
         );
-        setMyTickets(userMockTickets);
+        setMyTickets(userMockTickets as SupportTicket[]);
       } else {
         setMyTickets([]);
       }
@@ -201,9 +103,9 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
     }
   };
 
-  const getPriorityClass = (priority: TicketPriority) => {
+  const getPriorityClass = (priority: SupportTicketPriority) => {
     switch (priority?.toUpperCase()) {
-      case TicketPriority.CRITICAL: return 'text-red-500';
+      case TicketPriority.URGENT: return 'text-red-500';
       case TicketPriority.HIGH: return 'text-red-400';
       case TicketPriority.MEDIUM: return 'text-yellow-400';
       case TicketPriority.LOW: return 'text-blue-400';
@@ -243,7 +145,7 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
                 <div className="flex justify-between items-start">
                     <div>
                     <p className="text-lg font-semibold text-white">{ticket.subject}</p>
-                    <p className="text-sm text-kala-400 mt-1">Last updated: {new Date(ticket.lastUpdate || ticket.updatedAt).toLocaleDateString()}</p>
+                    <p className="text-sm text-kala-400 mt-1">Last updated: {new Date(ticket.lastUpdate || ticket.createdAt).toLocaleDateString()}</p>
                     </div>
                     <div className="text-right">
                         <span className={`px-3 py-1 text-xs font-bold rounded-full ${getStatusClass(ticket.status)}`}>

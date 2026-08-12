@@ -77,7 +77,7 @@ const SupportRequestsRealDataTable: React.FC<SupportRequestsRealDataTableProps> 
     } catch (apiError) {
         addLog(`API fetch failed, falling back to imported mock data: ${(apiError as Error).message}`, LogLevel.WARN, LogCategory.API);
         setUsingMockData(true);
-        const allData = mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: 'Technical', tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as unknown as SupportTicket[];
+        const allData = mockSupportData.map(ticket => ({...ticket, userId: ticket.user.email, userName: ticket.user.name, category: ticket.category, tier: 'Tier 1', lastUpdate: new Date().toISOString() })) as unknown as SupportTicket[];
         
         if (forCurrentUser && user) {
             setAllSupportRequests(allData.filter(ticket => ticket.userId === user.email));

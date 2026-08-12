@@ -26,7 +26,8 @@ import {
   AlertTriangle,
   ShieldCheck,
   Trash2,
-  Terminal
+  Terminal,
+  ShieldAlert,
 } from 'lucide-react';
 import { UserRole } from '../types';
 import { useData } from '../hooks/useData';
@@ -145,6 +146,7 @@ const Layout: React.FC<LayoutProps> = ({
   const getAdminNavItems = () => {
     const allAdminItems = [
       { id: 'admin_review', icon: UserCheck, label: 'User Onboarding' },
+      { id: 'admin_moderation', icon: ShieldAlert, label: 'Moderation Appeals' },
       { id: 'roster_management', icon: Users, label: 'Roster Management' },
       { id: 'governance', icon: Vote, label: 'DAO Governance' },
       { id: 'contracts', icon: FileSignature, label: 'Contracts & Agreements' },

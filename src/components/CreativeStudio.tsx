@@ -38,9 +38,10 @@ import { useAuth } from '../contexts/AuthContext'; // IMPORT useAuth
 import { IPFSAsset } from '../types';
 import { useWallet } from '../contexts/WalletContext';
 import {
-  checkContentForViolation,
-  MODERATION_WARNING_TEXT,
-} from '../services/moderationService';
+  analyzeFileContent,
+  analyzeNFTMetadata,
+  ADVANCED_MODERATION_WARNING_TEXT,
+} from '../services/advancedModerationService';
 import { contractAddresses } from '../data/contractAddresses';
 import KalaKrutNFT from '../abis/KalaKrutNFT.json';
 import Fractionalizer from '../abis/Fractionalizer.json';
@@ -566,31 +567,42 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
   const handleDragOver = (e: React.DragEvent) => { e.preventDefault(); setIsDragging(true); };
   const handleDragLeave = () => setIsDragging(false);
   
-  const handleDrop = (e: React.DragEvent) => {
+  const handleDrop = async (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
     const files = Array.from(e.dataTransfer.files);
-    if (files.length > 0) { if (checkContentForViolation(files[0].name)) { onBlockUser(); return; } uploadAndPinAsset(files[0]); }
+    if (files.length > 0) { await uploadAndPinAsset(files[0]); }
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) { if (checkContentForViolation(file.name)) { onBlockUser(); return; } uploadAndPinAsset(file); }
+    if (file) { await uploadAndPinAsset(file); }
   };
 
   const uploadAndPinAsset = async (file: File) => {
     setIsUploading(true);
-    notify('Uploading to IPFS...', 'info');
+    notify('Scanning file for violations...', 'info');
+
     try {
-      const url = await uploadToIPFS(file);
-      const newAsset: IPFSAsset = { id: Date.now().toString(), name: file.name, type: file.type.split('/')[0], size: `${(file.size / 1024 / 1024).toFixed(2)} MB`, cid: url.split('/').pop() || '', url, status: 'Pinned', timestamp: new Date().toLocaleString() };
-      setAssets((prev) => [newAsset, ...prev]);
-      notify('File pinned to IPFS!', 'success');
+        // *** ADVANCED MODERATION CHECK ***
+        const analysis = await analyzeFileContent(file);
+        if (analysis.violation) {
+            notify(`Upload blocked: ${analysis.reason}`, 'error');
+            onBlockUser();
+            setIsUploading(false);
+            return;
+        }
+
+        notify('File passed moderation. Uploading to IPFS...', 'info');
+        const url = await uploadToIPFS(file);
+        const newAsset: IPFSAsset = { id: Date.now().toString(), name: file.name, type: file.type.split('/')[0], size: `${(file.size / 1024 / 1024).toFixed(2)} MB`, cid: url.split('/').pop() || '', url, status: 'Pinned', timestamp: new Date().toLocaleString() };
+        setAssets((prev) => [newAsset, ...prev]);
+        notify('File pinned to IPFS!', 'success');
     } catch (error: unknown) { 
         if (error instanceof Error) {
-            notify(`IPFS upload failed: ${error.message}`, 'error'); 
+            notify(`Upload failed: ${error.message}`, 'error'); 
         } else {
-            notify('An unknown error occurred during IPFS upload', 'error');
+            notify('An unknown error occurred during upload', 'error');
         }
     } finally { 
         setIsUploading(false); 
@@ -607,12 +619,21 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
     if (!isConnected) { await open(); return; }
     if (getChainId() !== 80002) return notify('Please switch to Amoy testnet to mint.', 'error');
 
+    const metadata = { name: selectedAsset.name, description: selectedAsset.type, image: selectedAsset.url };
+    
+    // *** ADVANCED MODERATION CHECK (NFT) ***
+    const analysis = analyzeNFTMetadata(metadata);
+    if (analysis.violation) {
+        notify(`Minting blocked: ${analysis.reason}`, 'error');
+        onBlockUser();
+        return;
+    }
+
     setIsMintModalOpen(false);
     setIsProcessing(true);
     notify('Minting transaction initiated...', 'info');
     try {
       const signer = await provider.getSigner();
-      const metadata = { name: selectedAsset.name, description: selectedAsset.type, image: selectedAsset.url };
       const metadataUrl = await uploadToIPFS(new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
       notify('Metadata uploaded', 'info');
       
@@ -739,7 +760,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
 
         <div className="bg-red-900/20 border border-red-500/30 rounded-xl p-3 flex items-start gap-3 mb-8">
           <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
-          <p className="text-xs text-red-200">{MODERATION_WARNING_TEXT}</p>
+          <p className="text-xs text-red-200">{ADVANCED_MODERATION_WARNING_TEXT}</p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -756,7 +777,7 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
               <h2 className="text-xl font-bold mb-4 flex items-center gap-2">My Resources</h2>
               <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop} className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center transition-all relative ${isDragging ? 'border-kala-secondary bg-kala-secondary/10' : 'border-kala-700 bg-kala-800/30 hover:bg-kala-800/50'}`}>
                 {isUploading ? (
-                  <div className="text-center"><Loader2 className="w-10 h-10 text-kala-secondary animate-spin mx-auto mb-3" /><p className="text-white font-semibold">Uploading to IPFS...</p></div>
+                  <div className="text-center"><Loader2 className="w-10 h-10 text-kala-secondary animate-spin mx-auto mb-3" /><p className="text-white font-semibold">Scanning File...</p></div>
                 ) : (
                   <><div className="w-12 h-12 bg-kala-800 rounded-full flex items-center justify-center mb-3 text-kala-400"><UploadCloud className="w-6 h-6" /></div><h3 className="text-base font-bold text-white mb-1">Drag & Drop or</h3><input type="file" id="file-upload" className="sr-only" onChange={handleFileSelect} /><label htmlFor="file-upload" className="text-sm text-kala-secondary font-semibold hover:underline cursor-pointer">Browse Files</label></>
                 )}

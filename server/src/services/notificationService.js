@@ -32,10 +32,6 @@ const notificationService = {
         }, user.id);
     },
 
-    /**
-     * Retries sending an email based on its log ID.
-     * This is the core logic for the new admin 'resend' feature.
-     */
     async retryEmail(logId) {
         console.log(`[Retry] Attempting to retry email for log ID: ${logId}`);
         const originalLog = await prisma.emailLog.findUnique({
@@ -47,8 +43,6 @@ const notificationService = {
             return { success: false, error: 'Email log not found.' };
         }
 
-        // --- SPECIAL CASE: Welcome Email ---
-        // We must generate a new password reset token for security.
         if (originalLog.emailType === 'ACCOUNT_ACTIVATION') {
             console.log(`[Retry] Detected special case: ACCOUNT_ACTIVATION for ${originalLog.recipient}`);
             const user = await prisma.user.findUnique({ where: { email: originalLog.recipient } });
@@ -57,7 +51,6 @@ const notificationService = {
                 return { success: false, error: 'Original user not found.' };
             }
 
-            // Generate a new, secure token and link
             const token = crypto.randomBytes(32).toString('hex');
             const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
             const expiration = new Date();
@@ -74,11 +67,9 @@ const notificationService = {
 
             const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(user.email)}`;
             
-            // Resend the email using the original function but with the new link
             return this.sendWelcomeEmail(user, setPasswordLink);
         }
 
-        // --- GENERIC CASE: All other emails ---
         console.log(`[Retry] Processing generic retry for email type: ${originalLog.emailType}`);
         
         const recipient = originalLog.recipient;
@@ -86,7 +77,6 @@ const notificationService = {
         const templateData = originalLog.templateData || {};
         const userId = originalLog.userId;
 
-        // We call the generic sender directly, as the service functions are just wrappers
         const result = await sendTemplatedEmail(recipient, emailType, templateData, userId);
 
         return result;
@@ -121,13 +111,22 @@ const notificationService = {
     // --- ADDITIVE & SURGICAL FIX: NEW COLLAB PROPOSAL WORKFLOW NOTIFICATIONS ---
 
     async sendAdminNewProposalAlert(proposal) {
-        const admin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
-        const adminEmail = admin ? admin.email : (process.env.ADMIN_EMAIL || 'admin@kalakrut.com');
-        return sendTemplatedEmail(adminEmail, 'ADMIN_NEW_PROPOSAL_ALERT', {
+        const admin = await prisma.user.findUnique({ where: { email: 'bhoominpandya@gmail.com' } });
+        if (!admin) {
+            console.error('CRITICAL: Admin user bhoominpandya@gmail.com not found for new proposal alert.');
+            // Fallback to environment variable or default, but log this critical failure.
+            const fallbackEmail = process.env.ADMIN_EMAIL || 'admin@kalakrut.com';
+            return sendTemplatedEmail(fallbackEmail, 'ADMIN_NEW_PROPOSAL_ALERT', {
+                proposalTitle: proposal.eventName,
+                proposerName: proposal.proposer.name,
+                proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+            });
+        }
+        return sendTemplatedEmail(admin.email, 'ADMIN_NEW_PROPOSAL_ALERT', {
             proposalTitle: proposal.eventName,
             proposerName: proposal.proposer.name,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
-        });
+        }, admin.id);
     },
 
     sendProposalReadyForReview(recipient, proposer, proposal) {
@@ -176,19 +175,19 @@ const notificationService = {
 
     // --- Urgent Bookings ---
 
-    sendUrgentBookingSubmitted(requester, artist) {
+    sendUrgentBookingSubmitted(requester, recipient) {
         return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_SUBMITTED', {
             requesterName: requester.name,
-            artistName: artist.name,
+            recipientName: recipient.name,
         }, requester.id);
     },
 
-    sendUrgentBookingRequestReceived(artist, requester, booking) {
-        return sendTemplatedEmail(artist.email, 'URGENT_BOOKING_REQUEST_RECEIVED', {
-            artistName: artist.name,
+    sendUrgentBookingRequestReceived(recipient, requester, booking) {
+        return sendTemplatedEmail(recipient.email, 'URGENT_BOOKING_REQUEST_RECEIVED', {
+            recipientName: recipient.name,
             requesterName: requester.name,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
-        }, artist.id);
+        }, recipient.id);
     },
 
     sendUrgentBookingApproved(requester, booking) {

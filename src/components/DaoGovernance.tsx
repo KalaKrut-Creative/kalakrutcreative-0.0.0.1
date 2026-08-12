@@ -12,17 +12,23 @@ import {
 } from 'lucide-react';
 import { useWallet } from '@/contexts/WalletContext';
 import { useToast } from '@/contexts/ToastContext';
+import { 
+  checkContentForViolation,
+  MODERATION_WARNING_TEXT
+} from '../services/moderationService';
 import { knowledgeGraph } from '@/services/knowledgeGraphService';
 import { API_BASE_URL } from '@/config'; // Import API_BASE_URL
 
 interface DaoGovernanceProps {
   currentUserRole?: UserRole;
   currentUserId?: string;
+  onBlockUser: () => void;
 }
 
-const DaoGovernance: React.FC<DaoGovernanceProps> = ({
-  currentUserRole,
-  currentUserId,
+const DaoGovernance: React.FC<DaoGovernanceProps> = ({ 
+    currentUserRole, 
+    currentUserId, 
+    onBlockUser 
 }) => {
   const { isConnected, connect } = useWallet();
   const { notify } = useToast();
@@ -132,6 +138,13 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
 
   const handleSubmitProposal = async () => {
     if (!newTitle || !newDesc) return;
+
+    if (checkContentForViolation(`${newTitle} ${newDesc}`)) {
+      notify('Proposal blocked: Content violates platform policy.', 'error');
+      onBlockUser();
+      setIsModalOpen(false);
+      return;
+    }
 
     const proposerId = currentUserId;
     if (!proposerId) {
@@ -429,6 +442,12 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
               </button>
             </div>
             <div className="p-6 space-y-4">
+             <div className="bg-red-900/20 border border-red-500/30 rounded-lg p-3 flex items-start gap-3">
+                <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-red-200">
+                  {MODERATION_WARNING_TEXT}
+                </p>
+              </div>
               <div>
                 <label className="block text-xs text-kala-400 font-bold uppercase mb-1">
                   Title

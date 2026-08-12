@@ -109,6 +109,23 @@ export enum SupportTicketStatus {
     CLOSED = 'Closed',
 }
 
+export enum SupportTicketCategory {
+  TRANSACTION_ESCROW_ISSUE = 'Transaction/Escrow Issue',
+  PROPOSAL_DISPUTE = 'Proposal Dispute',
+  PAYMENT_GATEWAY_FAILURE = 'Payment Gateway Failure',
+  PLATFORM_BUG_GLITCH = 'Platform Bug/Glitch',
+  ACCOUNT_VERIFICATION = 'Account Verification',
+  GENERAL = 'General Inquiry',
+  ZERO_TOLERANCE_APPEAL = 'Zero Tolerance Appeal',
+}
+
+export enum SupportTicketPriority {
+  LOW = 'Low',
+  MEDIUM = 'Medium',
+  HIGH = 'High',
+  URGENT = 'Urgent',
+}
+
 // ADDED: Enums to match backend Prisma schema
 export enum MarketplaceItemStatus {
   PENDING = 'PENDING',
@@ -861,9 +878,9 @@ export interface SupportTicket {
     id: string;
     name: string;
   }
-  subject: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
-  category: 'Transaction' | 'Proposal' | 'Payment' | 'Technical' | 'Account';
-  priority: TicketPriority;
+  subject: string;
+  category: SupportTicketCategory;
+  priority: SupportTicketPriority;
   status: SupportTicketStatus;
   tier: 'Tier 1' | 'Tier 2' | 'Tier 3';
   createdAt: string;

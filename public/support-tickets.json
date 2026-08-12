@@ -10,6 +10,7 @@
     },
     "status": "Open",
     "priority": "High",
+    "category": "Account Verification",
     "createdAt": "2024-07-29T10:00:00Z",
     "updatedAt": "2024-07-29T10:00:00Z"
   },
@@ -23,6 +24,7 @@
     },
     "status": "In Progress",
     "priority": "Medium",
+    "category": "Payment Gateway Failure",
     "createdAt": "2024-07-28T15:30:00Z",
     "updatedAt": "2024-07-29T11:00:00Z"
   },
@@ -36,6 +38,7 @@
     },
     "status": "Closed",
     "priority": "Low",
+    "category": "Platform Bug/Glitch",
     "createdAt": "2024-07-27T09:00:00Z",
     "updatedAt": "2024-07-28T18:00:00Z"
   },
@@ -49,6 +52,7 @@
     },
     "status": "Open",
     "priority": "Medium",
+    "category": "General Inquiry",
     "createdAt": "2024-07-29T12:00:00Z",
     "updatedAt": "2024-07-29T12:00:00Z"
   },
@@ -62,7 +66,22 @@
     },
     "status": "Open",
     "priority": "High",
+    "category": "Platform Bug/Glitch",
     "createdAt": "2024-07-29T14:00:00Z",
     "updatedAt": "2024-07-29T14:00:00Z"
+  },
+  {
+    "id": "6",
+    "ticketId": "TICK-006",
+    "subject": "Appeal for account suspension",
+    "user": {
+      "name": "Banned User",
+      "email": "banned.user@example.com"
+    },
+    "status": "Open",
+    "priority": "Urgent",
+    "category": "Zero Tolerance Appeal",
+    "createdAt": "2024-07-30T11:00:00Z",
+    "updatedAt": "2024-07-30T11:00:00Z"
   }
 ]

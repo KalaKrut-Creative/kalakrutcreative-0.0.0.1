@@ -3,7 +3,14 @@ import { MarketplaceItem, UserRole, MarketplaceItemStatus, MarketplaceOrder, Tra
 import { 
   ShoppingBag, Search, X, Plus, UploadCloud, MoreVertical, Edit, Trash2, History, ImageIcon 
 } from 'lucide-react';
-import { checkContentForViolation, MODERATION_WARNING_TEXT } from '../services/moderationService';
+import { 
+  checkContentForViolation as checkTextForViolation,
+  MODERATION_WARNING_TEXT
+} from '../services/moderationService';
+import { 
+  analyzeFileContent,
+  ADVANCED_MODERATION_WARNING_TEXT
+} from '../services/advancedModerationService';
 import { useToast } from '../contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useAuth } from '@/contexts/AuthContext';
@@ -12,6 +19,7 @@ import Cropper from 'react-easy-crop';
 import { Point, Area } from 'react-easy-crop/types';
 import getCroppedImg from '../lib/cropImage';
 import DualPaymentModal from './DualPaymentModal';
+import { dataURLtoFile } from '../lib/utils';
 
 // =======================================================================================
 // TYPE DEFINITIONS
@@ -131,7 +139,7 @@ const ListModal = ({ formData, setFormData, closeModal, handleSaveItem, editingI
         <button onClick={closeModal} className="text-kala-400 hover:text-white"><X className="w-5 h-5" /></button>
       </div>
       <div className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-        <p className="text-xs text-orange-200 bg-orange-900/20 p-3 rounded-lg border border-orange-500/30">{MODERATION_WARNING_TEXT} All items are reviewed before appearing publicly.</p>
+        <p className="text-xs text-orange-200 bg-orange-900/20 p-3 rounded-lg border border-orange-500/30">{MODERATION_WARNING_TEXT} All item text is reviewed.</p>
         <input type="text" value={formData.title} onChange={(e) => setFormData({...formData, title: e.target.value})} className="w-full bg-kala-800 border-kala-700 rounded-lg p-2 text-white" placeholder="Item Title"/>
         <textarea value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full bg-kala-800 border-kala-700 rounded-lg p-2 text-white" placeholder="Item Description" rows={4}/>
         <div className="grid grid-cols-2 gap-4">
@@ -143,6 +151,7 @@ const ListModal = ({ formData, setFormData, closeModal, handleSaveItem, editingI
         </div>
         <div className="mt-4">
             <label className="block text-sm font-medium text-kala-300 mb-2">Item Image</label>
+            <p className="text-xs text-red-200 bg-red-900/20 p-3 rounded-lg border border-red-500/30 mb-2">{ADVANCED_MODERATION_WARNING_TEXT}</p>
             <ImageUploader onImageReady={onImageReady} initialImageUrl={editingItem?.imageUrl} />
         </div>
         <button onClick={handleSaveItem} className="w-full py-3 bg-kala-secondary text-kala-900 font-bold rounded-xl mt-4">{editingItem ? 'Save Changes' : 'Publish Listing'}</button>
@@ -251,34 +260,49 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
 
   const handleSaveItem = async () => {
     if (!formData.title || !formData.price || !formData.quantity) {
-      return notify('Title, price, and quantity are required.', 'error');
+        return notify('Title, price, and quantity are required.', 'error');
     }
-    if (checkContentForViolation(formData.title) || checkContentForViolation(formData.description)) {
-      closeModal();
-      return onBlockUser();
+
+    // Layer 1: Basic text profanity check
+    const combinedText = `${formData.title} ${formData.description}`;
+    if (checkTextForViolation(combinedText)) {
+        closeModal();
+        notify(`Listing blocked: Text contains forbidden terms.`, 'error');
+        return onBlockUser();
     }
 
     let imageObjectName = editingItem ? editingItem.image : null;
 
+    // Layer 2: Advanced content-aware check for the image
     if (newCroppedImage) {
-      notify('Uploading image...', 'info');
-      try {
-        const uploadResponse = await fetch(`${API_BASE_URL}/api/marketplace/upload`, {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ image: newCroppedImage }),
-        });
-        if (!uploadResponse.ok) throw await uploadResponse.json();
-        const { objectName } = await uploadResponse.json();
-        imageObjectName = objectName;
-        notify('Image uploaded!', 'success');
-      } catch (err: any) {
-        console.error('Image upload failed:', err);
-        return notify(err.error || 'Failed to upload image.', 'error');
-      }
+        notify('Scanning image for violations...', 'info');
+        try {
+            const imageFile = dataURLtoFile(newCroppedImage, `${formData.title.replace(/\s+/g, '_') || 'marketplace_image'}.png`);
+            const imageAnalysis = await analyzeFileContent(imageFile);
+
+            if (imageAnalysis.violation) {
+                closeModal();
+                notify(`Image upload blocked: ${imageAnalysis.reason}`, 'error');
+                return onBlockUser();
+            }
+            
+            notify('Image passed moderation. Uploading...', 'info');
+            const uploadResponse = await fetch(`${API_BASE_URL}/api/marketplace/upload`, {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ image: newCroppedImage }),
+            });
+            if (!uploadResponse.ok) throw await uploadResponse.json();
+            const { objectName } = await uploadResponse.json();
+            imageObjectName = objectName;
+            notify('Image uploaded!', 'success');
+        } catch (err: any) {
+            console.error('Image processing failed:', err);
+            return notify(err.error || 'Failed to process image.', 'error');
+        }
     }
 
-    if (!imageObjectName) return notify('An item image is required.', 'error');
+    if (!imageObjectName && !editingItem) return notify('A new listing requires an item image.', 'error');
 
     const isEditing = editingItem !== null;
     const url = isEditing ? `${API_BASE_URL}/api/marketplace/${editingItem.id}` : `${API_BASE_URL}/api/marketplace`;
@@ -333,7 +357,6 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
       const responseData = await response.json();
       if (!response.ok) throw new Error(responseData.error || 'Could not create order.');
       
-      // DEFINITIVE FIX: Explicitly construct the state object to ensure correctness.
       setPurchaseData({
         order: responseData.order,
         transaction: responseData.transaction,

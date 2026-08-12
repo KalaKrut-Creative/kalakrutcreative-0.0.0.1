@@ -1,5 +1,5 @@
 const express = require('express');
-const { PrismaClient, UserRole } = require('@prisma/client');
+const { PrismaClient, UserRole, UserStatus } = require('@prisma/client');
 const { z } = require('zod');
 const crypto = require('crypto');
 const notificationService = require('../services/notificationService.js');
@@ -298,6 +298,45 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 });
 
+// --- NEW ENDPOINT: Unsuspend a user and resolve their appeal ticket ---
+router.post('/:id/unsuspend', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
+    const { id } = req.params;
+    const { ticketId } = req.body;
+
+    if (!ticketId) {
+        return res.status(400).json({ error: 'Ticket ID is required to resolve the appeal.' });
+    }
+
+    try {
+        const updatedUser = await prismaClient.user.update({
+            where: { id },
+            data: { status: UserStatus.ACTIVE },
+        });
+
+        const originalTicket = await prismaClient.supportTicket.findUnique({ where: { id: ticketId }});
+
+        if (originalTicket) {
+            await prismaClient.supportTicket.update({
+                where: { id: ticketId },
+                data: {
+                    status: 'RESOLVED',
+                    description: originalTicket.description + '\n\n--- MODERATION ACTION ---\nAppeal approved and user account has been reactivated.',
+                },
+            });
+        }
+
+        // TODO: Add notification to user
+
+        res.status(200).json({ message: `User ${updatedUser.name} has been unsuspended.`, user: updatedUser });
+
+    } catch (error) {
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'User or Support Ticket not found' });
+        }
+        console.error(`Failed to unsuspend user ${id}:`, error);
+        res.status(500).json({ error: 'Failed to unsuspend user. See server logs for details.' });
+    }
+});
 
 
 router.delete('/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {

@@ -7,7 +7,7 @@ const { UserRole, ProposalStatus, EscrowStatus } = require('@prisma/client');
 const router = express.Router();
 const prismaClient = getPrisma();
 
-// Get all proposals (NO CHANGE)
+// GET all proposals (MODIFIED for consistency and correctness)
 router.get('/', requireAuth, async (req, res) => {
   try {
     const { kind } = req.query;
@@ -33,29 +33,22 @@ router.get('/', requireAuth, async (req, res) => {
       );
     }
 
+    // SURGICAL FIX: Include the 'artist' relation directly to be efficient and correct.
     const collabProposals = await prismaClient.collabProposal.findMany({
-      include: { proposer: true },
-    });
-
-    const artistIds = [...new Set(collabProposals.map(p => p.artistId).filter(id => id))];
-
-    const artists = await prismaClient.user.findMany({
-      where: {
-        id: { in: artistIds },
+      include: {
+        proposer: true,
+        artist: true, // This is the relation to the User model for the recipient
       },
-      select: { id: true, name: true, avatar: true },
     });
-
-    const artistMap = new Map(artists.map(a => [a.id, a]));
 
     const responseData = collabProposals.map(proposal => {
-      const { proposer, artistId, eventName, sentDate, ...rest } = proposal;
+      const { proposer, artist, eventName, sentDate, ...rest } = proposal;
       return {
         ...rest,
         title: eventName,       
         createdAt: sentDate,    
         from: proposer,          
-        to: artistMap.get(artistId) || null, 
+        to: artist, // The 'artist' field holds the recipient user object
       };
     });
 
@@ -66,7 +59,6 @@ router.get('/', requireAuth, async (req, res) => {
     res.status(500).json({ error: 'Failed to fetch proposals' });
   }
 });
-
 
 // Get all collab proposals (NO CHANGE)
 router.get('/collab', requireAuth, async (req, res) => {
@@ -81,12 +73,12 @@ router.get('/collab', requireAuth, async (req, res) => {
     }
 });
 
-// Create a new collab proposal (SURGICALLY MODIFIED to add admin notification)
+// Create a new collab proposal (SURGICALLY MODIFIED to connect relations correctly)
 router.post('/collab', requireAuth, async (req, res) => {
     const {
         eventName,
-        artistId,
-        artistName,
+        artistId: recipientId, // The frontend sends artistId, we map it to recipientId
+        artistName: recipientName,
         budget,
         currency,
         paymentType,
@@ -99,7 +91,7 @@ router.post('/collab', requireAuth, async (req, res) => {
     } = req.body;
     const proposerId = req.user.id;
 
-    if (!eventName || !artistId || !budget || !proposerId) {
+    if (!eventName || !recipientId || !budget || !proposerId) {
         return res.status(400).json({ error: 'Missing required fields for proposal.', message: 'Missing required fields for proposal.' });
     }
 
@@ -109,11 +101,11 @@ router.post('/collab', requireAuth, async (req, res) => {
             return res.status(400).json({ error: 'Invalid budget amount.' });
         }
 
-        const artist = await prismaClient.user.findUnique({ where: { id: artistId } });
+        const recipient = await prismaClient.user.findUnique({ where: { id: recipientId } });
         const proposer = await prismaClient.user.findUnique({ where: { id: proposerId } });
 
-        if (!artist || !proposer) {
-            return res.status(404).json({ error: 'Artist or proposer not found.' });
+        if (!recipient || !proposer) {
+            return res.status(404).json({ error: 'Recipient or proposer not found.' });
         }
 
         if (isUrgent) {
@@ -122,7 +114,7 @@ router.post('/collab', requireAuth, async (req, res) => {
             }
             const newUrgentBooking = await prismaClient.urgentBooking.create({
                 data: {
-                    artistName,
+                    artistName: recipientName,
                     eventType: eventName,
                     eventDate: new Date(eventDate),
                     venue,
@@ -132,7 +124,8 @@ router.post('/collab', requireAuth, async (req, res) => {
                 },
                 include: { user: true },
             });
-            await notificationService.sendUrgentBookingRequestReceived(artist, proposer, newUrgentBooking);
+            await notificationService.sendUrgentBookingSubmitted(proposer, recipient);
+            await notificationService.sendUrgentBookingRequestReceived(recipient, proposer, newUrgentBooking);
             return res.status(201).json(newUrgentBooking);
         }
 
@@ -141,18 +134,20 @@ router.post('/collab', requireAuth, async (req, res) => {
             return res.status(400).json({ error: 'Invalid payment type.', message: 'Invalid payment type.' });
         }
 
+        // SURGICAL FIX: Connect the 'artist' relation instead of setting artistId directly.
+        // This resolves the "Argument 'artist' is missing" error.
         const proposalData = {
             eventName,
-            artistId,
-            artistName,
+            artistName: recipientName, // Keep this for display name consistency
             budget: numericBudget, 
             currency,
             paymentType: normalizedPaymentType,
             contractContent,
             isUrgent: String(isUrgent),
             receiverNote,
-            status: ProposalStatus.PENDING, // Always starts as PENDING
+            status: ProposalStatus.PENDING,
             proposer: { connect: { id: proposerId } },
+            artist: { connect: { id: recipientId } }, // This is the crucial fix
         };
 
         if (normalizedPaymentType === 'Milestone Based' && milestones && milestones.length > 0) {
@@ -167,7 +162,7 @@ router.post('/collab', requireAuth, async (req, res) => {
                         status: EscrowStatus.CREATED,
                         amount: numericBudget,
                         parties: {
-                            connect: [{ id: proposerId }, { id: artistId }],
+                            connect: [{ id: proposerId }, { id: recipientId }],
                         },
                     },
                 });
@@ -177,7 +172,7 @@ router.post('/collab', requireAuth, async (req, res) => {
                         ...proposalData,
                         escrow: { connect: { id: newEscrow.id } },
                     },
-                    include: { proposer: true, escrow: true },
+                    include: { proposer: true, artist: true, escrow: true },
                 });
 
                 return proposal;
@@ -185,7 +180,7 @@ router.post('/collab', requireAuth, async (req, res) => {
         } else {
             newCollabProposal = await prismaClient.collabProposal.create({
                 data: proposalData,
-                include: { proposer: true },
+                include: { proposer: true, artist: true },
             });
         }
 
@@ -209,7 +204,7 @@ router.post('/collab/:id/approve', requireAuth, requireRole([UserRole.ADMIN, Use
     try {
         const proposal = await prismaClient.collabProposal.findUnique({ 
             where: { id },
-            include: { proposer: true, recipient: true }
+            include: { proposer: true, artist: true } // Use 'artist' for recipient
         });
 
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
@@ -218,10 +213,10 @@ router.post('/collab/:id/approve', requireAuth, requireRole([UserRole.ADMIN, Use
         const updatedProposal = await prismaClient.collabProposal.update({
             where: { id },
             data: { status: ProposalStatus.ACTIVE },
-            include: { proposer: true, recipient: true },
+            include: { proposer: true, artist: true },
         });
 
-        await notificationService.sendProposalReadyForReview(updatedProposal.recipient, updatedProposal.proposer, updatedProposal);
+        await notificationService.sendProposalReadyForReview(updatedProposal.artist, updatedProposal.proposer, updatedProposal);
         res.json(updatedProposal);
     } catch (error) {
         console.error(`Admin failed to approve proposal ${id}:`, error);
@@ -241,7 +236,7 @@ router.post('/collab/:id/respond', requireAuth, async (req, res) => {
     try {
         const proposal = await prismaClient.collabProposal.findUnique({
             where: { id },
-            include: { proposer: true, recipient: true }
+            include: { proposer: true, artist: true } // Use 'artist' for recipient
         });
 
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
@@ -251,13 +246,13 @@ router.post('/collab/:id/respond', requireAuth, async (req, res) => {
         const updatedProposal = await prismaClient.collabProposal.update({
             where: { id },
             data: { status: response },
-            include: { proposer: true, recipient: true },
+            include: { proposer: true, artist: true },
         });
 
         if (response === ProposalStatus.ACCEPTED) {
-            await notificationService.sendProposalAcceptedByRecipient(proposal.proposer, proposal.recipient, updatedProposal);
+            await notificationService.sendProposalAcceptedByRecipient(proposal.proposer, proposal.artist, updatedProposal);
         } else {
-            await notificationService.sendProposalRejectedByRecipient(proposal.proposer, proposal.recipient, updatedProposal);
+            await notificationService.sendProposalRejectedByRecipient(proposal.proposer, proposal.artist, updatedProposal);
         }
 
         res.json(updatedProposal);
@@ -273,7 +268,7 @@ router.post('/collab/:id/fund', requireAuth, async (req, res) => {
     try {
         const proposal = await prismaClient.collabProposal.findUnique({
             where: { id },
-            include: { escrow: true, proposer: true, recipient: true }
+            include: { escrow: true, proposer: true, artist: true } // Use 'artist' for recipient
         });
 
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
@@ -286,7 +281,7 @@ router.post('/collab/:id/fund', requireAuth, async (req, res) => {
             data: { status: EscrowStatus.FUNDED },
         });
 
-        await notificationService.sendEscrowFunded(proposal.recipient, proposal.proposer, proposal);
+        await notificationService.sendEscrowFunded(proposal.artist, proposal.proposer, proposal);
         res.json({ message: 'Escrow funded successfully.', escrow: updatedEscrow });
     } catch (error) {
         console.error(`Proposer failed to fund escrow for proposal ${id}:`, error);
@@ -300,7 +295,7 @@ router.post('/collab/:id/complete', requireAuth, async (req, res) => {
     try {
         const proposal = await prismaClient.collabProposal.findUnique({
             where: { id },
-            include: { escrow: true, proposer: true, recipient: true }
+            include: { escrow: true, proposer: true, artist: true } // Use 'artist' for recipient
         });
 
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
@@ -318,7 +313,7 @@ router.post('/collab/:id/complete', requireAuth, async (req, res) => {
             })
         ]);
         
-        await notificationService.sendPaymentReleased(proposal.recipient, proposal.proposer, proposal);
+        await notificationService.sendPaymentReleased(proposal.artist, proposal.proposer, proposal);
 
         res.json({ message: 'Agreement completed and funds released.', proposal: updatedProposal, escrow: updatedEscrow });
     } catch (error) {

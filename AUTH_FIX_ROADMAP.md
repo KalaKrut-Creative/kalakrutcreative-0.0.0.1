@@ -14,8 +14,8 @@ The root cause of all these problems is a single, systemic issue: a fragile and 
 ```javascript
 //...
 } else if (process.env.USE_HARDCODED_USER === 'true') {
-    req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt' }; // Hardcoded admin user ID
-    req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
+    req.user = { id: 'cmslyva7w0000nxp5yci83rod' }; // Hardcoded admin user ID
+    req.userId = 'cmslyva7w0000nxp5yci83rod';
     console.log('✅ [AUTH] Using hardcoded user for testing.');
 }
 next();
@@ -53,8 +53,8 @@ We will fix this with a three-phase plan that prioritizes security and stability
           const apiKey = req.headers['x-api-key'];
           if (apiKey && apiKey === process.env.AI_SERVICE_API_KEY) {
             // AI service is authenticated, assign the service user ID
-            req.user = { id: 'cmrwzvvck0000xqtq8zi4osnt', role: 'SERVICE' };
-            req.userId = 'cmrwzvvck0000xqtq8zi4osnt';
+            req.user = { id: 'cmslyva7w0000nxp5yci83rod', role: 'SERVICE' };
+            req.userId = 'cmslyva7w0000nxp5yci83rod';
             return next();
           }
           // If no valid API key, reject the request
@@ -72,7 +72,7 @@ We will fix this with a three-phase plan that prioritizes security and stability
         // 1. REMOVE the insecure getUserId function
         /*
         const getUserId = (req) => {
-          return 'cmrwzvvck0000xqtq8zi4osnt';
+          return 'cmslyva7w0000nxp5yci83rod';
         };
         */
 

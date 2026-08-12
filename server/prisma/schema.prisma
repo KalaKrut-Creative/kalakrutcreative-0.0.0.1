@@ -29,6 +29,7 @@ enum UserStatus {
   PENDING_PASSWORD_SETUP
   ACTIVE
   INACTIVE
+  SUSPENDED // Added for account suspension
 }
 
 enum ContractStatus {
@@ -73,6 +74,7 @@ enum LogLevel {
   INFO
   WARN
   ERROR
+  CRITICAL
 }
 
 enum MarketplaceItemStatus {
@@ -103,7 +105,17 @@ enum LogCategory {
   USER_ACTION
   TRANSACTION
   ERROR
+  AUTH
+  SECURITY
+  NAVIGATION
+  DATA
+  API
+  LEAD_MANAGEMENT
+  ONBOARDING
+  PROFILE
+  GENERAL
 }
+
 
 enum EmailStatus {
   SENT
@@ -149,6 +161,9 @@ enum EmailTemplateType {
   MARKETPLACE_ITEM_REJECTED
   MARKETPLACE_PURCHASE_BUYER
   MARKETPLACE_SALE_SELLER
+  ACCOUNT_SUSPENDED_APPEAL_RECEIVED // For admin notification
+  APPEAL_APPROVED_USER_NOTIFICATION // For user notification
+  APPEAL_REJECTED_USER_NOTIFICATION // For user notification
 }
 
 enum TicketStatus {
@@ -198,6 +213,7 @@ enum SupportTicketCategory {
   PLATFORM_BUG_GLITCH
   ACCOUNT_VERIFICATION
   GENERAL
+  ZERO_TOLERANCE_APPEAL // Re-adding for legacy data if any, but new system uses ModerationAppeal
 }
 
 // ========= AUTH & CORE USER MODELS =========
@@ -239,7 +255,7 @@ model User {
   avatar        String?
   role          UserRole  @default(REVELLER)
   walletAddress String?   @unique
-  
+
   location      String?
   website       String?
   tags          String[]  @default([])
@@ -247,7 +263,7 @@ model User {
   accounts      Account[]
   sessions      Session[]
   leads         Lead[]
-  
+
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @default(now()) @updatedAt
 
@@ -285,6 +301,8 @@ model User {
   supportTickets    SupportTicket[]   @relation("SubmittedTickets")
   assignedTickets   SupportTicket[]   @relation("AssignedTickets")
   recipientOfCollabProposals CollabProposal[] @relation("RecipientOfCollabProposals") // Added relation
+  moderationAppeals ModerationAppeal[] @relation("UserAppeals")
+  reviewedAppeals   ModerationAppeal[] @relation("ReviewedAppeals")
 }
 
 model VerificationToken {
@@ -302,6 +320,22 @@ model PasswordResetToken {
 
   @@unique([identifier, token])
 }
+
+// ========= NEW MODEL FOR MODERATION APPEALS =========
+
+model ModerationAppeal {
+  id          String    @id @default(cuid())
+  user        User      @relation("UserAppeals", fields: [userId], references: [id])
+  userId      String
+  reason      String    @db.Text
+  status      OnboardingStatus @default(PENDING)
+  createdAt   DateTime  @default(now())
+  reviewedAt  DateTime?
+  reviewer    User?     @relation("ReviewedAppeals", fields: [reviewerId], references: [id])
+  reviewerId  String?
+  reviewNotes String?   @db.Text
+}
+
 
 model HumanResources {
     id        String   @id @default(cuid())
@@ -426,13 +460,13 @@ model Gig {
   description String?    @db.Text
   date        DateTime
   status      String
-  
+
   artist      User       @relation("ArtistGigs", fields: [artistId], references: [id])
   artistId    String
-  
+
   venue       User       @relation("VenueGigs", fields: [venueId], references: [id])
   venueId     String
-  
+
   contracts   Contract[]
   event       Event?
 }
@@ -442,16 +476,16 @@ model Contract {
   title     String
   terms     String         @db.Text
   status    ContractStatus @default(PENDING)
-  
+
   gig       Gig?           @relation(fields: [gigId], references: [id])
   gigId     String?
 
   initiator User           @relation("InitiatedContracts", fields: [initiatorId], references: [id])
   initiatorId String
-  
+
   parties   User[]         @relation("SignedContracts")
   escrow    EscrowContract?
-  
+
   createdAt DateTime       @default(now())
   updatedAt DateTime       @updatedAt
 }
@@ -463,12 +497,12 @@ model DAOProposal {
   title       String
   description String         @db.Text
   status      ProposalStatus @default(PENDING)
-  
+
   proposer    User           @relation(fields: [proposerId], references: [id])
   proposerId  String
-  
+
   votes       Vote[]
-  
+
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
 }
@@ -496,18 +530,18 @@ model CollabProposal {
 
 model Vote {
   id         String   @id @default(cuid())
-  
+
   proposal   DAOProposal @relation(fields: [proposalId], references: [id])
   proposalId String
-  
+
   voter      User     @relation(fields: [voterId], references: [id])
   voterId    String
 
   choice     Boolean
   votingPower Float
-  
+
   createdAt  DateTime @default(now())
-  
+
   @@unique([proposalId, voterId])
 }
 
@@ -547,14 +581,14 @@ model EventTicket {
   eventId             String
   owner               User         @relation("OwnedTickets", fields: [ownerId], references: [id])
   ownerId             String
-  
+
   status              TicketStatus @default(ISSUED)
-  purchaseReferenceId String?      
+  purchaseReferenceId String?
 
   redeemCodeHash      String?      @unique
-  redeemedAt          DateTime?    
+  redeemedAt          DateTime?
   redeemedBy          User?        @relation("RedeemedBy", fields: [redeemedById], references: [id])
-  redeemedById        String?      
+  redeemedById        String?
 
   tokenId             Int?         @unique
   contractAddress     String?
@@ -566,7 +600,7 @@ model NFT {
   id              String  @id @default(cuid())
   owner           User    @relation(fields: [ownerId], references: [id])
   ownerId         String
-  
+
   tokenId         Int
   contractAddress String
   metadataUrl     String
@@ -580,10 +614,10 @@ model Fractionalize {
   id             String                 @id @default(cuid())
   nft            NFT                    @relation(fields: [nftId], references: [id])
   nftId          String                 @unique
-  
+
   tokenAddress   String                 @unique
   totalSupply    BigInt
-  
+
   tokenOwners    FractionalTokenOwner[]
 }
 
@@ -591,10 +625,10 @@ model FractionalTokenOwner {
   id              String      @id @default(cuid())
   fractionalize   Fractionalize @relation(fields: [fractionalizeId], references: [id])
   fractionalizeId String
-  
+
   owner           User        @relation(fields: [ownerId], references: [id])
   ownerId         String
-  
+
   balance         BigInt
 
   @@unique([fractionalizeId, ownerId])
@@ -604,12 +638,12 @@ model EscrowContract {
   id              String      @id @default(cuid())
   contract        Contract?    @relation(fields: [contractId], references: [id])
   contractId      String?      @unique
-  collabProposal  CollabProposal? 
-  
+  collabProposal  CollabProposal?
+
   escrowAddress   String?     @unique
   status          EscrowStatus @default(CREATED)
   amount          Decimal
-  
+
   parties         User[]
 }
 
@@ -626,7 +660,7 @@ model FiatTransaction {
   user        User?           @relation(fields: [userId], references: [id])
   createdAt   DateTime        @default(now())
   updatedAt   DateTime        @updatedAt
-  
+
   marketplaceOrder MarketplaceOrder?
 }
 
@@ -635,7 +669,7 @@ model JoinRequest {
   email         String    @unique
   name          String
   location      String?
-  walletAddress String?   
+  walletAddress String?
   status        String    @default("PENDING")
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -677,13 +711,13 @@ model MarketplaceItem {
   quantity    Int      @default(1)
   condition   String?
   isAuction   Boolean  @default(false)
-  
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
-  
+
   seller      User     @relation("SoldItems", fields: [sellerId], references: [id])
   sellerId    String
-  
+
   orders      MarketplaceOrder[]
 }
 
@@ -693,14 +727,14 @@ model MarketplaceOrder {
   itemId      String
   buyer       User     @relation("BoughtOrders", fields: [buyerId], references: [id])
   buyerId     String
-  
+
   status      OrderStatus @default(PAYMENT_PENDING)
   quantity    Int
   priceAtPurchase Float
-  
+
   transaction FiatTransaction @relation(fields: [transactionId], references: [id])
   transactionId String @unique
-  
+
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
@@ -720,7 +754,7 @@ model ForumThread {
   updatedAt  DateTime @updatedAt
   author     User     @relation(fields: [authorId], references: [id])
   authorId   String
-  
+
   forumReplies ForumReply[]
 }
 
@@ -733,15 +767,15 @@ model ForumReply {
 
   thread    ForumThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
   threadId  String
-  
+
   author    User        @relation(fields: [authorId], references: [id], onDelete: Cascade)
   authorId  String
 }
 
 model EmailTemplate {
   id        String            @id @default(cuid())
-  name      String            
-  type      EmailTemplateType @unique 
+  name      String
+  type      EmailTemplateType @unique
   subject   String
   body      String            @db.Text
   createdAt DateTime          @default(now())
@@ -751,11 +785,11 @@ model EmailTemplate {
 model EmailLog {
   id        String      @id @default(cuid())
   recipient String
-  sender    String      
+  sender    String
   subject   String
   status    EmailStatus @default(PENDING)
-  emailType String?     
-  sentAt    DateTime?   
+  emailType String?
+  sentAt    DateTime?
   error     String?     @db.Text
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
@@ -770,7 +804,7 @@ model Lead {
   phone     String?
   website   String?
   status    String    @default("NEW")
-  source    String?   
+  source    String?
 
   owner     User      @relation(fields: [ownerId], references: [id])
   ownerId   String
@@ -780,7 +814,7 @@ model Lead {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  
+
   collection  LeadCollection? @relation(fields: [leadCollectionId], references: [id])
   leadCollectionId String?
 
@@ -801,8 +835,8 @@ model LeadQuery {
 model LeadResult {
   id          String   @id @default(cuid())
   leadQueryId String
-  entityId    String 
-  entityType  String 
+  entityId    String
+  entityType  String
   score       Float
   rationale   String?
   createdAt   DateTime @default(now())
@@ -830,7 +864,7 @@ model LeadFeedback {
 model LeadSyncJob {
   id          String   @id @default(cuid())
   userId      String
-  frequency   String   
+  frequency   String
   lastRun     DateTime?
   nextRun     DateTime
   createdAt   DateTime @default(now())
@@ -857,8 +891,8 @@ model AirdropRecipient {
   userId            String
   eligibilityCriterion AirdropEligibilityCriterion
   amount            Decimal
-  claimedAt         DateTime?                    
-  transactionHash   String?                      
+  claimedAt         DateTime?
+  transactionHash   String?
 
   @@unique([airdropId, userId])
 }
