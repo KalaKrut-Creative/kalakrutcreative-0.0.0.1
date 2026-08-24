@@ -12,8 +12,8 @@ const PLATFORM_FEE_PERCENT = 5;
 
 const ensureFallbackUser = (req, res, next) => {
     if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
-        req.user = { id: 'cmslyva7w0000nxp5yci83rod', role: 'ADMIN' }; 
-        req.userId = 'cmslyva7w0000nxp5yci83rod';
+        req.user = { id: 'cmsy97hxm0000zo18pv6tsrdt', role: 'ADMIN' }; 
+        req.userId = 'cmsy97hxm0000zo18pv6tsrdt';
         console.log('[AUTH_FIX] Applied consistent hardcoded fallback user to transaction route.');
     }
     next();

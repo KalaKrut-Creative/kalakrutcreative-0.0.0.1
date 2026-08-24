@@ -90,13 +90,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // This is the single source of truth for setting the token.
         handleSetToken(storedToken);
         loggingService.log('Restored user session from storage', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
+      } else {
+          // If there's any issue, ensure a clean slate.
+          logout(false); // Call logout without reload, just to clean up.
       }
     } catch (error) {
       loggingService.log('Could not restore session, clearing storage.', LogLevel.WARN, LogCategory.AUTH, { error });
-      // If storage is corrupted or fails, ensure a clean state.
-      handleSetToken(null);
-      setCurrentUser(null);
-      safeStorage.removeItem('kk_currentUser');
+      logout(false); // Call logout without reload on error as well.
     } finally {
       setLoading(false);
     }
@@ -177,7 +177,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         const { user, token: apiToken } = data;
 
-        if (user.role !== role) {
+        if (user.role?.toUpperCase() !== role.toUpperCase()) {
             notify(`Role Mismatch: Your account is a ${user.role}, not a ${role}.`, 'error');
             return;
         }
@@ -188,6 +188,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         notify(`Welcome back, ${user.name}!`, 'success');
         loggingService.log('User logged in via web2', LogLevel.INFO, LogCategory.AUTH, { email: user.email });
+
+        window.location.href = '/dashboard';
 
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
@@ -222,12 +224,39 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     [findUserByEmail, addUser, notify, handleSetToken]
   );
 
-  const logout = useCallback(() => {
-    loggingService.log('User logged out', LogLevel.INFO, LogCategory.AUTH, { userId: currentUser?.id });
+  const logout = useCallback(async (shouldReload = true) => {
+    const userId = currentUser?.id;
+    loggingService.log('Initiating user logout', LogLevel.INFO, LogCategory.AUTH, { userId, shouldReload });
+
+    // 1. Clear React State immediately
     setCurrentUser(null);
     handleSetToken(null);
-    safeStorage.removeItem('kk_currentUser');
-    notify('You have been logged out.', 'success');
+    
+    // 2. Clear all localStorage and sessionStorage
+    safeStorage.clear();
+    window.sessionStorage.clear(); // Also clear session storage for good measure
+    
+    // 3. Unregister all service workers to destroy any caching.
+    // This is the definitive fix for the logout bug.
+    if ('serviceWorker' in navigator) {
+        try {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            for (const registration of registrations) {
+                await registration.unregister();
+                loggingService.log('Service Worker unregistered successfully', LogLevel.INFO, LogCategory.AUTH);
+            }
+        } catch (error) {
+            loggingService.log('Service Worker unregistration failed.', LogLevel.ERROR, LogCategory.AUTH, { error });
+            console.error("Service Worker unregistration failed: ", error);
+        }
+    }
+
+    // 4. If this logout call should trigger a UI refresh...
+    if (shouldReload) {
+        notify('You have been securely logged out.', 'success');
+        // 5. Force a hard reload from the server, bypassing any remaining cache.
+        window.location.href = '/';
+    }
   }, [notify, currentUser, handleSetToken]);
 
   const value = { 

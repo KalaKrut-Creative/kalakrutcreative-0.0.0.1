@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/hooks/useData';
 import ArtistRealDataTable from '@/components/tables/ArtistRealDataTable';
@@ -13,11 +13,48 @@ import EventTicketRealDataTable from '@/components/tables/EventTicketRealDataTab
 import TransactionRealDataTable from '@/components/tables/TransactionRealDataTable';
 import SystemLogRealDataTable from '@/components/tables/SystemLogRealDataTable';
 import SupportRequestsRealDataTable from '@/components/tables/SupportRequestsRealDataTable';
-import { UserRole } from '@/types';
+import CollabNegotiationModal from '@/components/CollabNegotiationModal'; 
+import { UserRole, CollabProposal } from '@/types';
+import { api } from '@/utils/api';
 
 const DashboardPage: React.FC<{ onNavigate: (view: string) => void }> = ({ onNavigate }) => {
   const { currentUser } = useAuth();
   useData();
+  
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedProposal, setSelectedProposal] = useState<CollabProposal | null>(null);
+
+  // This is a placeholder for where you would fetch your proposals
+  const { data: proposals, refetch } = useQuery(['proposals'], async () => {
+      const response = await api.get('/proposals/collab');
+      return response.data;
+  });
+
+  const onViewContract = (proposal: CollabProposal) => {
+    setSelectedProposal(proposal);
+    setIsModalOpen(true);
+  };
+
+  const handleUpdateProposal = async (proposalId: string, updates: Partial<CollabProposal>) => {
+    try {
+      await api.put(`/proposals/collab/${proposalId}`, updates);
+      await refetch(); // Refetch proposals to show updated data
+      console.log('Proposal updated successfully');
+      setIsModalOpen(false);
+    } catch (error) {
+      console.error('Failed to update proposal:', error);
+    }
+  };
+
+  const handleSendMessage = async (proposalId: string, message: string) => {
+    try {
+      await api.post(`/proposals/collab/${proposalId}/chat`, { message });
+      console.log('Message sent successfully');
+      // Optionally refetch proposal data to include new messages
+    } catch (error) {
+      console.error('Failed to send message:', error);
+    }
+  };
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -47,6 +84,26 @@ const DashboardPage: React.FC<{ onNavigate: (view: string) => void }> = ({ onNav
         </div>
       </div>
       {currentUser && <p className="mb-8">Welcome, {currentUser.subscriberOnly.email}!</p>}
+
+      {/* ADDITIVE: Proposals Section */}
+      <div className="my-8">
+            <h2 className="text-xl font-bold text-white mb-4">My Collaboration Proposals</h2>
+            <div className="bg-gray-800 p-4 rounded-lg">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {proposals && proposals.length > 0 ? (
+                        proposals.map((p: CollabProposal) => (
+                            <div key={p.id} className="bg-gray-700 p-4 rounded-lg flex flex-col justify-between">
+                                <div>
+                                    <p className="font-bold text-lg">{p.eventName}</p>
+                                    <p className="text-sm text-gray-400">Status: {p.status}</p>
+                                </div>
+                                <button onClick={() => onViewContract(p)} className="mt-4 btn-secondary w-full">Draft & Negotiate</button>
+                            </div>
+                        ))
+                    ) : <p className="text-gray-400 col-span-full">No proposals found.</p>}
+                </div>
+            </div>
+      </div>
 
       {currentUser && (
         <>
@@ -83,6 +140,15 @@ const DashboardPage: React.FC<{ onNavigate: (view: string) => void }> = ({ onNav
           )}
         </>
       )}
+
+      <CollabNegotiationModal
+        proposal={selectedProposal}
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        onUpdate={handleUpdateProposal}
+        onSendMessage={handleSendMessage}
+        currentUser={currentUser}
+      />
     </div>
   );
 };

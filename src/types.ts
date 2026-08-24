@@ -5,17 +5,24 @@ import { FC } from 'react';
 // ========= ENUMS =========
 
 export enum UserRole {
-  ADMIN = 'Admin',
-  SYSTEM_ADMIN_LIVE = 'System Admin (Live)',
-  ARTIST = 'Artist',
-  VENUE = 'Venue',
-  SPONSOR = 'Sponsor',
-  REVELLER = 'Reveller',
-  ORGANIZER = 'Organizer',
-  DAO_MEMBER = 'DAO Member',
-  SERVICE_PROVIDER = 'Service Provider',
-  DAO_GOVERNOR = 'DAO Governor',
-  GUEST = 'Guest',
+  ADMIN = 'ADMIN',
+  SYSTEM_ADMIN_LIVE = 'SYSTEM_ADMIN_LIVE',
+  ARTIST = 'ARTIST',
+  VENUE = 'VENUE',
+  SPONSOR = 'SPONSOR',
+  REVELLER = 'REVELLER',
+  ORGANIZER = 'ORGANIZER',
+  DAO_MEMBER = 'DAO_MEMBER',
+  SERVICE_PROVIDER = 'SERVICE_PROVIDER',
+  DAO_GOVERNOR = 'DAO_GOVERNOR',
+  GUEST = 'GUEST',
+}
+
+export enum UserStatus {
+    PENDING_PASSWORD_SETUP = 'PENDING_PASSWORD_SETUP',
+    ACTIVE = 'ACTIVE',
+    INACTIVE = 'INACTIVE',
+    SUSPENDED = 'SUSPENDED',
 }
 
 export enum ContractStatus {
@@ -39,6 +46,7 @@ export enum OnboardingStatus {
 }
 
 export enum ProposalStatus {
+  DRAFT = "DRAFT",
   PENDING = "PENDING",
   ACTIVE = "ACTIVE",
   PASSED = "PASSED",
@@ -46,6 +54,11 @@ export enum ProposalStatus {
   EXECUTED = "EXECUTED",
   Vetoed = 'Vetoed',
   Admin_Passed = 'Admin_Passed',
+  REJECTED = "REJECTED",
+  DENIED = "DENIED",
+  NEGOTIATION = "NEGOTIATION",
+  FUNDED = "FUNDED",
+  FULFILLED = "FULFILLED",
 }
 
 export enum EscrowStatus {
@@ -519,12 +532,14 @@ export interface FractionalTokenOwner {
 
 export interface EscrowContract {
   id: string;
-  contract: Contract;
-  contractId: string;
-  escrowAddress: string;
+  contract?: Contract;
+  contractId?: string;
+  escrowAddress?: string;
   status: EscrowStatus;
   amount: number; 
   parties: User[];
+  collabProposal?: CollabProposal | null; 
+  collabProposalId?: string | null;
 }
 
 export interface Lead {
@@ -736,7 +751,7 @@ export interface RosterMember {
   isMock?: boolean;
   password?: string;
   protected?: boolean;
-  status?: string;
+  status?: UserStatus;
 }
 
 export interface Message {
@@ -767,8 +782,10 @@ export interface Milestone {
 export interface CollabProposal {
   id: string;
   eventName: string;
+  artistId: string;
   artistName: string;
-  status: 'Pending' | 'Accepted' | 'Rejected' | 'Funded' | 'Negotiation';
+  proposerId: string;
+  status: ProposalStatus;
   budget: string;
   currency: 'USD' | 'ETH' | 'KALA' | 'INR' | 'EUR' | 'MATIC';
   receiverNote?: string;
@@ -777,6 +794,8 @@ export interface CollabProposal {
   milestones?: Milestone[];
   isUrgent?: boolean;
   contractData?: SmartContractDraft;
+  escrow?: EscrowContract;
+  escrowId?: string;
 }
 
 export interface UrgentBookingRequestDetails {
@@ -839,6 +858,8 @@ export interface Article {
 
 export interface Transaction {
   id: string;
+  userId: string;
+  details: any;
   type: 'Incoming' | 'Outgoing' | 'Mint' | 'Gas' | 'Swap';
   description: string;
   amount: string;
@@ -854,6 +875,8 @@ export interface Transaction {
   fractionalization?: Fractionalize;
   eventId?: string;
   event?: Event;
+  createdAt: string; 
+  updatedAt: string;
 }
 
 export interface IPFSAsset {

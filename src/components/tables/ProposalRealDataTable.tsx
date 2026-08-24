@@ -10,40 +10,51 @@ import {
   TableRow,
 } from "@/components/tables/Table";
 import { Button } from '@/components/ui/Button';
-import { Proposal, UserRole, ProposalStatus } from '@/types';
+import { CollabProposal, UserRole, ProposalStatus } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/contexts/ToastContext';
 import { API_BASE_URL } from '@/config';
 import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
-import { Loader2, Download } from 'lucide-react';
+import { Loader2, Download, CheckCircle, XCircle, MessageSquare, DollarSign, Trash2 } from 'lucide-react';
 import { DataTablePagination } from './DataTablePagination';
-
-// SURGICAL FIX: Import the mock data file directly.
+import { Badge } from '@/components/ui/Badge';
 import mockProposalData from '../../../public/proposals.json';
 
-const StatusPill: React.FC<{ status: ProposalStatus }> = ({ status }) => {
-    const statusDisplay = (status ? String(status) : 'NO STATUS').toUpperCase();
-    const statusStyle = {
-        'ACCEPTED': 'bg-green-500/20 text-green-300',
-        'REJECTED': 'bg-red-500/20 text-red-300',
-        'PENDING': 'bg-yellow-500/20 text-yellow-300',
-        'FUNDED': 'bg-blue-500/20 text-blue-300',
-        'NO STATUS': 'bg-purple-500/20 text-purple-300',
-    }[statusDisplay] || 'bg-gray-500/20 text-gray-300';
+const getStatusBadge = (status: ProposalStatus) => {
+    switch (status) {
+      case ProposalStatus.PENDING:
+        return <Badge variant="warning">Pending Admin Approval</Badge>;
+      case ProposalStatus.ACTIVE:
+        return <Badge variant="secondary">Active & Pending Recipient</Badge>;
+      case ProposalStatus.ACCEPTED:
+        return <Badge variant="success">Accepted</Badge>;
+      case ProposalStatus.REJECTED:
+        return <Badge variant="destructive">Rejected</Badge>;
+      case ProposalStatus.DENIED:
+          return <Badge variant="destructive">Denied by Admin</Badge>;
+      case ProposalStatus.NEGOTIATION:
+        return <Badge variant="info">In Negotiation</Badge>;
+      case ProposalStatus.FULFILLED:
+        return <Badge variant="primary">Fulfilled</Badge>;
+      case ProposalStatus.FUNDED:
+        return <Badge variant="primary">Funded & In-Progress</Badge>;
+      case ProposalStatus.EXECUTED:
+        return <Badge variant="default">Executed & Complete</Badge>;
+      default:
+        return <Badge>{status}</Badge>;
+    }
+  };
 
-    return (
-        <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${statusStyle}`}>
-            {statusDisplay}
-        </span>
-    );
-};
+interface ProposalRealDataTableProps {
+    onNegotiate: (proposal: CollabProposal) => void;
+}
 
-const ProposalRealDataTable = () => {
-  const { currentUser } = useAuth();
+const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotiate }) => {
+  const { currentUser, token } = useAuth();
   const { notify } = useToast();
   const { addLog } = useLogger();
-  const [data, setData] = useState<Proposal[]>([]);
+  const [data, setData] = useState<CollabProposal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
@@ -52,44 +63,91 @@ const ProposalRealDataTable = () => {
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    let finalData: Proposal[] = [];
-
     try {
-      const response = await fetch(`${API_BASE_URL}/api/proposals`, { credentials: 'include' });
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, { 
+        headers: {
+            'Authorization': `Bearer ${token}`,
+        },
+        credentials: 'include' 
+    });
       if (!response.ok) throw new Error('Live API failed');
-      const apiData: Proposal[] = await response.json();
-      if (Array.isArray(apiData) && apiData.length > 0) {
-        finalData = apiData;
-      } else {
-        throw new Error('Live API returned no data');
-      }
+      const apiData: CollabProposal[] = await response.json();
+      setData(apiData.sort((a, b) => new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime()));
     } catch (e) {
-      notify('Live data failed. Displaying static fallback data.', 'warn');
-      addLog(`Live API failed: ${(e as Error).message}. Using imported mock data.`, LogLevel.WARN, LogCategory.API);
-      // SURGICAL FIX: Use the directly imported mock data as a fallback.
-      finalData = mockProposalData as Proposal[];
+        notify('Live data failed. Displaying static fallback data.', 'warn');
+        addLog(`Live API failed: ${(e as Error).message}. Using imported mock data.`, LogLevel.WARN, LogCategory.API);
+        setData(mockProposalData as CollabProposal[]);
     } finally {
-      const sanitizedData = finalData
-        .filter(p => p && p.id)
-        .sort((a, b) => new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime());
-      setData(sanitizedData);
       setIsLoading(false);
     }
-  }, [notify, addLog]);
+  }, [notify, addLog, token]);
 
   useEffect(() => {
     fetchData();
   }, [fetchData]);
 
+  const handleProposalAction = async (proposalId: string, action: string, body = {}) => {
+    if (!token) {
+        notify('Authentication token is missing. Please log in again.', 'error');
+        return;
+    }
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}/${action}`.toLowerCase(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            credentials: 'include',
+            body: JSON.stringify(body),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || `Failed to ${action} proposal`);
+        }
+
+        notify(`Proposal successfully ${action}ed!`, 'success');
+        fetchData(); // Refresh data
+    } catch (error) {
+        console.error(`Error during ${action} for proposal ${proposalId}:`, error);
+        notify((error as Error).message, 'error');
+        addLog(`Failed to ${action} proposal ${proposalId}: ${(error as Error).message}`, LogLevel.ERROR, LogCategory.API);
+    }
+};
+
   const handleDelete = async (proposalId: string) => {
-    if (!window.confirm('Are you sure you want to delete this proposal?')) return;
-    setData(currentData => currentData.filter(p => p.id !== proposalId));
-    notify(`Proposal ${proposalId} deleted successfully.`, 'success');
+    if (!window.confirm('Are you sure you want to permanently delete this proposal?')) return;
+    if (!token) {
+        notify('Authentication token is missing. Please log in again.', 'error');
+        return;
+    }
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}`, {
+            method: 'DELETE',
+            headers: {
+                'Authorization': `Bearer ${token}`,
+            },
+            credentials: 'include',
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({ message: 'Failed to delete proposal with no further details.' }));
+            throw new Error(errorData.message);
+        }
+
+        notify(`Proposal ${proposalId} deleted successfully.`, 'success');
+        fetchData(); // Refresh data
+    } catch (error) {
+        console.error(error);
+        notify((error as Error).message, 'error');
+        addLog(`Failed to delete proposal ${proposalId}: ${(error as Error).message}`, LogLevel.ERROR, LogCategory.API);
+    }
   };
 
   const handleDownload = () => {
     const isAdmin = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE;
-    const dataToDownload = isAdmin ? data : data.filter((p: Proposal) => p.proposerId === currentUser?.id);
+    const dataToDownload = isAdmin ? data : data.filter((p: CollabProposal) => p.proposerId === currentUser?.id);
     
     if (dataToDownload.length === 0) {
       notify("You have no data to download.", "info");
@@ -101,7 +159,7 @@ const ProposalRealDataTable = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = isAdmin ? 'all-proposals.json' : 'my-proposals.json';
+    link.download = isAdmin ? 'all-collab-proposals.json' : 'my-collab-proposals.json';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -110,13 +168,58 @@ const ProposalRealDataTable = () => {
     notify("Data download started.", "success");
   };
 
+  const renderActions = (proposal: CollabProposal) => {
+    const isAdmin = currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE;
+    const isProposer = proposal.proposerId === currentUser?.id;
+    const isRecipient = proposal.artistId === currentUser?.id;
+
+    return (
+      <div className="flex items-center justify-end gap-2">
+        {isAdmin && proposal.status === ProposalStatus.PENDING && (
+            <>
+                <Button size="sm" variant="success" onClick={() => handleProposalAction(proposal.id, 'approve')}><CheckCircle className="w-4 h-4 mr-1"/>Approve</Button>
+                <Button size="sm" variant="destructive" onClick={() => handleProposalAction(proposal.id, 'deny')}><XCircle className="w-4 h-4 mr-1"/>Deny</Button>
+            </>
+        )}
+
+        {isRecipient && proposal.status === ProposalStatus.ACTIVE && (
+            <>
+                <Button size="sm" variant="success" onClick={() => handleProposalAction(proposal.id, 'respond', { response: 'ACCEPTED' })}><CheckCircle className="w-4 h-4 mr-1"/>Accept</Button>
+                <Button size="sm" variant="destructive" onClick={() => handleProposalAction(proposal.id, 'respond', { response: 'REJECTED' })}><XCircle className="w-4 h-4 mr-1"/>Reject</Button>
+                <Button size="sm" variant="outline" onClick={() => onNegotiate(proposal)}><MessageSquare className="w-4 h-4 mr-1"/>Negotiate</Button>
+            </> 
+        )}
+
+        {(isProposer || isRecipient) && (proposal.status === ProposalStatus.DRAFT || proposal.status === ProposalStatus.NEGOTIATION) && (
+            <Button size="sm" variant="outline" onClick={() => onNegotiate(proposal)}><MessageSquare className="w-4 h-4 mr-1"/>Draft & Negotiate</Button>
+        )}
+
+        {isProposer && proposal.status === ProposalStatus.ACCEPTED && (
+            <Button size="sm" variant="primary" onClick={() => handleProposalAction(proposal.id, 'fund' )}><DollarSign className="w-4 h-4 mr-1"/>Fund Escrow</Button>
+        )}
+
+        {isProposer && proposal.status === ProposalStatus.FUNDED && (
+             <Button size="sm" variant="primary" onClick={() => handleProposalAction(proposal.id, 'complete' )}><CheckCircle className="w-4 h-4 mr-1"/>Mark as Fulfilled</Button>
+        )}
+
+        {isAdmin && proposal.status === ProposalStatus.FULFILLED && (
+             <Button size="sm" variant="success" onClick={() => handleProposalAction(proposal.id, 'release' )}><DollarSign className="w-4 h-4 mr-1"/>Release Payment</Button>
+        )}
+        
+        {isAdmin && proposal.status === ProposalStatus.DENIED && (
+            <Button size="sm" variant="ghost" className="text-red-500 hover:text-red-400" onClick={() => handleDelete(proposal.id)}><Trash2 className="w-4 h-4 mr-1"/>Delete</Button>
+        )}
+      </div>
+    );
+  };
+
   const pageCount = Math.ceil(data.length / pageSize);
   const paginatedData = data.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
 
   if (isLoading) return (
     <div className="flex justify-center items-center h-48">
       <Loader2 className="w-8 h-8 text-kala-secondary animate-spin" />
-      <p className="ml-4 text-kala-400">Loading Proposals...</p>
+      <p className="ml-4 text-kala-400">Loading Collaboration Proposals...</p>
     </div>
   );
 
@@ -125,21 +228,21 @@ const ProposalRealDataTable = () => {
   return (
     <div className="bg-kala-900 text-white rounded-lg p-6">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-bold">General Proposals</h2>
+        <h2 className="text-xl font-bold">Collaboration Proposals</h2>
         <Button onClick={handleDownload} className="bg-kala-secondary text-kala-900 px-4 py-2 rounded-lg font-bold hover:bg-cyan-400 transition-colors flex items-center gap-2">
           <Download className="w-4 h-4" />
           Download Data
         </Button>
       </div>
       <div className="p-2 mb-4 bg-kala-900/30 text-kala-500 text-center text-[10px] uppercase tracking-widest border-y border-kala-700">
-          Note: Displaying standard off-chain proposals. DAO proposals are in a separate section.
+          Note: This table shows all collaboration proposals and their current status.
       </div>
       <Table>
-        <TableCaption>A list of all general proposals.</TableCaption>
+        <TableCaption>A list of all collaboration proposals.</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead>Event/Title</TableHead>
-            <TableHead>Proposer ID</TableHead>
+            <TableHead>Proposer</TableHead>
             <TableHead>Artist</TableHead>
             <TableHead>Status</TableHead>
             <TableHead>Sent Date</TableHead>
@@ -147,18 +250,15 @@ const ProposalRealDataTable = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedData.map((proposal: Proposal) => (
+          {paginatedData.map((proposal: CollabProposal) => (
             <TableRow key={proposal.id}>
-              <TableCell className="font-medium">{proposal.eventName || 'N/A'}</TableCell>
-              <TableCell>{proposal.proposerId || 'N/A'}</TableCell>
+              <TableCell className="font-medium">{proposal.eventName || proposal.title || 'N/A'}</TableCell>
+              <TableCell>{proposal.proposer?.name || 'N/A'}</TableCell>
               <TableCell>{proposal.artistName || 'N/A'}</TableCell>
-              <TableCell><StatusPill status={proposal.status} /></TableCell>
+              <TableCell>{getStatusBadge(proposal.status as ProposalStatus)}</TableCell>
               <TableCell>{proposal.sentDate ? new Date(proposal.sentDate).toLocaleDateString() : 'N/A'}</TableCell>
               <TableCell>
-                <Button className="bg-blue-500/20 text-blue-300 hover:bg-blue-500/40 text-xs font-semibold px-2.5 py-1 rounded-md transition-colors">View</Button>
-                {(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) && (
-                  <Button onClick={() => handleDelete(proposal.id)} className="ml-2 bg-red-500/20 text-red-300 hover:bg-red-500/40 text-xs font-semibold px-2.5 py-1 rounded-md transition-colors">Delete</Button>
-                )}
+                {renderActions(proposal)}
               </TableCell>
             </TableRow>
           ))}

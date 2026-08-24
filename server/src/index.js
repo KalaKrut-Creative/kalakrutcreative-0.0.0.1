@@ -64,6 +64,7 @@ const venuesRouter = require('./routes/venues.js');
 const aiRouter = require('./routes/ai.js');
 const notificationRouter = require('./routes/notifications.js');
 const supportRouter = require('./routes/support.js');
+const moderationAppealRouter = require('./routes/moderationAppeal.js');
 
 const app = express();
 
@@ -141,10 +142,12 @@ app.use(cookieParser()); // ADDED: Required for csrf-sync
 // 3. AUTHENTICATION MIDDLEWARE -- CORRECTLY PLACED BEFORE API ROUTES
 const authenticateJWT = async (req, res, next) => {
   const authHeader = req.headers.authorization;
+  console.log('[AUTH] Raw Authorization Header:', authHeader); // DEBUG LOG
   req.user = null; // Always reset user
 
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.split(' ')[1];
+    console.log('[AUTH] Extracted Token:', token); // DEBUG LOG
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
       
@@ -153,8 +156,11 @@ const authenticateJWT = async (req, res, next) => {
           const prisma = getPrisma();
           const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
           if (user) {
-              req.user = user; 
-              req.userId = user.id; 
+              // SURGICAL FIX: Ensure the user's role from the JWT is always present on the req.user object.
+              // The `user` object from the database is the source of truth for user details,
+              // but the `decoded` token is the source of truth for the session's role.
+              req.user = { ...user, role: decoded.role };
+              req.userId = user.id;
           }
       }
     } catch (err) {
@@ -165,8 +171,8 @@ const authenticateJWT = async (req, res, next) => {
   // DANGEROUS FALLBACK - PRESERVED FOR TESTING AS REQUESTED
   if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
     // CORRECTED: Using the correct Admin User ID as specified
-    req.user = { id: 'cmslyva7w0000nxp5yci83rod', role: 'ADMIN' };
-    req.userId = 'cmslyva7w0000nxp5yci83rod';
+    req.user = { id: 'cmsy97hxm0000zo18pv6tsrdt', role: 'ADMIN' };
+    req.userId = 'cmsy97hxm0000zo18pv6tsrdt';
   }
 
   next();
@@ -183,8 +189,8 @@ const authenticateAIService = (req, res, next) => {
     const apiKey = req.headers['x-api-key'];
     if (apiKey && apiKey === process.env.GEMINI_API_KEY) {
         // Assign a mock service user for context
-        req.user = { id: 'cmslyva7w0000nxp5yci83rod', role: 'SERVICE' };
-        req.userId = 'cmslyva7w0000nxp5yci83rod';
+        req.user = { id: 'cmsy97hxm0000zo18pv6tsrdt', role: 'SERVICE' };
+        req.userId = 'cmsy97hxm0000zo18pv6tsrdt';
         console.log('✅ [AUTH-AI] AI Service authenticated via API Key.');
         return next();
     }
@@ -232,6 +238,7 @@ app.use('/api/venues', venuesRouter);
 app.use('/api/ai', authenticateAIService, aiRouter);
 app.use('/api/notifications', notificationRouter);
 app.use('/api/support', supportRouter);
+app.use('/api/appeals', moderationAppealRouter);
 
 // --- HEALTH CHECK ---
 app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));

@@ -87,7 +87,7 @@ const notificationService = {
     sendProposalSubmissionConfirmation(user, proposal) {
         return sendTemplatedEmail(user.email, 'PROPOSAL_SUBMISSION', {
             name: user.name,
-            proposalTitle: proposal.title,
+            proposalTitle: proposal.eventName,
             proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
         }, user.id);
     },

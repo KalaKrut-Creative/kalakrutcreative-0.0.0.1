@@ -8,6 +8,29 @@ version: "3.9"
 
 services:
   # ---------------------------------------------------------------------------
+  # Database Service - PostgreSQL
+  # ---------------------------------------------------------------------------
+  db:
+    image: postgres:13
+    container_name: kalakrut-db
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+      - POSTGRES_DB=${DB_NAME}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kalakrut-network
+
+  # ---------------------------------------------------------------------------
   # Backend Service - Node.js/Prisma API Server (Port 8080)
   # ---------------------------------------------------------------------------
   backend:
@@ -21,7 +44,6 @@ services:
       - "8080:8080"
     environment:
       - NODE_ENV=development
-      # The PORT variable is not needed here, as the app defaults to 8080
       - DATABASE_URL=${DATABASE_URL}
     env_file:
       - .env
@@ -36,6 +58,9 @@ services:
       timeout: 10s
       retries: 3
       start_period: 40s
+    depends_on:
+      db:
+        condition: service_healthy
     networks:
       - kalakrut-network
 
@@ -55,7 +80,8 @@ services:
     command: >
       sh -c "npx prisma migrate deploy && npx prisma generate && echo 'Migrations complete.'"
     depends_on:
-      - backend
+      db:
+        condition: service_healthy
     networks:
       - kalakrut-network
 
@@ -85,8 +111,6 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-      db-migrate:
-        condition: service_completed_successfully
     networks:
       - kalakrut-network
 
@@ -94,6 +118,7 @@ services:
 # Volumes & Networks
 # =============================================================================
 volumes:
+  postgres_data:
   backend_node_modules:
   frontend_node_modules:
 

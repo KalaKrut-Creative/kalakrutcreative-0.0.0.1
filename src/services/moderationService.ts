@@ -1,10 +1,13 @@
 // Expanded list of forbidden terms including profanity and policy violations.
 export const FORBIDDEN_TERMS = [
-  // Policy-related terms
+  // Policy-related terms (High-severity, low false-positive rate)
   'illicit', 'foul', 'hate', 'scam', 'violence', 'illegal', 'fraud', 'terror', 'nft_scam', 'rugpull', 'darkweb', 'xxx', 'nsfw',
 
-  // Common Profanities / Cuss words (comprehensive list)
-  'arse', 'asshole', 'bastard', 'bitch', 'bollocks', 'bullshit', 'cock', 'cunt', 'damn', 'dick', 'dike', 'fag', 'faggot', 'fuck', 'fucker', 'goddamn', 'hell', 'jizz', 'motherfucker', 'nigger', 'piss', 'pussy', 'shit', 'slut', 'twat', 'wanker', 'whore'
+  // High-severity profanities and slurs (Keep for now, but long-term solution should be more nuanced)
+  'arse', 'bastard', 'cock', 'cunt', 'dick', 'dike', 'fag', 'faggot', 'fuck', 'fucker', 'jizz', 'motherfucker', 'nigger', 'pussy', 'slut', 'twat', 'wanker', 'whore'
+
+  // Removed common/mild profanities that cause false positives:
+  // 'asshole', 'bitch', 'bollocks', 'bullshit', 'damn', 'goddamn', 'hell', 'piss', 'shit'
 ];
 
 /**

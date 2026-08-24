@@ -62,6 +62,7 @@ export default defineConfig(({ mode }) => {
         clientPort: 443,
       },
       headers: {
+        'Permissions-Policy': 'clipboard-write=(self)',
         'Access-Control-Allow-Origin': '*',
         'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
       },

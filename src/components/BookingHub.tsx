@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   DollarSign,
   Sparkles,
@@ -31,7 +32,8 @@ import {
   SmartContractDraft,
   User,
   Transaction,
-} from '../types';
+  ProposalStatus,
+} from '@/types';
 import {
   checkContentForViolation,
   MODERATION_WARNING_TEXT,
@@ -41,6 +43,8 @@ import { useToast } from '../contexts/ToastContext';
 import { API_BASE_URL } from '../config';
 import { useAuth } from '@/contexts/AuthContext';
 import { cleanupAIResponse } from '@/lib/utils';
+import ProposalProgressBar from './ProposalProgressBar';
+import CollabNegotiationModal from './CollabNegotiationModal'; // Import the modal
 
 interface BookingHubProps {
   onBlockUser: () => void;
@@ -53,10 +57,12 @@ const MOCK_PROPOSALS: CollabProposal[] = [
     id: 'p-urgent-1',
     eventName: 'Last Minute Warehouse Party',
     artistName: 'DJ Havoc',
-    status: 'Pending',
+    artistId: 'dj-havoc-id',
+    proposerId: 'venue-promoter-id', 
+    status: ProposalStatus.PENDING,
     budget: '1500',
     currency: 'USD',
-    sentDate: new Date().toLocaleDateString(),
+    sentDate: new Date().toISOString(),
     paymentType: 'Lump Sum',
     isUrgent: true,
     receiverNote: 'Need a high-energy DJ for tonight!',
@@ -82,7 +88,12 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [viewingContract, setViewingContract] = useState<SmartContractDraft | null>(null);
+  const [isContractReadOnly, setIsContractReadOnly] = useState(false);
   const [currentProposalId, setCurrentProposalId] = useState<string>('');
+
+  const [isNegotiationModalOpen, setIsNegotiationModalOpen] = useState(false);
+  const [isDualPaymentModalOpen, setIsDualPaymentModalOpen] = useState(false);
+  const [selectedProposalForNegotiation, setSelectedProposalForNegotiation] = useState<CollabProposal | null>(null);
 
   const [eventName, setEventName] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -104,7 +115,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
 
   const [myProposals, setMyProposals] = useState<CollabProposal[]>(MOCK_PROPOSALS);
 
-  const fetchProposals = async () => {
+  const fetchProposals = useCallback(async () => {
     if (!token) {
       setMyProposals(MOCK_PROPOSALS);
       notify('Showing example proposal. Please log in to see your own proposals.', 'info');
@@ -132,13 +143,13 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       notify('Could not load your proposals. Displaying example data.', 'warn');
       setMyProposals(MOCK_PROPOSALS);
     }
-  };
+  }, [token, notify]);
 
   useEffect(() => {
     if (activeTab === 'manage') {
       fetchProposals();
     }
-  }, [activeTab, token]);
+  }, [activeTab, token, fetchProposals]);
 
   const handleAIGenerate = async () => {
     if (!selectedUser || !eventName) {
@@ -146,11 +157,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange, cu
       return;
     }
     setIsGenerating(true);
-    const prompt = `You are an expert contract assistant for a user named "${user?.name || 'The Proposer'}". The user is creating a proposal to HIRE a service provider, "${selectedUser.name}", for an event/project named "${eventName}".
-
-Your task is to generate a formal proposal draft from the user's perspective, REQUESTING the recipient's services. The draft should clearly outline the services being requested from the recipient.
-
-Include clear terms, conditions, and placeholders for the user to fill in. Use placeholders like [INSERT DATE], [DESCRIBE RECIPIENT'S TASKS], [SPECIFY PAYMENT TERMS FOR RECIPIENT], and [OUTLINE DELIVERABLES FROM RECIPIENT]. The tone should be professional and clear.`;
+    const prompt = `You are an expert contract assistant for a user named "${user?.name || 'The Proposer'}". The user is creating a proposal to HIRE a service provider, "${selectedUser.name}", for an event/project named "${eventName}".\n\nYour task is to generate a formal proposal draft from the user's perspective, REQUESTING the recipient's services. The draft should clearly outline the services being requested from the recipient.\n\nKeep the entire response under 1000 characters. Include clear terms, conditions, and placeholders for the user to fill in. Use placeholders like [INSERT DATE], [DESCRIBE RECIPIENT'S TASKS], [SPECIFY PAYMENT TERMS FOR RECIPIENT], and [OUTLINE DELIVERABLES FROM RECIPIENT]. The tone should be professional and clear.`;
     try {
       const rawDesc = await runAIGeneration(prompt, token);
       const cleanedDesc = cleanupAIResponse(rawDesc);
@@ -188,7 +195,7 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
     setMilestones(newMilestones);
   };
 
-  const handleSendProposal = async () => {
+  const handleCreateProposal = async () => {
     if (!isFormValid) {
         notify('Please fill all required fields: Proposal Name, Recipient, and Budget.', 'warn');
         return;
@@ -210,8 +217,10 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
     }
 
     const contentToCheck = `${eventName} ${genre} ${description} ${receiverNote} ${milestones.map((m) => m.task).join(' ')}`;
+    
     if (checkContentForViolation(contentToCheck)) {
       onBlockUser();
+      notify(MODERATION_WARNING_TEXT, 'error');
       return;
     }
 
@@ -239,7 +248,7 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
     };
 
     if (isUrgent) {
-      proposalPayload.eventDate = eventDate;
+      proposalPayload.eventDate = new Date(eventDate).toISOString();
       proposalPayload.venue = venue;
     }
 
@@ -253,13 +262,18 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to send proposal.');
+        throw new Error(errorData.message || 'Failed to create collab proposal. See server logs for details.');
       }
+      
+      const successMessage = isUrgent 
+          ? 'Urgent proposal sent for admin review!' 
+          : 'Draft saved! You and the recipient can now negotiate in the "Manage & Fund" tab.';
 
-      notify('Proposal Sent! The recipient will be notified and you can track progress in your dashboard.', 'success');
+      notify(successMessage, 'success');
       await fetchProposals();
       setActiveTab('manage');
 
+      // Reset form fields
       setEventName('');
       setRate('');
       setGenre('');
@@ -276,8 +290,32 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
 
     } catch (error) {
       console.error("Error sending proposal:", error);
-      const errorMessage = (error as Error).message || "An unknown error occurred while sending the proposal.";
-      notify(errorMessage, 'error');
+      notify((error as Error).message, 'error');
+    }
+  };
+
+  const handleProposalAction = async (proposalId: string, action: string, body = {}) => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}/${action}`.toLowerCase(), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            credentials: 'include',
+            body: JSON.stringify(body),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || `Failed to ${action} proposal`);
+        }
+
+        notify(`Proposal successfully ${action}ed!`, 'success');
+        fetchProposals(); // Refresh data
+    } catch (error) {
+        console.error(error);
+        notify((error as Error).message, 'error');
     }
   };
 
@@ -290,13 +328,19 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
     setShowPayment(true);
   };
 
-  const handleOpenContract = (proposal: CollabProposal) => {
+  const handleOpenContract = useCallback((proposal: CollabProposal) => {
     if (proposal.contractData) {
       setViewingContract(proposal.contractData);
       setCurrentProposalId(proposal.id);
+      setIsContractReadOnly(true); // View only
       setIsEditorOpen(true);
     }
-  };
+  }, [myProposals]);
+
+  const handleOpenNegotiationModal = useCallback((proposal: CollabProposal) => {
+    setSelectedProposalForNegotiation(proposal);
+    setIsNegotiationModalOpen(true);
+  }, [myProposals]);
 
   const handleUpdateContract = (content: string) => {
     setMyProposals((prev) =>
@@ -308,6 +352,49 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
       })
     );
     notify('Contract draft updated.', 'info');
+  };
+
+  const handleUpdateProposal = async (proposalId: string, updates: Partial<CollabProposal>, budgetIncreased?: boolean) => {
+    const originalProposal = myProposals.find(p => p.id === proposalId);
+    
+    if (budgetIncreased && originalProposal) {
+        const updatedProposal = { ...originalProposal, ...updates };
+        setSelectedProposalForNegotiation(updatedProposal);
+        setIsNegotiationModalOpen(false);
+        setIsDualPaymentModalOpen(true);
+        return; // Halt further execution until payment is handled
+    }
+
+    if (!token) {
+        notify('Authentication token is missing. Please log in again.', 'error');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify(updates),
+        });
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Failed to update proposal');
+        }
+        notify('Proposal updated successfully!', 'success');
+        fetchProposals();
+        setIsNegotiationModalOpen(false);
+    } catch (error) {
+        console.error('Error updating proposal:', error);
+        notify((error as Error).message, 'error');
+    }
+  };
+
+  const handleSendMessage = async (proposalId: string, message: string) => {
+      console.log(`Message for ${proposalId}: ${message}`);
+      notify('Chat functionality is under development.', 'info');
   };
 
   const handleContractStatusChange = (status: 'Active' | 'Negotiation' | 'Rejected', notes?: string) => {
@@ -581,7 +668,7 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
                       </button>
                     </div>
                     {milestones.map((milestone, index) => (
-                      <div key={index} className="grid grid-cols-12 gap-3 items-center bg-kala-900/50 p-3 rounded-lg">
+                      <div key={milestone.id} className="grid grid-cols-12 gap-3 items-center bg-kala-900/50 p-3 rounded-lg">
                         <div className="col-span-4">
                           <label className="text-xs text-kala-400">Task for Recipient</label>
                           <input
@@ -654,15 +741,18 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
               <div className="pt-8 mt-8 border-t border-kala-700">
                 <p className="text-xs text-kala-400 mb-4 flex items-center gap-2">
                   <AlertCircle className="w-4 h-4" />
-                  Note: Funds are not deducted now. A smart contract draft will
-                  be created for Admin review.
+                  {isUrgent 
+                    ? "Urgent proposals are sent directly for admin review and funded upon approval."
+                    : "Standard proposals are saved as drafts first, allowing for negotiation before final submission."
+                  }
                 </p>
                 <button
-                  onClick={handleSendProposal}
+                  onClick={handleCreateProposal}
                   disabled={!isFormValid}
-                  className="w-full bg-gradient-to-r from-kala-secondary to-purple-600 text-white font-bold py-4 rounded-xl hover:opacity-90 transition-opacity shadow-lg shadow-purple-900/20 text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={`w-full bg-gradient-to-r text-white font-bold py-4 rounded-xl hover:opacity-90 transition-opacity shadow-lg text-lg flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${isUrgent ? 'from-red-600 to-rose-700' : 'from-kala-secondary to-purple-600'}`}
                 >
-                  <Send className="w-5 h-5" /> Send Proposal & Create Draft
+                  <Send className="w-5 h-5" />
+                  {isUrgent ? "Send Urgent Proposal for Review" : "Save as Draft & Begin Negotiation"}
                 </button>
               </div>
             </div>
@@ -679,7 +769,7 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
                     1
                   </span>
                   <span>
-                    Draft Proposal. This generates a legal/code wrapper.
+                    <b>Draft & Negotiate:</b> Standard proposals are saved as drafts for negotiation.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -687,7 +777,7 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
                     2
                   </span>
                   <span>
-                    Admin reviews and approves/edits terms (Safety check).
+                    <b>Submit:</b> Once agreed, the proposer submits the draft for admin review.
                   </span>
                 </li>
                 <li className="flex gap-2">
@@ -695,14 +785,22 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
                     3
                   </span>
                   <span>
-                    Negotiation: You can accept Admin edits or request changes.
+                    <b>Urgent (Optional):</b> Urgent proposals skip drafting and go straight to admin review.
                   </span>
                 </li>
                 <li className="flex gap-2">
                   <span className="bg-indigo-500/20 text-indigo-400 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold">
                     4
                   </span>
-                  <span>Contract Sealed. Escrow funded.</span>
+                  <span>
+                    <b>Approve & Fund:</b> Admin approval triggers automatic escrow funding.
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="bg-indigo-500/20 text-indigo-400 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold">
+                    5
+                  </span>
+                  <span><b>Execute:</b> Work begins after the recipient accepts the active proposal.</span>
                 </li>
               </ul>
             </div>
@@ -711,121 +809,14 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
       ) : (
         <div className="space-y-6 animate-in slide-in-from-right-4 fade-in">
           {sortedProposals.map((prop) => (
-            <div
+            <ProposalProgressBar
               key={prop.id}
-              className={`bg-kala-800/50 border rounded-xl p-6 transition-colors ${prop.isUrgent ? 'border-red-500/50 hover:border-red-400 shadow-lg shadow-red-900/10' : 'border-kala-700 hover:border-kala-500'}`}
-            >
-              <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
-                <div>
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    {prop.isUrgent && (
-                      <span className="px-2 py-0.5 rounded text-xs font-bold border uppercase tracking-wider bg-red-500/10 text-red-400 border-red-500/20 flex items-center gap-1 animate-pulse">
-                        <Zap className="w-3 h-3" />
-                        Urgent Request
-                      </span>
-                    )}
-                    <span
-                      className={`px-2 py-0.5 rounded text-xs font-bold border uppercase tracking-wider ${
-                        prop.status === 'Accepted'
-                          ? 'bg-green-500/10 text-green-400 border-green-500/20'
-                          : prop.status === 'Rejected'
-                            ? 'bg-red-500/10 text-red-400 border-red-500/20'
-                            : prop.status === 'Negotiation'
-                              ? 'bg-orange-500/10 text-orange-400 border-orange-500/20'
-                              : prop.status === 'Funded'
-                                ? 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                                : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20'
-                      }`}
-                    >
-                      {prop.status}
-                    </span>
-                    <span className="text-xs text-kala-500">
-                      Sent: {prop.sentDate}
-                    </span>
-                  </div>
-                  <h3 className="text-xl font-bold text-white">
-                    {prop.eventName}
-                  </h3>
-                  <p className="text-sm text-kala-400">
-                    To:{' '}
-                    <span className="text-white font-medium">
-                      {prop.artistName}
-                    </span>
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-2xl font-mono text-white font-bold">
-                    {prop.budget} {prop.currency}
-                  </div>
-                  <div className="text-xs text-kala-500">
-                    {prop.paymentType}
-                  </div>
-                </div>
-              </div>
-
-              {prop.receiverNote && (
-                <div className="border-t border-kala-700/50 pt-3 mt-3 text-sm">
-                  <p className="text-kala-400 font-medium flex items-center gap-2">
-                    <MessageSquare className="w-4 h-4 text-kala-500" /> Note from sender:
-                  </p>
-                  <p className="text-kala-300 pl-6 italic">{`"${prop.receiverNote}"`}</p>
-                </div>
-              )}
-
-              {prop.status === 'Negotiation' && (
-                <div className="bg-orange-500/10 border border-orange-500/30 p-3 rounded-lg flex justify-between items-center mb-4">
-                  <div className="flex items-center gap-2">
-                    <FileCode className="w-4 h-4 text-orange-400" />
-                    <span className="text-sm text-orange-200">
-                      Admin has modified the contract terms. Action Required.
-                    </span>
-                  </div>
-                  <button
-                    onClick={() => handleOpenContract(prop)}
-                    className="text-xs bg-orange-500 hover:bg-orange-400 text-white px-3 py-1.5 rounded font-bold transition-colors"
-                  >
-                    Review & Accept
-                  </button>
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-kala-700 pt-4">
-                <div className="flex gap-2">
-                  {prop.contractData && (
-                    <button
-                      onClick={() => handleOpenContract(prop)}
-                      className="text-xs bg-kala-900 hover:bg-kala-700 text-kala-300 px-3 py-2 rounded flex items-center gap-2 border border-kala-700"
-                    >
-                      <FileCode className="w-3 h-3" /> View Contract{' '}
-                      {prop.contractData.lastEditedBy === 'Admin' && (
-                        <span className="text-orange-400 text-[10px]">
-                          (Edited)
-                        </span>
-                      )}
-                    </button>
-                  )}
-                </div>
-
-                <div>
-                  {prop.status === 'Accepted' && (
-                    <button
-                      onClick={() => handleFundEscrow(prop)}
-                      className="bg-green-600 hover:bg-green-500 text-white font-bold px-6 py-2 rounded-lg transition-colors flex items-center gap-2 shadow-lg shadow-green-900/20"
-                    >
-                      <DollarSign className="w-4 h-4" /> Fund Escrow Now
-                    </button>
-                  )}
-                  {prop.status === 'Funded' && (
-                    <button
-                      disabled
-                      className="bg-kala-700 text-kala-400 font-bold px-6 py-2 rounded-lg flex items-center gap-2 cursor-not-allowed"
-                    >
-                      <CheckCircle className="w-4 h-4" /> Contract Active
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
+              proposal={prop}
+              onAction={handleProposalAction}
+              onFund={handleFundEscrow}
+              onViewContract={handleOpenContract}
+              onNegotiate={handleOpenNegotiationModal}
+            />
           ))}
         </div>
       )}
@@ -859,6 +850,7 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
 
       {showDualPayment && transactionForModal && (
         <DualPaymentModal
+          isOpen={showDualPayment}
           onClose={() => setShowDualPayment(false)}
           onSuccess={() => {
             notify('Payment action completed!', 'success');
@@ -871,16 +863,40 @@ Include clear terms, conditions, and placeholders for the user to fill in. Use p
         />
       )}
 
+      {isDualPaymentModalOpen && selectedProposalForNegotiation && (
+        <DualPaymentModal
+            isOpen={isDualPaymentModalOpen}
+            onClose={() => setIsDualPaymentModalOpen(false)}
+            proposal={selectedProposalForNegotiation} 
+            onPaymentSuccess={() => {
+                notify('Additional funds secured and proposal updated!', 'success');
+                setIsDualPaymentModalOpen(false);
+                fetchProposals();
+            }}
+        />
+      )}
+
       {isEditorOpen && viewingContract && (
         <ContractEditor
           contract={viewingContract}
           userRole={UserRole.ARTIST} /* This should be dynamic based on user */
-          isReadOnly={false}
+          isReadOnly={isContractReadOnly}
           onClose={() => setIsEditorOpen(false)}
           onSave={handleUpdateContract}
           onStatusChange={handleContractStatusChange}
           onBlockUser={onBlockUser}
         />
+      )}
+
+      {isNegotiationModalOpen && selectedProposalForNegotiation && (
+          <CollabNegotiationModal
+              proposal={selectedProposalForNegotiation}
+              isOpen={isNegotiationModalOpen}
+              onClose={() => setIsNegotiationModalOpen(false)}
+              onUpdate={handleUpdateProposal}
+              onSendMessage={handleSendMessage}
+              currentUser={user}
+          />
       )}
     </div>
   );

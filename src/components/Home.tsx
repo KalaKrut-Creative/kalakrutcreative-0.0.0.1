@@ -31,6 +31,15 @@ interface HomeProps {
   onJoin: () => void;
 }
 
+// Utility function to format UserRole enum for display
+const formatUserRole = (role: UserRole | null): string => {
+  if (!role) return '';
+  return role
+    .split('_')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(' ');
+};
+
 const KalaKrutLogo = ({ className = 'w-32 h-32' }: { className?: string }) => (
   <svg
     viewBox="0 0 200 200"
@@ -216,7 +225,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
       <div className="w-12 h-12 rounded-lg bg-kala-700 flex items-center justify-center text-kala-300 group-hover:bg-kala-secondary group-hover:text-kala-900 mb-4 transition-colors">
         <Icon className="w-6 h-6" />
       </div>
-      <h3 className="text-lg font-bold text-white mb-2">{role}</h3>
+      <h3 className="text-lg font-bold text-white mb-2">{formatUserRole(role)}</h3>
       <p className="text-sm text-kala-400 leading-relaxed flex-grow">{desc}</p>
       <div className="mt-4 flex items-center gap-2 text-xs font-bold text-kala-500 group-hover:text-white uppercase tracking-wider">
         Login / Register <ArrowRight className="w-3 h-3" />
@@ -580,7 +589,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
 
             <div className="p-8 text-center">
               <h2 className="text-2xl font-bold text-white mb-2">
-                Login as {selectedRoleForLogin}
+                Login as {formatUserRole(selectedRoleForLogin)}
               </h2>
               <p className="text-kala-400">
                 Choose your authentication method to enter KalaKrut.
@@ -763,7 +772,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
                       Governor Alice
                     </div>
                     <div className="text-xs text-kala-400 flex items-center gap-2">
-                      <span>DAO_Governor</span>
+                      <span>DAO Governor</span>
                       <span className="w-1 h-1 rounded-full bg-kala-600"></span>
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" /> Decentralized

@@ -182,9 +182,12 @@ router.post('/generate', aiLimiter, async (req, res) => {
       });
     }
 
-    console.log('✨ [AI Route] Extracted text, length:', text.length);
+    // SURGICAL FIX: Sanitize the AI-generated text to remove markdown and trim whitespace.
+    const sanitizedText = text.replace(/```/g, '').replace(/\*/g, '').replace(/\n/g, ' ').trim();
+
+    console.log('✨ [AI Route] Extracted and sanitized text, length:', sanitizedText.length);
     res.set('Content-Type', 'application/json');
-    res.json({ text });
+    res.json({ text: sanitizedText });
     console.log('✅ [AI Route] Response sent successfully');
 
   } catch (error) {

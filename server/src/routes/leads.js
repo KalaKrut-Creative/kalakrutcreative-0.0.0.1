@@ -4,39 +4,24 @@ const { getPrisma } = require('../db.js');
 const router = Router();
 const prisma = getPrisma();
 
-// A. NEW: CONTEXT-AWARE AUTHENTICATION & AUTHORIZATION MIDDLEWARE
-const resolveUserContext = async (req, res, next) => {
-  // Case 1: A user is properly logged in via JWT.
+// UNIFIED FIX: The local, conflicting resolveUserContext middleware has been removed.
+// All routes now rely on the global req.user object set by the main authentication middleware.
+
+// ADDITIVE: Define a simple middleware to protect all routes in this file.
+const requireAuth = (req, res, next) => {
   if (req.user && req.user.id) {
-    req.userId = req.user.id;
-    console.log(`[AUTH-LEAD] Authenticated as USER: ${req.userId}`);
     return next();
   }
-
-  // Case 2: The AI service is making a request via API Key.
-  const apiKey = req.headers['x-api-key'];
-  if (apiKey && apiKey === process.env.GEMINI_API_KEY) {
-    const adminUserId = 'cmslyva7w0000nxp5yci83rod';
-    req.userId = adminUserId;
-    req.user = { id: adminUserId, role: 'ADMIN' }; // Use ADMIN role to grant full access
-    console.log(`[AUTH-LEAD] Authenticated as AI SERVICE (ADMIN)`);
-    return next();
-  }
-
-  // Case 3: No valid authentication method found.
-  console.log('[AUTH-LEAD] Unauthorized. No valid JWT or API Key provided.');
-  return res.status(401).json({ message: 'Unauthorized: A valid user session or API key is required.' });
+  res.status(401).json({ message: 'Unauthorized: A valid user session is required.' });
 };
-
-// B. UPDATED: Apply the new middleware to all routes
-router.use(resolveUserContext);
+router.use(requireAuth); // Apply to all routes.
 
 router.get('/', async (req, res) => {
   try {
-    // C. NEW: Role-based data fetching
+    // CORRECTED: The whereClause now correctly uses the globally-provided req.user object.
     const whereClause = req.user.role === 'ADMIN' 
       ? {} 
-      : { ownerId: req.userId };
+      : { ownerId: req.user.id };
 
     const leads = await prisma.lead.findMany({
       where: whereClause,
@@ -51,11 +36,11 @@ router.get('/', async (req, res) => {
 
 router.post('/', async (req, res) => {
   const { prompt, results } = req.body;
-  // D. CORRECTED: userId is now reliably provided by resolveUserContext
+  // CORRECTED: The userId is now correctly and reliably sourced from req.user.id.
   if (prompt && Array.isArray(results)) {
-    return saveAiSearchResult(req, res, req.userId, prompt, results);
+    return saveAiSearchResult(req, res, req.user.id, prompt, results);
   } else {
-    return saveSingleLead(req, res, req.userId, req.body);
+    return saveSingleLead(req, res, req.user.id, req.body);
   }
 });
 
@@ -142,8 +127,8 @@ router.put('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Lead not found.' });
     }
 
-    // E. NEW: Role-based authorization for edits
-    if (req.user.role !== 'ADMIN' && leadToUpdate.ownerId !== req.userId) {
+    // CORRECTED: Authorization logic now correctly uses the globally-provided req.user object.
+    if (req.user.role !== 'ADMIN' && leadToUpdate.ownerId !== req.user.id) {
       return res.status(403).json({ message: 'Permission denied. You can only edit your own leads.' });
     }
 
@@ -172,8 +157,8 @@ router.delete('/:id', async (req, res) => {
       return res.status(404).json({ message: 'Lead not found.' });
     }
 
-    // F. NEW: Role-based authorization for deletes
-    if (req.user.role !== 'ADMIN' && leadToDelete.ownerId !== req.userId) {
+    // CORRECTED: Authorization logic now correctly uses the globally-provided req.user object.
+    if (req.user.role !== 'ADMIN' && leadToDelete.ownerId !== req.user.id) {
       return res.status(403).json({ message: 'Permission denied. You can only delete your own leads.' });
     }
 

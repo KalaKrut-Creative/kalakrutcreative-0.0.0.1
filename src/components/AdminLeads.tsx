@@ -295,7 +295,11 @@ const AdminLeads: React.FC = () => {
       setAILeadResults(leadsData);
       notify(`Found ${leadsData.length} potential leads.`, 'info');
       
+      //This saves the generated leads
       await handleSaveAiResults(aiLeadQuery, leadsData);
+      //This saves the query itself
+      await handleSaveQuery(aiLeadQuery);
+
 
     } catch (error) {
       const message = error instanceof Error ? error.message : 'An unknown error occurred';
@@ -303,6 +307,25 @@ const AdminLeads: React.FC = () => {
       notify(`AI search failed: ${message}`, 'error');
     }
     setIsSearchingLeads(false);
+  };
+
+  const handleSaveQuery = async (query: string) => {
+    if (!token) return;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/lead-queries`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        credentials: 'include',
+        body: JSON.stringify({ query }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.message || 'Failed to save query');
+      notify('AI query saved successfully!', 'success');
+      fetchData();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'An unknown error occurred';
+      notify(`Error saving AI query: ${message}`, 'error');
+    }
   };
 
   const handleSaveAiResults = async (prompt: string, results: AILeadResult[]) => {

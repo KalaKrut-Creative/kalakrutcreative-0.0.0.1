@@ -3,11 +3,10 @@ import React, { useState, useEffect, useTransition, useRef, useCallback } from '
 import Layout from '@/components/Layout';
 import Home from '@/components/Home';
 import Dashboard from '@/components/Dashboard';
-import { ToastProvider, useToast } from '@/contexts/ToastContext';
-import { DataProvider, useData, transformRosterMemberToArtistProfile } from '@/contexts/DataContext';
-import { AuthProvider, useAuth } from '@/contexts/AuthContext';
-import { LogProvider, useLogger } from './contexts/LogContext';
-import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
+import { useToast } from '@/contexts/ToastContext';
+import { useData, transformRosterMemberToArtistProfile } from '@/contexts/DataContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLogger } from './contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
 import SystemLogPage from '@/pages/SystemLogPage';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -22,6 +21,7 @@ import {
   RosterMember,
   SupportTicketCategory,
   SupportTicketPriority,
+  UserStatus,
 } from '@/types';
 import {
   Bell,
@@ -39,7 +39,7 @@ import {
   MOCK_ROSTER,
   MOCK_USERS_BY_ROLE,
 } from '@/mockData';
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate as useReactRouterNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate as useReactRouterNavigate } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useWalletLogin } from '@/hooks/useWalletLogin'; // Import the hook
@@ -105,12 +105,10 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
   const { notify } = useToast();
   const { addLog } = useLogger();
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!appealReason.trim()) return;
-    onAppeal(appealReason);
+    await onAppeal(appealReason);
     setHasAppealed(true);
-    notify('Appeal submitted to moderation team.', 'info');
-    addLog('User submitted an appeal for account suspension.', LogLevel.WARN, LogCategory.SECURITY, { reason: appealReason });
   };
 
   return (
@@ -121,12 +119,10 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
       <h1 className="text-4xl font-bold text-white mb-4">Account Suspended</h1>
       <div className="max-w-xl mx-auto space-y-4 mb-8">
         <p className="text-red-200 text-lg">
-          Your account has been automatically flagged and blocked for violating
-          our <span className="font-bold">Zero Tolerance Policy</span> regarding
-          illicit or foul content.
+          Your account has been flagged for a potential violation of our platform policies.
         </p>
         <p className="text-kala-400 text-sm">
-          This block is immediate and applies to all portal features.
+          If you believe this is an error, you may submit an appeal to our moderation team.
         </p>
       </div>
       {!hasAppealed ? (
@@ -138,7 +134,7 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
           <textarea
             className="w-full bg-kala-900 border border-kala-600 rounded-lg p-3 text-white text-sm mb-4 outline-none focus:border-kala-secondary"
             rows={4}
-            placeholder="Explain why this block was an error..."
+            placeholder="Explain why this suspension was an error..."
             value={appealReason}
             onChange={(e) => setAppealReason(e.target.value)}
           />
@@ -156,8 +152,7 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
             <CheckCircle className="w-5 h-5" /> Appeal Submitted
           </div>
           <p className="text-green-200 text-sm">
-            Your case ID is #BL-{Math.floor(Math.random() * 1000)}. Our
-            moderation team will review your request within 48-72 hours.
+            Our moderation team will review your request. You will be notified of the outcome via email.
           </p>
         </div>
       )}
@@ -173,7 +168,7 @@ const AppContent: React.FC = () => {
   const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, setCurrentUser, setToken, setIsNewWeb3User } = useAuth();
+  const { currentUser, loading: authLoading, login, logout, setCurrentUser, setToken, setIsNewWeb3User } = useAuth(); // DEFINITIVE FIX: Get the REAL logout function from the context
   const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
   const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
@@ -209,6 +204,54 @@ const AppContent: React.FC = () => {
     };
     walletLoginFlow();
   }, [isWalletConnected, walletAddress, currentUser, isWalletLoggingIn, processWalletLogin, navigate, location.pathname]);
+
+  // DEFINITIVE FIX 1: This effect now uses a blank profile template to prevent data leakage from mock data.
+  // DEFINITIVE FIX 2: It also checks for an incomplete profile and shows a notification to guide the user.
+  useEffect(() => {
+    if (currentUser) {
+      // 1. Create a truly blank profile template, preventing mock data leakage.
+      const blankProfile: IArtistProfile = {
+        id: '',
+        name: '',
+        avatar: '',
+        role: currentUser.role,
+        description: '',
+        location: '',
+        genres: [],
+        verified: false,
+        pressKit: { photos: [], topTracks: [], techRiderUrl: '', socials: [] },
+        stats: { gigsCompleted: 0, activeGigs: 0, rating: 0, responseTime: '' },
+        isMock: false,
+        xp: 0,
+        level: 0,
+        coverImage: '',
+      };
+
+      const realProfile = transformRosterMemberToArtistProfile(currentUser, blankProfile);
+      setSelectedProfile(realProfile);
+
+      // 2. Check for incomplete profile and notify the user.
+      const isProfileIncomplete = !realProfile.bio || realProfile.genres.length === 0;
+      if (isProfileIncomplete) {
+        const notificationId = `incomplete-profile-${currentUser.id}`;
+        notify(
+          'Your profile is incomplete. Update it now to get the most out of KalaKrut!',
+          'warn',
+          {
+            duration: Infinity, // Keep the notification until dismissed
+            id: notificationId,
+            button: {
+              text: 'Update Profile',
+              action: () => {
+                navigate('/profile');
+                // You might want to dismiss the notification here if the toast system allows
+              },
+            },
+          }
+        );
+      }
+    }
+  }, [currentUser, navigate, notify]);
 
 
   useEffect(() => {
@@ -393,6 +436,8 @@ const AppContent: React.FC = () => {
       credentials?: { email?: string; password?: string; isDemo?: boolean; }
     ) => {
       addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
+
+      // Keep the existing, correct Web3 logic
       if (method === 'web3') {
         addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
         if (!isWalletConnected) {
@@ -401,71 +446,13 @@ const AppContent: React.FC = () => {
         return;
       }
   
-      // --- WEB2 (EMAIL/PASSWORD) LOGIN --- 
-      setIsWeb2LoggingIn(true);
-  
-      if (credentials?.isDemo) {
-          login(role!, 'web2', { isDemo: true });
-          setIsWeb2LoggingIn(false);
-          return;
-      }
-  
-      let userToLogin: RosterMember | null = null;
-  
-      if (
-        credentials?.email === 'bhoominpandya@gmail.com' &&
-        credentials?.password === 'Creatkala!2'
-      ) {
-        addLog(`Bypassing live login for test role: ${role}`, LogLevel.INFO, LogCategory.AUTH);
-        notify(`Bypassing live login for test role: ${role}`, 'info');
-        userToLogin = MOCK_USERS_BY_ROLE[role!] as unknown as RosterMember;
+      // --- REPLACEMENT FOR WEB2 LOGIN --- 
+      // Delegate directly to the reliable login function from AuthContext
+      if (role && credentials) {
+          await login(role, 'web2', credentials);
       } else {
-        try {
-          const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(credentials),
-            credentials: 'include',
-          });
-          const data = await response.json();
-          if (!response.ok) {
-            addLog('Web2 login failed: invalid credentials or server error', LogLevel.WARN, LogCategory.AUTH, { email: credentials.email, message: data.message });
-            notify(data.message || 'Login failed.', 'error');
-            setIsWeb2LoggingIn(false);
-            return;
-          }
-          setToken(data.token);
-          userToLogin = data.user;
-        } catch (error) {
-          addLog('Web2 login failed: network error', LogLevel.ERROR, LogCategory.AUTH, { error });
-          notify('Login request failed. Is the server running?', 'error');
-          setIsWeb2LoggingIn(false);
-          return;
-        }
+          notify('Role and credentials are required for login.', 'error');
       }
-  
-      if (!userToLogin) {
-        addLog('Login failed: user not found', LogLevel.WARN, LogCategory.AUTH, { method, identifier: credentials.email });
-        notify('User not found. Please register to join.', 'info');
-        navigate('/join_request');
-        setIsWeb2LoggingIn(false);
-        return;
-      }
-      
-      const finalUser = {
-          ...userToLogin,
-          assets: userToLogin.assets || {
-              ips: [], contents: [], events: [], products: [], services: [], equipment: [], instruments: [], tickets: []
-          }
-      };
-  
-      addLog('Login successful', LogLevel.SUCCESS, LogCategory.AUTH, { userId: finalUser.id, name: finalUser.name, role: finalUser.role });
-      setCurrentUser(finalUser);
-      setSelectedProfile(transformRosterMemberToArtistProfile(finalUser, MOCK_ARTIST_PROFILE));
-      setIsUserBlocked(false);
-  
-      notify(`Welcome back, ${finalUser.name}!`, 'info');
-      setIsWeb2LoggingIn(false);
     };
 
   const addLead = (artist: Artist): Promise<boolean> => {
@@ -618,29 +605,25 @@ const AppContent: React.FC = () => {
     addLog('User appeal submitted', LogLevel.WARN, LogCategory.SECURITY, { userId: currentUser.id, reason });
 
     try {
-      const response = await fetch(`${API_BASE_URL}/api/support-tickets`,
+      const response = await fetch(`${API_BASE_URL}/api/appeals`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            subject: 'Zero Tolerance Appeal',
-            description: reason,
-            category: "Appeal",
-            priority: "Urgent",
-            submittedById: currentUser.id,
-          }),
+          body: JSON.stringify({ reason }),
           credentials: 'include',
         }
       );
+      const data = await response.json();
 
       if (!response.ok) {
-        throw new Error('Failed to submit appeal.');
+        throw new Error(data.error || 'Failed to submit appeal.');
       }
 
-      notify('Your appeal has been submitted and will be reviewed by the moderation team.', 'success');
+      notify(data.message || 'Your appeal has been submitted and will be reviewed by the moderation team.', 'success');
     } catch (error) {
-      addLog('Failed to submit user appeal', LogLevel.ERROR, LogCategory.SECURITY, { userId: currentUser.id, error });
-      notify('Could not submit your appeal. Please try again later.', 'error');
+      const errorMessage = error instanceof Error ? error.message : 'Could not submit your appeal. Please try again later.';
+      addLog('Failed to submit user appeal', LogLevel.ERROR, LogCategory.SECURITY, { userId: currentUser.id, error: errorMessage });
+      notify(errorMessage, 'error');
     }
   };
 
@@ -657,19 +640,6 @@ const AppContent: React.FC = () => {
         setChatRecipient(selectedProfile as IArtistProfile);
         setShowChat(true);
     }
-  };
-
-  const handleLogout = () => {
-    addLog('User logging out', LogLevel.INFO, LogCategory.AUTH, { userId: currentUser?.id });
-    if (isWalletConnected) {
-        disconnect(); // Disconnect wallet if connected
-    }
-    setCurrentUser(null);
-    setSelectedProfile(MOCK_ARTIST_PROFILE);
-    navigate('/');
-    setIsUserBlocked(false);
-    setWalletConnectionStatus('idle');
-    notify('Logged out successfully.', 'info');
   };
 
   const handleViewProfile = (id: string) => {
@@ -777,7 +747,7 @@ const AppContent: React.FC = () => {
               />
             </div>
             <button
-              onClick={handleLogout}
+              onClick={logout} // DEFINITIVE FIX: Use the REAL logout function
               className="text-kala-500 hover:text-red-400 transition-colors ml-2"
               title="Log Out"
             >
@@ -856,7 +826,7 @@ const AppContent: React.FC = () => {
     return <PageLoader />;
   }
 
-  if (isUserBlocked) {
+  if (isUserBlocked || currentUser?.status === UserStatus.SUSPENDED) {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
@@ -946,7 +916,7 @@ const AppContent: React.FC = () => {
       currentView={location.pathname}
       userRole={currentUser?.role || UserRole.GUEST}
       onNavigate={navigate}
-      onLogout={handleLogout}
+      onLogout={logout} // DEFINITIVE FIX: Pass the REAL logout function to the layout
     >
       {showChat && (
         <ChatOverlay
@@ -970,27 +940,11 @@ const AppContent: React.FC = () => {
   );
 };
 
-const App: React.FC = () => {
-  return (
-    <Router>
-      <ErrorBoundary>
-        <ToastProvider>
-          <DataProvider>
-            <AuthProvider>
-              <LogProvider>
-                <SubscriptionProvider>
-                  <Routes>
-                    <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
-                    <Route path="*" element={<AppContent />} />
-                  </Routes>
-                </SubscriptionProvider>
-              </LogProvider>
-            </AuthProvider>
-          </DataProvider>
-        </ToastProvider>
-      </ErrorBoundary>
-    </Router>
-  );
-};
+const App: React.FC = () => (
+  <Routes>
+    <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+    <Route path="*" element={<AppContent />} />
+  </Routes>
+);
 
 export default App;
