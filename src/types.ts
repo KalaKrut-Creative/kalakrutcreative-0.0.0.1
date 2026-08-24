@@ -49,6 +49,7 @@ export enum ProposalStatus {
   DRAFT = "DRAFT",
   PENDING = "PENDING",
   ACTIVE = "ACTIVE",
+  ACCEPTED = "ACCEPTED",
   PASSED = "PASSED",
   FAILED = "FAILED",
   EXECUTED = "EXECUTED",
