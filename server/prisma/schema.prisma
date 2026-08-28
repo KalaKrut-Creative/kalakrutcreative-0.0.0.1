@@ -87,6 +87,7 @@ model User {
   votes                      Vote[]
   escrowsAsParty             EscrowContract[]        @relation("EscrowContractToUser")
   signedContracts            Contract[]              @relation("SignedContracts")
+  sentMessages               Message[]               @relation("SentMessages")
 }
 
 model VerificationToken {
@@ -286,6 +287,7 @@ model CollabProposal {
   paymentType     String
   milestones      Json?
   contractContent String
+  description     String?
   isUrgent        Boolean         @default(false)
   eventDate       DateTime?
   venue           String?
@@ -296,6 +298,19 @@ model CollabProposal {
   artist          User            @relation("RecipientOfCollabProposals", fields: [artistId], references: [id])
   escrow          EscrowContract? @relation(fields: [escrowId], references: [id])
   proposer        User            @relation("CollabProposals", fields: [proposerId], references: [id])
+  chatHistory     Message[]
+}
+
+model Message {
+  id         String         @id @default(cuid())
+  text       String
+  timestamp  DateTime       @default(now())
+  senderId   String
+  proposalId String
+  sender     User           @relation("SentMessages", fields: [senderId], references: [id])
+  proposal   CollabProposal @relation(fields: [proposalId], references: [id])
+
+  @@index([proposalId])
 }
 
 model Vote {

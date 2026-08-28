@@ -99,7 +99,7 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
       case ProposalStatus.ACTIVE:
         if (isRecipient) {
             return (
-                <div className="flex gap-2">
+                <div className="flex gap-2 animate-pulse">
                     <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'ACCEPTED' })} className="bg-green-600 hover:bg-green-500"><Check className="w-4 h-4 mr-1"/>Accept</ActionButton>
                     <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'REJECTED' })} variant="destructive"><XCircle className="w-4 h-4 mr-1"/>Reject</ActionButton>
                 </div>
