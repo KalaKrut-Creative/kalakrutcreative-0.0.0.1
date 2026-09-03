@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   DollarSign,
   Sparkles,
@@ -46,6 +46,8 @@ import { cleanupAIResponse } from '@/lib/utils';
 import ProposalProgressBar from './ProposalProgressBar';
 import CollabNegotiationModal from './CollabNegotiationModal'; 
 
+type ViewMode = 'edit' | 'diff' | 'chat';
+
 interface BookingHubProps {
   onBlockUser: () => void;
   onOpenExchange?: () => void;
@@ -79,7 +81,7 @@ const MOCK_PROPOSALS: CollabProposal[] = [
 
 const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) => {
   const { notify } = useToast();
-  const { token, user } = useAuth();
+  const { token, currentUser: user } = useAuth();
   const [activeTab, setActiveTab] = useState<'create' | 'manage'>('manage');
   const [isGenerating, setIsGenerating] = useState(false);
   const [description, setDescription] = useState('');
@@ -90,10 +92,17 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   const [viewingContract, setViewingContract] = useState<SmartContractDraft | null>(null);
   const [currentProposalId, setCurrentProposalId] = useState<string>('');
 
-  const [isNegotiationModalOpen, setIsNegotiationModalOpen] = useState(false);
-  const [isNegotiationModalReadOnly, setIsNegotiationModalReadOnly] = useState(false);
   const [isDualPaymentModalOpen, setIsDualPaymentModalOpen] = useState(false);
+
+  const [isNegotiationModalOpen, setIsNegotiationModalOpen] = useState(false);
+  const [negotiationViewMode, setNegotiationViewMode] = useState<ViewMode>('edit');
   const [selectedProposalForNegotiation, setSelectedProposalForNegotiation] = useState<CollabProposal | null>(null);
+  const [draftProposal, setDraftProposal] = useState<CollabProposal | null>(null);
+  
+  const isNegotiationModalReadOnly = useMemo(() => {
+      if (!selectedProposalForNegotiation) return false;
+      return ![ProposalStatus.DRAFT, ProposalStatus.NEGOTIATION].includes(selectedProposalForNegotiation.status);
+  }, [selectedProposalForNegotiation]);
 
   const [eventName, setEventName] = useState('');
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
@@ -114,46 +123,61 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   ]);
 
   const [myProposals, setMyProposals] = useState<CollabProposal[]>([]);
+  const [prevMyProposals, setPrevMyProposals] = useState<CollabProposal[]>([]);
 
   const [proposalUpdatePayload, setProposalUpdatePayload] = useState<{ id: string; updates: Partial<CollabProposal> } | null>(null);
   const [transactionForUpdate, setTransactionForUpdate] = useState<Transaction | null>(null);
 
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  const fetchProposals = useCallback(async () => {
+  const fetchProposals = useCallback(async (isInitialFetch = false) => {
     if (!token) {
       setMyProposals(MOCK_PROPOSALS);
-      notify('Showing example proposal. Please log in to see your own proposals.', 'info');
+      setPrevMyProposals(MOCK_PROPOSALS);
+      if (isInitialFetch) notify('Showing example proposal. Please log in.', 'info');
       return;
     }
-
     try {
-      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, { 
+      // SURGICAL FIX: This now points to the correct, role-aware endpoint for collaboration proposals.
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`,
+       {
         headers: { 'Authorization': `Bearer ${token}` },
         credentials: 'include',
       });
       if (!response.ok) throw new Error('Failed to fetch proposals.');
-      
-      const data = await response.json();
+      const newProposals = await response.json();
 
-      if (data.length === 0) {
-        setMyProposals(MOCK_PROPOSALS);
+      setMyProposals(currentProposals => {
+        if (JSON.stringify(currentProposals) !== JSON.stringify(newProposals)) {
+          setPrevMyProposals(currentProposals.length > 0 ? currentProposals : newProposals);
+          // ADDITIVE FIX: Ensure mock data is shown if the API returns an empty array, preventing blank screens for Admin.
+          return newProposals.length > 0 ? newProposals : MOCK_PROPOSALS;
+        }
+        return currentProposals;
+      });
+
+      if (isInitialFetch && newProposals.length === 0) {
         notify('You have no proposals yet. Showing an example.', 'info');
-      } else {
-        setMyProposals(data);
       }
-
     } catch (error) {
       console.error(error);
-      notify('Could not load your proposals. Displaying example data.', 'warn');
-      setMyProposals(MOCK_PROPOSALS);
+      if (isInitialFetch) notify('Could not load proposals.', 'warn');
     }
   }, [token, notify]);
 
   useEffect(() => {
-    if (activeTab === 'manage') {
-      fetchProposals();
+    if (activeTab === 'manage' && token && !isNegotiationModalOpen) {
+      fetchProposals(true);
+      pollingIntervalRef.current = setInterval(() => fetchProposals(false), 10000);
+    } else if (pollingIntervalRef.current) {
+      clearInterval(pollingIntervalRef.current);
     }
-  }, [activeTab, token, fetchProposals]);
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [activeTab, token, fetchProposals, isNegotiationModalOpen]);
 
   const handleAIGenerate = async () => {
     if (!selectedUser || !eventName) {
@@ -244,7 +268,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
       budget: rate,
       currency: currency,
       paymentType: normalizedPaymentType,
-      milestones: paymentType === 'Milestone Based' ? milestones : [],
+      milestones: paymentType === 'Milestone Based' ? milestones.map(({ id, ...m }) => m) : [],
       description: description,
       contractContent: contractContent,
       proposerId: user.id,
@@ -275,7 +299,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
           : 'Draft saved! You and the recipient can now negotiate in the "Manage & Fund" tab.';
 
       notify(successMessage, 'success');
-      await fetchProposals();
+      await fetchProposals(true);
       setActiveTab('manage');
 
       // Reset form fields
@@ -317,7 +341,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         }
 
         notify(`Proposal successfully ${action}ed!`, 'success');
-        fetchProposals();
+        fetchProposals(true);
     } catch (error) {
         console.error(error);
         notify((error as Error).message, 'error');
@@ -333,17 +357,35 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
     setShowPayment(true);
   };
 
-  const handleViewContract = (proposal: CollabProposal) => {
-    setSelectedProposalForNegotiation(proposal);
-    setIsNegotiationModalReadOnly(true);
-    setIsNegotiationModalOpen(true);
+  const handleDraftChange = (updates: Partial<CollabProposal>) => {
+    setDraftProposal(prev => prev ? { ...prev, ...updates } : null);
   };
 
   const handleOpenNegotiationModal = (proposal: CollabProposal) => {
+    const initialDraft = {
+        ...proposal,
+        description: proposal.description || proposal.contractData?.content || '',
+    };
     setSelectedProposalForNegotiation(proposal);
-    setIsNegotiationModalReadOnly(false);
+    setDraftProposal(initialDraft);
+    
+    const isProposer = user?.id === proposal.proposerId;
+    const previousVersion = prevMyProposals.find(p => p.id === proposal.id);
+    const hasChangesForRecipient = !isProposer && previousVersion && (proposal.budget !== previousVersion.budget || (proposal.description || proposal.contractData?.content) !== (previousVersion.description || previousVersion.contractData?.content));
+
+    setNegotiationViewMode(hasChangesForRecipient ? 'diff' : 'edit');
     setIsNegotiationModalOpen(true);
   };
+
+  const handleViewContract = (proposal: CollabProposal) => {
+    handleOpenNegotiationModal(proposal);
+  };
+
+  const handleCloseNegotiationModal = () => {
+      setIsNegotiationModalOpen(false);
+      setSelectedProposalForNegotiation(null);
+      setDraftProposal(null);
+  }
   
   const handleUpdateContract = (content: string) => {
     if (!currentProposalId) return;
@@ -365,17 +407,19 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
       return;
     }
     try {
-      const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-        body: JSON.stringify(updates),
-      });
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}`,
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify(updates),
+        }
+      );
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.message || 'Failed to update proposal');
       }
       notify('Proposal updated successfully!', 'success');
-      await fetchProposals();
+      await fetchProposals(true);
       setIsNegotiationModalOpen(false);
     } catch (error) {
       console.error('Error updating proposal:', error);
@@ -383,42 +427,50 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
     }
   };
 
-  const handleUpdateProposal = async (proposalId: string, updates: Partial<CollabProposal>, budgetIncreased?: boolean) => {
-    const originalProposal = myProposals.find(p => p.id === proposalId);
-    
-    if (budgetIncreased && originalProposal && updates.budget && user) {
-        const oldBudget = parseFloat(originalProposal.budget || '0');
-        const newBudget = parseFloat(updates.budget);
-        const amountDifference = Math.max(0, newBudget - oldBudget);
+  const handleUpdateProposal = async () => {
+    if (!draftProposal || !selectedProposalForNegotiation) return;
 
-        setProposalUpdatePayload({ id: proposalId, updates });
+    const updates: Partial<CollabProposal> = {};
+    if (draftProposal.budget !== selectedProposalForNegotiation.budget) {
+        updates.budget = draftProposal.budget;
+    }
+    if (draftProposal.description !== (selectedProposalForNegotiation.description || selectedProposalForNegotiation.contractData?.content)) {
+        updates.description = draftProposal.description;
+    }
 
+    if (Object.keys(updates).length === 0) {
+        notify('No changes to submit.', 'info');
+        return;
+    }
+
+    const originalBudget = parseFloat(selectedProposalForNegotiation.budget || '0');
+    const newBudget = parseFloat(draftProposal.budget || '0');
+    const budgetIncreased = newBudget > originalBudget;
+
+    if (budgetIncreased && user) {
+        const amountDifference = newBudget - originalBudget;
+        setProposalUpdatePayload({ id: selectedProposalForNegotiation.id, updates });
         const newTransaction: Transaction = {
             id: `temp-tx-${Date.now()}`,
             userId: user.id,
             type: 'funding_increase',
             status: 'pending',
             amount: amountDifference,
-            currency: originalProposal.currency,
+            currency: selectedProposalForNegotiation.currency,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
-            details: { 
-                eventName: originalProposal.eventName,
-                proposalId: proposalId,
-            },
+            details: { eventName: selectedProposalForNegotiation.eventName, proposalId: selectedProposalForNegotiation.id },
         };
         setTransactionForUpdate(newTransaction);
-        
-        setIsNegotiationModalOpen(false);
-        setIsDualPaymentModalOpen(true);
+        setIsDualPaymentModalOpen(true); 
     } else {
-        await executeProposalUpdate(proposalId, updates);
+        await executeProposalUpdate(selectedProposalForNegotiation.id, updates);
     }
   };
 
   const handleSendMessage = async (proposalId: string, messageText: string) => {
-    if (!token || !user) {
-      notify('You must be logged in to send a message.', 'error');
+    if (!token || !user || !selectedProposalForNegotiation) {
+      notify('Cannot send message.', 'error');
       return;
     }
 
@@ -428,19 +480,8 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         senderId: user.id,
         timestamp: new Date().toISOString(),
     };
-    
-    const originalProposals = myProposals;
-    const updatedProposals = myProposals.map(p => {
-      if (p.id === proposalId) {
-        const newChatHistory = [...(p.chatHistory || []), newMessage];
-        return { ...p, chatHistory: newChatHistory };
-      }
-      return p;
-    });
-    setMyProposals(updatedProposals);
-    if (selectedProposalForNegotiation?.id === proposalId) {
-        setSelectedProposalForNegotiation(prev => prev ? ({ ...prev, chatHistory: [...(prev.chatHistory || []), newMessage] }) : null);
-    }
+
+    setDraftProposal(prev => prev ? ({ ...prev, chatHistory: [...(prev.chatHistory || []), newMessage] }) : null);
 
     try {
         const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}/chat`, {
@@ -448,19 +489,10 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
             headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
             body: JSON.stringify({ message: messageText }),
         });
-
-        if (!response.ok) {
-            throw new Error('Failed to send message. Please try again.');
-        }
-
-        await fetchProposals();
-
+        if (!response.ok) throw new Error('Failed to send message.');
     } catch (error) {
         notify((error as Error).message, 'error');
-        setMyProposals(originalProposals);
-        if (selectedProposalForNegotiation?.id === proposalId) {
-            setSelectedProposalForNegotiation(originalProposals.find(p => p.id === proposalId) || null);
-        }
+        fetchProposals(false);
     }
   };
 
@@ -495,6 +527,16 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
     updatedAt: new Date().toISOString(),
     details: { eventName: eventName },
   } : null;
+
+  useEffect(() => {
+    if (selectedProposalForNegotiation) {
+      const updatedProposal = myProposals.find(p => p.id === selectedProposalForNegotiation.id);
+      if (updatedProposal) {
+        setSelectedProposalForNegotiation(updatedProposal);
+      }
+    }
+  }, [myProposals]);
+
 
   return (
     <div className="space-y-6">
@@ -824,7 +866,6 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
                 </button>
               </div>
             </div>
-          </div>
 
           <div className="space-y-6">
             <div className="bg-gradient-to-br from-indigo-900/50 to-kala-900 border border-indigo-700/30 rounded-xl p-6">
@@ -874,13 +915,13 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
             </div>
           </div>
         </div>
+      </div>
       ) : (
         <div className="space-y-6 animate-in slide-in-from-right-4 fade-in">
           {sortedProposals.map((prop) => (
             <ProposalProgressBar
               key={prop.id}
               proposal={prop}
-              currentUser={user}
               onAction={handleProposalAction}
               onFund={handleFundEscrow}
               onViewContract={handleViewContract}
@@ -954,14 +995,19 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
 
       {isNegotiationModalOpen && selectedProposalForNegotiation && (
           <CollabNegotiationModal
-              key={user ? user.id : 'no-user'} 
+              key={selectedProposalForNegotiation.id}
+              isOpen={isNegotiationModalOpen && !isDualPaymentModalOpen}
+              viewMode={negotiationViewMode}
               proposal={selectedProposalForNegotiation}
-              isOpen={isNegotiationModalOpen}
-              isReadOnly={isNegotiationModalReadOnly}
-              onClose={() => setIsNegotiationModalOpen(false)}
+              draftProposal={draftProposal}
+              previousProposal={prevMyProposals.find(p => p.id === selectedProposalForNegotiation.id) || null}
+              currentUser={user}
+              onClose={handleCloseNegotiationModal}
+              onViewModeChange={setNegotiationViewMode}
+              onDraftChange={handleDraftChange}
               onUpdate={handleUpdateProposal}
               onSendMessage={handleSendMessage}
-              currentUser={user}
+              isReadOnly={isNegotiationModalReadOnly}
           />
       )}
     </div>

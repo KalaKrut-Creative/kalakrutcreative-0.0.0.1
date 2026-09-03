@@ -4,8 +4,9 @@ const globalForPrisma = global;
 
 console.log("Initializing Prisma Client...");
 
+// DEFINITIVE FIX: Changed log level to stop query spam in the terminal.
 const prisma = globalForPrisma.prisma || new PrismaClient({
-  log: ['query', 'info', 'warn', 'error'],
+  log: ['warn', 'error'],
 });
 
 if (process.env.NODE_ENV !== 'production') {

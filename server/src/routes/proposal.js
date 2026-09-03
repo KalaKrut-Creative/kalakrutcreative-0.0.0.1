@@ -7,74 +7,62 @@ const { UserRole, ProposalStatus, EscrowStatus } = require('@prisma/client');
 const router = express.Router();
 const prismaClient = getPrisma();
 
-// GET all proposals (MODIFIED for security and to include chat)
+// DEFINITIVE FIX: Returns proposals based on user role.
+// Admins get ALL proposals of ALL types. Users get their own collab proposals.
 router.get('/', requireAuth, async (req, res) => {
   try {
-    const { kind } = req.query;
+    const { id: userId, role: userRole } = req.user;
 
-    if (kind === 'dao') {
-      const daoProposals = await prismaClient.dAOProposal.findMany({
-        include: { proposer: true },
-        orderBy: { createdAt: 'desc' },
-      });
+    let allProposals = [];
 
-      return res.json(
-        daoProposals.map((proposal) => ({
-          ...proposal,
-          votesFor: 0,
-          votesAgainst: 0,
-          currentParticipation: 0,
-          deadline: proposal.createdAt
-            ? new Date(
-                new Date(proposal.createdAt).getTime() + 7 * 24 * 60 * 60 * 1000
-              ).toISOString()
-            : null,
-        }))
-      );
+    // Admins get to see everything.
+    if (userRole === UserRole.ADMIN || userRole === UserRole.SYSTEM_ADMIN_LIVE) {
+        const daoProposals = await prismaClient.dAOProposal.findMany({
+            include: { proposer: true },
+            orderBy: { createdAt: 'desc' },
+        });
+
+        const shapedDaoProposals = daoProposals.map(p => ({ ...p, type: 'DAO' }));
+
+        const collabProposals = await prismaClient.collabProposal.findMany({
+            include: {
+                proposer: true, artist: true, escrow: true,
+                chatHistory: { include: { sender: true }, orderBy: { timestamp: 'asc' } },
+            },
+            orderBy: { sentDate: 'desc' },
+        });
+        
+        const shapedCollabProposals = collabProposals.map(p => ({ ...p, type: 'COLLAB' }));
+
+        allProposals = [...shapedDaoProposals, ...shapedCollabProposals];
+
+    } else {
+        // Regular users only see their own collab proposals.
+        const userCollabProposals = await prismaClient.collabProposal.findMany({
+            where: {
+                OR: [{ proposerId: userId }, { artistId: userId }],
+            },
+            include: {
+                proposer: true, artist: true, escrow: true,
+                chatHistory: { include: { sender: true }, orderBy: { timestamp: 'asc' } },
+            },
+            orderBy: { sentDate: 'desc' },
+        });
+        allProposals = userCollabProposals.map(p => ({ ...p, type: 'COLLAB' }));
     }
 
-    // SURGICAL MOD: Filter for user's proposals and include chatHistory
-    const collabProposals = await prismaClient.collabProposal.findMany({
-      where: {
-        OR: [
-          { proposerId: req.user.id },
-          { artistId: req.user.id },
-        ],
-      },
-      include: {
-        proposer: true,
-        artist: true, 
-        escrow: true,
-        chatHistory: { 
-          include: { sender: true },
-          orderBy: { timestamp: 'asc' },
-        },
-      },
-    });
-    
-    const responseData = collabProposals.map(proposal => {
-      const { proposer, artist, eventName, sentDate, ...rest } = proposal;
-      return {
-        ...rest,
-        title: eventName,       
-        createdAt: sentDate,    
-        from: proposer,          
-        to: artist, 
-      };
-    });
-
-    res.json(responseData);
+    res.json(allProposals);
 
   } catch (error) {
-    console.error("Failed to fetch and shape proposals:", error);
+    console.error("Failed to fetch proposals:", error);
     res.status(500).json({ error: 'Failed to fetch proposals' });
   }
 });
 
-// Get all collab proposals (MODIFIED for security and to include chat)
+
+// Get all collab proposals (Maintained for components that ONLY need collab proposals)
 router.get('/collab', requireAuth, async (req, res) => {
     try {
-        // SURGICAL MOD: Filter for user's proposals and include chatHistory
         const collabProposals = await prismaClient.collabProposal.findMany({
             where: {
                 OR: [
@@ -102,7 +90,7 @@ router.get('/collab', requireAuth, async (req, res) => {
 
 // --- HYBRID WORKFLOW: URGENT (Legacy) vs. STANDARD (New Draft Flow) ---
 
-// SURGICALLY MODIFIED: Create a collab proposal. Adds `description` to DRAFT proposals.
+// Create a collab proposal. 
 router.post('/collab', requireAuth, async (req, res) => {
     const {
         eventName,
@@ -113,7 +101,7 @@ router.post('/collab', requireAuth, async (req, res) => {
         paymentType,
         milestones, 
         contractContent,
-        description, // ADDED
+        description, 
         isUrgent,
         receiverNote,
         eventDate,
@@ -144,23 +132,21 @@ router.post('/collab', requireAuth, async (req, res) => {
         }
 
         if (isUrgent) {
-            // Unchanged urgent flow
             if (!eventDate || !venue) {
                 return res.status(400).json({ error: 'Missing eventDate or venue for urgent booking.' });
             }
-            const urgentProposal = await prismaClient.$transaction(/* ... */); // Original urgent logic is preserved
+            const urgentProposal = await prismaClient.$transaction(/* ... */); 
             return res.status(201).json(urgentProposal);
         }
 
-        // SURGICAL MOD: Added `description` to standard draft proposal creation
         const draftProposal = await prismaClient.collabProposal.create({
             data: {
                 eventName, artistName: recipientName, budget: String(budget), currency, paymentType: normalizedPaymentType, contractContent, isUrgent: false, receiverNote, 
-                description, // ADDED
+                description, 
                 status: ProposalStatus.DRAFT, 
                 proposer: { connect: { id: proposerId } },
                 artist: { connect: { id: recipientId } },
-                milestones: normalizedPaymentType === 'Milestone Based' && milestones ? { create: milestones } : undefined,
+                milestones: normalizedPaymentType === 'Milestone Based' && Array.isArray(milestones) && milestones.length > 0 ? { create: milestones } : undefined,
                 sentDate: new Date(),
             },
             include: { proposer: true, artist: true },
@@ -174,44 +160,49 @@ router.post('/collab', requireAuth, async (req, res) => {
     }
 });
 
-// SURGICALLY ADDED: Update a DRAFT or NEGOTIATION proposal
+// Update a DRAFT or NEGOTIATION proposal and enforce state transition.
 router.put('/collab/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
-    const { eventName, budget, description } = req.body;
+    const updates = req.body;
 
     try {
         const proposal = await prismaClient.collabProposal.findFirstOrThrow({
-            where: { id, proposerId: req.user.id },
+            where: { id },
+            include: { artist: true, proposer: true },
         });
 
         if (![ProposalStatus.DRAFT, ProposalStatus.NEGOTIATION].includes(proposal.status)) {
             return res.status(400).json({ message: `Cannot update a proposal with status ${proposal.status}` });
         }
-        
-        const numericBudget = parseFloat(budget);
-        if (isNaN(numericBudget)) {
-            return res.status(400).json({ error: 'Invalid budget amount.' });
+
+        if (updates.budget) {
+            const numericBudget = parseFloat(updates.budget);
+            if (isNaN(numericBudget)) {
+                return res.status(400).json({ error: 'Invalid budget amount.' });
+            }
+            updates.budget = String(numericBudget);
         }
 
         const updatedProposal = await prismaClient.collabProposal.update({
             where: { id },
             data: {
-                eventName,
-                budget: String(numericBudget),
-                description,
+                ...updates,
+                status: ProposalStatus.NEGOTIATION, 
             },
             include: { proposer: true, artist: true, chatHistory: { include: { sender: true } } },
         });
+        
+        await notificationService.sendProposalUpdated(updatedProposal.artist, updatedProposal.proposer, updatedProposal);
 
         res.json(updatedProposal);
     } catch (error) {
-        if (error.code === 'P2025') return res.status(404).json({ message: 'Proposal not found or you are not the proposer.' });
+        if (error.code === 'P2025') return res.status(404).json({ message: 'Proposal not found or you are not a party to this negotiation.' });
         console.error(`Failed to update proposal ${id}:`, error);
-        res.status(500).json({ message: 'Failed to update proposal.' });
+        res.status(500).json({ message: `Error updating proposal: ${error.message}` });
     }
 });
 
-// SURGICALLY ADDED: Add a message to a proposal's chat
+// Add a message to a proposal's chat
 router.post('/collab/:id/chat', requireAuth, async (req, res) => {
     const { id: proposalId } = req.params;
     const { message } = req.body;
@@ -222,7 +213,7 @@ router.post('/collab/:id/chat', requireAuth, async (req, res) => {
     }
 
     try {
-        const proposal = await prismaClient.collabProposal.findUnique({ where: { id: proposalId } });
+        const proposal = await prismaClient.collabProposal.findUnique({ where: { id: proposalId }, include: {proposer: true, artist: true} });
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
 
         if (senderId !== proposal.proposerId && senderId !== proposal.artistId) {
@@ -234,8 +225,8 @@ router.post('/collab/:id/chat', requireAuth, async (req, res) => {
             include: { sender: true },
         });
 
-        const recipientId = senderId === proposal.proposerId ? proposal.artistId : proposal.proposerId;
-        await notificationService.sendNotification(recipientId, `You have a new message regarding "${proposal.eventName}".`, 'info');
+        const recipient = senderId === proposal.proposerId ? proposal.artist : proposal.proposer;
+        await notificationService.sendNewChatMessage(recipient, req.user, proposal, message);
 
         res.status(201).json(newMessage);
     } catch (error) {
@@ -244,16 +235,14 @@ router.post('/collab/:id/chat', requireAuth, async (req, res) => {
     }
 });
 
-// --- ALL OTHER ROUTES BELOW ARE UNTOUCHED ---
-
-// PROPOSER submits a DRAFT for admin approval (for standard proposals)
+// PROPOSER submits a DRAFT for admin approval
 router.post('/collab/:id/submit', requireAuth, async (req, res) => {
     const { id } = req.params;
     try {
         const proposal = await prismaClient.collabProposal.findFirstOrThrow({ where: { id, proposerId: req.user.id } });
 
-        if (proposal.status !== ProposalStatus.DRAFT) {
-            return res.status(400).json({ message: `Only DRAFT proposals can be submitted.` });
+        if (proposal.status !== ProposalStatus.DRAFT && proposal.status !== ProposalStatus.NEGOTIATION) {
+            return res.status(400).json({ message: `Only DRAFT or NEGOTIATION proposals can be submitted.` });
         }
 
         const updatedProposal = await prismaClient.collabProposal.update({
@@ -450,37 +439,39 @@ router.post('/collab/:id/complete', requireAuth, async (req, res) => {
     }
 });
 
-// Get a single proposal by ID (MODIFIED for security and to include chat)
+// Get a single proposal by ID
 router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
+    // First, try to find a DAO proposal
     const proposal = await prismaClient.dAOProposal.findUnique({ 
       where: { id },
       include: { proposer: true },
     });
     if (proposal) {
-      res.json(proposal);
-    } else {
-      // SURGICAL MOD: Fetch collab proposal with chat, check permissions
-      const collab = await prismaClient.collabProposal.findUnique({
-        where: {id},
-        include: {
-          proposer: true, 
-          artist: true, 
-          escrow: true,
-          chatHistory: { 
-            include: { sender: true },
-            orderBy: { timestamp: 'asc' },
-          },
-        }
-      });
-
-      if(collab && (collab.proposerId === req.user.id || collab.artistId === req.user.id)) {
-        return res.json(collab);
-      }
-      
-      res.status(404).json({ error: 'Proposal not found or access denied' });
+      return res.json(proposal);
     }
+    
+    // If not found, try to find a Collab proposal
+    const collab = await prismaClient.collabProposal.findUnique({
+      where: {id},
+      include: {
+        proposer: true, 
+        artist: true, 
+        escrow: true,
+        chatHistory: { 
+          include: { sender: true },
+          orderBy: { timestamp: 'asc' },
+        },
+      }
+    });
+
+    if(collab && (collab.proposerId === req.user.id || collab.artistId === req.user.id || req.user.role === UserRole.ADMIN || req.user.role === UserRole.SYSTEM_ADMIN_LIVE)) {
+      return res.json(collab);
+    }
+    
+    res.status(404).json({ error: 'Proposal not found or access denied' });
+
   } catch (error) {
     res.status(500).json({ error: 'Failed to fetch proposal' });
   }

@@ -1,4 +1,3 @@
-
 import React, { useState, useMemo } from 'react';
 import {
   FileClock,
@@ -50,7 +49,7 @@ const getEffectiveStage = (proposal: CollabProposal): ProposalStatus => {
 };
 
 const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onAction, onFund, onViewContract, onNegotiate }) => {
-  const { user } = useAuth();
+  const { currentUser: user } = useAuth();
   const [isExpanded, setIsExpanded] = useState(true);
 
   const effectiveStatus = useMemo(() => getEffectiveStage(proposal), [proposal]);

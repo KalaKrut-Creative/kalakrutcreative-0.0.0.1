@@ -1,5 +1,5 @@
 const { sendTemplatedEmail } = require('../utils/email');
-const { getPrisma } = require('../db'); // Added for DB access
+const { getPrisma } = require('../db.js'); // Added for DB access
 const crypto = require('crypto'); // Added for token generation
 
 const prisma = getPrisma();
@@ -8,6 +8,26 @@ const prisma = getPrisma();
  * A centralized service for sending all transactional emails.
  */
 const notificationService = {
+
+    // --- GENERIC NOTIFICATION ---
+    async sendNotification(userId, message, type = 'info') {
+        try {
+            const user = await prisma.user.findUnique({ where: { id: userId } });
+            if (!user) {
+                console.error(`[Generic Notification] User not found for ID: ${userId}`);
+                return;
+            }
+
+            // Using a new, very generic email template 'GENERIC_NOTIFICATION'
+            return sendTemplatedEmail(user.email, 'GENERIC_NOTIFICATION', {
+                name: user.name,
+                message: message,
+            }, user.id);
+
+        } catch (error) {
+            console.error(`[Generic Notification] Failed to send notification to user ${userId}:`, error);
+        }
+    },
 
     // --- Account Management ---
 

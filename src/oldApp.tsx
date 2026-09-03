@@ -5,7 +5,7 @@ import Layout from '@/components/Layout';
 import Home from '@/components/Home';
 import Dashboard from '@/components/Dashboard';
 import { ToastProvider, useToast } from '@/contexts/ToastContext';
-import { DataProvider, useData, transformRosterMemberToArtistProfile } from '@/contexts/DataContext';
+import { DataProvider, useData, transformRosterMemberToArtistProfile } from '@/contexts/newDataContext';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import { LogProvider, useLogger } from './contexts/LogContext';
 import { SubscriptionProvider } from '@/contexts/SubscriptionContext';
