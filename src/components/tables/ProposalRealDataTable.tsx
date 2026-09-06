@@ -64,7 +64,7 @@ const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotia
     setIsLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, { 
+      const response = await fetch(`${API_BASE_URL}/api/proposals`, { 
         headers: {
             'Authorization': `Bearer ${token}`,
         },
@@ -219,7 +219,7 @@ const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotia
   if (isLoading) return (
     <div className="flex justify-center items-center h-48">
       <Loader2 className="w-8 h-8 text-kala-secondary animate-spin" />
-      <p className="ml-4 text-kala-400">Loading Collaboration Proposals...</p>
+      <p className="ml-4 text-kala-400">Loading All System Proposals...</p>
     </div>
   );
 
@@ -228,37 +228,38 @@ const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotia
   return (
     <div className="bg-kala-900 text-white rounded-lg p-6">
       <div className="flex justify-between items-center mb-4">
-        <h2 className="text-xl font-bold">Collaboration Proposals</h2>
+        <h2 className="text-xl font-bold">All System Proposals</h2>
         <Button onClick={handleDownload} className="bg-kala-secondary text-kala-900 px-4 py-2 rounded-lg font-bold hover:bg-cyan-400 transition-colors flex items-center gap-2">
           <Download className="w-4 h-4" />
           Download Data
         </Button>
       </div>
       <div className="p-2 mb-4 bg-kala-900/30 text-kala-500 text-center text-[10px] uppercase tracking-widest border-y border-kala-700">
-          Note: This table shows all collaboration proposals and their current status.
+          Note: This table shows all DAO and Collaboration proposals in the system.
       </div>
       <Table>
-        <TableCaption>A list of all collaboration proposals.</TableCaption>
+        <TableCaption>A comprehensive list of all proposals.</TableCaption>
         <TableHeader>
           <TableRow>
-            <TableHead>Event/Title</TableHead>
+            <TableHead>Title/Event</TableHead>
+            <TableHead>Type</TableHead>
             <TableHead>Proposer</TableHead>
-            <TableHead>Artist</TableHead>
             <TableHead>Status</TableHead>
-            <TableHead>Sent Date</TableHead>
-            <TableHead>Actions</TableHead>
+            <TableHead>Date</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedData.map((proposal: CollabProposal) => (
+          {paginatedData.map((proposal: any) => (
             <TableRow key={proposal.id}>
               <TableCell className="font-medium">{proposal.eventName || proposal.title || 'N/A'}</TableCell>
+              <TableCell><Badge variant={proposal.type === 'DAO' ? 'default' : 'secondary'}>{proposal.type}</Badge></TableCell>
               <TableCell>{proposal.proposer?.name || 'N/A'}</TableCell>
-              <TableCell>{proposal.artistName || 'N/A'}</TableCell>
               <TableCell>{getStatusBadge(proposal.status as ProposalStatus)}</TableCell>
-              <TableCell>{proposal.sentDate ? new Date(proposal.sentDate).toLocaleDateString() : 'N/A'}</TableCell>
-              <TableCell>
-                {renderActions(proposal)}
+              <TableCell>{new Date(proposal.createdAt || proposal.sentDate).toLocaleDateString()}</TableCell>
+              <TableCell className="text-right">
+                {proposal.type === 'COLLAB' && renderActions(proposal as CollabProposal)}
+                {/* Placeholder for DAO actions if needed */}
               </TableCell>
             </TableRow>
           ))}

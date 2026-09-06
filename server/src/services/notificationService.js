@@ -158,6 +158,15 @@ const notificationService = {
         }, recipient.id);
     },
 
+    sendProposalUpdateNotification(recipient, proposer, proposal) {
+        return sendTemplatedEmail(recipient.email, 'PROPOSAL_UPDATED_BY_PROPOSER', {
+            recipientName: recipient.name,
+            proposerName: proposer.name,
+            proposalTitle: proposal.eventName,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        }, recipient.id);
+    },
+
     sendProposalAcceptedByRecipient(proposer, recipient, proposal) {
         return sendTemplatedEmail(proposer.email, 'PROPOSAL_ACCEPTED_BY_RECIPIENT', {
             proposerName: proposer.name,

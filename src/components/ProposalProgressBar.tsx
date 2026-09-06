@@ -32,7 +32,7 @@ const STAGES = [
   { id: ProposalStatus.DRAFT, name: 'Draft & Negotiate', icon: Edit, description: "The proposal is being drafted. Terms can be negotiated between the proposer and recipient." },
   { id: ProposalStatus.PENDING, name: 'Admin Review', icon: FileClock, description: "The proposal is awaiting admin approval. Admins will review within 48 hours." },
   { id: ProposalStatus.ACTIVE, name: 'Recipient Action', icon: UserCheck, description: "The proposal has been sent to the recipient, who can now accept, reject or negotiate." },
-  { id: ProposalStatus.ACCEPTED, name: 'Accepted & Pending Fund', icon: Check, description: "The proposal is accepted. Proposer must now fund the escrow to activate the contract." },
+  { id: ProposalStatus.ACCEPTED, name: 'Accepted', icon: Check, description: "The proposal is accepted. Proposer must now fund the escrow to activate the contract." },
   { id: ProposalStatus.FUNDED, name: 'Funded & Active', icon: DollarSign, description: "Escrow is funded. The work can now begin." },
   { id: ProposalStatus.FULFILLED, name: 'Work Submitted', icon: PackageCheck, description: "The recipient has marked the work as complete and is awaiting final payment release." },
   { id: ProposalStatus.EXECUTED, name: 'Complete', icon: Sparkles, description: "The payment has been released, and the contract is now complete." },

@@ -284,6 +284,7 @@ model CollabProposal {
   budget          String
   currency        String
   sentDate        DateTime        @default(now())
+  lastUpdated     DateTime        @default(now()) @updatedAt
   paymentType     String
   milestones      Json?
   contractContent String
@@ -808,6 +809,7 @@ enum EmailTemplateType {
   PROPOSAL_READY_FOR_REVIEW
   PROPOSAL_ACCEPTED_BY_RECIPIENT
   PROPOSAL_REJECTED_BY_RECIPIENT
+  PROPOSAL_UPDATED_BY_PROPOSER
   ESCROW_FUNDED
   PAYMENT_RELEASED
   MARKETPLACE_PURCHASE_BUYER

@@ -123,6 +123,25 @@ async function main() {
             `
         },
         {
+            name: 'Collab Proposal Updated by Proposer',
+            type: 'PROPOSAL_UPDATED_BY_PROPOSER',
+            subject: 'The proposal "{{proposalTitle}}" has been updated',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Proposal Updated</h1>
+                    <p>Hello {{recipientName}},</p>
+                    <p><strong>{{proposerName}}</strong> has updated the proposal, <strong>"{{proposalTitle}}"</strong>. Please review the changes and respond.</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{{proposalLink}}" style="background-color: #ffc107; color: black; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">Review Changes</a>
+                    </div>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Platform</p>
+                </div>
+            </div>
+            `
+        },
+        {
             name: 'Collab Proposal Accepted by Recipient',
             type: 'PROPOSAL_ACCEPTED_BY_RECIPIENT',
             subject: 'Good News! Your Proposal "{{proposalTitle}}" was Accepted!',

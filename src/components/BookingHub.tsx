@@ -98,7 +98,8 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   const [negotiationViewMode, setNegotiationViewMode] = useState<ViewMode>('edit');
   const [selectedProposalForNegotiation, setSelectedProposalForNegotiation] = useState<CollabProposal | null>(null);
   const [draftProposal, setDraftProposal] = useState<CollabProposal | null>(null);
-  
+  const [previousProposalForDiff, setPreviousProposalForDiff] = useState<CollabProposal | null>(null);
+
   const isNegotiationModalReadOnly = useMemo(() => {
       if (!selectedProposalForNegotiation) return false;
       return ![ProposalStatus.DRAFT, ProposalStatus.NEGOTIATION].includes(selectedProposalForNegotiation.status);
@@ -371,9 +372,20 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
     
     const isProposer = user?.id === proposal.proposerId;
     const previousVersion = prevMyProposals.find(p => p.id === proposal.id);
-    const hasChangesForRecipient = !isProposer && previousVersion && (proposal.budget !== previousVersion.budget || (proposal.description || proposal.contractData?.content) !== (previousVersion.description || previousVersion.contractData?.content));
+    setPreviousProposalForDiff(previousVersion || null);
 
-    setNegotiationViewMode(hasChangesForRecipient ? 'diff' : 'edit');
+    const hasChangesForRecipient = !isProposer && previousVersion && 
+        (proposal.budget !== previousVersion.budget || 
+         (proposal.description || proposal.contractData?.content) !== (previousVersion.description || previousVersion.contractData?.content));
+
+    let initialViewMode: ViewMode = 'chat';
+    if (isProposer) {
+        initialViewMode = 'edit';
+    } else if (hasChangesForRecipient) {
+        initialViewMode = 'diff';
+    }
+
+    setNegotiationViewMode(initialViewMode);
     setIsNegotiationModalOpen(true);
   };
 
@@ -1000,7 +1012,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
               viewMode={negotiationViewMode}
               proposal={selectedProposalForNegotiation}
               draftProposal={draftProposal}
-              previousProposal={prevMyProposals.find(p => p.id === selectedProposalForNegotiation.id) || null}
+              previousProposal={previousProposalForDiff}
               currentUser={user}
               onClose={handleCloseNegotiationModal}
               onViewModeChange={setNegotiationViewMode}
