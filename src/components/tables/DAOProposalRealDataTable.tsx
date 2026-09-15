@@ -127,7 +127,7 @@ const DAOProposalRealDataTable = ({ currentUserRole, currentUserId }: { currentU
     // Fallback to Off-Chain API
     try {
       let apiData;
-      const response = await fetch(`${API_BASE_URL}/api/proposals`, { credentials: 'include' });
+      const response = await fetch(`${API_BASE_URL}/api/proposals/dao`, { credentials: 'include' });
 
       if (response.ok) {
         apiData = await response.json();

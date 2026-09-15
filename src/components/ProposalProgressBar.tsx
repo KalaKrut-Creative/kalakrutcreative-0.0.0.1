@@ -13,7 +13,9 @@ import {
   AlertCircle,
   FileText,
   Send,
-  Edit
+  Edit,
+  Download,
+  Paperclip
 } from 'lucide-react';
 import { CollabProposal, ProposalStatus, UserRole, EscrowStatus } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
@@ -26,29 +28,51 @@ interface ProposalProgressBarProps {
   onFund: (proposal: CollabProposal) => void; 
   onViewContract: (proposal: CollabProposal) => void;
   onNegotiate: (proposal: CollabProposal) => void;
+  onSubmitWork: (proposal: CollabProposal) => void;
+  onReviewWork: (proposal: CollabProposal) => void;
 }
 
 const STAGES = [
-  { id: ProposalStatus.DRAFT, name: 'Draft & Negotiate', icon: Edit, description: "The proposal is being drafted. Terms can be negotiated between the proposer and recipient." },
-  { id: ProposalStatus.PENDING, name: 'Admin Review', icon: FileClock, description: "The proposal is awaiting admin approval. Admins will review within 48 hours." },
-  { id: ProposalStatus.ACTIVE, name: 'Recipient Action', icon: UserCheck, description: "The proposal has been sent to the recipient, who can now accept, reject or negotiate." },
-  { id: ProposalStatus.ACCEPTED, name: 'Accepted', icon: Check, description: "The proposal is accepted. Proposer must now fund the escrow to activate the contract." },
-  { id: ProposalStatus.FUNDED, name: 'Funded & Active', icon: DollarSign, description: "Escrow is funded. The work can now begin." },
-  { id: ProposalStatus.FULFILLED, name: 'Work Submitted', icon: PackageCheck, description: "The recipient has marked the work as complete and is awaiting final payment release." },
-  { id: ProposalStatus.EXECUTED, name: 'Complete', icon: Sparkles, description: "The payment has been released, and the contract is now complete." },
+  { id: ProposalStatus.DRAFT, name: 'Draft & Negotiate', icon: Edit, description: "The proposal is being drafted. Terms can be negotiated." },
+  { id: ProposalStatus.PENDING, name: 'Admin Review', icon: FileClock, description: "The proposal is awaiting admin approval." },
+  { id: ProposalStatus.ACTIVE, name: 'Recipient Action', icon: UserCheck, description: "Sent to the recipient for acceptance." },
+  { id: ProposalStatus.ACCEPTED, name: 'Accepted & Funded', icon: Check, description: "Accepted. Escrow is being funded automatically." },
+  { id: ProposalStatus.FUNDED, name: 'Work in Progress', icon: DollarSign, description: "Escrow is funded. The recipient can now begin and submit the work." },
+  { id: ProposalStatus.FULFILLED, name: 'Work Review', icon: PackageCheck, description: "Work submitted. Proposer to review and release payment." },
+  { id: ProposalStatus.EXECUTED, name: 'Complete', icon: Sparkles, description: "Payment released, contract complete." },
 ];
 
 const TERMINAL_STAGES = [ProposalStatus.REJECTED, ProposalStatus.DENIED];
 
 const getEffectiveStage = (proposal: CollabProposal): ProposalStatus => {
-  if (proposal.status === ProposalStatus.ACCEPTED && proposal.escrow?.status === EscrowStatus.FUNDED) {
-    return ProposalStatus.FUNDED;
-  }
-  if (proposal.status === ProposalStatus.NEGOTIATION) return ProposalStatus.DRAFT;
-  return proposal.status as ProposalStatus;
+    const status = proposal.status as ProposalStatus;
+    const escrowStatus = proposal.escrow?.status;
+
+    // Highest priority: If work is submitted, it is FULFILLED.
+    if ((proposal.submittedWork || []).length > 0) {
+        return ProposalStatus.FULFILLED;
+    }
+
+    // Next priority: If the main status from the DB is FUNDED, it is FUNDED.
+    if (status === ProposalStatus.FUNDED) {
+        return ProposalStatus.FUNDED;
+    }
+
+    // Race condition fix: If status is ACCEPTED and escrow is funded, treat as FUNDED.
+    if (status === ProposalStatus.ACCEPTED && escrowStatus === EscrowStatus.FUNDED) {
+        return ProposalStatus.FUNDED;
+    }
+
+    // If in negotiation, treat as DRAFT for UI purposes.
+    if (status === ProposalStatus.NEGOTIATION) {
+        return ProposalStatus.DRAFT;
+    }
+
+    // Default to the proposal's primary status.
+    return status;
 };
 
-const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onAction, onFund, onViewContract, onNegotiate }) => {
+const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onAction, onFund, onViewContract, onNegotiate, onSubmitWork, onReviewWork }) => {
   const { currentUser: user } = useAuth();
   const [isExpanded, setIsExpanded] = useState(true);
 
@@ -60,27 +84,35 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
   const isProposer = proposal.proposerId === user?.id;
   const isRecipient = proposal.artistId === user?.id;
 
-  const renderActions = () => {
-    const ActionButton: React.FC<{onClick: () => void, children: React.ReactNode, className?: string, variant?: 'primary' | 'secondary' | 'destructive', disabled?: boolean}> = ({onClick, children, className, variant = 'primary', disabled}) => (
-        <button onClick={onClick} disabled={disabled} className={cn(
-            'btn-sm',
-            {'btn-primary': variant === 'primary'},
-            {'btn-secondary': variant === 'secondary'},
-            {'btn-destructive': variant === 'destructive'},
-            className
-        )}>{children}</button>
-    );
+  const ActionButton: React.FC<{onClick: () => void, children: React.ReactNode, className?: string, variant?: 'primary' | 'secondary' | 'destructive', disabled?: boolean}> = ({onClick, children, className, variant = 'primary', disabled}) => (
+    <button onClick={onClick} disabled={disabled} className={cn(
+        'btn-sm',
+        {'btn-primary': variant === 'primary'},
+        {'btn-secondary': variant === 'secondary'},
+        {'btn-destructive': variant === 'destructive'},
+        'disabled:opacity-60 disabled:cursor-not-allowed',
+        className
+    )}>{children}</button>
+  );
 
-    switch (proposal.status) {
+  const renderActions = () => {
+    switch (effectiveStatus) {
       case ProposalStatus.DRAFT:
-      case ProposalStatus.NEGOTIATION:
-        if (isProposer || isRecipient) {
+        const isNegotiating = proposal.status === ProposalStatus.NEGOTIATION;
+        if (isProposer) {
           return (
             <div className="flex gap-2">
-              <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><Edit className="w-4 h-4 mr-1"/>Draft / Negotiate</ActionButton>
-              {isProposer && <ActionButton onClick={() => onAction(proposal.id, 'submit')} variant="primary"><Send className="w-4 h-4 mr-1"/>Submit</ActionButton>}
+              <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><MessageSquare className="w-4 h-4 mr-1"/>{isNegotiating ? 'Continue Negotiating' : 'Open Chat'}</ActionButton>
             </div>
           );
+        }
+        if (isRecipient && isNegotiating) {
+            return (
+              <div className="flex gap-2 items-center">
+                <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><MessageSquare className="w-4 h-4 mr-1"/>Negotiate / Chat</ActionButton>
+                <p className="text-sm text-kala-400">Waiting for proposer to submit updates.</p>
+              </div>
+            );
         }
         return <p className="text-sm text-kala-400">Waiting for proposal updates.</p>;
 
@@ -100,6 +132,7 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
             return (
                 <div className="flex gap-2 animate-pulse">
                     <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'ACCEPTED' })} className="bg-green-600 hover:bg-green-500"><Check className="w-4 h-4 mr-1"/>Accept</ActionButton>
+                    <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><Edit className="w-4 h-4 mr-1"/>Negotiate</ActionButton>
                     <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'REJECTED' })} variant="destructive"><XCircle className="w-4 h-4 mr-1"/>Reject</ActionButton>
                 </div>
             );
@@ -107,29 +140,61 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
         return <p className="text-sm text-kala-400">Waiting for {proposal.artistName} to respond.</p>;
 
       case ProposalStatus.ACCEPTED:
-        if (isProposer) {
-            return <ActionButton onClick={() => onFund(proposal)}><DollarSign className="w-4 h-4 mr-1"/>Fund Escrow</ActionButton>
-        }
-        return <p className="text-sm text-kala-400">Waiting for proposer to fund the escrow.</p>;
+        return <p className="text-sm text-kala-400 italic">Proposal accepted. Escrow funding is processed automatically. The status will update shortly.</p>;
 
       case ProposalStatus.FUNDED:
-          if (isRecipient) {
-            return <ActionButton onClick={() => onAction(proposal.id, 'fulfill')}><PackageCheck className="w-4 h-4 mr-1"/>Mark as Fulfilled</ActionButton>
+          // Show submit button only if no work has been submitted yet
+          if (isRecipient && (!proposal.submittedWork || proposal.submittedWork.length === 0)) {
+            return <ActionButton onClick={() => onSubmitWork(proposal)}><Send className="w-4 h-4 mr-1"/>Submit Work File</ActionButton>
           }
-          return <p className="text-sm text-kala-400">Work in progress. Recipient marks as complete.</p>;
+          return <p className="text-sm text-kala-400 italic">Awaiting work submission from {proposal.artistName}.</p>;
       
       case ProposalStatus.FULFILLED:
-        return isProposer ? (
-            <ActionButton onClick={() => onAction(proposal.id, 'release')}><PackageCheck className="w-4 h-4 mr-1"/>Release Payment</ActionButton>
-        ) : <p className="text-sm text-kala-400">Work submitted. Waiting for proposer to release funds.</p>;
+        return null; // Actions are now in WorkReviewArea
 
       case ProposalStatus.EXECUTED:
-          return <p className="text-sm text-green-400 font-bold">This contract is complete!</p>;
+          return <p className="text-sm text-green-400 font-bold flex items-center gap-2"><Sparkles className="w-5 h-5"/>This contract is complete!</p>;
 
       default:
          return <p className="text-sm text-kala-400">{STAGES.find(s => s.id === effectiveStatus)?.description || "No action required."}</p>;
     }
   };
+
+  const WorkReviewArea = () => (
+    <div className="mt-6 p-4 bg-kala-900/70 rounded-lg border border-kala-700 space-y-4">
+      <h5 className="font-bold text-white flex items-center gap-2"><PackageCheck className="w-5 h-5 text-blue-400"/>Work Review</h5>
+      
+      <div className="p-3 bg-yellow-900/20 border border-yellow-500/30 rounded-lg">
+        <p className="text-xs text-yellow-200">
+          <b className="flex items-center gap-2"><AlertCircle className="w-4 h-4"/> Note on Disputes:</b> Portal admins will only intervene based on the strict terms of the agreed-upon contract. Please ensure all discussions are clear and solve disagreements amicably before escalating.
+        </p>
+      </div>
+      
+      <div className="space-y-2">
+        <h6 className="text-sm font-semibold text-kala-300">Submitted Files:</h6>
+        {(proposal.submittedWork && proposal.submittedWork.length > 0) ? (
+          <ul className="list-none p-0 m-0 space-y-2">
+            {proposal.submittedWork.map((work, index) => (
+              <li key={index} className="flex items-center justify-between bg-kala-800 p-2 rounded-md">
+                <div className="flex items-center gap-2">
+                    <Paperclip className="w-4 h-4 text-kala-400"/>
+                    <span className="text-sm text-white">{work.workDescription || `Submission ${index + 1}`}</span>
+                </div>
+                <a href={work.submittedWorkLink} target="_blank" rel="noopener noreferrer" className="btn-secondary-sm inline-flex items-center"><Download className="w-4 h-4 mr-1"/>Download</a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-kala-500 italic">No files submitted yet.</p>
+        )}
+      </div>
+
+      <div className="flex justify-end items-center gap-3 border-t border-kala-700 pt-4">
+        {isRecipient && <ActionButton onClick={() => onSubmitWork(proposal)} variant="secondary"><Send className="w-4 h-4 mr-1"/>Submit Another File</ActionButton>}
+        {isProposer && <ActionButton onClick={() => onReviewWork(proposal)} variant="primary"><PackageCheck className="w-4 h-4 mr-1"/>Review & Approve Work</ActionButton>}
+      </div>
+    </div>
+  );
 
   if (isTerminal) {
     return (
@@ -201,7 +266,9 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
                     })}
                 </div>
 
-                {currentStageDetails && (
+                 {effectiveStatus === ProposalStatus.FULFILLED ? (
+                    <WorkReviewArea />
+                 ) : currentStageDetails && (
                     <div className="mt-6 p-4 bg-kala-900/70 rounded-lg border border-kala-700">
                         <div className="flex justify-between items-center">
                             <div>
@@ -215,8 +282,7 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
                             </div>
                         </div>
                          <div className="border-t border-kala-700 mt-4 pt-3 flex justify-end gap-3">
-                            <button onClick={() => onViewContract(proposal)} className="btn-secondary-sm"><FileText className="w-4 h-4 mr-1" />View Contract</button>
-                            <button onClick={() => onNegotiate(proposal)} className="btn-secondary-sm"><MessageSquare className="w-4 h-4 mr-1" />Chat / Negotiate</button>
+                            <button onClick={() => onNegotiate(proposal)} className="btn-secondary-sm"><MessageSquare className="w-4 h-4 mr-1" />Chat / Negotiate / View History</button>
                         </div>
                     </div>
                 )}

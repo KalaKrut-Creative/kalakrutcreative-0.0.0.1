@@ -193,6 +193,15 @@ const notificationService = {
         }, recipient.id);
     },
 
+    sendWorkSubmitted(proposer, recipient, proposal) {
+        return sendTemplatedEmail(proposer.email, 'WORK_SUBMITTED', {
+            proposerName: proposer.name,
+            recipientName: recipient.name,
+            proposalTitle: proposal.eventName,
+            proposalLink: `${process.env.FRONTEND_URL}/proposals/${proposal.id}`,
+        }, proposer.id);
+    },
+
     sendPaymentReleased(recipient, proposer, proposal) {
         return sendTemplatedEmail(recipient.email, 'PAYMENT_RELEASED', {
             recipientName: recipient.name,

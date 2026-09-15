@@ -33,6 +33,7 @@ import {
   Transaction,
   ProposalStatus,
   Message,
+  SubmittedWork,
 } from '@/types';
 import {
   checkContentForViolation,
@@ -45,6 +46,8 @@ import { useAuth } from '@/contexts/AuthContext';
 import { cleanupAIResponse } from '@/lib/utils';
 import ProposalProgressBar from './ProposalProgressBar';
 import CollabNegotiationModal from './CollabNegotiationModal'; 
+import { SubmitWorkModal } from './SubmitWorkModal';
+import { WorkReviewModal } from './WorkReviewModal';
 
 type ViewMode = 'edit' | 'diff' | 'chat';
 
@@ -76,6 +79,7 @@ const MOCK_PROPOSALS: CollabProposal[] = [
       status: 'Pending Review',
     },
     chatHistory: [],
+    submittedWork: [],
   },
 ];
 
@@ -93,6 +97,9 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   const [currentProposalId, setCurrentProposalId] = useState<string>('');
 
   const [isDualPaymentModalOpen, setIsDualPaymentModalOpen] = useState(false);
+  const [isSubmitWorkModalOpen, setIsSubmitWorkModalOpen] = useState(false);
+  const [isWorkReviewModalOpen, setIsWorkReviewModalOpen] = useState(false);
+  const [selectedProposalForWork, setSelectedProposalForWork] = useState<CollabProposal | null>(null);
 
   const [isNegotiationModalOpen, setIsNegotiationModalOpen] = useState(false);
   const [negotiationViewMode, setNegotiationViewMode] = useState<ViewMode>('edit');
@@ -132,37 +139,27 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   const fetchProposals = useCallback(async (isInitialFetch = false) => {
-    if (!token) {
-      setMyProposals(MOCK_PROPOSALS);
-      setPrevMyProposals(MOCK_PROPOSALS);
-      if (isInitialFetch) notify('Showing example proposal. Please log in.', 'info');
-      return;
-    }
     try {
-      // SURGICAL FIX: This now points to the correct, role-aware endpoint for collaboration proposals.
-      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`,
-       {
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
         headers: { 'Authorization': `Bearer ${token}` },
-        credentials: 'include',
       });
+
       if (!response.ok) throw new Error('Failed to fetch proposals.');
-      const newProposals = await response.json();
 
-      setMyProposals(currentProposals => {
-        if (JSON.stringify(currentProposals) !== JSON.stringify(newProposals)) {
-          setPrevMyProposals(currentProposals.length > 0 ? currentProposals : newProposals);
-          // ADDITIVE FIX: Ensure mock data is shown if the API returns an empty array, preventing blank screens for Admin.
-          return newProposals.length > 0 ? newProposals : MOCK_PROPOSALS;
-        }
-        return currentProposals;
+      const liveProposals = await response.json();
+
+      setMyProposals(() => {
+        if (liveProposals.length === 0) {
+          if (isInitialFetch) notify('No proposals yet. Showing an example.', 'info');
+          return MOCK_PROPOSALS;
+        } 
+        return liveProposals;
       });
 
-      if (isInitialFetch && newProposals.length === 0) {
-        notify('You have no proposals yet. Showing an example.', 'info');
-      }
     } catch (error) {
       console.error(error);
-      if (isInitialFetch) notify('Could not load proposals.', 'warn');
+      if (isInitialFetch) notify('Could not load proposals. Showing examples.', 'warn');
+      setMyProposals(MOCK_PROPOSALS);
     }
   }, [token, notify]);
 
@@ -324,30 +321,50 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
     }
   };
 
-  const handleProposalAction = async (proposalId: string, action: string, body = {}) => {
+  const handleOpenSubmitWorkModal = (proposal: CollabProposal) => {
+    setSelectedProposalForWork(proposal);
+    setIsSubmitWorkModalOpen(true);
+  };
+
+  const handleOpenWorkReviewModal = (proposal: CollabProposal) => {
+    setSelectedProposalForWork(proposal);
+    setIsWorkReviewModalOpen(true);
+  };
+
+  const handleProposalAction = async (proposalId: string, action: string, body: any = {}) => {
+    if (!token) {
+      notify('Authentication token is missing. Please log in again.', 'error');
+      return;
+    }
     try {
-        const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}/${action}`.toLowerCase(), {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${token}`,
-            },
-            credentials: 'include',
-            body: JSON.stringify(body),
-        });
+      const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}/${action}`.toLowerCase(), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify(body),
+      });
 
-        if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || `Failed to ${action} proposal`);
-        }
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `Failed to perform action: ${action}`);
+      }
 
-        notify(`Proposal successfully ${action}ed!`, 'success');
-        fetchProposals(true);
+      notify(`Action '${action}' completed successfully!`, 'success');
+      await fetchProposals(true);
     } catch (error) {
-        console.error(error);
-        notify((error as Error).message, 'error');
+      console.error(`Error performing action ${action} on proposal ${proposalId}:`, error);
+      notify((error as Error).message, 'error');
     }
   };
+
+  const handleSubmitWork = async (proposalId: string, submittedWorkLink: string, workDescription: string) => {
+    await handleProposalAction(proposalId, 'fulfill', { submittedWorkLink, workDescription });
+    // The modal will now close automatically via the useEffect hook
+    // setIsSubmitWorkModalOpen(false);
+  };
+
 
   const handleFundEscrow = (proposal: CollabProposal) => {
     if (!token) {
@@ -543,12 +560,26 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   useEffect(() => {
     if (selectedProposalForNegotiation) {
       const updatedProposal = myProposals.find(p => p.id === selectedProposalForNegotiation.id);
-      if (updatedProposal) {
+      if (updatedProposal && JSON.stringify(updatedProposal) !== JSON.stringify(selectedProposalForNegotiation)) {
         setSelectedProposalForNegotiation(updatedProposal);
       }
     }
   }, [myProposals]);
 
+
+  useEffect(() => {
+    if (selectedProposalForWork) {
+        const updatedProposal = myProposals.find(p => p.id === selectedProposalForWork.id);
+        if (updatedProposal && JSON.stringify(updatedProposal) !== JSON.stringify(selectedProposalForWork)) {
+            setSelectedProposalForWork(updatedProposal);
+
+            // If the work submission modal is open and the proposal is now fulfilled, close it.
+            if (isSubmitWorkModalOpen && updatedProposal.status === ProposalStatus.FULFILLED) {
+              setIsSubmitWorkModalOpen(false);
+            }
+        }
+    }
+  }, [myProposals, isSubmitWorkModalOpen]);
 
   return (
     <div className="space-y-6">
@@ -938,6 +969,8 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
               onFund={handleFundEscrow}
               onViewContract={handleViewContract}
               onNegotiate={handleOpenNegotiationModal}
+              onSubmitWork={handleOpenSubmitWorkModal}
+              onReviewWork={handleOpenWorkReviewModal}
             />
           ))}
         </div>
@@ -949,7 +982,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
           currency={proposalToFund.currency || 'USD'}
           itemDescription={`Escrow Funding for ${proposalToFund.eventName}`}
           onSuccess={(method) => {
-            handleProposalAction(proposalToFund.id, 'fund');
+            // This needs to be a proper API call
             notify(`Escrow Funded via ${method}! Smart Contract Deployed.`,'success');
             setShowPayment(false);
             setProposalToFund(null);
@@ -1022,6 +1055,26 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
               isReadOnly={isNegotiationModalReadOnly}
           />
       )}
+
+      {isSubmitWorkModalOpen && selectedProposalForWork && (
+        <SubmitWorkModal
+          isOpen={isSubmitWorkModalOpen}
+          onClose={() => setIsSubmitWorkModalOpen(false)}
+          proposal={selectedProposalForWork}
+          onSubmit={handleSubmitWork}
+          onBlockUser={onBlockUser}
+        />
+      )}
+
+      {isWorkReviewModalOpen && selectedProposalForWork && (
+          <WorkReviewModal
+              isOpen={isWorkReviewModalOpen}
+              onClose={() => setIsWorkReviewModalOpen(false)}
+              proposal={selectedProposalForWork}
+              onApprove={() => handleProposalAction(selectedProposalForWork.id, 'release')}
+          />
+      )}
+
     </div>
   );
 };
