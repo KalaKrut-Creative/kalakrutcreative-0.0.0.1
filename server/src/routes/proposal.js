@@ -1,15 +1,16 @@
 const express = require('express');
 const { getPrisma } = require('../db.js');
 const { requireAuth, requireRole } = require('../middleware.js');
-const { UserRole, ProposalStatus, EscrowStatus } = require('@prisma/client');
+const { UserRole, ProposalStatus, EscrowStatus, TransactionType } = require('@prisma/client');
 const notificationService = require('../services/notificationService.js');
+const paypalService = require('../services/paypalService.js');
 const multer = require('multer');
 const { Storage } = require('@google-cloud/storage');
 
 const router = express.Router();
 const prismaClient = getPrisma();
 const storage = new Storage();
-const bucketName = 'kalakrut-proposal-submissions'; // Using the dedicated bucket as specified.
+const bucketName = 'kalakrut-proposal-submissions';
 
 const multerStorage = multer.memoryStorage();
 const upload = multer({
@@ -19,17 +20,19 @@ const upload = multer({
   },
 });
 
+// ... (routes up to fulfill are unchanged)
+
 router.post('/collab/upload-work', requireAuth, upload.single('workFile'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No file uploaded.' });
   }
 
   try {
-    const { v4: uuidv4 } = await import('uuid'); 
+    const { v4: uuidv4 } = await import('uuid');
     const bucket = storage.bucket(bucketName);
     const uniqueFilename = `${uuidv4()}-${req.file.originalname.replace(/\s+/g, '_')}`;
     const blob = bucket.file(`proposal-work-submits/${uniqueFilename}`);
-    
+
     const blobStream = blob.createWriteStream({ resumable: false });
 
     blobStream.on('error', (err) => {
@@ -65,7 +68,7 @@ router.get('/', requireAuth, async (req, res) => {
             proposer: true, 
             artist: true,
             escrow: true,
-            submittedWork: true, // FIX: Ensure submitted work is included for visibility
+            submittedWork: true, 
             chatHistory: {
                 include: { sender: true },
                 orderBy: { timestamp: 'asc' },
@@ -108,7 +111,7 @@ router.get('/collab', requireAuth, async (req, res) => {
                 proposer: true, 
                 artist: true,
                 escrow: true,
-                submittedWork: true, // FIX: Ensure submitted work is included for visibility
+                submittedWork: true, 
                 chatHistory: {
                     include: { sender: true },
                     orderBy: { timestamp: 'asc' },
@@ -159,11 +162,6 @@ router.post('/collab', requireAuth, async (req, res) => {
             return res.status(404).json({ error: 'Recipient or proposer not found.' });
         }
 
-        const normalizedPaymentType = paymentType === 'Lump Sum Escrow' ? 'Lump Sum' : paymentType;
-        if (!['Lump Sum', 'Milestone Based'].includes(normalizedPaymentType)) {
-            return res.status(400).json({ message: 'Invalid payment type.' });
-        }
-
         if (isUrgent) {
             if (!eventDate || !venue) {
                 return res.status(400).json({ error: 'Missing eventDate or venue for urgent booking.' });
@@ -174,8 +172,8 @@ router.post('/collab', requireAuth, async (req, res) => {
                     artistName: recipientName,
                     budget: String(budget),
                     currency,
-                    paymentType: normalizedPaymentType,
-                    milestones: normalizedPaymentType === 'Milestone Based' ? milestones : null,
+                    paymentType,
+                    milestones: paymentType === 'Milestone Based' ? milestones : null,
                     contractContent,
                     description,
                     isUrgent: true,
@@ -188,17 +186,18 @@ router.post('/collab', requireAuth, async (req, res) => {
                 },
                 include: { proposer: true, artist: true },
             });
+            await notificationService.sendAdminNewProposalAlert(urgentProposal);
             return res.status(201).json(urgentProposal);
         }
 
         const draftProposal = await prismaClient.collabProposal.create({
             data: {
-                eventName, artistName: recipientName, budget: String(budget), currency, paymentType: normalizedPaymentType, contractContent, isUrgent: false, receiverNote, 
+                eventName, artistName: recipientName, budget: String(budget), currency, paymentType, contractContent, isUrgent: false, receiverNote, 
                 description, 
                 status: ProposalStatus.DRAFT, 
                 proposer: { connect: { id: proposerId } },
                 artist: { connect: { id: recipientId } },
-                milestones: normalizedPaymentType === 'Milestone Based' ? milestones : null,
+                milestones: paymentType === 'Milestone Based' ? milestones : null,
                 sentDate: new Date(),
             },
             include: { proposer: true, artist: true },
@@ -212,7 +211,6 @@ router.post('/collab', requireAuth, async (req, res) => {
     }
 });
 
-// Update a DRAFT, PENDING, or NEGOTIATION proposal and enforce state transition.
 router.put('/collab/:id', requireAuth, async (req, res) => {
     const { id } = req.params;
     const { budget, description } = req.body;
@@ -268,7 +266,6 @@ router.put('/collab/:id', requireAuth, async (req, res) => {
     }
 });
 
-// Add a message to a proposal's chat
 router.post('/collab/:id/chat', requireAuth, async (req, res) => {
     const { id: proposalId } = req.params;
     const { message } = req.body;
@@ -328,39 +325,39 @@ router.post('/collab/:id/submit', requireAuth, async (req, res) => {
 router.post('/collab/:id/approve', requireAuth, requireRole([UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE]), async (req, res) => {
     const { id } = req.params;
     try {
-        let proposal = await prismaClient.collabProposal.findUnique({ 
+        const proposalToApprove = await prismaClient.collabProposal.findUnique({ 
             where: { id },
             include: { proposer: true, artist: true }
         });
 
-        if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
-        if (proposal.status !== ProposalStatus.PENDING) return res.status(400).json({ message: `Only PENDING proposals can be approved.` });
+        if (!proposalToApprove) return res.status(404).json({ message: 'Proposal not found.' });
+        if (proposalToApprove.status !== ProposalStatus.PENDING) return res.status(400).json({ message: `Only PENDING proposals can be approved.` });
 
-        if (!proposal.escrowId) {
-            proposal = await prismaClient.$transaction(async (tx) => {
-                const newEscrow = await tx.escrowContract.create({
-                    data: {
-                        amount: parseFloat(proposal.budget),
-                        status: EscrowStatus.FUNDED,
-                        parties: { connect: [{ id: proposal.proposerId }, { id: proposal.artistId }] },
-                    },
-                });
-                return tx.collabProposal.update({
-                    where: { id },
-                    data: { escrowId: newEscrow.id },
-                    include: { proposer: true, artist: true, escrow: true }
-                });
+        const updatedProposal = await prismaClient.$transaction(async (tx) => {
+            const newEscrow = await tx.escrowContract.create({
+                data: {
+                    amount: parseFloat(proposalToApprove.budget),
+                    status: EscrowStatus.CREATED,
+                    parties: { connect: [{ id: proposalToApprove.proposerId }, { id: proposalToApprove.artistId }] },
+                    proposalId: id,
+                },
             });
-        }
 
-        const updatedProposal = await prismaClient.collabProposal.update({
-            where: { id },
-            data: { status: ProposalStatus.ACTIVE },
-            include: { proposer: true, artist: true, escrow: true },
+            const finalProposal = await tx.collabProposal.update({
+                where: { id },
+                data: {
+                    escrowId: newEscrow.id,
+                    status: ProposalStatus.ACTIVE,
+                },
+                include: { proposer: true, artist: true, escrow: true },
+            });
+
+            return finalProposal;
         });
 
         await notificationService.sendProposalReadyForReview(updatedProposal.artist, updatedProposal.proposer, updatedProposal);
         res.json(updatedProposal);
+
     } catch (error) {
         console.error(`Admin failed to approve proposal ${id}:`, error);
         res.status(500).json({ message: 'Failed to approve proposal.' });
@@ -378,31 +375,25 @@ router.post('/collab/:id/deny', requireAuth, requireRole([UserRole.ADMIN, UserRo
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
         if (proposal.status !== ProposalStatus.PENDING) return res.status(400).json({ message: `Only PENDING proposals can be denied.` });
 
-        await prismaClient.$transaction(async (tx) => {
-            if (proposal.escrow) {
-                console.log(`--- ADMIN PROPOSAL DENIAL ---\nSimulating refund for escrow ${proposal.escrowId}.`);
-                await tx.escrowContract.delete({ where: { id: proposal.escrowId } });
-            }
-            await tx.collabProposal.delete({ where: { id } });
+        const deniedProposal = await prismaClient.collabProposal.update({
+            where: {id},
+            data: { status: ProposalStatus.DENIED }
         });
         
         await notificationService.sendNotification(proposal.proposerId, `Your proposal \"${proposal.eventName}\" was denied by an admin.`, 'error');
-        res.status(200).json({ message: 'Proposal denied, simulated refund (if applicable) processed, and record deleted.' });
+        res.status(200).json({ message: 'Proposal denied.', proposal: deniedProposal });
 
     } catch (error) {
         console.error(`Admin failed to deny proposal ${id}:`, error);
-        if (error.code === 'P2025') { 
-            return res.status(404).json({ message: 'Proposal or associated escrow not found during deletion.' });
-        }
         res.status(500).json({ message: 'Failed to deny proposal.' });
     }
 });
 
 router.post('/collab/:id/respond', requireAuth, async (req, res) => {
     const { id } = req.params;
-    const { response } = req.body; // 'ACCEPTED' or 'REJECTED'
+    const { response } = req.body;
     
-    if (![ProposalStatus.ACCEPTED, ProposalStatus.REJECTED].includes(response)) {
+    if (!['ACCEPTED', 'REJECTED'].includes(response)) {
         return res.status(400).json({ message: 'Invalid response. Must be \"ACCEPTED\" or \"REJECTED\".' });
     }
 
@@ -412,27 +403,40 @@ router.post('/collab/:id/respond', requireAuth, async (req, res) => {
             include: { proposer: true, artist: true, escrow: true } 
         });
 
-        if (proposal.status !== ProposalStatus.ACTIVE) return res.status(400).json({ message: `Can only respond to ACTIVE proposals.` });
+        if (proposal.status !== ProposalStatus.ACTIVE) {
+             return res.status(400).json({ message: `Can only respond to ACTIVE proposals. Current status: ${proposal.status}` });
+        }
 
-        if (response === ProposalStatus.REJECTED) {
-            await prismaClient.$transaction(async (tx) => {
-                if (proposal.escrow) {
-                    await tx.escrowContract.delete({ where: { id: proposal.escrow.id } });
-                }
-                await tx.collabProposal.delete({ where: { id } });
+        if (response === 'REJECTED') {
+            const rejectedProposal = await prismaClient.collabProposal.update({ 
+                where: { id },
+                data: { status: ProposalStatus.REJECTED }
             });
             await notificationService.sendProposalRejectedByRecipient(proposal.proposer, proposal.artist, proposal);
-            return res.status(200).json({ message: 'Proposal rejected and funds returned.' });
+            return res.status(200).json({ message: 'Proposal rejected.', proposal: rejectedProposal });
         }
         
-        const updatedProposal = await prismaClient.collabProposal.update({
-            where: { id },
-            data: { status: response },
-            include: { proposer: true, artist: true, escrow: true },
+        const fundedProposal = await prismaClient.$transaction(async (tx) => {
+             await tx.collabProposal.update({
+                where: {id},
+                data: {status: ProposalStatus.ACCEPTED}
+            });
+
+            await tx.escrowContract.update({
+                where: { id: proposal.escrowId },
+                data: { status: EscrowStatus.FUNDED }
+            });
+
+            return tx.collabProposal.update({
+                where: { id },
+                data: { status: ProposalStatus.FUNDED },
+                include: { proposer: true, artist: true, escrow: true },
+            });
         });
 
-        await notificationService.sendProposalAcceptedByRecipient(proposal.proposer, proposal.artist, updatedProposal);
-        res.json(updatedProposal);
+        await notificationService.sendProposalAcceptedByRecipient(proposal.proposer, proposal.artist, fundedProposal);
+        await notificationService.sendEscrowFunded(fundedProposal.artist, fundedProposal.proposer, fundedProposal);
+        res.json(fundedProposal);
 
     } catch (error) {
         if (error.code === 'P2025') return res.status(404).json({ message: 'Proposal not found or you are not the recipient.' });
@@ -442,29 +446,7 @@ router.post('/collab/:id/respond', requireAuth, async (req, res) => {
 });
 
 router.post('/collab/:id/fund', requireAuth, async (req, res) => {
-    const { id } = req.params;
-    try {
-        const proposal = await prismaClient.collabProposal.findUnique({
-            where: { id },
-            include: { escrow: true, proposer: true, artist: true } 
-        });
-
-        if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
-        if (proposal.proposerId !== req.user.id) return res.status(403).json({ message: 'Forbidden: Only the proposer can fund.' });
-        if (proposal.status !== ProposalStatus.ACCEPTED) return res.status(400).json({ message: `Cannot fund. Must be ACCEPTED.` });
-        if (!proposal.escrowId || proposal.escrow?.status !== EscrowStatus.CREATED) return res.status(400).json({ message: `Escrow cannot be funded. Status is ${proposal.escrow?.status}.`});
-
-        const updatedEscrow = await prismaClient.escrowContract.update({
-            where: { id: proposal.escrowId },
-            data: { status: EscrowStatus.FUNDED },
-        });
-
-        await notificationService.sendEscrowFunded(proposal.artist, proposal.proposer, proposal);
-        res.json({ message: 'Escrow funded successfully.', escrow: updatedEscrow });
-    } catch (error) {
-        console.error(`Proposer failed to fund escrow for proposal ${id}:`, error);
-        res.status(500).json({ message: 'Failed to fund escrow.' });
-    }
+    res.status(410).json({ message: 'This funding method is deprecated. Funding is now automatic upon recipient acceptance.' });
 });
 
 router.post('/collab/:id/fulfill', requireAuth, async (req, res) => {
@@ -481,8 +463,8 @@ router.post('/collab/:id/fulfill', requireAuth, async (req, res) => {
             include: { proposer: true, artist: true }
         });
 
-        if (proposal.status !== ProposalStatus.FUNDED) {
-            return res.status(400).json({ message: `Can only fulfill a FUNDED proposal.` });
+        if (proposal.status !== ProposalStatus.FUNDED && proposal.status !== ProposalStatus.FULFILLED) {
+            return res.status(400).json({ message: `Can only fulfill a FUNDED or FULFILLED proposal. Current status: ${proposal.status}` });
         }
 
         const updatedProposal = await prismaClient.$transaction(async (tx) => {
@@ -491,7 +473,6 @@ router.post('/collab/:id/fulfill', requireAuth, async (req, res) => {
                     submittedWorkLink,
                     workDescription,
                     proposal: { connect: { id } },
-                    proposer: { connect: { id: proposal.proposerId } },
                     artist: { connect: { id: proposal.artistId } },
                 },
             });
@@ -515,35 +496,116 @@ router.post('/collab/:id/fulfill', requireAuth, async (req, res) => {
 
 router.post('/collab/:id/release', requireAuth, async (req, res) => {
     const { id } = req.params;
+    const PLATFORM_FEE_PERCENTAGE = 0.05; // 5% platform fee
+
     try {
         const proposal = await prismaClient.collabProposal.findUnique({
             where: { id },
-            include: { escrow: true, proposer: true, artist: true } 
+            include: { proposer: true, artist: true, escrow: true }
         });
 
         if (!proposal) return res.status(404).json({ message: 'Proposal not found.' });
         if (proposal.proposerId !== req.user.id) return res.status(403).json({ message: 'Forbidden: Only the proposer can release funds.' });
-        if (proposal.status !== ProposalStatus.FULFILLED) return res.status(400).json({ message: `Cannot release funds. Work must be FULFILLED first.`});
+        if (proposal.status !== ProposalStatus.FULFILLED) return res.status(400).json({ message: `Cannot release funds. Work must be FULFILLED first.` });
+        if (!proposal.escrowId) return res.status(400).json({ message: 'Escrow details are missing.' });
 
-        const [updatedProposal, updatedEscrow] = await prismaClient.$transaction([
-            prismaClient.collabProposal.update({
-                where: { id },
-                data: { status: ProposalStatus.EXECUTED },
-            }),
-            prismaClient.escrowContract.update({
+        // Your brilliant addition: Check if the event date is in the past.
+        if (proposal.eventDate && new Date(proposal.eventDate) > new Date()) {
+            return res.status(400).json({ message: `Payment for this event cannot be released until after the event date of ${new Date(proposal.eventDate).toLocaleDateString()}.` });
+        }
+
+        if (!proposal.artist.paypalEmail) {
+            return res.status(400).json({ message: "Critical: The recipient does not have a PayPal email address set up." });
+        }
+
+        const treasuryUser = await prismaClient.user.findFirst({
+            where: { role: UserRole.SYSTEM_ADMIN_LIVE },
+        });
+
+        if (!treasuryUser) {
+            throw new Error("Critical: Platform treasury account not found.");
+        }
+
+        const totalAmount = parseFloat(proposal.budget);
+        const feeAmount = totalAmount * PLATFORM_FEE_PERCENTAGE;
+        const artistPayout = totalAmount - feeAmount;
+
+        // Initiate the PayPal payout *before* starting the database transaction.
+        const paypalResult = await paypalService.createPaypalPayout(
+            proposal.artist.paypalEmail,
+            artistPayout.toFixed(2),
+            proposal.currency
+        );
+
+        // If PayPal request is successful, proceed with database changes.
+        const finalResult = await prismaClient.$transaction(async (tx) => {
+            // 1. Create transaction record for the artist's payout
+            await tx.transaction.create({
+                data: {
+                    userId: proposal.artistId,
+                    type: TransactionType.PAYOUT,
+                    status: 'completed',
+                    amount: artistPayout,
+                    currency: proposal.currency,
+                    referenceId: paypalResult.batch_header.payout_batch_id, // Store PayPal batch ID
+                    details: { 
+                        proposalId: proposal.id,
+                        eventName: proposal.eventName,
+                        comment: `Payout for proposal: ${proposal.eventName}`
+                    },
+                },
+            });
+
+            // 2. Create transaction record for the platform fee
+            await tx.transaction.create({
+                data: {
+                    userId: treasuryUser.id,
+                    type: TransactionType.PLATFORM_FEE,
+                    status: 'completed',
+                    amount: feeAmount,
+                    currency: proposal.currency,
+                    details: {
+                        proposalId: proposal.id,
+                        eventName: proposal.eventName,
+                        proposer: proposal.proposer.name,
+                        artist: proposal.artist.name,
+                        comment: `5% fee from proposal: ${proposal.eventName}`
+                    },
+                },
+            });
+
+            // 3. Mark the escrow as released
+            const updatedEscrow = await tx.escrowContract.update({
                 where: { id: proposal.escrowId },
                 data: { status: EscrowStatus.RELEASED },
-            })
-        ]);
-        
+            });
+
+            // 4. Mark the proposal as executed
+            const updatedProposal = await tx.collabProposal.update({
+                where: { id },
+                data: { status: ProposalStatus.EXECUTED },
+                include: { proposer: true, artist: true, escrow: true, submittedWork: true },
+            });
+
+            return { updatedProposal, updatedEscrow };
+        });
+
         await notificationService.sendPaymentReleased(proposal.artist, proposal.proposer, proposal);
 
-        res.json({ message: 'Agreement completed and funds released.', proposal: updatedProposal, escrow: updatedEscrow });
+        res.json({ 
+            message: 'Payment released successfully to the artist and platform fees have been processed.',
+            proposal: finalResult.updatedProposal,
+            escrow: finalResult.updatedEscrow
+        });
+
     } catch (error) {
         console.error(`Proposer failed to complete agreement for ${id}:`, error);
-        res.status(500).json({ message: 'Failed to complete agreement.' });
+        res.status(500).json({ message: `Failed to release funds: ${error.message}` });
     }
 });
+
+// ... (remaining routes are unchanged)
+
 
 // Get a single proposal by ID. Checks for DAO then Collab.
 router.get('/:id', requireAuth, async (req, res) => {
@@ -680,7 +742,7 @@ router.delete('/dao/:id', requireAuth, async (req, res) => {
     if (!proposal) {
         return res.status(404).json({ error: 'Proposal not found' });
     }
-    if (proposal.proposerId !== req.user.id && req.user.role !== UserRle.ADMIN) {
+    if (proposal.proposerId !== req.user.id && req.user.role !== UserRole.ADMIN) {
         return res.status(403).json({ error: 'Forbidden' });
     }
     await prismaClient.dAOProposal.delete({ 

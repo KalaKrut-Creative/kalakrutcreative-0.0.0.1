@@ -33,7 +33,6 @@ import {
   Transaction,
   ProposalStatus,
   Message,
-  SubmittedWork,
 } from '@/types';
 import {
   checkContentForViolation,
@@ -136,19 +135,20 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   const [proposalUpdatePayload, setProposalUpdatePayload] = useState<{ id: string; updates: Partial<CollabProposal> } | null>(null);
   const [transactionForUpdate, setTransactionForUpdate] = useState<Transaction | null>(null);
 
-  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  const fetchProposals = useCallback(async (isInitialFetch = false) => {
+  const fetchProposals = useCallback(async (isInitialFetch = false, signal: AbortSignal) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
         headers: { 'Authorization': `Bearer ${token}` },
+        signal, // Pass the abort signal to the fetch request
       });
 
       if (!response.ok) throw new Error('Failed to fetch proposals.');
 
       const liveProposals = await response.json();
 
-      setMyProposals(() => {
+      setMyProposals(prevProposals => {
+        setPrevMyProposals(prevProposals);
+
         if (liveProposals.length === 0) {
           if (isInitialFetch) notify('No proposals yet. Showing an example.', 'info');
           return MOCK_PROPOSALS;
@@ -157,6 +157,10 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
       });
 
     } catch (error) {
+        if ((error as Error).name === 'AbortError') {
+            console.log('Fetch aborted');
+            return;
+        }
       console.error(error);
       if (isInitialFetch) notify('Could not load proposals. Showing examples.', 'warn');
       setMyProposals(MOCK_PROPOSALS);
@@ -164,15 +168,20 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   }, [token, notify]);
 
   useEffect(() => {
+    const abortController = new AbortController();
+    const signal = abortController.signal;
+
+    let pollingInterval: NodeJS.Timeout | null = null;
+
     if (activeTab === 'manage' && token && !isNegotiationModalOpen) {
-      fetchProposals(true);
-      pollingIntervalRef.current = setInterval(() => fetchProposals(false), 10000);
-    } else if (pollingIntervalRef.current) {
-      clearInterval(pollingIntervalRef.current);
+      fetchProposals(true, signal);
+      pollingInterval = setInterval(() => fetchProposals(false, signal), 10000);
     }
+
     return () => {
-      if (pollingIntervalRef.current) {
-        clearInterval(pollingIntervalRef.current);
+      abortController.abort(); // Abort the fetch request on cleanup
+      if (pollingInterval) {
+        clearInterval(pollingInterval);
       }
     };
   }, [activeTab, token, fetchProposals, isNegotiationModalOpen]);
@@ -297,7 +306,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
           : 'Draft saved! You and the recipient can now negotiate in the "Manage & Fund" tab.';
 
       notify(successMessage, 'success');
-      await fetchProposals(true);
+      await fetchProposals(true, new AbortController().signal); // Use a new signal for this specific fetch
       setActiveTab('manage');
 
       // Reset form fields
@@ -331,11 +340,21 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
     setIsWorkReviewModalOpen(true);
   };
 
+  // SURGICAL FIX: This function now immediately updates the UI with the response from the server.
   const handleProposalAction = async (proposalId: string, action: string, body: any = {}) => {
+    if (action === 'negotiate') {
+      const proposalToNegotiate = myProposals.find(p => p.id === proposalId);
+      if (proposalToNegotiate) {
+        handleOpenNegotiationModal(proposalToNegotiate);
+      }
+      return;
+    }
+
     if (!token) {
       notify('Authentication token is missing. Please log in again.', 'error');
       return;
     }
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/proposals/collab/${proposalId}/${action}`.toLowerCase(), {
         method: 'POST',
@@ -346,16 +365,33 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         body: JSON.stringify(body),
       });
 
+      const responseData = await response.json();
+
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || `Failed to perform action: ${action}`);
+        throw new Error(responseData.message || `Failed to perform action: ${action}`);
       }
 
-      notify(`Action '${action}' completed successfully!`, 'success');
-      await fetchProposals(true);
+      // CORRECTED: Immediately update the local state with the server's response to prevent race conditions.
+      // The server response is inconsistent; sometimes it's the proposal, sometimes it's { message, proposal }.
+      const updatedProposal = responseData.proposal || responseData;
+
+      if (updatedProposal && updatedProposal.id) {
+        setMyProposals(prevProposals =>
+          prevProposals.map(p =>
+            p.id === updatedProposal.id ? updatedProposal : p
+          )
+        );
+      } else {
+        // Fallback to a full re-fetch if the proposal object isn't in the response.
+        await fetchProposals(true, new AbortController().signal);
+      }
+
+      notify(responseData.message || `Action '${action}' completed successfully!`, 'success');
+
     } catch (error) {
       console.error(`Error performing action ${action} on proposal ${proposalId}:`, error);
       notify((error as Error).message, 'error');
+      throw error; // Re-throw for calling components to handle (e.g., closing a modal).
     }
   };
 
@@ -448,7 +484,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         throw new Error(errorData.message || 'Failed to update proposal');
       }
       notify('Proposal updated successfully!', 'success');
-      await fetchProposals(true);
+      await fetchProposals(true, new AbortController().signal); // Use a new signal for this specific fetch
       setIsNegotiationModalOpen(false);
     } catch (error) {
       console.error('Error updating proposal:', error);
@@ -521,7 +557,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         if (!response.ok) throw new Error('Failed to send message.');
     } catch (error) {
         notify((error as Error).message, 'error');
-        fetchProposals(false);
+        fetchProposals(false, new AbortController().signal); // Use a new signal for this specific fetch
     }
   };
 

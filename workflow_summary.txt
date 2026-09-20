@@ -1,0 +1,84 @@
+# ProposalProgressBar Workflow Summary
+
+This document outlines the step-by-step workflow as managed by the `ProposalProgressBar` component, detailing the actions for both the Proposer and Recipient at each stage.
+
+---
+
+### Stage 1: Draft & Negotiate
+- **Backend Status:** `DRAFT`, `NEGOTIATION`
+- **Proposer's View/Action:**
+    - Initially creates the proposal, which starts in the `DRAFT` state.
+    - Can click "Open Negotiation / Chat" to discuss terms with the Recipient. The status changes to `NEGOTIATION`.
+- **Recipient's View/Action:**
+    - Can view the proposal and engage in the negotiation chat initiated by the Proposer.
+    - Waits for the Proposer to finalize and submit the proposal for review.
+
+---
+
+### Stage 2: Admin Review
+- **Backend Status:** `PENDING`
+- **Proposer's View/Action:**
+    - The proposal has been submitted. They see a "Admin review is pending..." message and must wait.
+- **Recipient's View/Action:**
+    - Also sees that the proposal is pending admin review. No actions are available.
+- **Admin's Action:**
+    - Reviews the proposal and can either "Approve" it (moving it to `ACTIVE`) or "Deny" it (moving it to `DENIED`).
+
+---
+
+### Stage 3: Recipient Action
+- **Backend Status:** `ACTIVE`
+- **Proposer's View/Action:**
+    - Sees a message "Waiting for [Recipient's Name] to respond." and must wait.
+- **Recipient's View/Action:**
+    - The proposal is now active. They are presented with three options:
+        1.  **Accept:** Moves the status to `ACCEPTED`.
+        2.  **Reject:** Moves the status to `REJECTED`.
+        3.  **Negotiate:** Moves the status back to `NEGOTIATION` to continue discussion.
+
+---
+
+### Stage 4: Accepted & Auto-Funding
+- **Backend Status:** `ACCEPTED`
+- **Proposer's View/Action:**
+    - Sees a message indicating the proposal was accepted and that the escrow is being funded automatically. The UI waits for the backend to confirm the funding.
+- **Recipient's View/Action:**
+    - Sees the same message as the Proposer.
+
+---
+
+### Stage 5: Work in Progress
+- **Backend Status:** `FUNDED`
+- **Proposer's View/Action:**
+    - The escrow is now confirmed as funded. They see a message "Awaiting work submission from [Recipient's Name]."
+- **Recipient's View/Action:**
+    - Sees a primary call-to-action button: **"Submit Work File"**. This is the trigger to open the `SubmitWorkModal`.
+
+---
+
+### Stage 6: Work Review
+- **Backend Status:** `FULFILLED`
+- **Note:** This status is triggered as soon as the Recipient submits the first file. The UI transitions to show the `WorkReviewArea`.
+- **Proposer's View/Action:**
+    - Sees a list of submitted files with download links.
+    - A primary button, **"Review & Approve Work"**, is available to open the `WorkReviewModal` and ultimately release the funds.
+- **Recipient's View/Action:**
+    - Also sees the list of submitted files.
+    - A secondary button, **"Submit Another File"**, is available for submitting revised or additional work, re-using the `SubmitWorkModal`.
+
+---
+
+### Stage 7: Complete
+- **Backend Status:** `EXECUTED`
+- **Proposer's View/Action:**
+    - The Proposer has approved the work and released the funds. They see a confirmation message: "This contract is complete!"
+- **Recipient's View/Action:**
+    - Sees the same "This contract is complete!" message, confirming the funds have been released from escrow.
+
+---
+
+### Terminal States (Workflow End)
+- **Backend Status:** `REJECTED`, `DENIED`
+- **`REJECTED`:** The Recipient chose to reject the proposal during the `ACTIVE` stage.
+- **`DENIED`:** The Admin chose to deny the proposal during the `PENDING` stage.
+- In both cases, the workflow is terminated, and a clear message indicating the reason is displayed.

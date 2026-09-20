@@ -12,7 +12,7 @@ interface SubmitWorkModalProps {
   isOpen: boolean;
   onClose: () => void;
   proposal: CollabProposal;
-  onSubmit: (proposalId: string, submittedWorkLink: string, workDescription: string) => void;
+  onSubmit: (proposalId: string, submittedWorkLink: string, workDescription: string) => Promise<void>; // Ensure onSubmit returns a promise
   onBlockUser: () => void;
 }
 
@@ -22,6 +22,7 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
   const [file, setFile] = useState<File | null>(null);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false); // SURGICAL ADDITION: New state for the final submission process
   const [error, setError] = useState<string | null>(null);
 
   // Reset state when the modal opens
@@ -31,6 +32,7 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
       setFile(null);
       setUploadProgress(0);
       setIsUploading(false);
+      setIsSubmitting(false);
       setError(null);
     }
   }, [isOpen]);
@@ -48,6 +50,7 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
       return;
     }
 
+    // SURGICAL REFACTOR: Separate upload and submission states for clarity and robust error handling.
     setIsUploading(true);
     setError(null);
     setUploadProgress(0);
@@ -64,16 +67,29 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
       const { submittedWorkLink } = await uploadWorkFile(file, (progress) => {
         setUploadProgress(progress);
       });
-      
-      // The onSubmit function now handles everything, including closing the modal via parent state update
-      onSubmit(proposal.id, submittedWorkLink, workDescription);
 
-    } catch (uploadError) {
-      console.error(uploadError);
-      setError(uploadError instanceof Error ? uploadError.message : 'An unknown error occurred during upload.');
-      setIsUploading(false); // Ensure loading state is turned off on error
+      // Upload complete, now begin final submission.
+      setIsUploading(false);
+      setIsSubmitting(true);
+
+      // This is the critical change. The `onSubmit` function (which is the `handleProposalAction` in the parent)
+      // can now throw an error (e.g., "Can only fulfill a FUNDED proposal").
+      // This `catch` block will grab that error, stop the infinite buffering, and display the error message to the user,
+      // providing immediate and clear feedback.
+      await onSubmit(proposal.id, submittedWorkLink, workDescription);
+
+    } catch (finalError) {
+      console.error(finalError);
+      const errorMessage = finalError instanceof Error ? finalError.message : 'An unknown error occurred.';
+      setError(`Submission Failed: ${errorMessage}`);
+    } finally {
+      // This ensures that all loading indicators are turned off, even if the submission succeeds or fails.
+      setIsUploading(false);
+      setIsSubmitting(false);
     }
   };
+
+  const totalLoading = isUploading || isSubmitting;
 
   return (
     <AnimatePresence>
@@ -83,7 +99,7 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center p-4"
-          onClick={onClose} // Use onClose directly
+          onClick={onClose}
         >
           <motion.div
             initial={{ scale: 0.9, y: -30 }}
@@ -156,7 +172,7 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
                                   className="relative cursor-pointer rounded-md font-semibold text-blue-500 hover:text-blue-400 focus-within:outline-none focus-within:ring-2 focus-within:ring-blue-600 focus-within:ring-offset-2 focus-within:ring-offset-kala-900"
                               >
                                   <span>Upload a file</span>
-                                  <input id="file-upload" name="file-upload" type="file" className="sr-only" onChange={handleFileChange} disabled={isUploading} />
+                                  <input id="file-upload" name="file-upload" type="file" className="sr-only" onChange={handleFileChange} disabled={totalLoading} />
                               </label>
                               <p className="pl-1">or drag and drop</p>
                           </div>
@@ -165,7 +181,7 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
                   </div>
               </div>
 
-              {file && !isUploading && (
+              {file && !totalLoading && (
                 <div className="text-sm text-kala-200">
                   <strong>Selected file:</strong> {file.name}
                 </div>
@@ -174,13 +190,20 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
               {isUploading && (
                 <div className="w-full">
                   <div className="flex justify-between mb-1">
-                      <span className="text-base font-medium text-blue-400">Uploading...</span>
+                      <span className="text-base font-medium text-blue-400">Uploading File...</span>
                       <span className="text-sm font-medium text-blue-400">{uploadProgress}%</span>
                   </div>
                   <div className="w-full bg-kala-700 rounded-full h-2.5">
                     <div className="bg-blue-600 h-2.5 rounded-full" style={{ width: `${uploadProgress}%` }}></div>
                   </div>
                 </div>
+              )}
+
+              {isSubmitting && (
+                  <div className="flex items-center gap-2 text-green-400">
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      <span className="text-sm">File uploaded! Finalizing submission...</span>
+                  </div>
               )}
 
               {error && (
@@ -192,9 +215,9 @@ export const SubmitWorkModal: React.FC<SubmitWorkModalProps> = ({ isOpen, onClos
             </main>
             
             <footer className="flex justify-end space-x-2 p-4 border-t border-kala-700 bg-kala-900/50 rounded-b-2xl">
-              <Button variant="secondary" onClick={onClose} disabled={isUploading}>Cancel</Button>
-              <Button onClick={handleSubmit} disabled={isUploading || !file || !workDescription.trim()}>
-                {isUploading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...</> : 'Submit New File'}
+              <Button variant="secondary" onClick={onClose} disabled={totalLoading}>Cancel</Button>
+              <Button onClick={handleSubmit} disabled={totalLoading || !file || !workDescription.trim()}>
+                {totalLoading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting...</> : 'Submit New File'}
               </Button>
             </footer>
 

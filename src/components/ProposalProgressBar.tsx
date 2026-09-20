@@ -48,27 +48,30 @@ const getEffectiveStage = (proposal: CollabProposal): ProposalStatus => {
     const status = proposal.status as ProposalStatus;
     const escrowStatus = proposal.escrow?.status;
 
-    // Highest priority: If work is submitted, it is FULFILLED.
-    if ((proposal.submittedWork || []).length > 0) {
+    if (TERMINAL_STAGES.includes(status)) {
+        return status;
+    }
+    
+    if (status === ProposalStatus.EXECUTED) {
+        return ProposalStatus.EXECUTED;
+    }
+
+    if (status === ProposalStatus.FULFILLED || (proposal.submittedWork && proposal.submittedWork.length > 0)) {
         return ProposalStatus.FULFILLED;
     }
 
-    // Next priority: If the main status from the DB is FUNDED, it is FUNDED.
     if (status === ProposalStatus.FUNDED) {
         return ProposalStatus.FUNDED;
     }
 
-    // Race condition fix: If status is ACCEPTED and escrow is funded, treat as FUNDED.
     if (status === ProposalStatus.ACCEPTED && escrowStatus === EscrowStatus.FUNDED) {
         return ProposalStatus.FUNDED;
     }
 
-    // If in negotiation, treat as DRAFT for UI purposes.
     if (status === ProposalStatus.NEGOTIATION) {
         return ProposalStatus.DRAFT;
     }
 
-    // Default to the proposal's primary status.
     return status;
 };
 
@@ -102,6 +105,7 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
         if (isProposer) {
           return (
             <div className="flex gap-2">
+              <ActionButton onClick={() => onAction(proposal.id, 'submit')}><Send className="w-4 h-4 mr-1"/>Submit for Review</ActionButton>
               <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><MessageSquare className="w-4 h-4 mr-1"/>{isNegotiating ? 'Continue Negotiating' : 'Open Chat'}</ActionButton>
             </div>
           );
@@ -114,7 +118,7 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
               </div>
             );
         }
-        return <p className="text-sm text-kala-400">Waiting for proposal updates.</p>;
+        return <p className="text-sm text-kala-400">This is a draft. Only the proposer can submit it for review.</p>;
 
       case ProposalStatus.PENDING:
         if (isAdmin) {
@@ -131,8 +135,8 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
         if (isRecipient) {
             return (
                 <div className="flex gap-2 animate-pulse">
-                    <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'ACCEPTED' })} className="bg-green-600 hover:bg-green-500"><Check className="w-4 h-4 mr-1"/>Accept</ActionButton>
-                    <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><Edit className="w-4 h-4 mr-1"/>Negotiate</ActionButton>
+                    <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'ACCEPTED' })} className="bg-green-600 hover:bg-green-500"><Check className="w-4 h-4 mr-1"/>Accept & Start</ActionButton>
+                    <ActionButton onClick={() => onNegotiate(proposal)} variant="secondary"><Edit className="w-4 h-4 mr-1"/>Request Changes</ActionButton>
                     <ActionButton onClick={() => onAction(proposal.id, 'respond', { response: 'REJECTED' })} variant="destructive"><XCircle className="w-4 h-4 mr-1"/>Reject</ActionButton>
                 </div>
             );
@@ -143,14 +147,13 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
         return <p className="text-sm text-kala-400 italic">Proposal accepted. Escrow funding is processed automatically. The status will update shortly.</p>;
 
       case ProposalStatus.FUNDED:
-          // Show submit button only if no work has been submitted yet
-          if (isRecipient && (!proposal.submittedWork || proposal.submittedWork.length === 0)) {
+          if (isRecipient) {
             return <ActionButton onClick={() => onSubmitWork(proposal)}><Send className="w-4 h-4 mr-1"/>Submit Work File</ActionButton>
           }
           return <p className="text-sm text-kala-400 italic">Awaiting work submission from {proposal.artistName}.</p>;
       
       case ProposalStatus.FULFILLED:
-        return null; // Actions are now in WorkReviewArea
+        return null; // All actions are now inside the WorkReviewArea component.
 
       case ProposalStatus.EXECUTED:
           return <p className="text-sm text-green-400 font-bold flex items-center gap-2"><Sparkles className="w-5 h-5"/>This contract is complete!</p>;
@@ -213,7 +216,7 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
     );
   }
   
-  const currentStageDetails = STAGES[currentStageIndex];
+  const currentStageDetails = STAGES.find(s => s.id === effectiveStatus);
 
   return (
     <div className={cn("bg-kala-800/60 backdrop-blur-sm border rounded-xl p-5 transition-all", isExpanded ? "border-kala-600" : "border-kala-700 hover:border-kala-600")}>
@@ -241,20 +244,21 @@ const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onA
             <div className="mt-6 animate-in fade-in duration-300">
                 <div className="flex items-start">
                     {STAGES.flatMap((stage, index) => {
-                        const isCompleted = currentStageIndex > index;
+                        // DEFINITIVE UI FIX: A stage is complete if the proposal is EXECUTED, or if the current stage is past it.
+                        const isCompleted = effectiveStatus === ProposalStatus.EXECUTED || currentStageIndex > index;
                         const isCurrent = currentStageIndex === index;
                         const stageNode = (
                             <div key={stage.id} className="flex flex-col items-center gap-2 text-center w-28">
                                 <div className={cn("w-11 h-11 rounded-full flex items-center justify-center border-2 transition-all", {
                                     "bg-green-500/20 border-green-500 text-green-400": isCompleted,
-                                    "bg-blue-500/20 border-blue-500 text-blue-400 shadow-lg shadow-blue-900/40 animate-pulse": isCurrent,
+                                    "bg-blue-500/20 border-blue-500 text-blue-400 shadow-lg shadow-blue-900/40 animate-pulse": isCurrent && effectiveStatus !== ProposalStatus.EXECUTED,
                                     "bg-kala-800 border-kala-700 text-kala-500": !isCompleted && !isCurrent,
                                 })}>
-                                    <stage.icon className="w-5 h-5"/>
+                                    {isCompleted ? <Check className="w-6 h-6" /> : <stage.icon className="w-5 h-5"/>}
                                 </div>
                                 <p className={cn("text-xs font-semibold leading-tight", {
                                      "text-green-400": isCompleted,
-                                     "text-blue-400": isCurrent,
+                                     "text-blue-400": isCurrent && effectiveStatus !== ProposalStatus.EXECUTED,
                                      "text-kala-500": !isCompleted && !isCurrent
                                 })}>{stage.name}</p>
                             </div>

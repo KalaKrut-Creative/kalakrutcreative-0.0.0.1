@@ -49,6 +49,7 @@ model User {
   website                    String?
   walletAddress              String?                 @unique
   password                   String?
+  paypalEmail                String?                 @unique
   status                     UserStatus              @default(PENDING_PASSWORD_SETUP)
   accounts                   Account[]
   AirdropRecipient           AirdropRecipient[]
@@ -88,6 +89,7 @@ model User {
   escrowsAsParty             EscrowContract[]        @relation("EscrowContractToUser")
   signedContracts            Contract[]              @relation("SignedContracts")
   sentMessages               Message[]               @relation("SentMessages")
+  submittedWorkAsArtist      SubmittedWork[]         @relation("SubmittedWorkByArtist")
 }
 
 model VerificationToken {
@@ -304,12 +306,14 @@ model CollabProposal {
 }
 
 model SubmittedWork {
-  id                String   @id @default(cuid())
+  id                String         @id @default(cuid())
   workDescription   String?
   submittedWorkLink String
-  submittedAt       DateTime @default(now())
+  submittedAt       DateTime       @default(now())
   proposalId        String
   proposal          CollabProposal @relation("SubmittedWorkForProposal", fields: [proposalId], references: [id])
+  artistId          String
+  artist            User           @relation("SubmittedWorkByArtist", fields: [artistId], references: [id])
 
   @@index([proposalId])
 }
@@ -422,6 +426,7 @@ model EscrowContract {
   collabProposal CollabProposal?
   contract       Contract?       @relation(fields: [contractId], references: [id])
   parties        User[]          @relation("EscrowContractToUser")
+  proposalId     String?         @unique 
 }
 
 model FiatTransaction {
@@ -720,6 +725,8 @@ enum ProposalStatus {
   FULFILLED
   NEGOTIATION
   DRAFT
+  FUNDED
+  DENIED
 }
 
 enum EscrowStatus {
@@ -733,6 +740,8 @@ enum EscrowStatus {
 enum TransactionType {
   INCOME
   EXPENSE
+  PAYOUT
+  PLATFORM_FEE
 }
 
 enum LogLevel {

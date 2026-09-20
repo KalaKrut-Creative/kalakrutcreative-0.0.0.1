@@ -781,6 +781,8 @@ export interface Milestone {
 }
 
 export interface CollabProposal {
+  description: string;
+  chatHistory: any[];
   id: string;
   eventName: string;
   artistId: string;
