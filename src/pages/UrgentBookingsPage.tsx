@@ -22,9 +22,8 @@ const UrgentBookingsPage: React.FC<UrgentBookingsPageProps> = ({ onNavigate }) =
           </div>
           <div id="urgent-booking-tables" className="grid grid-cols-1 gap-8 mt-8">
             {currentUser ? (
-              <UrgentBookingsRealDataTable currentUserRole={currentUser.role} currentUserId={currentUser.id} />
+              <UrgentBookingsRealDataTable currentUser={currentUser} />
             ) : (
-              // Handle the case where currentUser is not yet available
               <p>Loading user information...</p>
             )}
           </div>

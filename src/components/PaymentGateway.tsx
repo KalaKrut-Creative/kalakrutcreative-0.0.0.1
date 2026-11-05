@@ -15,6 +15,7 @@ interface PaymentGatewayProps {
   token?: string;
   marketplaceItemId?: string;
   quantity?: number;
+  proposalId?: string;
 }
 
 const MOCK_RATES: Record<string, number> = {
@@ -34,6 +35,7 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   token,
   marketplaceItemId,
   quantity,
+  proposalId,
 }) => {
   const [method, setMethod] = useState<'crypto' | 'fiat'>('fiat');
   const [isProcessing, setIsProcessing] = useState(false);
@@ -158,17 +160,27 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
                     <option value="INR">INR - Indian Rupee</option>
                 </select>
                 {totalAmount > 0 ? (
-                  <PayPalFiatCheckout
-                      amount={totalAmount}
-                      currency={fiatCurrency}
-                      description={itemDescription}
-                      userId={userId}
-                      token={token}
-                      marketplaceItemId={marketplaceItemId}
-                      quantity={quantity}
-                      onSuccess={() => { setCheckoutError(null); onSuccess('fiat'); }}
-                      onError={handleFiatError}
-                  />
+                  // SURGICAL FIX: Conditionally render PayPal checkout only when the auth token is available.
+                  // This prevents the race condition that causes the "Invalid Token" error.
+                  token ? (
+                    <PayPalFiatCheckout
+                        amount={totalAmount}
+                        currency={fiatCurrency}
+                        description={itemDescription}
+                        userId={userId}
+                        token={token}
+                        marketplaceItemId={marketplaceItemId}
+                        quantity={quantity}
+                        onSuccess={(data) => { setCheckoutError(null); onSuccess(data.method); }}
+                        onError={handleFiatError}
+                        proposalId={proposalId}
+                    />
+                  ) : (
+                    <div className="flex items-center justify-center p-4 bg-kala-900/40 rounded-lg">
+                      <Loader2 className="w-5 h-5 animate-spin mr-2" />
+                      <span>Initializing Secure Checkout...</span>
+                    </div>
+                  )
                 ) : (
                   <div className="text-center text-kala-400 p-4 bg-kala-900/40 rounded-lg">
                     <p>Please specify an amount to pay.</p>

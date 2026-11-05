@@ -22,7 +22,8 @@ const projectId = 'af6a6ff3baf7e99199d839ea4bce5c45';
 const metadata = {
   name: 'KalaKrut',
   description: 'A decentralized platform for artists and creators.',
-  url: typeof window !== 'undefined' ? window.location.origin : 'https://kalakrutcreativekg1-3047-4bbf8.web.app/',
+  // THE DEFINITIVE FIX: Use the hardcoded, persistent URL as required.
+  url: 'https://kalakrutcreativekg1-3047-4bbf8.web.app/',
   icons: ['https://kalakrutcreativekg1-3047-4bbf8.web.app/logo.png']
 };
 

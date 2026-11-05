@@ -46,10 +46,9 @@ interface AuthContextType {
     method: 'web2' | 'web3',
     credentials?: { email: string; password: string }
   ) => Promise<void>;
-  logout: () => void;
+  logout: (shouldReload?: boolean) => void;
   signup: (profile: ArtistProfile) => Promise<void>;
   setCurrentUser: (user: RosterMember | null) => void;
-  connectWallet: (walletAddress: string) => Promise<RosterMember | null>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -66,6 +65,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isNewWeb3User, setIsNewWeb3User] = useState(false);
   const { notify } = useToast();
   const { findUserByEmail, addUser } = useData();
+  // Internal state to manage the initial session restoration
+  const [isRestoring, setIsRestoring] = useState(true);
 
   const handleSetToken = useCallback((newToken: string | null) => {
     setToken(newToken);
@@ -76,33 +77,71 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  // This hook runs ONCE on app load to restore the user session.
+  const logout = useCallback(async (shouldReload = true) => {
+    loggingService.log('Initiating user logout', LogLevel.INFO, LogCategory.AUTH, { shouldReload });
+
+    setCurrentUser(null);
+    handleSetToken(null);
+    
+    safeStorage.clear();
+    window.sessionStorage.clear();
+    
+    if ('serviceWorker' in navigator) {
+        try {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            for (const registration of registrations) {
+                await registration.unregister();
+            }
+        } catch (error) {
+            loggingService.log('Service Worker unregistration failed.', LogLevel.ERROR, LogCategory.AUTH, { error });
+        }
+    }
+
+    if (shouldReload) {
+        notify('You have been securely logged out.', 'success');
+        window.location.href = '/';
+    }
+  }, [notify, handleSetToken]);
+
+  // This hook runs ONCE on app load to start the session restoration process.
   useEffect(() => {
-    setLoading(true);
+    setIsRestoring(true);
     try {
       const storedToken = safeStorage.getItem('kk_token');
       const storedUser = safeStorage.getItem('kk_currentUser');
 
       if (storedUser && storedToken) {
         const user: RosterMember = JSON.parse(storedUser);
+        // Schedule the state updates
         setCurrentUser(user);
-        // Use handleSetToken to ensure state and localStorage are in sync.
-        // This is the single source of truth for setting the token.
         handleSetToken(storedToken);
         loggingService.log('Restored user session from storage', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
       } else {
-          // If there's any issue, ensure a clean slate.
-          logout(false); // Call logout without reload, just to clean up.
+        // If no session, explicitly set to null and finish restoring
+        setCurrentUser(null);
+        handleSetToken(null);
       }
     } catch (error) {
       loggingService.log('Could not restore session, clearing storage.', LogLevel.WARN, LogCategory.AUTH, { error });
-      logout(false); // Call logout without reload on error as well.
+      setCurrentUser(null);
+      handleSetToken(null);
     } finally {
-      setLoading(false);
+      // This signals that the initial attempt to load from storage is done.
+      setIsRestoring(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [handleSetToken]);
 
+  // DEFINITIVE FIX: This new useEffect hook ensures `loading` is only set to `false`
+  // AFTER the user state has been successfully updated from the initial restoration.
+  useEffect(() => {
+    if (!isRestoring) {
+      setLoading(false);
+    }
+  }, [isRestoring, currentUser, token]);
+
+  /* 
+  // Deprecated: This logic is incorrect and has been replaced by the SIWE flow in the useWalletLogin hook.
   const connectWallet = useCallback(async (walletAddress: string): Promise<RosterMember | null> => {
     if (!walletAddress) return null;
 
@@ -147,6 +186,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
     return null;
   }, [notify, handleSetToken]);
+  */
 
   const login = useCallback(
     async (role: UserRole, method: 'web2' | 'web3', credentials?: { email: string; password: string }) => {
@@ -179,6 +219,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
         if (user.role?.toUpperCase() !== role.toUpperCase()) {
             notify(`Role Mismatch: Your account is a ${user.role}, not a ${role}.`, 'error');
+            logout(false);
             return;
         }
 
@@ -201,7 +242,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setLoading(false);
       }
     },
-    [notify, handleSetToken]
+    [notify, handleSetToken, logout]
   );
 
   const signup = useCallback(
@@ -224,41 +265,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     [findUserByEmail, addUser, notify, handleSetToken]
   );
 
-  const logout = useCallback(async (shouldReload = true) => {
-    const userId = currentUser?.id;
-    loggingService.log('Initiating user logout', LogLevel.INFO, LogCategory.AUTH, { userId, shouldReload });
-
-    // 1. Clear React State immediately
-    setCurrentUser(null);
-    handleSetToken(null);
-    
-    // 2. Clear all localStorage and sessionStorage
-    safeStorage.clear();
-    window.sessionStorage.clear(); // Also clear session storage for good measure
-    
-    // 3. Unregister all service workers to destroy any caching.
-    // This is the definitive fix for the logout bug.
-    if ('serviceWorker' in navigator) {
-        try {
-            const registrations = await navigator.serviceWorker.getRegistrations();
-            for (const registration of registrations) {
-                await registration.unregister();
-                loggingService.log('Service Worker unregistered successfully', LogLevel.INFO, LogCategory.AUTH);
-            }
-        } catch (error) {
-            loggingService.log('Service Worker unregistration failed.', LogLevel.ERROR, LogCategory.AUTH, { error });
-            console.error("Service Worker unregistration failed: ", error);
-        }
-    }
-
-    // 4. If this logout call should trigger a UI refresh...
-    if (shouldReload) {
-        notify('You have been securely logged out.', 'success');
-        // 5. Force a hard reload from the server, bypassing any remaining cache.
-        window.location.href = '/';
-    }
-  }, [notify, currentUser, handleSetToken]);
-
   const value = { 
     currentUser, 
     token,
@@ -269,7 +275,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     logout, 
     signup, 
     setCurrentUser, 
-    connectWallet, 
     isNewWeb3User, 
     setIsNewWeb3User 
   };

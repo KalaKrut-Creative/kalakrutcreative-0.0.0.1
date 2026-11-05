@@ -4,6 +4,14 @@ import { web3Modal } from '../wallet/web3modal';
 import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers, BigNumberish } from 'ethers';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 
+// SURGICAL FIX: Hardcode metadata with the required absolute production domain.
+const metadata = {
+    name: 'KalaKrut',
+    description: 'A creative platform for artists, collectors, and fans.',
+    url: 'https://kalakrutcreativekg1-3047-4bbf8.web.app',
+    icons: ['https://kalakrutcreativekg1-3047-4bbf8.web.app/favicon.ico'],
+};
+
 // --- Types and Interfaces ---
 export interface Balances {
   eth: number;
@@ -76,6 +84,7 @@ interface WalletContextType {
   provider?: BrowserProvider;
   signer?: JsonRpcSigner;
   open: () => Promise<void>;
+  close: () => Promise<void>;
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   getChainId: () => number | undefined;
@@ -106,7 +115,7 @@ function timeout<T>(ms: number, promise: Promise<T>): Promise<T> {
 
 export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <AppKitProvider {...web3Modal}>
+    <AppKitProvider {...web3Modal} metadata={metadata}>
       <WalletLogic>{children}</WalletLogic>
     </AppKitProvider>
   );
@@ -124,7 +133,7 @@ const initialBalances: Balances = {
 const platformWallet = { kala: 0, matic: 0 };
 
 const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { state, disconnect, open } = useAppKit();
+    const { state, disconnect, open, close } = useAppKit();
     const { address, networkId, isConnected } = state || {};
     const walletProvider = state?.provider;
     const [isConnecting, setIsConnecting] = useState(false);
@@ -150,6 +159,18 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
             try { await disconnect(); } catch (err) { console.error('Modal disconnect error:', err); }
         }
     }, [disconnect]);
+
+    const closeModal = useCallback(async () => {
+        if (close) {
+            try { await close(); } catch (err) { console.error('Modal close error:', err); }
+        }
+    }, [close]);
+
+    useEffect(() => {
+        if (isConnected) {
+            closeModal();
+        }
+    }, [isConnected, closeModal]);
 
     useEffect(() => {
       if (isConnected && walletProvider) {
@@ -207,11 +228,19 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
 
     }, [provider, address, networkId]);
 
+    // THE ACTUAL, FINAL, SURGICAL FIX
     const signMessage = useCallback(async (message: string): Promise<string | undefined> => {
-        if (!provider) return undefined;
-        const signer = await provider.getSigner();
-        return await signer.signMessage(message);
-    }, [provider]);
+        if (!signer) {
+            console.error("signMessage called but signer is not available.");
+            return undefined;
+        }
+        try {
+            return await signer.signMessage(message);
+        } catch (error) {
+            console.error("Error signing message:", error);
+            return undefined;
+        }
+    }, [signer]);
 
     const swap = useCallback(async (from: keyof Balances, to: keyof Balances, amount: number) => {
         const RATES: Record<string, number> = {
@@ -293,6 +322,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         provider,
         signer,
         open: openModal,
+        close: closeModal,
         connect: openModal,
         disconnect: disconnectWallet,
         getChainId: () => networkId,

@@ -2,11 +2,13 @@ const jwt = require('jsonwebtoken');
 const { getPrisma } = require('./db.js');
 
 /**
- * This middleware is for routes that absolutely require a logged-in user.
- * It will return a 401 Unauthorized error if no valid token is found.
- * It should be applied to specific routes that need protection.
+ * Middleware: Ensures a user is authenticated.
+ * Allows pre-flight OPTIONS requests to pass through for CORS compatibility.
  */
 const requireAuth = (req, res, next) => {
+    if (req.method === 'OPTIONS') {
+        return next();
+    }
     if (!req.user) {
         return res.status(401).json({ error: 'Authentication required. Please log in to access this resource.' });
     }
@@ -14,32 +16,72 @@ const requireAuth = (req, res, next) => {
 };
 
 /**
- * This is a middleware factory. It returns a middleware function that checks for specific roles.
- * It should be used on routes that require a specific user role (e.g., 'ADMIN').
- * It can accept a single role string or an array of role strings.
- * This middleware must run *after* requireAuth has confirmed a user is logged in.
- * @param {string|string[]} roles - The role or roles required to access the route.
+ * Middleware Factory: Ensures the authenticated user has a specific role.
  */
 const requireRole = (roles) => {
     const requiredRoles = Array.isArray(roles) ? roles : [roles];
-
     return (req, res, next) => {
-        // This is a safeguard, but requireAuth should have already handled the check for req.user.
+        if (req.method === 'OPTIONS') {
+            return next();
+        }
         if (!req.user) {
             return res.status(401).json({ error: 'Authentication required.' });
         }
-
         if (!requiredRoles.includes(req.user.role)) {
-            console.warn(`[AUTH] Forbidden: User ${req.user.id} with role '${req.user.role}' tried to access a route requiring one of [${requiredRoles.join(', ')}].`);
             return res.status(403).json({ error: 'Forbidden: You do not have the necessary permissions for this action.' });
         }
-        
         next();
     };
 };
 
-// DEPRECATED: The old isAuthenticated middleware was a security risk and is replaced by requireAuth.
+/**
+ * Middleware: Checks if the authenticated user has an 'ACTIVE' roster subscription.
+ */
+const requireRosterSubscription = async (req, res, next) => {
+    if (req.method === 'OPTIONS') {
+        return next();
+    }
+    
+    if (!req.user) {
+        return res.status(401).json({ error: 'Authentication required to check subscription status.' });
+    }
+
+    try {
+        // DEFINITIVE FIX: Initialize Prisma Client inside the middleware.
+        // This prevents the 'Cannot read properties of undefined (reading findFirst)' error
+        // by ensuring prisma is defined at request time, not module load time.
+        const prisma = getPrisma();
+
+        // Admins and system-level accounts bypass the subscription check.
+        if (['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role)) {
+            return next();
+        }
+
+        const subscription = await prisma.rosterSubscription.findFirst({
+            where: {
+                userId: req.user.id,
+                status: 'ACTIVE',
+            },
+        });
+
+        if (!subscription) {
+            return res.status(403).json({ error: 'Forbidden: An active roster subscription is required for this action.' });
+        }
+        
+        req.subscription = subscription;
+        next();
+    } catch (error) {
+        console.error('[MIDDLEWARE_ERROR] Failed to verify roster subscription:', error);
+        return res.status(500).json({ error: 'An internal error occurred while verifying your subscription status.' });
+    }
+};
+
+
+// DEPRECATED: This is a legacy middleware. Use requireAuth instead.
 const isAuthenticated = (req, res, next) => {
+    if (req.method === 'OPTIONS') {
+        return next();
+    }
     if (!req.user) {
         return res.status(401).json({ error: 'Authentication required. This route is protected.' });
     }
@@ -49,5 +91,6 @@ const isAuthenticated = (req, res, next) => {
 module.exports = {
     requireAuth,
     requireRole,
-    isAuthenticated, // Kept for backward compatibility during refactoring, but should be replaced.
+    isAuthenticated, 
+    requireRosterSubscription,
 };

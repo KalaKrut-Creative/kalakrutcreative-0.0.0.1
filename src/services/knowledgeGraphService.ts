@@ -9,7 +9,7 @@ import { LogLevel, LogCategory } from '@/types/logs';
 interface Node {
   id: string;
   label: string;
-  type: | 'Artist' | 'Venue' | 'Sponsor' | 'DAO Governor' | 'Service' | 'Treasury' | 'Lead';
+  type: | 'Artist' | 'Venue' | 'Sponsor' | 'DAO Governor' | 'Service' | 'Treasury' | 'Lead' | 'User';
 }
 interface Edge {
   source: string;
@@ -44,11 +44,70 @@ class KnowledgeGraph {
   private connections: Map<string, string[]>;
   public nodes: Node[];
   public edges: Edge[];
+  private rosterMembers: RosterMember[];
 
   constructor() {
     this.connections = new Map();
     this.nodes = [];
     this.edges = [];
+    this.rosterMembers = [];
+    this.initializeWithRealData();
+  }
+
+  private async initializeWithRealData(): Promise<void> {
+    loggingService.log('Initializing knowledge graph with real data...', LogLevel.INFO, LogCategory.GRAPH);
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/users`);
+      if (!response.ok) {
+        throw new Error(`Failed to fetch real users: ${response.statusText}`);
+      }
+      const realUsers: RosterMember[] = await response.json();
+      
+      const realUserNodes: Node[] = realUsers.map(user => ({
+        id: user.id,
+        label: user.name,
+        type: 'User',
+      }));
+
+      // Combine initial mock nodes with real user nodes
+      const combinedNodes = [...INITIAL_NODES, ...realUserNodes];
+      // Remove duplicates
+      this.nodes = Array.from(new Set(combinedNodes.map(n => n.id))).map(id => {
+          return combinedNodes.find(n => n.id === id) as Node;
+      });
+
+      // Combine mock roster with real users
+      const combinedRoster = [...MOCK_ROSTER, ...realUsers];
+      const uniqueRoster = Array.from(new Set(combinedRoster.map(u => u.id))).map(id => {
+          return combinedRoster.find(u => u.id === id) as RosterMember;
+      });
+
+      this.rosterMembers = uniqueRoster.map(member => ({
+          ...member,
+          assets: {
+              ips: member.assets?.ips ?? [],
+              nfts: member.assets?.nfts ?? [],
+              events: member.assets?.events ?? [],
+              services: member.assets?.services ?? [],
+              productions: member.assets?.productions ?? [],
+              contents: member.assets?.contents ?? 0,
+              products: member.assets?.products ?? 0,
+              equipment: member.assets?.equipment ?? 0,
+              instruments: member.assets?.instruments ?? 0,
+              tickets: member.assets?.tickets ?? 0,
+          },
+      }));
+
+      this.loadData(this.nodes, INITIAL_EDGES);
+      loggingService.log('Successfully initialized knowledge graph with real data', LogLevel.INFO, LogCategory.GRAPH, { nodeCount: this.nodes.length, memberCount: this.rosterMembers.length });
+
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        loggingService.log('Error initializing knowledge graph with real data, falling back to mocks', LogLevel.ERROR, LogCategory.GRAPH, { error: message });
+        // Fallback to mock data on error
+        this.rosterMembers = MOCK_ROSTER;
+        this.loadData(INITIAL_NODES, INITIAL_EDGES);
+    }
   }
 
   public loadData(nodes: Node[], edges: Edge[]): void {
@@ -72,42 +131,15 @@ class KnowledgeGraph {
     this.nodes.push(newNode);
     loggingService.log('Added new lead to the knowledge graph', LogLevel.INFO, LogCategory.GRAPH, { leadId: lead.id, name: lead.name });
   }
-  /**
-   * Retrieves all members from the roster, ensuring that the asset data for each member is complete.
-   * This function maps over the `MOCK_ROSTER` data and supplements it with default values for any missing asset fields,
-   * preventing runtime errors when the data is accessed in components.
-   *
-   * @returns {RosterMember[]} An array of roster members, with guaranteed complete asset data.
-   */
-  public getRosterMembers(): RosterMember[] {
-    return MOCK_ROSTER.map((member: RosterMember) => {
-      // Create a new asset object with default values
-      const assets: Asset = {
-        ips: member.assets?.ips ?? [],
-        nfts: member.assets?.nfts ?? [],
-        events: member.assets?.events ?? [],
-        services: member.assets?.services ?? [],
-        productions: member.assets?.productions ?? [],
-        contents: member.assets?.contents ?? 0,
-        products: member.assets?.products ?? 0,
-        equipment: member.assets?.equipment ?? 0,
-        instruments: member.assets?.instruments ?? 0,
-        tickets: member.assets?.tickets ?? 0,
-      };
 
-      // Return a new member object with the complete assets
-      return {
-        ...member,
-        assets,
-      };
-    });
+  public getRosterMembers(): RosterMember[] {
+    return this.rosterMembers;
   }
 
   public async findLeads(query: string, userId: string): Promise<Lead[]> {
     loggingService.log('[GRAPH] Starting AI lead generation', LogLevel.INFO, LogCategory.GRAPH, { query, userId });
 
     try {
-      // Use the centralized API_BASE_URL to call the backend
       const response = await fetch(`${API_BASE_URL}/api/ai/generate-leads`, {
         method: 'POST',
         headers: {
@@ -117,14 +149,13 @@ class KnowledgeGraph {
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({})); // Handle non-JSON error responses
+        const errorData = await response.json().catch(() => ({})); 
         const errorMessage = errorData.error || `HTTP error! status: ${response.status}`;
         throw new Error(errorMessage);
       }
 
       const leads: Omit<Lead, 'status'>[] = await response.json();
 
-      // Add the default 'New' status to each lead
       const leadsWithStatus: Lead[] = leads.map(lead => ({ ...lead, status: 'New' }));
       
       loggingService.log('[GRAPH] Successfully generated leads with AI', LogLevel.INFO, LogCategory.GRAPH, { count: leads.length, userId });
@@ -133,12 +164,11 @@ class KnowledgeGraph {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
       loggingService.log('[GRAPH] AI lead generation service failed', LogLevel.ERROR, LogCategory.GRAPH, { error: message, userId });
-      return []; // Return empty array to prevent UI crash
+      return [];
     }
   }
 }
 
 const knowledgeGraph = new KnowledgeGraph();
-knowledgeGraph.loadData(INITIAL_NODES, INITIAL_EDGES);
 
 export { knowledgeGraph };

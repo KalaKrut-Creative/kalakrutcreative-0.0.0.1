@@ -1,3 +1,4 @@
+
 generator client {
   provider      = "prisma-client-js"
   binaryTargets = ["native", "debian-openssl-3.0.x", "rhel-openssl-3.0.x"]
@@ -36,60 +37,63 @@ model Session {
 }
 
 model User {
-  id                         String                  @id @default(cuid())
-  email                      String                  @unique
-  name                       String?
-  emailVerified              DateTime?
-  role                       UserRole                @default(REVELLER)
-  avatar                     String?
-  createdAt                  DateTime                @default(now())
-  location                   String?
-  tags                       String[]                @default([])
-  updatedAt                  DateTime                @default(now()) @updatedAt
-  website                    String?
-  walletAddress              String?                 @unique
-  password                   String?
-  paypalEmail                String?                 @unique
-  status                     UserStatus              @default(PENDING_PASSWORD_SETUP)
-  accounts                   Account[]
-  AirdropRecipient           AirdropRecipient[]
-  artistProfile              ArtistProfile?
-  recipientOfCollabProposals CollabProposal[]        @relation("RecipientOfCollabProposals")
-  collabProposals            CollabProposal[]        @relation("CollabProposals")
-  initiatedContracts         Contract[]              @relation("InitiatedContracts")
-  proposals                  DAOProposal[]
-  daoMemberProfile           DaoMemberProfile?
-  organizedEvents            Event[]                 @relation("OrganizedEvents")
-  ownedTickets               EventTicket[]           @relation("OwnedTickets")
-  redeemedTickets            EventTicket[]           @relation("RedeemedBy")
-  fiatTransactions           FiatTransaction[]
-  forumReplies               ForumReply[]
-  forumThreads               ForumThread[]
-  ownedFractions             FractionalTokenOwner[]
-  gigsAsArtist               Gig[]                   @relation("ArtistGigs")
-  gigsAsVenue                Gig[]                   @relation("VenueGigs")
-  hrProfile                  HumanResources?
-  leads                      Lead[]
-  marketplaceItems           MarketplaceItem[]       @relation("SoldItems")
-  marketplaceOrders          MarketplaceOrder[]      @relation("BoughtOrders")
-  reviewedAppeals            ModerationAppeal[]      @relation("ReviewedAppeals")
-  moderationAppeals          ModerationAppeal[]      @relation("UserAppeals")
-  ownedNFTs                  NFT[]
-  onboardingRequest          OnboardingRequest?
-  organizerProfile           OrganizerProfile?
-  revellerProfile            RevellerProfile?
-  serviceProviderProfile     ServiceProviderProfile?
-  sessions                   Session[]
-  sponsorProfile             SponsorProfile?
-  assignedTickets            SupportTicket[]         @relation("AssignedTickets")
-  supportTickets             SupportTicket[]         @relation("SubmittedTickets")
-  urgentBookings             UrgentBooking[]
-  venueProfile               VenueProfile?
-  votes                      Vote[]
-  escrowsAsParty             EscrowContract[]        @relation("EscrowContractToUser")
-  signedContracts            Contract[]              @relation("SignedContracts")
-  sentMessages               Message[]               @relation("SentMessages")
-  submittedWorkAsArtist      SubmittedWork[]         @relation("SubmittedWorkByArtist")
+  id                          String                   @id @default(cuid())
+  email                       String                   @unique
+  name                        String?
+  emailVerified               DateTime?
+  role                        UserRole                 @default(REVELLER)
+  avatar                      String?
+  createdAt                   DateTime                 @default(now())
+  location                    String?
+  tags                        String[]                 @default([])
+  updatedAt                   DateTime                 @default(now()) @updatedAt
+  website                     String?
+  walletAddress               String?                  @unique
+  password                    String?
+  paypalEmail                 String?                  @unique
+  status                      UserStatus               @default(PENDING_PASSWORD_SETUP)
+  accounts                    Account[]
+  AirdropRecipient            AirdropRecipient[]
+  artistProfile               ArtistProfile?
+  recipientOfCollabProposals  CollabProposal[]         @relation("RecipientOfCollabProposals")
+  collabProposals             CollabProposal[]         @relation("CollabProposals")
+  initiatedContracts          Contract[]               @relation("InitiatedContracts")
+  proposals                   DAOProposal[]
+  daoMemberProfile            DaoMemberProfile?
+  organizedEvents             Event[]                  @relation("OrganizedEvents")
+  ownedTickets                EventTicket[]            @relation("OwnedTickets")
+  redeemedTickets             EventTicket[]            @relation("RedeemedBy")
+  fiatTransactions            FiatTransaction[]
+  forumReplies                ForumReply[]
+  forumThreads                ForumThread[]
+  ownedFractions              FractionalTokenOwner[]
+  gigsAsArtist                Gig[]                    @relation("ArtistGigs")
+  gigsAsVenue                 Gig[]                    @relation("VenueGigs")
+  hrProfile                   HumanResources?
+  leads                       Lead[]
+  marketplaceItems            MarketplaceItem[]        @relation("SoldItems")
+  marketplaceOrders           MarketplaceOrder[]       @relation("BoughtOrders")
+  reviewedAppeals             ModerationAppeal[]       @relation("ReviewedAppeals")
+  moderationAppeals           ModerationAppeal[]       @relation("UserAppeals")
+  ownedNFTs                   NFT[]
+  onboardingRequest           OnboardingRequest?
+  organizerProfile            OrganizerProfile?
+  revellerProfile             RevellerProfile?
+  serviceProviderProfile      ServiceProviderProfile?
+  sessions                    Session[]
+  sponsorProfile              SponsorProfile?
+  assignedTickets             SupportTicket[]          @relation("AssignedTickets")
+  supportTickets              SupportTicket[]          @relation("SubmittedTickets")
+  urgentBookingsAsProposer    UrgentBooking[]          @relation("BookingProposer")
+  urgentBookingsAsRecipient   UrgentBooking[]          @relation("BookingRecipient")
+  venueProfile                VenueProfile?
+  votes                       Vote[]
+  escrowsAsParty              EscrowContract[]         @relation("EscrowContractToUser")
+  signedContracts             Contract[]               @relation("SignedContracts")
+  sentMessages                Message[]                @relation("SentMessages")
+  submittedWorkAsArtist       SubmittedWork[]          @relation("SubmittedWorkByArtist")
+  rosterSubscription          RosterSubscription?
+  UrgentBookingChatMessage    UrgentBookingChatMessage[]
 }
 
 model VerificationToken {
@@ -122,30 +126,30 @@ model ModerationAppeal {
 }
 
 model HumanResources {
-  id            String   @id @default(cuid())
-  name          String
-  role          String
-  status        HRStatus @default(ACTIVE)
-  joinDate      DateTime
-  salary        Float
-  tasksAssigned String[]
-  userId        String?  @unique
-  avatar        String?
-  currency      String   @default("USD")
-  department    String?
-  designation   String?
-  duties        String[]
-  email         String   @unique
-  hoursWorked   Int      @default(0)
-  lastActive    DateTime @default(now())
-  leavesAccrued Int      @default(20)
-  leavesUsed    Int      @default(0)
-  monthlyTasks  String[]
-  normalHours   Int      @default(160)
-  overtimeHours Int      @default(0)
-  overtimePaid  Float    @default(0)
-  taxDeductions Float    @default(0)
-  user          User?    @relation(fields: [userId], references: [id])
+  id             String   @id @default(cuid())
+  name           String
+  role           String
+  status         HRStatus @default(ACTIVE)
+  joinDate       DateTime
+  salary         Float
+  tasksAssigned  String[]
+  userId         String?  @unique
+  avatar         String?
+  currency       String   @default("USD")
+  department     String?
+  designation    String?
+  duties         String[]
+  email          String   @unique
+  hoursWorked    Int      @default(0)
+  lastActive     DateTime @default(now())
+  leavesAccrued  Int      @default(20)
+  leavesUsed     Int      @default(0)
+  monthlyTasks   String[]
+  normalHours    Int      @default(160)
+  overtimeHours  Int      @default(0)
+  overtimePaid   Float    @default(0)
+  taxDeductions  Float    @default(0)
+  user           User?    @relation(fields: [userId], references: [id])
 }
 
 model OnboardingRequest {
@@ -250,6 +254,48 @@ model Gig {
   venue       User       @relation("VenueGigs", fields: [venueId], references: [id])
 }
 
+model UrgentBooking {
+  id                 String                     @id @default(cuid())
+  artistName         String
+  eventName          String
+  eventDate          DateTime
+  venue              String
+  budget             Float
+  proposerId         String
+  recipientId        String
+  eventDescription   String?
+  status             UrgentBookingStatus        @default(DRAFT)
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  proposer           User                       @relation("BookingProposer", fields: [proposerId], references: [id])
+  recipient          User                       @relation("BookingRecipient", fields: [recipientId], references: [id])
+  transactionId      String?                    @unique
+  transaction        FiatTransaction?           @relation(fields: [transactionId], references: [id])
+  chatHistory        UrgentBookingChatMessage[]
+  serviceAgreementId String?                    @unique
+  serviceAgreement   ServiceAgreement?          @relation(fields: [serviceAgreementId], references: [id])
+}
+
+model ServiceAgreement {
+  id        String         @id @default(cuid())
+  content   String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  booking   UrgentBooking?
+}
+
+model UrgentBookingChatMessage {
+  id        String        @id @default(cuid())
+  text      String
+  timestamp DateTime      @default(now())
+  senderId  String
+  bookingId String
+  sender    User          @relation(fields: [senderId], references: [id])
+  booking   UrgentBooking @relation(fields: [bookingId], references: [id])
+
+  @@index([bookingId])
+}
+
 model Contract {
   id          String          @id @default(cuid())
   title       String
@@ -279,30 +325,31 @@ model DAOProposal {
 }
 
 model CollabProposal {
-  id              String          @id @default(cuid())
-  eventName       String
-  artistId        String
-  artistName      String
-  budget          String
-  currency        String
-  sentDate        DateTime        @default(now())
-  lastUpdated     DateTime        @default(now()) @updatedAt
-  paymentType     String
-  milestones      Json?
-  contractContent String
-  description     String?
-  isUrgent        Boolean         @default(false)
-  eventDate       DateTime?
-  venue           String?
-  receiverNote    String?
-  proposerId      String
-  escrowId        String?         @unique
-  status          ProposalStatus  @default(PENDING)
-  artist          User            @relation("RecipientOfCollabProposals", fields: [artistId], references: [id])
-  escrow          EscrowContract? @relation(fields: [escrowId], references: [id])
-  proposer        User            @relation("CollabProposals", fields: [proposerId], references: [id])
-  chatHistory     Message[]
-  submittedWork   SubmittedWork[] @relation("SubmittedWorkForProposal")
+  id               String          @id @default(cuid())
+  eventName        String
+  artistId         String
+  artistName       String
+  budget           String
+  currency         String
+  sentDate         DateTime        @default(now())
+  lastUpdated      DateTime        @default(now()) @updatedAt
+  paymentType      String
+  milestones       Json?
+  contractContent  String?
+  description      String?
+  isUrgent         Boolean         @default(false)
+  eventDate        DateTime?
+  venue            String?
+  receiverNote     String?
+  proposerId       String
+  escrowId         String?         @unique
+  status           ProposalStatus  @default(PENDING)
+  serviceAgreement String?
+  artist           User            @relation("RecipientOfCollabProposals", fields: [artistId], references: [id])
+  escrow           EscrowContract? @relation(fields: [escrowId], references: [id])
+  proposer         User            @relation("CollabProposals", fields: [proposerId], references: [id])
+  chatHistory      Message[]
+  submittedWork    SubmittedWork[] @relation("SubmittedWorkForProposal")
 }
 
 model SubmittedWork {
@@ -319,13 +366,13 @@ model SubmittedWork {
 }
 
 model Message {
-  id         String         @id @default(cuid())
-  text       String
-  timestamp  DateTime       @default(now())
-  senderId   String
-  proposalId String
-  sender     User           @relation("SentMessages", fields: [senderId], references: [id])
-  proposal   CollabProposal @relation(fields: [proposalId], references: [id])
+  id           String          @id @default(cuid())
+  text         String
+  timestamp    DateTime        @default(now())
+  senderId     String
+  proposalId   String?
+  sender       User            @relation("SentMessages", fields: [senderId], references: [id])
+  proposal     CollabProposal? @relation(fields: [proposalId], references: [id])
 
   @@index([proposalId])
 }
@@ -426,23 +473,25 @@ model EscrowContract {
   collabProposal CollabProposal?
   contract       Contract?       @relation(fields: [contractId], references: [id])
   parties        User[]          @relation("EscrowContractToUser")
-  proposalId     String?         @unique 
+  proposalId     String?         @unique
 }
 
 model FiatTransaction {
-  id               String            @id @default(cuid())
-  amount           Decimal
-  currency         String
-  status           String
-  description      String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  notes            String?
-  referenceId      String?
-  type             TransactionType
-  userId           String?
-  user             User?             @relation(fields: [userId], references: [id])
-  marketplaceOrder MarketplaceOrder?
+  id                 String              @id @default(cuid())
+  amount             Decimal
+  currency           String
+  status             String
+  description        String?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  notes              String?
+  referenceId        String?
+  type               TransactionType
+  userId             String?
+  user               User?               @relation(fields: [userId], references: [id])
+  marketplaceOrder   MarketplaceOrder?
+  rosterSubscription RosterSubscription?
+  urgentBooking      UrgentBooking?
 }
 
 model JoinRequest {
@@ -465,19 +514,6 @@ model Log {
   category  LogCategory
   message   String
   details   Json?
-}
-
-model UrgentBooking {
-  id         String   @id @default(cuid())
-  artistName String
-  eventType  String
-  eventDate  DateTime
-  venue      String
-  budget     Float
-  message    String
-  createdAt  DateTime @default(now())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id])
 }
 
 model MarketplaceItem {
@@ -679,6 +715,19 @@ model SupportTicket {
   submittedBy   User                  @relation("SubmittedTickets", fields: [submittedById], references: [id])
 }
 
+model RosterSubscription {
+  id            String                   @id @default(cuid())
+  userId        String                   @unique
+  status        RosterSubscriptionStatus
+  startDate     DateTime
+  expiryDate    DateTime
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  user          User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactionId String?                  @unique
+  transaction   FiatTransaction?         @relation(fields: [transactionId], references: [id])
+}
+
 enum UserRole {
   ARTIST
   VENUE
@@ -727,6 +776,18 @@ enum ProposalStatus {
   DRAFT
   FUNDED
   DENIED
+}
+
+enum UrgentBookingStatus {
+  DRAFT
+  CONFIRMED
+  PENDING_ACCEPTANCE
+  IN_PROGRESS
+  WORK_SUBMITTED
+  COMPLETED
+  REJECTED
+  NEGOTIATION
+  CANCELLED
 }
 
 enum EscrowStatus {
@@ -894,4 +955,10 @@ enum ModerationAppealStatus {
   PENDING
   APPROVED
   REJECTED
+}
+
+enum RosterSubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  CANCELLED
 }

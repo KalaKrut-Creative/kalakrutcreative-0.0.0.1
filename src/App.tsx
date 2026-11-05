@@ -1,5 +1,5 @@
 import { useWallet } from '@/contexts/WalletContext';
-import React, { useState, useEffect, useTransition, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useTransition, useCallback } from 'react';
 import Layout from '@/components/Layout';
 import Home from '@/components/Home';
 import Dashboard from '@/components/Dashboard';
@@ -39,10 +39,11 @@ import {
   MOCK_ROSTER,
   MOCK_USERS_BY_ROLE,
 } from '@/mockData';
-import { Routes, Route, useLocation, useNavigate as useReactRouterNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate as useReactRouterNavigate, NavigateFunction } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
-import { useWalletLogin } from '@/hooks/useWalletLogin'; // Import the hook
+import { useWalletLogin } from '@/hooks/useWalletLogin';
+import { knowledgeGraph } from '@/services/knowledgeGraphService';
 
 // Statically Imported Components
 import Announcements from '@/components/Announcements';
@@ -160,19 +161,140 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
   );
 };
 
+interface UserWidgetProps {
+  currentUser: RosterMember;
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
+  handleSearch: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+  isWalletConnected: boolean;
+  open: () => void;
+  isConnecting: boolean;
+  isWalletLoggingIn: boolean;
+  isWeb2LoggingIn: boolean;
+  walletAddress?: string;
+  setShowTokenExchange: (s: boolean) => void;
+  setSelectedProfile: (p: RosterMember | IArtistProfile) => void;
+  setProfileTab: (t: string) => void;
+  navigate: NavigateFunction;
+  logout: () => void;
+}
+
+const UserWidget: React.FC<UserWidgetProps> = ({
+  currentUser,
+  searchQuery,
+  setSearchQuery,
+  handleSearch,
+  isWalletConnected,
+  open,
+  isConnecting,
+  isWalletLoggingIn,
+  isWeb2LoggingIn,
+  walletAddress,
+  setShowTokenExchange,
+  setSelectedProfile,
+  setProfileTab,
+  navigate,
+  logout,
+}) => {
+    return (
+      <div className="flex flex-col md:flex-row items-end md:items-center justify-between mb-8 gap-4">
+        <div className="text-white">
+          <h1 className="text-2xl font-bold">
+            Welcome back, {currentUser.name}
+          </h1>
+          <p className="text-kala-400 text-sm">
+            Role: {currentUser.role} &bull; {currentUser.location}
+          </p>
+        </div>
+        <div className="flex items-center gap-4">
+          <div className="relative hidden lg:block">
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={handleSearch}
+              placeholder="Search portal..."
+              className="bg-kala-800 border border-kala-700 rounded-full pl-10 pr-4 py-2 text-sm text-white focus:ring-1 focus:ring-kala-secondary outline-none w-48 transition-all focus:w-64"
+            />
+          </div>
+          {!isWalletConnected ? (
+            <button
+              onClick={open}
+              disabled={isConnecting || isWeb2LoggingIn || isWalletLoggingIn}
+              className="text-xs bg-kala-secondary text-kala-900 px-3 py-1.5 rounded font-bold hover:bg-cyan-400 transition-colors flex items-center gap-2"
+            >
+              {(isConnecting || isWeb2LoggingIn || isWalletLoggingIn) ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                'Connect Wallet'
+              )}
+            </button>
+          ) : null}
+          <button className="relative p-2 text-kala-400 hover:text-white transition-colors">
+            <Bell className="w-5 h-5" />
+            <span className="absolute top-1.5 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
+          </button>
+          <div className="flex items-center gap-3 pl-4 border-l border-kala-700">
+            <div className="text-right hidden sm:block">
+              {isWalletConnected ? (
+                <div className="flex items-center gap-3">
+                  <div>
+                    <div className="text-sm font-bold text-white text-right font-mono tracking-tighter">
+                      {walletAddress}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowTokenExchange(true)}
+                    className="p-2 bg-kala-800 hover:bg-kala-700 rounded-full border border-kala-600 text-kala-secondary transition-colors"
+                    title="Swap Tokens"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <></>
+              )}
+            </div>
+            <div
+              onClick={() => {
+                setSelectedProfile(transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE));
+                setProfileTab('overview');
+                navigate('/profile');
+              }}
+              className="w-10 h-10 rounded-full bg-gradient-to-br from-kala-secondary to-purple-600 p-0.5 cursor-pointer hover:scale-105 transition-transform ml-2"
+              title="View My Profile"
+            >
+              <img
+                src={currentUser.avatar}
+                alt="Me"
+                className="w-full h-full rounded-full border-2 border-kala-900 object-cover"
+              />
+            </div>
+            <button
+              onClick={logout}
+              className="text-kala-500 hover:text-red-400 transition-colors ml-2"
+              title="Log Out"
+            >
+              <LogOut className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
 const AppContent: React.FC = () => {
   const location = useLocation();
   const navigate = useReactRouterNavigate();
   const { addLog } = useLogger();
-  const { isConnected: isWalletConnected, address: walletAddress, open, disconnect, isConnecting } = useWallet();
+  const { isConnected: isWalletConnected, address: walletAddress, signer, open, close, disconnect, isConnecting } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, logout, setCurrentUser, setToken, setIsNewWeb3User } = useAuth(); // DEFINITIVE FIX: Get the REAL logout function from the context
+  const { currentUser, loading: authLoading, login, logout, setCurrentUser, setToken, isNewWeb3User, setIsNewWeb3User } = useAuth();
   const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
   const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
-  const [walletConnectionStatus, setWalletConnectionStatus] = useState<'idle' | 'connecting' | 'connected' | 'failed'>('idle');
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
   const [showTokenExchange, setShowTokenExchange] = useState(false);
@@ -185,82 +307,70 @@ const AppContent: React.FC = () => {
   const [profileTab, setProfileTab] = useState('overview');
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
-  // Effect to handle wallet login flow
   useEffect(() => {
-    const walletLoginFlow = async () => {
-      if (isWalletConnected && walletAddress && !currentUser && !isWalletLoggingIn) {
-        // Prevent processing if already on the join page, which is the destination for new users.
-        if (location.pathname === '/join_request') return;
-
+    const runWalletLogin = async () => {
+      if (isWalletConnected && walletAddress && signer && !currentUser && !isWalletLoggingIn) {
+        if (location.pathname === '/join_request' || location.pathname === '/pending') {
+          return;
+        }
+        if (close) await close();
+        addLog('Wallet connected and signer is ready, initiating SIWE login process.', LogLevel.INFO, LogCategory.AUTH);
         const redirectPath = await processWalletLogin();
         if (redirectPath) {
+          addLog(`Login process complete. Redirecting to: ${redirectPath}`, LogLevel.INFO, LogCategory.NAVIGATION);
           startTransition(() => {
-            navigate(redirectPath);
+            navigate(redirectPath, { replace: true });
           });
+        } else {
+          addLog('Login process returned no redirect path (e.g., user cancelled signature). No navigation will occur.', LogLevel.INFO, LogCategory.AUTH);
         }
-        // For existing users, processWalletLogin handles setting the currentUser.
-        // The routing guard effect below will then handle the redirect to the dashboard.
       }
     };
-    walletLoginFlow();
-  }, [isWalletConnected, walletAddress, currentUser, isWalletLoggingIn, processWalletLogin, navigate, location.pathname]);
+    runWalletLogin();
+  }, [isWalletConnected, walletAddress, signer, currentUser, isWalletLoggingIn, processWalletLogin, navigate, addLog, location.pathname, startTransition, close]);
 
-  // DEFINITIVE FIX 1: This effect now uses a blank profile template to prevent data leakage from mock data.
-  // DEFINITIVE FIX 2: It also checks for an incomplete profile and shows a notification to guide the user.
-  useEffect(() => {
-    if (currentUser) {
-      // 1. Create a truly blank profile template, preventing mock data leakage.
-      const blankProfile: IArtistProfile = {
-        id: '',
-        name: '',
-        avatar: '',
-        role: currentUser.role,
-        description: '',
-        location: '',
-        genres: [],
-        verified: false,
-        pressKit: { photos: [], topTracks: [], techRiderUrl: '', socials: [] },
-        stats: { gigsCompleted: 0, activeGigs: 0, rating: 0, responseTime: '' },
-        isMock: false,
-        xp: 0,
-        level: 0,
-        coverImage: '',
-      };
+    useEffect(() => {
+        if (currentUser) {
+            const blankProfile: IArtistProfile = {
+                id: '', name: '', avatar: '', role: currentUser.role, description: '',
+                location: '', genres: [], verified: false, pressKit: { photos: [], topTracks: [], techRiderUrl: '', socials: [] },
+                stats: { gigsCompleted: 0, activeGigs: 0, rating: 0, responseTime: '' },
+                isMock: false, xp: 0, level: 0, coverImage: '',
+            };
+            const realProfile = transformRosterMemberToArtistProfile(currentUser, blankProfile);
 
-      const realProfile = transformRosterMemberToArtistProfile(currentUser, blankProfile);
-      setSelectedProfile(realProfile);
+            if (location.pathname === '/' || location.pathname === '/dashboard') {
+                setSelectedProfile(realProfile);
+            }
 
-      // 2. Check for incomplete profile and notify the user.
-      const isProfileIncomplete = !realProfile.bio || realProfile.genres.length === 0;
-      if (isProfileIncomplete) {
-        const notificationId = `incomplete-profile-${currentUser.id}`;
-        notify(
-          'Your profile is incomplete. Update it now to get the most out of KalaKrut!',
-          'warn',
-          {
-            duration: Infinity, // Keep the notification until dismissed
-            id: notificationId,
-            button: {
-              text: 'Update Profile',
-              action: () => {
-                navigate('/profile');
-                // You might want to dismiss the notification here if the toast system allows
-              },
-            },
-          }
-        );
-      }
-    }
-  }, [currentUser, navigate, notify]);
+            const isProfileIncomplete = !realProfile.bio || realProfile.genres.length === 0;
+            if (isProfileIncomplete) {
+                const notificationId = `incomplete-profile-${currentUser.id}`;
+                notify(
+                    'Your profile is incomplete. Update it now to get the most out of KalaKrut!',
+                    'warn',
+                    {
+                        duration: Infinity,
+                        id: notificationId,
+                        button: {
+                            text: 'Update Profile',
+                            action: () => {
+                                setSelectedProfile(realProfile);
+                                navigate('/profile');
+                            },
+                        },
+                    }
+                );
+            }
+        }
+    }, [currentUser, location.pathname, navigate, notify]);
 
 
   useEffect(() => {
     const autoLogin = async () => {
       if (currentUser) return;
-  
       const urlParams = new URLSearchParams(location.search);
       const tokenFromUrl = urlParams.get('token');
-
       if (tokenFromUrl) {
         addLog('Found token in URL, attempting to log in.', LogLevel.INFO, LogCategory.AUTH, { token: tokenFromUrl });
         try {
@@ -271,7 +381,7 @@ const AppContent: React.FC = () => {
             const data = await response.json();
             if (response.ok && data.user) {
                 addLog('Successfully authenticated with token from URL.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
-                setToken(tokenFromUrl); // Set token in AuthContext
+                setToken(tokenFromUrl);
                 setCurrentUser(data.user);
                 navigate('/dashboard', { replace: true });
             } else {
@@ -282,16 +392,13 @@ const AppContent: React.FC = () => {
             notify('Login failed: The link may be invalid or expired.', 'error');
             navigate('/', { replace: true });
         }
-        return; // End execution here
+        return;
       }
-
       const email = urlParams.get('email');
       const role = urlParams.get('role') as UserRole;
       const requiresPasswordSetup = urlParams.get('requiresPasswordSetup') === 'true';
-  
       if (email && urlParams.get('token') && role) {
         addLog('Attempting auto-login with email, token, and role from URL.', LogLevel.INFO, LogCategory.AUTH, { email, role });
-        
         try {
           const response = await fetch(`${API_BASE_URL}/api/auth/verify-token`, {
             method: 'POST',
@@ -299,18 +406,14 @@ const AppContent: React.FC = () => {
             body: JSON.stringify({ email, token: urlParams.get('token'), role }),
             credentials: 'include',
           });
-  
           const data = await response.json();
-  
           if (response.ok && data.user) {
             addLog('Token verification successful, logging in user.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
             setCurrentUser(data.user);
-            
             if (requiresPasswordSetup) {
               addLog('New user requires password setup. Redirecting to reset password page.', LogLevel.INFO, LogCategory.AUTH, { userId: data.user.id });
               navigate(`/auth/reset-password?email=${encodeURIComponent(email)}&token=${encodeURIComponent(urlParams.get('token'))}`, { replace: true });
             } else {
-              // Use replace to avoid polluting browser history and navigate to dashboard
               navigate('/dashboard', { replace: true });
             }
           } else {
@@ -325,29 +428,24 @@ const AppContent: React.FC = () => {
         }
       }
     };
-  
     autoLogin();
   }, [currentUser, location, addLog, notify, setCurrentUser, navigate, setToken]);
 
-  // THIS IS THE ROUTING GUARD THAT REDIRECTS LOGGED-IN USERS TO THE DASHBOARD
   useEffect(() => {
     const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password'];
-    
-    // Guard for non-logged-in users trying to access protected routes
-    if (!currentUser && !publicViews.includes(location.pathname)) {
+    if (!currentUser && !authLoading && !publicViews.includes(location.pathname)) {
       startTransition(() => {
         addLog(`Public view guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
         navigate('/');
       });
     } 
-    // Guard for logged-in users who land on a public page (e.g., after login)
     else if (currentUser && (location.pathname === '/' || location.pathname === '/join_request')) {
       startTransition(() => {
         addLog(`Public view guard: Logged in, redirecting from "${location.pathname}" to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
         navigate('/dashboard');
       });
     }
-  }, [currentUser, location.pathname, addLog, navigate, startTransition]);
+  }, [currentUser, location.pathname, addLog, navigate, startTransition, authLoading]);
   
     useEffect(() => {
       const fetchOnboardingRequests = async () => {
@@ -361,7 +459,6 @@ const AppContent: React.FC = () => {
             fetch(`${API_BASE_URL}/api/leads`, { credentials: 'include' }),
             fetch(`${API_BASE_URL}/api/join-requests/admin/all`, { credentials: 'include' })
           ]);
-  
           let leadsData: Lead[] = [];
           if (leadsResponse.ok) {
             leadsData = await leadsResponse.json();
@@ -371,7 +468,6 @@ const AppContent: React.FC = () => {
             addLog('Failed to fetch leads data', LogLevel.ERROR, LogCategory.API, { status: leadsResponse.status, error: errorText });
             notify('Failed to fetch leads data.', 'error');
           }
-  
           let joinRequestsData: OnboardingRequest[] = [];
           if (joinRequestsResponse.ok) {
             joinRequestsData = await joinRequestsResponse.json();
@@ -381,7 +477,6 @@ const AppContent: React.FC = () => {
             addLog('Failed to fetch join requests data', LogLevel.ERROR, LogCategory.API, { status: joinRequestsResponse.status, error: errorText });
             notify('Failed to fetch join requests data.', 'error');
           }
-  
           const transformedAiLeads = leadsData.map((lead) => ({
             id: lead.id,
             user: lead.user,
@@ -391,7 +486,6 @@ const AppContent: React.FC = () => {
             updatedAt: new Date(lead.updatedAt),
           }));
           setAiLeads(transformedAiLeads);
-  
           const transformedOnboardingLeads: OnboardingRequest[] = leadsData.map((lead) => ({
             id: lead.id,
             name: lead.user ? lead.user.name ?? 'Unknown' : 'Unknown',
@@ -404,7 +498,6 @@ const AppContent: React.FC = () => {
             location: lead.user ? lead.user.location ?? '' : '',
             bio: lead.user ? (lead.user.bio ?? '') : '',
         }));
-  
           const transformedJoinRequests: OnboardingRequest[] = joinRequestsData.map((req) => ({
               id: req.id,
               name: req.name,
@@ -417,14 +510,12 @@ const AppContent: React.FC = () => {
               location: req.location,
               bio: req.bio,
           }));
-  
           setOnboardingRequests([...transformedOnboardingLeads, ...transformedJoinRequests]);
         } catch (error) {
           addLog('Network error fetching onboarding requests', LogLevel.ERROR, LogCategory.API, { error });
           notify('A network error occurred while fetching onboarding data.', 'error');
         }
       };
-  
       if (currentUser && (currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE)) {
         fetchOnboardingRequests();
       }
@@ -437,17 +528,14 @@ const AppContent: React.FC = () => {
     ) => {
       addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
 
-      // Keep the existing, correct Web3 logic
       if (method === 'web3') {
         addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
         if (!isWalletConnected) {
-            open(); // The useEffect will handle the rest after connection
+            open(); 
         }
         return;
       }
   
-      // --- REPLACEMENT FOR WEB2 LOGIN --- 
-      // Delegate directly to the reliable login function from AuthContext
       if (role && credentials) {
           await login(role, 'web2', credentials);
       } else {
@@ -643,12 +731,15 @@ const AppContent: React.FC = () => {
   };
 
   const handleViewProfile = (id: string) => {
-    const member = MOCK_ROSTER.find((m) => m.id === id);
+    const member = knowledgeGraph.getRosterMembers().find((m) => m.id === id);
     if (member) {
-      addLog('Viewing user profile', LogLevel.INFO, LogLevel.INFO, { profileId: id });
+      addLog('Viewing user profile', LogLevel.INFO, LogCategory.NAVIGATION, { profileId: id });
       setSelectedProfile(transformRosterMemberToArtistProfile(member, MOCK_ARTIST_PROFILE));
       setProfileTab('overview');
       navigate('/profile');
+    } else {
+      addLog('User profile not found in knowledge graph', LogLevel.WARN, LogCategory.NAVIGATION, { profileId: id });
+      notify('Could not find the specified user profile.', 'error');
     }
   };
 
@@ -667,96 +758,6 @@ const AppContent: React.FC = () => {
     if (selectedProfile.id === currentUser.id) {
       setSelectedProfile(transformRosterMemberToArtistProfile(updatedRosterMember, MOCK_ARTIST_PROFILE));
     }
-  };
-
-  const UserWidget = () => {
-    if (!currentUser) return null;
-    return (
-      <div className="flex flex-col md:flex-row items-end md:items-center justify-between mb-8 gap-4">
-        <div className="text-white">
-          <h1 className="text-2xl font-bold">
-            Welcome back, {currentUser.name}
-          </h1>
-          <p className="text-kala-400 text-sm">
-            Role: {currentUser.role} &bull; {currentUser.location}
-          </p>
-        </div>
-        <div className="flex items-center gap-4">
-          <div className="relative hidden lg:block">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-kala-500" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={handleSearch}
-              placeholder="Search portal..."
-              className="bg-kala-800 border border-kala-700 rounded-full pl-10 pr-4 py-2 text-sm text-white focus:ring-1 focus:ring-kala-secondary outline-none w-48 transition-all focus:w-64"
-            />
-          </div>
-          {!isWalletConnected ? (
-            <button
-              onClick={open}
-              disabled={isConnecting || isWeb2LoggingIn || isWalletLoggingIn}
-              className="text-xs bg-kala-secondary text-kala-900 px-3 py-1.5 rounded font-bold hover:bg-cyan-400 transition-colors flex items-center gap-2"
-            >
-              {(isConnecting || isWeb2LoggingIn || isWalletLoggingIn) ? (
-                <Loader2 className="w-3 h-3 animate-spin" />
-              ) : (
-                'Connect Wallet'
-              )}
-            </button>
-          ) : null}
-          <button className="relative p-2 text-kala-400 hover:text-white transition-colors">
-            <Bell className="w-5 h-5" />
-            <span className="absolute top-1.5 right-2 w-2 h-2 bg-red-500 rounded-full"></span>
-          </button>
-          <div className="flex items-center gap-3 pl-4 border-l border-kala-700">
-            <div className="text-right hidden sm:block">
-              {isWalletConnected ? (
-                <div className="flex items-center gap-3">
-                  <div>
-                    <div className="text-sm font-bold text-white text-right font-mono tracking-tighter">
-                      {walletAddress}
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => setShowTokenExchange(true)}
-                    className="p-2 bg-kala-800 hover:bg-kala-700 rounded-full border border-kala-600 text-kala-secondary transition-colors"
-                    title="Swap Tokens"
-                  >
-                    <RefreshCw className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <></>
-              )}
-            </div>
-            <div
-              onClick={() => {
-                setSelectedProfile(transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE));
-                setProfileTab('overview');
-                navigate('/profile');
-              }}
-              className="w-10 h-10 rounded-full bg-gradient-to-br from-kala-secondary to-purple-600 p-0.5 cursor-pointer hover:scale-105 transition-transform ml-2"
-              title="View My Profile"
-            >
-              <img
-                src={currentUser.avatar}
-                alt="Me"
-                className="w-full h-full rounded-full border-2 border-kala-900 object-cover"
-              />
-            </div>
-            <button
-              onClick={logout} // DEFINITIVE FIX: Use the REAL logout function
-              className="text-kala-500 hover:text-red-400 transition-colors ml-2"
-              title="Log Out"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </div>
-    );
   };
 
   const renderAppContent = () => {
@@ -792,27 +793,27 @@ const AppContent: React.FC = () => {
           <Route path="/whitepaper" element={<WhitePaper />} />
           <Route path="/booking" element={<BookingHub onBlockUser={handleBlockUser} onOpenExchange={() => setShowTokenExchange(true)} currentUserId={currentUser?.id} />} />
           <Route path="/governance" element={<DaoGovernance currentUserRole={currentUser?.role || UserRole.GUEST} onOpenExchange={() => setShowTokenExchange(true)} currentUserId={currentUser?.id} />} />
-          <Route path="/marketplace" element={<Marketplace onBlockUser={handleBlockUser} onChat={(seller) => { if('name' in selectedProfile){ setChatRecipient({ ...MOCK_ARTIST_PROFILE, name: seller.name, avatar: seller.avatar, }); setShowChat(true); } }} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser.id} />} />
+          <Route path="/marketplace" element={<Marketplace onBlockUser={handleBlockUser} onChat={(seller) => { if('name' in selectedProfile){ setChatRecipient({ ...MOCK_ARTIST_PROFILE, name: seller.name, avatar: seller.avatar, }); setShowChat(true); } }} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser?.id} />} />
           <Route path="/services" element={<ServicesHub userRole={currentUser?.role || UserRole.GUEST} onNavigateToLeads={() => { setSelectedProfile(transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)); setProfileTab('leads'); navigate('/profile'); }} onBlockUser={handleBlockUser} />} />
           <Route path="/roster" element={<Roster onNavigate={navigate} onViewProfile={handleViewProfile} currentUserId={currentUser?.id} />} />
-          <Route path="/forum" element={<Forum onBlockUser={handleBlockUser} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser.id} />} />
+          <Route path="/forum" element={<Forum onBlockUser={handleBlockUser} currentUserRole={currentUser?.role || UserRole.GUEST} currentUserId={currentUser?.id} />} />
           <Route path="/studio" element={<CreativeStudio onBack={() => {}} onBlockUser={handleBlockUser} />} />
           <Route path="/admin_email_templates" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminEmailTemplates isDemoMode={false} /> : <div>Access Denied</div>} />
           <Route path="/admin_review" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminReview requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} /> : <div>Access Denied</div>} />
           <Route path="/contracts" element={<ErrorBoundary><ContractsDashboard /></ErrorBoundary>} />
           <Route path="/membership" element={<MembershipPlans currentUser={currentUser} />} />
           <Route path="/my_network" element={<MyNetwork currentUser={currentUser} />} />
-          <Route path="/events" element={<EventPage currentUserRole={currentUser.role} currentUserId={currentUser.id}/>} />
+          <Route path="/events" element={<EventPage currentUserRole={currentUser?.role} currentUserId={currentUser?.id}/>} />
           <Route path="/leads_and_ai" element={<AdminLeads />} />
-          <Route path="/support-requests" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <SupportRequestsPage onNavigate={navigate} /> : <MySupportTickets onNavigate={navigate} />} />
+          <Route path="/support-requests" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <SupportRequestsPage onNavigate={navigate} /> : <MySupportTickets onNavigate={navigate} />} />
           <Route path="/my-support-tickets" element={<MySupportTickets onNavigate={navigate} />} />
-          <Route path="/hrd" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.DAO_GOVERNOR || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <HRDashboard onNavigate={navigate} /> : <div>Access Denied</div>} />
-          <Route path="/admin" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminPage onNavigate={navigate} /> : <div>Access Denied</div>} />
-          <Route path="/admin/moderation" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminModeration /> : <div>Access Denied</div>} />
-          {isTablesView && <Route path="/*" element={<TablesPage activeView={activeTableView} onNavigate={navigate} currentUserRole={currentUser.role} currentUserId={currentUser.id} requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} onDelete={handleOnboardingDelete}/>} />} 
+          <Route path="/hrd" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.DAO_GOVERNOR || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <HRDashboard onNavigate={navigate} /> : <div>Access Denied</div>} />
+          <Route path="/admin" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminPage onNavigate={navigate} /> : <div>Access Denied</div>} />
+          <Route path="/admin/moderation" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AdminModeration /> : <div>Access Denied</div>} />
+          {isTablesView && <Route path="/*" element={<TablesPage activeView={activeTableView} onNavigate={navigate} currentUserRole={currentUser?.role} currentUserId={currentUser?.id} requests={onboardingRequests} onStatusChange={handleOnboardingStatusChange} onDelete={handleOnboardingDelete}/>} />} 
           <Route path="/urgent_bookings" element={<UrgentBookingsPage onNavigate={navigate} />} />
-          <Route path="/profile" element={<ArtistProfile artist={selectedProfile as IArtistProfile} onChat={handleOpenChat} onBook={() => navigate('/booking')} isOwnProfile={selectedProfile.id === currentUser.id} isBlocked={isUserBlocked} onUpdateProfile={handleUpdateUserProfile} initialTab={profileTab} />} />
-          <Route path="/analytics" element={(currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AnalyticsDashboard /> : <div>Access Denied</div>} />
+          <Route path="/profile" element={<ArtistProfile artist={selectedProfile as IArtistProfile} onChat={handleOpenChat} onBook={() => navigate('/booking')} isOwnProfile={selectedProfile.id === currentUser?.id} isBlocked={isUserBlocked} onUpdateProfile={handleUpdateUserProfile} initialTab={profileTab} />} />
+          <Route path="/analytics" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AnalyticsDashboard /> : <div>Access Denied</div>} />
           <Route path="/announcements_internal" element={<Announcements onBack={() => navigate('/dashboard')} />} />
           <Route path="/pending" element={<PendingPage />} />
           <Route path="/dashboard" element={<Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} />} />
@@ -830,7 +831,6 @@ const AppContent: React.FC = () => {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
-  // Consolidated loading modal for all auth types
   if (isConnecting || isWalletLoggingIn || isWeb2LoggingIn) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
@@ -916,7 +916,7 @@ const AppContent: React.FC = () => {
       currentView={location.pathname}
       userRole={currentUser?.role || UserRole.GUEST}
       onNavigate={navigate}
-      onLogout={logout} // DEFINITIVE FIX: Pass the REAL logout function to the layout
+      onLogout={logout}
     >
       {showChat && (
         <ChatOverlay
@@ -933,7 +933,25 @@ const AppContent: React.FC = () => {
       {showTokenExchange && (
         <TokenExchange onClose={() => setShowTokenExchange(false)} />
       )}
-      {location.pathname !== '/dashboard' && <UserWidget />}
+      {location.pathname !== '/dashboard' && 
+        <UserWidget 
+          currentUser={currentUser}
+          searchQuery={searchQuery}
+          setSearchQuery={setSearchQuery}
+          handleSearch={handleSearch}
+          isWalletConnected={isWalletConnected}
+          open={open}
+          isConnecting={isConnecting}
+          isWalletLoggingIn={isWalletLoggingIn}
+          isWeb2LoggingIn={isWeb2LoggingIn}
+          walletAddress={walletAddress}
+          setShowTokenExchange={setShowTokenExchange}
+          setSelectedProfile={setSelectedProfile}
+          setProfileTab={setProfileTab}
+          navigate={navigate}
+          logout={logout}
+        />
+      }
       {renderAppContent()}
     </Layout>
     </DndProvider>

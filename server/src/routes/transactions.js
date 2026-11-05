@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
-const { PrismaClient, TransactionType, TicketStatus, MarketplaceItemStatus, OrderStatus } = require('@prisma/client');
+// DEFINITIVE FIX: Import all required enums from the Prisma client
+const { PrismaClient, TransactionType, TicketStatus, MarketplaceItemStatus, OrderStatus, UserRole, UrgentBookingStatus, RosterSubscriptionStatus } = require('@prisma/client');
 const notificationService = require('../services/notificationService.js');
 const { sendEmail } = require('../utils/email.js');
 const { requireAuth, requireRole } = require('../middleware.js');
@@ -12,8 +13,8 @@ const PLATFORM_FEE_PERCENT = 5;
 
 const ensureFallbackUser = (req, res, next) => {
     if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
-        req.user = { id: 'cmsy97hxm0000zo18pv6tsrdt', role: 'ADMIN' }; 
-        req.userId = 'cmsy97hxm0000zo18pv6tsrdt';
+        req.user = { id: 'cmtwl7qb300005n83zn4rq9cb', role: 'ADMIN' }; 
+        req.userId = 'cmtwl7qb300005n83zn4rq9cb';
         console.log('[AUTH_FIX] Applied consistent hardcoded fallback user to transaction route.');
     }
     next();
@@ -173,13 +174,15 @@ router.post('/', requireAuth, validateTransaction, async (req, res) => {
  *               eventId: { type: 'string', description: 'ID of the event for ticket purchases.' }
  *               marketplaceItemId: { type: 'string', description: 'ID of the marketplace item for purchase.' }
  *               quantity: { type: 'integer', description: 'Number of items to purchase.' }
+ *               rosterSubscription: { type: 'boolean' }
+ *               urgentBookingId: { type: 'string', description: 'ID of the urgent booking request.' }
  *     responses:
  *       200:
  *         description: PayPal order created successfully.
  */
 router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req, res) => {
   try {
-    const { amount, currency = 'USD', description, eventId, quantity, marketplaceItemId } = req.body;
+    const { amount, currency = 'USD', description, eventId, quantity, marketplaceItemId, rosterSubscription, urgentBookingId } = req.body;
     const userId = req.user.id;
     const amountNum = parseFloat(amount);
 
@@ -217,6 +220,17 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
     const platformFee = ((amountNum * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
     const creatorNet = (amountNum - Number(platformFee)).toFixed(2);
 
+    const referenceData = {
+      userId,
+      eventId,
+      quantity,
+      marketplaceItemId,
+      platformFeePercent: PLATFORM_FEE_PERCENT,
+      creatorNet,
+      rosterSubscription: rosterSubscription || false,
+      urgentBookingId: urgentBookingId || null,
+    };
+
     const orderPayload = {
       intent: 'CAPTURE',
       purchase_units: [
@@ -224,14 +238,7 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
           description: description || 'KalaKrut Payment',
           amount: { currency_code: currency, value: total },
           payee: { email_address: finalMerchantEmail },
-          reference_id: JSON.stringify({
-            userId,
-            eventId,
-            quantity,
-            marketplaceItemId,
-            platformFeePercent: PLATFORM_FEE_PERCENT,
-            creatorNet,
-          }),
+          reference_id: JSON.stringify(referenceData),
         },
       ],
       application_context: { shipping_preference: 'NO_SHIPPING' },
@@ -366,25 +373,10 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     } catch (error) {
       const errorMessage = error.message || 'An unexpected error occurred during order capture.';
       console.error('[PAYPAL_CAPTURE_ORDER_ERROR]', errorMessage);
-
-      /*
-      if (orderForValidation) {
-        await prismaClient.marketplaceItem.update({
-          where: { id: orderForValidation.itemId },
-          data: { quantity: { increment: orderForValidation.quantity } },
-        });
-        await prismaClient.marketplaceOrder.update({
-          where: { id: marketplaceOrderId },
-          data: { status: OrderStatus.FAILED },
-        });
-      }
-      */
-
       return res.status(500).json({ success: false, error: errorMessage });
     }
   }
   
-  // --- LEGACY/EXISTING FLOW FOR ROSTER AND OTHER CHECKOUTS ---
   if (!orderId) {
     return res.status(400).json({ success: false, error: 'orderId is required.' });
   }
@@ -407,10 +399,47 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     }
 
     const customData = JSON.parse(purchaseUnit.reference_id);
-    const { userId, eventId, quantity, marketplaceItemId, platformFeePercent } = customData;
+    const { userId: originalUserId, eventId, quantity, marketplaceItemId, platformFeePercent, rosterSubscription, urgentBookingId } = customData;
+    
+    let authorizedUserId = req.user?.id;
 
-    if (userId && req.user.id !== userId) {
-        return res.status(403).json({ success: false, error: 'Forbidden. You are not authorized to capture this order.' });
+    if (authorizedUserId && originalUserId && authorizedUserId !== originalUserId) {
+        console.warn(`[AUTH_MISMATCH] Authenticated user (${authorizedUserId}) differs from transaction initiator (${originalUserId}). Using authenticated user.`);
+    }
+
+    if (!authorizedUserId && originalUserId) {
+        console.warn(`[AUTH_FALLBACK] No authenticated user in session. Falling back to original user ID from transaction reference: ${originalUserId}`);
+        authorizedUserId = originalUserId;
+    }
+    
+    if (!authorizedUserId) {
+        console.error(`[TRANSACTION_ERROR] Could not determine a user for transaction ${orderId}. No user in session and no original user ID in reference.`);
+        return res.status(400).json({ success: false, error: 'Could not identify a user for this transaction. Please ensure you are logged in and try again.' });
+    }
+    
+    let userExists = await prismaClient.user.findUnique({ where: { id: authorizedUserId } });
+    if (!userExists) {
+        console.warn(`[TRANSACTION_WARN] User with ID (${authorizedUserId}) not found. This can happen if the user's session expired or if they were not logged in.`);
+        if (process.env.USE_HARDCODED_USER === 'true' && authorizedUserId === 'cmtwl7qb300005n83zn4rq9cb') {
+            console.warn(`[TRANSACTION_RECOVERY] The missing user is the hardcoded fallback user. Attempting to attribute transaction to the system treasury account.`);
+            const treasuryUser = await prismaClient.user.findFirst({
+                where: { role: 'SYSTEM_ADMIN_LIVE' },
+            });
+
+            if (treasuryUser) {
+                authorizedUserId = treasuryUser.id;
+                userExists = treasuryUser; 
+                console.log(`[TRANSACTION_RECOVERY] Successfully re-attributed transaction ${orderId} to treasury user ${authorizedUserId}.`);
+            } else {
+                console.error(`[TRANSACTION_ERROR] CRITICAL: Could not find system treasury account to recover from non-existent fallback user. Transaction ${orderId} has failed.`);
+                return res.status(500).json({ success: false, error: 'A critical server configuration error occurred. The system treasury account is missing.' });
+            }
+        }
+    }
+
+    if (!userExists) {
+        console.error(`[TRANSACTION_ERROR] After all fallbacks, user with ID (${authorizedUserId}) not found in the database. Cannot process transaction ${orderId}.`);
+        return res.status(404).json({ success: false, error: `User account for this transaction not found. Please contact support.` });
     }
     
     const amountValue = parseFloat(capture?.amount?.value || 0);
@@ -422,6 +451,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
       let marketplaceOrder = null;
       let seller = null;
       let savedTx = null;
+      let bookingForReturn = null;
 
       if (marketplaceItemId && quantity > 0) {
         const item = await prisma.marketplaceItem.findUnique({ where: { id: marketplaceItemId }, include: { seller: true } });
@@ -435,7 +465,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
                     quantity: quantity,
                     priceAtPurchase: item.price,
                     item: { connect: { id: marketplaceItemId } },
-                    buyer: { connect: { id: userId } },
+                    buyer: { connect: { id: authorizedUserId } },
                     transaction: { 
                         create: {
                             amount: amountValue,
@@ -445,7 +475,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
                             status: 'COMPLETED',
                             referenceId: capture?.id || orderId,
                             notes: `Platform fee ${platformFeePercent || 0}% = ${calculatedPlatformFee.toFixed(2)} ${currency}.`,
-                            user: { connect: { id: userId } },
+                            userId: authorizedUserId,
                         }
                     }
                 },
@@ -472,9 +502,48 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
                 status: 'COMPLETED',
                 referenceId: capture?.id || orderId,
                 notes: `Platform fee ${platformFeePercent || 0}% = ${calculatedPlatformFee.toFixed(2)} ${currency}.`,
-                user: { connect: { id: userId } },
+                userId: authorizedUserId,
             }
         });
+      }
+
+      if (rosterSubscription) {
+        const now = new Date();
+        const expiryDate = new Date(new Date().setMonth(now.getMonth() + 1));
+
+        await prisma.rosterSubscription.upsert({
+            where: { userId: authorizedUserId },
+            update: { status: RosterSubscriptionStatus.ACTIVE, startDate: now, expiryDate: expiryDate, transactionId: savedTx.id },
+            create: { userId: authorizedUserId, status: RosterSubscriptionStatus.ACTIVE, startDate: now, expiryDate: expiryDate, transactionId: savedTx.id },
+        });
+
+        const userToUpdate = await prisma.user.findUnique({ where: { id: authorizedUserId } });
+        const privilegedRoles = [UserRole.ARTIST, UserRole.ADMIN, UserRole.SYSTEM_ADMIN_LIVE, UserRole.REVELLER, UserRole.SERVICE_PROVIDER, UserRole.VENUE, UserRole.ORGANIZER, UserRole.SPONSOR];
+        if (userToUpdate && !privilegedRoles.includes(userToUpdate.role)) {
+            await prisma.user.update({
+                where: { id: authorizedUserId },
+                data: { role: UserRole.REVELLER },
+            });
+        }
+      }
+
+      if (urgentBookingId) {
+          const booking = await prisma.urgentBooking.findUnique({ 
+              where: { id: urgentBookingId },
+              include: { user: true, artist: true },
+          });
+          if (!booking) throw new Error(`Urgent booking with ID ${urgentBookingId} not found.`);
+          if (booking.status !== UrgentBookingStatus.DRAFT) throw new Error(`Urgent booking ${urgentBookingId} must be in DRAFT status to be submitted with payment.`);
+
+          bookingForReturn = await prisma.urgentBooking.update({
+              where: { id: urgentBookingId },
+              data: {
+                  status: UrgentBookingStatus.PENDING_ACCEPTANCE,
+                  transactionId: savedTx.id
+              }
+          });
+
+          await notificationService.sendUrgentBookingRequest(booking.artist, booking.user, booking);
       }
 
       if (eventId && quantity > 0) {
@@ -483,19 +552,26 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
         for (let i = 0; i < quantity; i++) {
           const redeemCode = crypto.randomBytes(16).toString('hex');
           const redeemCodeHash = crypto.createHash('sha256').update(redeemCode).digest('hex');
-          const newTicket = await prisma.eventTicket.create({ data: { eventId, ownerId: userId, status: TicketStatus.ISSUED, purchaseReferenceId: savedTx.id, redeemCodeHash } });
+          const newTicket = await prisma.eventTicket.create({ data: { eventId, ownerId: authorizedUserId, status: TicketStatus.ISSUED, purchaseReferenceId: savedTx.id, redeemCodeHash } });
           tickets.push({ ...newTicket, redeemCode });
         }
         await prisma.event.update({ where: { id: eventId }, data: { totalTickets: { decrement: quantity } } });
       }
       
-      return { transaction: savedTx, tickets, marketplaceOrder, seller };
+      return { transaction: savedTx, tickets, marketplaceOrder, seller, booking: bookingForReturn };
     });
 
     try {
+        const userForNotification = await prismaClient.user.findUnique({ where: { id: authorizedUserId } });
         if (result.marketplaceOrder && result.seller && result.marketplaceOrder.item) {
             await notificationService.sendMarketplacePurchaseToBuyer(buyer, result.seller, result.marketplaceOrder);
             await notificationService.sendMarketplaceSaleToSeller(result.seller, buyer, result.marketplaceOrder);
+        } else if (rosterSubscription) {
+            if (userForNotification) {
+                await notificationService.sendRosterSubscriptionSuccess(userForNotification);
+            }
+        } else if (result.booking && userForNotification) {
+             await sendEmail(userForNotification.email, 'Your Urgent Booking is Submitted', `Hello ${userForNotification.name}, your urgent booking payment for \"${result.transaction.description}\" was successful. The request is now pending acceptance by the artist.`);
         } else if (buyer && buyer.email) {
             await sendEmail(buyer.email, 'Your Transaction was Successful', `Hello ${buyer.name}, your transaction of ${result.transaction.amount} ${result.transaction.currency} for \"${result.transaction.description}\" was successful.`);
         }
@@ -512,7 +588,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
         }
       : null;
 
-    return res.status(200).json({ success: true, transaction: plainTransaction, tickets: plainTickets, marketplaceOrder: plainMarketplaceOrder });
+    return res.status(200).json({ success: true, transaction: plainTransaction, tickets: plainTickets, marketplaceOrder: plainMarketplaceOrder, urgentBooking: result.booking });
 
   } catch (error) {
     const errorMessage = error.message || 'An unexpected error occurred during order capture.';

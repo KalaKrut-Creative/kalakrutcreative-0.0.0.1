@@ -232,7 +232,7 @@ const notificationService = {
         return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_APPROVED', {
             requesterName: requester.name,
             artistName: booking.artistName,
-            eventName: booking.eventType,
+            eventName: booking.eventName,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
         }, requester.id);
     },
@@ -241,7 +241,7 @@ const notificationService = {
         return sendTemplatedEmail(requester.email, 'URGENT_BOOKING_REJECTED', {
             requesterName: requester.name,
             artistName: booking.artistName,
-            eventName: booking.eventType,
+            eventName: booking.eventName,
             bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
         }, requester.id);
     },

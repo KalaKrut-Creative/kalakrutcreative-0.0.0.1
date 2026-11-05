@@ -68,7 +68,7 @@ router.get('/', requireAuth, async (req, res) => {
             proposer: true, 
             artist: true,
             escrow: true,
-            submittedWork: true, 
+            submittedWork: true,
             chatHistory: {
                 include: { sender: true },
                 orderBy: { timestamp: 'asc' },
@@ -111,7 +111,7 @@ router.get('/collab', requireAuth, async (req, res) => {
                 proposer: true, 
                 artist: true,
                 escrow: true,
-                submittedWork: true, 
+                submittedWork: true,
                 chatHistory: {
                     include: { sender: true },
                     orderBy: { timestamp: 'asc' },
@@ -142,6 +142,7 @@ router.post('/collab', requireAuth, async (req, res) => {
         receiverNote,
         eventDate,
         venue,
+        serviceAgreement,
     } = req.body;
     const proposerId = req.user.id;
 
@@ -181,6 +182,7 @@ router.post('/collab', requireAuth, async (req, res) => {
                     venue,
                     receiverNote,
                     status: ProposalStatus.PENDING,
+                    serviceAgreement,
                     proposer: { connect: { id: proposerId } },
                     artist: { connect: { id: recipientId } },
                 },
@@ -195,6 +197,7 @@ router.post('/collab', requireAuth, async (req, res) => {
                 eventName, artistName: recipientName, budget: String(budget), currency, paymentType, contractContent, isUrgent: false, receiverNote, 
                 description, 
                 status: ProposalStatus.DRAFT, 
+                serviceAgreement,
                 proposer: { connect: { id: proposerId } },
                 artist: { connect: { id: recipientId } },
                 milestones: paymentType === 'Milestone Based' ? milestones : null,
@@ -625,7 +628,7 @@ router.get('/:id', requireAuth, async (req, res) => {
         proposer: true, 
         artist: true, 
         escrow: true,
-        submittedWork: true, // FIX: Ensure submitted work is included for visibility
+        submittedWork: true,
         chatHistory: { 
           include: { sender: true },
           orderBy: { timestamp: 'asc' },

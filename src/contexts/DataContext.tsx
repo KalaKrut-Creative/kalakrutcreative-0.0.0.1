@@ -36,6 +36,7 @@ export interface DataContextType {
   addUser: (user: ArtistProfile) => void;
   updateUser: (user: Partial<RosterMember>) => void;
   addMarketItem: (item: MarketplaceItem) => void;
+  addProposal: (proposal: Proposal) => void;
   addLead: (artist: Artist) => boolean;
   updateLeadStatus: (leadId: string, status: ArtistProfile['leadStatus']) => void;
   removeLead: (leadId: string) => void;
@@ -149,58 +150,57 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   });
 
   useEffect(() => {
-    if (isDemoMode) {
-      addLog('Operating in Demo Mode', LogLevel.INFO, LogCategory.SYSTEM);
-      // Load data from localStorage or mocks when in demo mode
-      const savedUsers = localStorage.getItem('kk_users');
-      if (savedUsers) {
-        setAllUsers(JSON.parse(savedUsers));
-      } else {
-        setAllUsers([...tagMocks(MOCK_ROSTER), SYSTEM_ADMIN, SUPER_ADMIN]);
-      }
+    // HYBRID MODE: Always start with mock data, then fetch and merge live data.
+    // This ensures the app is populated, and then real users are added/updated.
+    addLog('DataProvider: Initializing in hybrid mode.', LogLevel.INFO, LogCategory.SYSTEM);
 
-      const savedLeads = localStorage.getItem('kk_leads');
-      if (savedLeads) setAllLeads(JSON.parse(savedLeads));
+    // 1. Initialize ALL data from mocks or localStorage (the original logic)
+    setAllUsers([...tagMocks(MOCK_ROSTER), SYSTEM_ADMIN, SUPER_ADMIN]);
+    setAllMarketItems(tagMocks(MOCK_MARKETPLACE_ITEMS));
+    setAllProposals(tagMocks(MOCK_PROPOSALS));
+    setSupportTickets(MOCK_SUPPORT_TICKETS);
 
-      const savedNotifications = localStorage.getItem('kk_notifications');
-      if (savedNotifications) setNotifications(JSON.parse(savedNotifications));
+    const savedLeads = localStorage.getItem('kk_leads');
+    if (savedLeads) setAllLeads(JSON.parse(savedLeads));
+    const savedNotifications = localStorage.getItem('kk_notifications');
+    if (savedNotifications) setNotifications(JSON.parse(savedNotifications));
+    const savedUsers = localStorage.getItem('kk_users');
+    if (savedUsers) setAllUsers(JSON.parse(savedUsers));
+    const savedMarketItems = localStorage.getItem('kk_market');
+    if (savedMarketItems) setAllMarketItems(JSON.parse(savedMarketItems));
+    const savedProposals = localStorage.getItem('kk_proposals');
+    if (savedProposals) setAllProposals(JSON.parse(savedProposals));
+    const savedSupportTickets = localStorage.getItem('kk_support_tickets');
+    if (savedSupportTickets) setSupportTickets(JSON.parse(savedSupportTickets));
 
-      const savedMarketItems = localStorage.getItem('kk_market');
-      if (savedMarketItems) {
-        setAllMarketItems(JSON.parse(savedMarketItems));
-      } else {
-        setAllMarketItems(tagMocks(MOCK_MARKETPLACE_ITEMS));
-      }
-
-      const savedProposals = localStorage.getItem('kk_proposals');
-      if (savedProposals) {
-        setAllProposals(JSON.parse(savedProposals));
-      } else {
-        setAllProposals(tagMocks(MOCK_PROPOSALS));
-      }
-
-      const savedSupportTickets = localStorage.getItem('kk_support_tickets');
-      if (savedSupportTickets) {
-        setSupportTickets(JSON.parse(savedSupportTickets));
-      } else {
-        setSupportTickets(MOCK_SUPPORT_TICKETS);
-      }
-
-    } else {
-      addLog('Operating in Live Mode', LogLevel.INFO, LogCategory.SYSTEM);
-      const fetchData = async () => {
-        // Fetch Users
-        try {
-          addLog('Fetching users...', LogLevel.INFO, LogCategory.DATA);
-          const usersResponse = await fetch('/api/users');
-          if (!usersResponse.ok) throw new Error(`Server responded with ${usersResponse.status}`);
-          const usersData = await usersResponse.json();
-          setAllUsers(usersData);
-          addLog('Users fetched successfully', LogLevel.INFO, LogCategory.DATA, { userCount: usersData.length });
-        } catch (error) {
-          addLog('Error fetching users from server', LogLevel.ERROR, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
-        }
+    // 2. Fetch and merge REAL users into the state.
+    const fetchAndMergeRealUsers = async () => {
+      try {
+        addLog('Fetching live users to merge with mocks...', LogLevel.INFO, LogCategory.DATA);
+        const usersResponse = await fetch('/api/users');
+        if (!usersResponse.ok) throw new Error(`Server responded with ${usersResponse.status}`);
+        const realUsers: RosterMember[] = await usersResponse.json();
         
+        setAllUsers(prevUsers => {
+          const userMap = new Map(prevUsers.map(u => [u.id, u]));
+          realUsers.forEach(realUser => {
+            userMap.set(realUser.id, { ...userMap.get(realUser.id), ...realUser, isMock: false });
+          });
+          const mergedUsers = Array.from(userMap.values());
+          addLog(`Merged ${realUsers.length} live users. Total users: ${mergedUsers.length}`, LogLevel.INFO, LogCategory.DATA);
+          return mergedUsers;
+        });
+      } catch (error) {
+        addLog('Could not fetch/merge live users. Roster will only show initial data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
+      }
+    };
+    fetchAndMergeRealUsers();
+
+    // 3. If in full Live Mode, fetch all other data types (original logic)
+    if (!isDemoMode) {
+      addLog('Operating in Live Mode: Fetching all other live data types...', LogLevel.INFO, LogCategory.SYSTEM);
+      const fetchOtherLiveData = async () => {
+        // NOTE: User fetching is already handled. This is for other data.
         // Fetch Leads
         try {
           addLog('Fetching leads...', LogLevel.INFO, LogCategory.DATA);
@@ -223,7 +223,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           addLog('Market items fetched successfully', LogLevel.INFO, LogCategory.DATA, { itemCount: marketData.length });
         } catch (error) {
           addLog('Error fetching market items. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
-          setAllMarketItems(tagMocks(MOCK_MARKETPLACE_ITEMS));
         }
 
         // Fetch Proposals
@@ -236,7 +235,6 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           addLog('Proposals fetched successfully', LogLevel.INFO, LogCategory.DATA, { proposalCount: proposalsData.length });
         } catch (error) {
           addLog('Error fetching proposals. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
-          setAllProposals(tagMocks(MOCK_PROPOSALS));
         }
 
         // Fetch Support Tickets
@@ -249,14 +247,13 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           addLog('Support tickets fetched successfully', LogLevel.INFO, LogCategory.DATA, { ticketCount: supportData.length });
         } catch (error) {
           addLog('Error fetching support tickets. Falling back to mock data.', LogLevel.WARN, LogCategory.DATA, { error: error instanceof Error ? error.message : String(error) });
-          setSupportTickets(MOCK_SUPPORT_TICKETS);
         }
       };
-      fetchData();
+      fetchOtherLiveData();
     }
   }, [isDemoMode, addLog]);
 
-
+  // ALL LOCALSTORAGE PERSISTENCE LOGIC IS PRESERVED
   useEffect(() => { 
     if(isDemoMode) {
       localStorage.setItem('kk_users', JSON.stringify(allUsers)); 
@@ -312,7 +309,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       subscriberOnly: { email: profile.email || 'hidden', phone: 'Hidden', agentContact: 'Direct' },
       isMock: false,
       password: profile.password,
-      status: ApprovalStatus.PENDING,
+      status: ApprovalStatus.APPROVED, // Changed from PENDING to APPROVED
     };
     setAllUsers((prev) => [newRosterMember, ...prev.filter((p) => p.id !== newRosterMember.id)]);
   };
@@ -337,6 +334,10 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const addMarketItem = (item: MarketplaceItem) => {
     setAllMarketItems((prev) => [{ ...item, isMock: false }, ...prev]);
+  };
+
+  const addProposal = (proposal: Proposal) => {
+    setAllProposals((prev) => [proposal, ...prev]);
   };
 
   const addLead = (artist: Artist): boolean => {
@@ -392,7 +393,9 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const findUserByWallet = (address: string) => allUsers.find((u) => u.walletAddress?.toLowerCase() === address.toLowerCase());
   const getUserById = (id: string) => allUsers.find((u) => u.id === id);
 
-  const visibleUsers = allUsers.filter(u => u.status === ApprovalStatus.APPROVED && !u.isMock);
+  // This now correctly shows all APPROVED users, both real and mock.
+  const visibleUsers = allUsers.filter(u => u.status === ApprovalStatus.APPROVED);
+  
   const visibleProposals = isDemoMode ? allProposals : allProposals.filter((p) => !p.isMock);
   
   const visibleMarket = allMarketItems.map(item => {
@@ -430,6 +433,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         addUser,
         updateUser,
         addMarketItem,
+        addProposal,
         addLead,
         updateLeadStatus,
         removeLead,

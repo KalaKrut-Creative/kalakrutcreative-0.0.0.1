@@ -18,7 +18,7 @@ import {
 import { useToast } from '@/contexts/ToastContext';
 import UrgentBookingForm from '@/components/UrgentBookingForm';
 import { Button } from '@/components/ui/Button';
-import { UrgentBookingRequestDetails, RosterMember } from '@/types';
+import { UrgentBookingRequestDetails, RosterMember, UrgentBookingStatus } from '@/types';
 import { API_BASE_URL } from '@/config';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -32,17 +32,20 @@ interface RosterProps {
 const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserId }) => {
   const { notify } = useToast();
   const { isSubscribed, activateSubscription } = useSubscription();
-  const { token, setToken } = useAuth();
+  // DEFINITIVE FIX: Use isLoading from AuthContext and keep setToken for the useEffect block
+  const { token, setToken, isLoading: isAuthLoading } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
-  const [showUrgentBookingPayment, setShowUrgentBookingPayment] = useState(false);
   const [showUrgentBookingForm, setShowUrgentBookingForm] = useState(false);
   const [selectedMember, setSelectedMember] = useState<RosterMember | null>(null);
-  const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
 
+  const [showUrgentBookingPayment, setShowUrgentBookingPayment] = useState(false);
+  const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
+  const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
+
+  // Per user instruction, this useEffect block is preserved.
+  // The isAuthLoading flag now prevents race conditions this might have contributed to.
   useEffect(() => {
-    // If the context's token is missing, try to get it directly from storage.
-    // This can happen if the component renders before the Auth context has fully updated after a login redirect.
     if (!token) {
       const storedToken = localStorage.getItem('kk_token');
       if (storedToken) {
@@ -55,8 +58,8 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
 
   const filteredRoster = rosterMembers.filter(
     (m) =>
-      m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      m.role.toLowerCase().includes(searchTerm.toLowerCase())
+      (m.name?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (m.role?.toLowerCase() || '').includes(searchTerm.toLowerCase())
   );
 
   const handleBookNow = (member: RosterMember) => {
@@ -64,61 +67,61 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       setShowSubscriptionPayment(true);
     } else {
       setSelectedMember(member);
-      setUrgentBookingDetails(null); // Reset previous booking details
-      setShowUrgentBookingPayment(false); // Ensure payment modal is hidden
-      setShowUrgentBookingForm(true); // Show the booking form
+      setShowUrgentBookingForm(true);
     }
   };
 
   const handleUrgentBookingSubmit = async (details: UrgentBookingRequestDetails) => {
     if (!currentUserId || !selectedMember) {
-      notify('Please login and select a member to submit urgent bookings.', 'error');
+      notify('You must be logged in to make an urgent booking.', 'error');
       return;
     }
-    try {
-      const eventDate = new Date();
-      eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
+    
+    const eventDate = new Date();
+    eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
 
-      const contractContent = `// URGENT BOOKING CONTRACT DRAFT
-// Event: ${details.eventName}
-// Artist: ${selectedMember.name}
-// Budget: ${details.totalRate} ${details.currency}
-// Payment Type: ${details.paymentType}`;
-      const response = await fetch(`${API_BASE_URL}/api/proposals/collab`, {
+    const combinedMessage = `User Message: ${details.message || 'None'}\n\n--- Service Agreement ---\n${details.serviceAgreement}`;
+
+    const payload = {
+      artistName: selectedMember.name,
+      eventName: details.eventName,
+      eventDate: eventDate.toISOString(),
+      venue: selectedMember.location || 'TBD',
+      budget: details.totalRate,
+      message: combinedMessage,
+    };
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          eventName: details.eventName,
-          artistId: selectedMember.id,
-          artistName: selectedMember.name,
-          budget: String(details.totalRate),
-          currency: details.currency,
-          paymentType: details.paymentType,
-          milestones: details.paymentType === 'Milestone Based' ? details.milestones : [],
-          contractContent,
-          isUrgent: true,
-          receiverNote: details.message || '',
-          proposerId: currentUserId,
-          eventDate: eventDate.toISOString(),
-          venue: selectedMember?.location || 'TBD',
-        }),
+        body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || errorData.error || 'Failed to submit urgent booking');
+        throw new Error(errorData.error || 'Failed to create urgent booking record.');
       }
 
-      setUrgentBookingDetails(details);
-      setShowUrgentBookingForm(false);
+      const newBooking = await response.json();
+
+      // WORKFLOW FIX: Restore the original flow of creating a draft and proceeding to payment.
+      setUrgentBookingDetails({
+          ...details,
+          currency: 'USD', 
+      });
+      setActiveBookingId(newBooking.id);
       setShowUrgentBookingPayment(true);
-      notify(`Urgent proposal submitted. Please proceed with payment.`, 'success');
+      setShowUrgentBookingForm(false);
+      notify(`Draft created. Please complete payment to submit your booking.`, 'info');
+
     } catch (error) {
       console.error('Error submitting urgent booking:', error);
-      notify('Failed to send urgent booking request.', 'error');
+      const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+      notify(`Failed to send urgent booking request: ${errorMessage}`, 'error');
     }
   };
 
@@ -130,9 +133,22 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
 
   const handleUrgentBookingPaymentSuccess = (method: 'crypto' | 'fiat') => {
     setShowUrgentBookingPayment(false);
-    notify(`Payment for urgent booking successful via ${method}!`, 'success');
-    // Optionally, you can perform other actions here, like updating the booking status.
+    setActiveBookingId(null);
+    setUrgentBookingDetails(null);
+    setSelectedMember(null);
+    // SUCCESS MODAL FIX: Provide the correct, descriptive success message.
+    notify(`Payment successful via ${method}! Your urgent booking has been submitted for artist review.`, 'success');
   };
+
+  const handleUrgentBookingPaymentCancel = () => {
+    setShowUrgentBookingPayment(false);
+    notify('Payment was cancelled. Your booking remains a draft.', 'info');
+  }
+
+  const getPaymentAmount = () => {
+    if (!urgentBookingDetails) return 0;
+    return urgentBookingDetails.totalRate;
+  }
 
   return (
     <div className="space-y-6">
@@ -165,11 +181,13 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                     Subscribe to view ratings & contact info
                   </div>
                 </div>
+                {/* RACE CONDITION FIX: Disable button while auth is loading */}
                 <button
                   onClick={() => setShowSubscriptionPayment(true)}
-                  className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-kala-900 text-xs font-bold rounded transition-colors ml-2"
+                  disabled={isAuthLoading}
+                  className="px-3 py-1.5 bg-yellow-500 hover:bg-yellow-400 text-kala-900 text-xs font-bold rounded transition-colors ml-2 disabled:bg-gray-600 disabled:text-gray-400 disabled:cursor-wait"
                 >
-                  Subscribe Now
+                  {isAuthLoading ? 'Loading...' : 'Subscribe Now'}
                 </button>
               </div>
             )}
@@ -266,7 +284,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                           5.0 <Star className="w-4 h-4" />
                         </div>
                         <div className="text-xs text-kala-500">
-                          Community Rating
+                          Community. Rating
                         </div>
                       </div>
                     )}
@@ -279,45 +297,45 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                     Verifiable Assets from Knowledge Graph
                   </h4>
                   <div className="flex flex-wrap gap-2">
-                    {(member.assets.ips?.length ?? 0) > 0 && (
+                    {(member.assets?.ips?.length ?? 0) > 0 && (
                       <Badge
                         icon={Layers}
                         label={`${member.assets.ips?.length ?? 0} IPs`}
                         color="purple"
                       />
                     )}
-                    {(member.assets.events?.length ?? 0) > 0 && (
+                    {(member.assets?.events?.length ?? 0) > 0 && (
                       <Badge
                         icon={Calendar}
                         label={`${member.assets.events?.length ?? 0} Events`}
                         color="pink"
                       />
                     )}
-                    {(member.assets.services?.length ?? 0) > 0 && (
+                    {(member.assets?.services?.length ?? 0) > 0 && (
                       <Badge
                         icon={Briefcase}
                         label={`${member.assets.services?.length ?? 0} Services`}
                         color="blue"
                       />
                     )}
-                    {(member.assets.productions?.length ?? 0) > 0 && (
+                    {(member.assets?.productions?.length ?? 0) > 0 && (
                       <Badge
                         icon={Headphones}
                         label={`${member.assets.productions?.length ?? 0} Productions`}
                         color="orange"
                       />
                     )}
-                    {(member.assets.nfts?.length ?? 0) > 0 && (
+                    {(member.assets?.nfts?.length ?? 0) > 0 && (
                       <Badge
                         icon={Ticket}
                         label={`${member.assets.nfts?.length ?? 0} NFTs`}
                         color="green"
                       />
                     )}
-                    {(member.assets.ips?.length ?? 0) === 0 &&
-                      (member.assets.events?.length ?? 0) === 0 &&
-                      (member.assets.services?.length ?? 0) === 0 &&
-                      (member.assets.productions?.length ?? 0) === 0 && (
+                    {((member.assets?.ips?.length ?? 0) === 0) &&
+                      ((member.assets?.events?.length ?? 0) === 0) &&
+                      ((member.assets?.services?.length ?? 0) === 0) &&
+                      ((member.assets?.productions?.length ?? 0) === 0) && (
                         <span className="text-xs text-kala-600 italic">
                           No public assets linked in the Knowledge Graph.
                         </span>
@@ -332,7 +350,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                   >
                     {isSubscribed && !isProtected ? (
                       <div className="text-xs text-kala-300">
-                        {member.subscriberOnly.email}
+                        {member.subscriberOnly?.email}
                       </div>
                     ) : (
                       <div className="text-xs text-kala-400">
@@ -348,24 +366,23 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                   <div className="flex gap-2">
                     <button
                       onClick={() => onViewProfile(member.id)}
-                      disabled={isProtected}
-                      className="px-4 py-2 rounded-lg text-sm font-bold text-kala-300 hover:text-white hover:bg-kala-800 transition-colors"
+                      disabled={isProtected || isAuthLoading}
+                      className="px-4 py-2 rounded-lg text-sm font-bold text-kala-300 hover:text-white hover:bg-kala-800 transition-colors disabled:opacity-50"
                     >
                       View Profile
                     </button>
-                    <button
-                      onClick={() => handleBookNow(member)}
-                      disabled={isProtected && !isSubscribed}
-                      className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 ${
-                        isSubscribed && !isProtected
-                          ? 'bg-kala-secondary text-kala-900 hover:bg-cyan-400'
-                          : isProtected
-                            ? 'bg-kala-800 text-kala-500 cursor-not-allowed'
-                            : 'bg-kala-secondary text-kala-900 hover:bg-cyan-400'
-                      }`}
-                    >
-                      {isProtected ? 'Locked' : 'Book Now'}
-                    </button>
+                    {isSubscribed && (
+                        <button
+                            onClick={() => handleBookNow(member)}
+                            disabled={isProtected || isAuthLoading}
+                            className={`px-4 py-2 rounded-lg text-sm font-bold transition-colors flex items-center gap-2 disabled:cursor-not-allowed disabled:bg-gray-600 disabled:text-gray-400 ${
+                                isProtected
+                                ? 'bg-kala-800 text-kala-500'
+                                : 'bg-kala-secondary text-kala-900 hover:bg-cyan-400'
+                            }`}>
+                            {isAuthLoading ? '...' : (isProtected ? 'Locked' : 'Book Now')}
+                        </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -377,12 +394,13 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       {showSubscriptionPayment && (
         <PaymentGateway
           amount={19.99}
-          currency="USD / mo"
+          currency="USD"
           itemDescription="Monthly Roster Access"
           onSuccess={handleSubscriptionSuccess}
           onCancel={() => setShowSubscriptionPayment(false)}
           userId={currentUserId}
           token={token}
+          rosterSubscription={true}
         />
       )}
 
@@ -396,13 +414,14 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
 
       {showUrgentBookingPayment && urgentBookingDetails && selectedMember && (
         <PaymentGateway
-          amount={urgentBookingDetails.totalRate}
+          amount={getPaymentAmount()}
           currency={urgentBookingDetails.currency}
-          itemDescription={`Urgent booking for ${selectedMember.name}`}
-          onSuccess={handleUrgentBookingPaymentSuccess}
-          onCancel={() => setShowUrgentBookingPayment(false)}
+          itemDescription={`Urgent booking for ${selectedMember.name} - ID: ${activeBookingId}`}
+          onSuccess={(method) => handleUrgentBookingPaymentSuccess(method)}
+          onCancel={handleUrgentBookingPaymentCancel}
           userId={currentUserId}
           token={token}
+          urgentBookingId={activeBookingId}
         />
       )}
     </div>

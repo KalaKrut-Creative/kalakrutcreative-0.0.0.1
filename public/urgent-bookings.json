@@ -2,7 +2,7 @@
   {
     "id": "ub-001",
     "artistName": "DJ Scratch",
-    "eventType": "Corporate Party",
+    "eventName": "Corporate Party",
     "eventDate": "2024-08-15T19:00:00Z",
     "venue": "The Grand Ballroom",
     "budget": 5000
@@ -10,7 +10,7 @@
   {
     "id": "ub-002",
     "artistName": "Acoustic Anna",
-    "eventType": "Wedding Reception",
+    "eventName": "Wedding Reception",
     "eventDate": "2024-09-02T16:30:00Z",
     "venue": "Sunnyvale Gardens",
     "budget": 2500
@@ -18,7 +18,7 @@
   {
     "id": "ub-003",
     "artistName": "The Rockers",
-    "eventType": "Music Festival",
+    "eventName": "Music Festival",
     "eventDate": "2024-08-20T22:00:00Z",
     "venue": "Open Air Stage",
     "budget": 15000

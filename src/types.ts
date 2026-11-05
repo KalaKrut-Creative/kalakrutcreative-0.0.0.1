@@ -1,4 +1,3 @@
-
 import { LogLevel, LogCategory } from './types/logs';
 import { FC } from 'react';
 
@@ -163,6 +162,17 @@ export enum TransactionType {
   EXPENSE = 'EXPENSE',
 }
 
+export enum UrgentBookingStatus {
+  DRAFT = "DRAFT",
+  PENDING_ACCEPTANCE = "PENDING_ACCEPTANCE",
+  CONFIRMED = "CONFIRMED",
+  IN_PROGRESS = "IN_PROGRESS",
+  WORK_SUBMITTED = "WORK_SUBMITTED",
+  COMPLETED = "COMPLETED",
+  REJECTED = "REJECTED",
+  CANCELLED = "CANCELLED",
+  NEGOTIATION = "NEGOTIATION",
+}
 
 // ========= AUTH & CORE USER MODELS =========
 
@@ -757,10 +767,13 @@ export interface RosterMember {
 
 export interface Message {
   id: string;
-  sender: 'me' | 'them' | 'system';
+  sender: User; 
+  senderId: string;
   text: string;
   timestamp: string;
   isWarning?: boolean;
+  proposalId?: string;
+  urgentBookingId?: string;
 }
 
 export interface LeaderboardEntry {
@@ -810,15 +823,36 @@ export interface UrgentBookingRequestDetails {
   milestones?: Milestone[];
   message?: string;
   artistName: string;
+  serviceAgreement: string;
+}
+
+export interface UrgentBookingVersion {
+    version: number;
+    timestamp: string;
+    updatedBy: string; // userId
+    eventName: string;
+    eventDate: string;
+    budget: number;
+    eventDescription: string;
+    serviceAgreementContent: string;
 }
 
 export interface UrgentBooking {
     id: string;
     artistName: string;
-    eventType: string;
+    eventName: string;
     eventDate: string;
-    venue: string;
     budget: number;
+    proposerId: string;
+    proposer?: User;
+    recipientId: string;
+    recipient?: User;
+    status: UrgentBookingStatus;
+    serviceAgreement?: { content: string };
+    user?: User;
+    chatHistory?: Message[];
+    history?: UrgentBookingVersion[];
+    eventDescription?: string;
 }
 
 export interface Booking {
@@ -885,7 +919,7 @@ export interface Transaction {
 export interface IPFSAsset {
   id: string;
   name: string;
-  type: 'Image' | 'Audio' | 'Video' | 'Document';
+  type: 'Image' | 'Video' | 'Audio' | 'Document';
   size: string;
   cid: string;
   url: string;

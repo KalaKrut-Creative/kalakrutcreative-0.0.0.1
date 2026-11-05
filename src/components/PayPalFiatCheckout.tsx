@@ -2,17 +2,17 @@ import React from 'react';
 import { PayPalButtons, PayPalScriptProvider, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { API_BASE_URL, PAYPAL_CLIENT_ID, PLATFORM_BANK_ACCOUNT, PLATFORM_FEE_PERCENT, PLATFORM_WALLET_ADDRESS } from '@/config';
 
-// Props are generic to support all checkout types, with token added for auth.
 interface PayPalFiatCheckoutProps {
   amount: number;
   currency: string;
   description: string;
   userId?: string; 
   token: string | null;
-  onSuccess: (data: any) => void;
+  onSuccess: (data: { method: 'fiat' | 'crypto' }) => void; // DEFINITIVE FIX: Standardize the success data object
   onError: (message: string) => void;
   marketplaceItemId?: string;
   quantity?: number;
+  proposalId?: string; 
 }
 
 const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
@@ -25,6 +25,7 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
   onError,
   marketplaceItemId,
   quantity,
+  proposalId,
 }) => {
     const [{ isPending }] = usePayPalScriptReducer();
 
@@ -50,8 +51,6 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                 <PayPalButtons
                     style={{ layout: 'vertical' }}
                     createOrder={async () => {
-                      // FINAL, CORRECTED, SURGICAL FIX:
-                      // This robustly handles all server responses by checking for HTTP errors *before* attempting to parse the JSON body.
                       const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/create-order`, {
                         method: 'POST',
                         headers: getAuthHeaders(),
@@ -63,19 +62,17 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                           userId,
                           marketplaceItemId,
                           quantity,
+                          urgentBookingId: proposalId,
                         }),
                       });
 
                       if (!response.ok) {
                         let errorMessage = `Server error: ${response.status}`;
                         try {
-                            // Try to get a more specific error message from the JSON body.
                             const errorData = await response.json();
                             errorMessage = errorData.error || errorMessage;
                         } catch (e) {
-                            // Ignore if the body isn't JSON; the HTTP status is the best error we have.
                         }
-                        // This throw is critical. It rejects the promise, and PayPal's onError catches it.
                         throw new Error(errorMessage);
                       }
 
@@ -87,27 +84,33 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
 
                       return data.orderId;
                     }}
-                      onApprove={async (data) => {
+                    onApprove={async (data) => {
                         try {
-                          const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
-                            method: 'POST',
-                            headers: getAuthHeaders(),
-                            credentials: 'include',
-                            body: JSON.stringify({ orderId: data.orderID, description, userId }),
-                          });
-                          const result = await response.json();
-                          if (!result.success) {
-                            throw new Error(result.error || 'Failed to capture payment.');
-                          }
-                          onSuccess(result);
+                            const freshToken = localStorage.getItem('kk_token');
+                            const authHeaders = {
+                                'Content-Type': 'application/json',
+                                'Authorization': `Bearer ${freshToken}`,
+                            };
+
+                            const response = await fetch(`${API_BASE_URL}/api/fiat-transactions/paypal/capture-order`, {
+                                method: 'POST',
+                                headers: authHeaders,
+                                credentials: 'include',
+                                body: JSON.stringify({ orderId: data.orderID, description, userId }),
+                            });
+                            const result = await response.json();
+                            if (!result.success) {
+                                throw new Error(result.error || 'Failed to capture payment.');
+                            }
+                            // DEFINITIVE FIX: Call onSuccess with the standardized object including the payment method.
+                            onSuccess({ ...result, method: 'fiat' });
                         } catch (error) {
                             onError(error instanceof Error ? error.message : 'An unknown error occurred during capture.');
                         }
-                      }}
-                      onError={(err) => {
-                        // This is the correct, safe place to handle state updates for any failure in createOrder.
+                    }}
+                    onError={(err) => {
                         onError(err.message);
-                      }}
+                    }}
                 />
             </div>
         </>
