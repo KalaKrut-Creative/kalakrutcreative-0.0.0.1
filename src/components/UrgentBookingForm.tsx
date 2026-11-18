@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, DollarSign, Zap, ShieldAlert, Info } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { Milestone, UrgentBookingRequestDetails } from '../types';
+import { format } from 'date-fns';
 
 interface UrgentBookingFormProps {
   artistName: string;
@@ -13,12 +14,15 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({ artistName, onClo
   const { notify } = useToast();
   const [eventName, setEventName] = useState('');
   const [daysUntilEvent, setDaysUntilEvent] = useState('3');
+  const [eventStartDateTime, setEventStartDateTime] = useState('');
+  const [eventEndDateTime, setEventEndDateTime] = useState('');
   const [totalRate, setTotalRate] = useState('');
   const [currency, setCurrency] = useState<'USD' | 'EUR' | 'INR' | 'ETH' | 'KALA' | 'MATIC'>('USD');
   const [paymentType, setPaymentType] = useState<'Lump Sum' | 'Milestone Based'>('Milestone Based');
   const [message, setMessage] = useState('');
   const [serviceAgreement, setServiceAgreement] = useState('');
   const [editedAgreement, setEditedAgreement] = useState('');
+  const [venue, setVenue] = useState('');
 
   const advanceAmount = paymentType === 'Milestone Based' && totalRate ? (parseFloat(totalRate) * 0.5).toFixed(2) : totalRate;
   const finalPayout = paymentType === 'Milestone Based' && totalRate ? (parseFloat(totalRate) * 0.5).toFixed(2) : '0.00';
@@ -28,6 +32,7 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({ artistName, onClo
       const rate = totalRate || '0';
       const event = eventName || '[Event Name]';
       const days = daysUntilEvent || '[Number of Days]';
+      const formattedStartTime = eventStartDateTime ? format(new Date(eventStartDateTime), 'PPP p') : '[Date and Time TBD]';
       const milestonesText = paymentType === 'Milestone Based'
         ? `Payment will be milestone-based, with a 50% advance (${(parseFloat(rate) * 0.5).toFixed(2)} ${currency}) and a 50% final payout (${(parseFloat(rate) * 0.5).toFixed(2)} ${currency}).`
         : `Payment will be a 100% final payment of ${rate} ${currency} upon completion.`
@@ -40,22 +45,23 @@ Parties:
 
 Terms:
 1.  **Service:** ${artistName} agrees to perform at the event titled "${event}".
-2.  **Date:** The event will take place in approximately ${days} days.
-3.  **Payment:** The total compensation is ${rate} ${currency}. ${milestonesText}
-4.  **Nature of Agreement:** This is a trust-based, accelerated agreement. It bypasses standard administrative review to ensure speed. Both parties agree to communicate clearly and act in good faith. The platform will not mediate disputes unless there is a clear violation of our Terms of Service.
-5.  **Cancellation:** Terms of cancellation are as per the standard platform policy.
+2.  **Date & Time:** The event will take place in approximately ${days} days, with a scheduled start on ${formattedStartTime}.
+3.  **Venue:** ${venue || '[Venue TBD]'}
+4.  **Payment:** The total compensation is ${rate} ${currency}. ${milestonesText}
+5.  **Nature of Agreement:** This is a trust-based, accelerated agreement. It bypasses standard administrative review to ensure speed. Both parties agree to communicate clearly and act in good faith. The platform will not mediate disputes unless there is a clear violation of our Terms of Service.
+6.  **Cancellation:** Terms of cancellation are as per the standard platform policy.
 
 By proceeding, you acknowledge and agree to these terms.`;
       setServiceAgreement(agreement);
       setEditedAgreement(agreement);
     };
     generateAgreement();
-  }, [eventName, daysUntilEvent, totalRate, currency, artistName, paymentType]);
+  }, [eventName, daysUntilEvent, eventStartDateTime, venue, totalRate, currency, artistName, paymentType]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!eventName || !totalRate) {
-      notify('Please fill in all required fields.', 'error');
+    if (!eventName || !totalRate || !eventStartDateTime || !eventEndDateTime) {
+      notify('Please fill in all required fields, including start and end times.', 'error');
       return;
     }
 
@@ -67,6 +73,9 @@ By proceeding, you acknowledge and agree to these terms.`;
     onSubmit({
       eventName,
       daysUntilEvent,
+      eventDate: new Date(eventStartDateTime),
+      eventStartDateTime: new Date(eventStartDateTime),
+      eventEndDateTime: new Date(eventEndDateTime),
       totalRate: parseFloat(totalRate),
       currency,
       paymentType,
@@ -74,6 +83,7 @@ By proceeding, you acknowledge and agree to these terms.`;
       message,
       artistName,
       serviceAgreement: editedAgreement,
+      venue
     });
   };
 
@@ -111,7 +121,18 @@ By proceeding, you acknowledge and agree to these terms.`;
             </div>
 
             <div>
-              <label htmlFor="days" className="text-sm font-bold text-kala-300 mb-2 block">Days Until Event</label>
+              <label className="text-sm font-bold text-kala-300 mb-2 block">Venue</label>
+              <input
+                type="text"
+                value={venue}
+                onChange={(e) => setVenue(e.target.value)}
+                placeholder="e.g., 'The Sound Garden'"
+                className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="days" className="text-sm font-bold text-kala-300 mb-2 block">Days Until Event (Approx.)</label>
               <select
                 id="days"
                 value={daysUntilEvent}
@@ -122,6 +143,29 @@ By proceeding, you acknowledge and agree to these terms.`;
                   <option key={i} value={i}>{i} day{i !== 1 && 's'}</option>
                 ))}
               </select>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label htmlFor="start-time" className="text-sm font-bold text-kala-300 mb-2 block">Event Start Time</label>
+                    <input
+                    id="start-time"
+                    type="datetime-local"
+                    value={eventStartDateTime}
+                    onChange={(e) => setEventStartDateTime(e.target.value)}
+                    className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
+                    />
+                </div>
+                <div>
+                    <label htmlFor="end-time" className="text-sm font-bold text-kala-300 mb-2 block">Event End Time</label>
+                    <input
+                    id="end-time"
+                    type="datetime-local"
+                    value={eventEndDateTime}
+                    onChange={(e) => setEventEndDateTime(e.target.value)}
+                    className="w-full bg-kala-900 border border-kala-700 rounded-lg px-4 py-2.5 text-white focus:ring-1 focus:ring-red-500 outline-none"
+                    />
+                </div>
             </div>
 
             <div>

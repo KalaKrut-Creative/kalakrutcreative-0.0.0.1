@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { UrgentBooking, UrgentBookingStatus } from '../../types';
+import { UrgentBooking, UrgentBookingStatus, UrgentBookingChatMessage } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
 import { API_BASE_URL } from '../../config';
 import { useLogger } from '../../contexts/LogContext';
@@ -35,13 +35,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       return;
     }
 
-    let endpoint = `${API_BASE_URL}/api/urgent-bookings`;
-    if (!isAdmin && currentUserId) {
-      endpoint += `?userId=${currentUserId}`;
-    }
-
     try {
-      const response = await fetch(endpoint, { 
+      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings`, { 
         headers: getAuthHeaders(),
         credentials: 'include' 
       });
@@ -52,113 +47,149 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       const errorMessage = `Failed to load urgent bookings: ${(err as Error).message}`;
       setError(errorMessage);
       addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
-      notify(errorMessage, 'warn');
+    } finally {
+      setIsLoading(false);
     }
-    setIsLoading(false);
-  }, [isAdmin, currentUserId, useMockData, notify, addLog, getAuthHeaders]);
+  }, [isAdmin, currentUserId, useMockData, addLog, getAuthHeaders]);
 
   useEffect(() => {
     fetchBookings();
   }, [fetchBookings]);
 
-  // The core problem was that update functions did not properly return the refetch promise.
+  const updateBookingInState = (updatedBooking: UrgentBooking) => {
+    setBookings(currentBookings =>
+      currentBookings.map(b => (b.id === updatedBooking.id ? updatedBooking : b))
+    );
+  };
+
   const updateBooking = async (bookingId: string, updates: Partial<UrgentBooking>): Promise<boolean> => {
     addLog(`Updating booking ${bookingId}`, LogLevel.INFO, LogCategory.API);
     try {
-      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}`, {
-        method: 'PUT',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(updates),
-        credentials: 'include',
-      });
+      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}`,
+        {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(updates),
+          credentials: 'include',
+        }
+      );
 
       if (!response.ok) {
-        const errorData = await response.json();
+        const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.message || 'Failed to update booking');
       }
-
+      
+      const updatedBooking: UrgentBooking = await response.json();
+      updateBookingInState(updatedBooking);
+      
       notify('Booking updated successfully!', 'success');
       addLog(`Booking ${bookingId} updated`, LogLevel.SUCCESS, LogCategory.API);
-      
-      await fetchBookings(); // Refetch the data
       return true;
     } catch (error: any) {
       notify(`Error updating booking: ${error.message}`, 'error');
       addLog(`Error updating booking ${bookingId}: ${error.message}`, LogLevel.ERROR, LogCategory.API);
-      await fetchBookings(); // Also refetch on error to sync state
       return false;
     }
   };
   
   const sendChatMessage = async (bookingId: string, message: string) => {
     try {
-        const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}/chat`, {
-            method: 'POST',
-            headers: getAuthHeaders(),
-            body: JSON.stringify({ message }),
-            credentials: 'include',
-        });
+      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}/chat`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ message }),
+        credentials: 'include',
+      });
 
-        if (!response.ok) {
-            const errorData = await response.json().catch(() => ({ message: 'Failed to send message' }));
-            throw new Error(errorData.message);
-        }
-        
-        addLog(`Message sent for booking ${bookingId}`, LogLevel.SUCCESS, LogCategory.API);
-        await fetchBookings(); // Refetch to update chat history
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to send message');
+      }
 
+      const newChatMessage: UrgentBookingChatMessage = await response.json();
+
+      setBookings(currentBookings =>
+        currentBookings.map(b => {
+          if (b.id === bookingId) {
+            const updatedChatHistory = [...(b.chatHistory || []), newChatMessage];
+            return { ...b, chatHistory: updatedChatHistory };
+          }
+          return b;
+        })
+      );
+      addLog(`Message sent for booking ${bookingId}`, LogLevel.SUCCESS, LogCategory.API);
     } catch (err) {
-        const errorMessage = `Failed to send message for booking ${bookingId}: ${(err as Error).message}`;
-        addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
-        notify(errorMessage, 'error');
-        throw err;
+      const errorMessage = `Failed to send message for booking ${bookingId}: ${(err as Error).message}`;
+      addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
+      notify(errorMessage, 'error');
+      throw err;
     }
   };
   
-  const updateBookingStatus = async (id: string, status: UrgentBookingStatus, endpointPath: string) => {
+  const respondToBooking = async (id: string, response: 'ACCEPTED' | 'REJECTED') => {
+    try {
+        const res = await fetch(
+            `${API_BASE_URL}/api/urgent-bookings/${id}/respond`,
+            {
+                method: 'POST',
+                headers: getAuthHeaders(),
+                body: JSON.stringify({ response }),
+            }
+        );
+        if (!res.ok) {
+            const errorData = await res.json().catch(() => ({}));
+            throw new Error(errorData.message || 'Failed to respond');
+        }
+        const updatedBooking: UrgentBooking = await res.json();
+        updateBookingInState(updatedBooking);
+        notify(`Booking status updated to ${response}`,'success');
+    } catch (error: any) {
+        notify(`Error responding to booking: ${error.message}`, 'error');
+        addLog(`Error responding to booking ${id}: ${error.message}`, LogLevel.ERROR, LogCategory.API);
+        throw error;
+    }
+  };
+
+  const updateBookingStatus = async (id: string, endpointPath: string, body: any = null) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${id}/${endpointPath}`.toLowerCase(), {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify({ status }), 
+        body: body ? JSON.stringify(body) : null,
         credentials: 'include'
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({ message: `API error: ${response.statusText}`}));
-        throw new Error(errorData.message);
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `API error: ${response.statusText}`);
       }
       
-      notify(`Booking status updated successfully`,'success');
-      await fetchBookings(); // Refetch to get the latest status
+      const updatedBooking: UrgentBooking = await response.json();
+      updateBookingInState(updatedBooking);
+      notify(`Booking status updated successfully`, 'success');
 
     } catch (err: unknown) {
       const errorMessage = `Failed to update booking ${id}: ${(err as Error).message}`;
       notify(errorMessage, 'error');
-      await fetchBookings(); // Refetch on error
-      throw err; 
+      addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
+      throw err;
     }
   };
 
-  const respondToBooking = (id: string, response: 'ACCEPTED' | 'REJECTED') => {
-    const newStatus = response === 'ACCEPTED' ? UrgentBookingStatus.CONFIRMED : UrgentBookingStatus.REJECTED;
-    return updateBookingStatus(id, newStatus, 'respond');
-  };
-
   const cancelBooking = (id: string) => {
-    return updateBookingStatus(id, UrgentBookingStatus.CANCELLED, 'cancel');
+    return updateBookingStatus(id, 'cancel');
   };
 
-  const submitWorkForBooking = (id: string) => {
-    return updateBookingStatus(id, UrgentBookingStatus.WORK_SUBMITTED, 'submit');
+  const submitWorkForBooking = (id: string, workSubmissionUrl: string) => {
+    return updateBookingStatus(id, 'submit-work', { workSubmissionUrl });
   };
 
   const completeBooking = (id: string) => {
-    return updateBookingStatus(id, UrgentBookingStatus.COMPLETED, 'complete');
+    return updateBookingStatus(id, 'complete');
   };
 
   const submitForReview = (id: string) => {
-    return updateBookingStatus(id, UrgentBookingStatus.PENDING_ACCEPTANCE, 'review');
+    return updateBookingStatus(id, 'submit');
   };
 
   const deleteBooking = async (id: string) => {
@@ -179,7 +210,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       });
       if (!response.ok) {
         setBookings(originalBookings);
-        throw new Error('Failed to delete booking from API');
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || 'Failed to delete booking from API');
       }
       addLog(`Booking ${id} deleted successfully.`, LogLevel.INFO, LogCategory.DATA);
       notify('Booking deleted successfully', 'success');

@@ -1,22 +1,50 @@
 const express = require('express');
-const { PrismaClient, UrgentBookingStatus, UserRole } = require('@prisma/client');
+const { getPrisma } = require('../db'); // Correctly import getPrisma
+const { UserRole, UrgentBookingStatus, TransactionType } = require('@prisma/client');
 const { requireAuth, requireRosterSubscription } = require('../middleware');
 const notificationService = require('../services/notificationService');
+const paypalService = require('../services/paypalService');
+const multer = require('multer');
+const { Storage } = require('@google-cloud/storage');
 
 const router = express.Router();
-const prisma = new PrismaClient();
+
+// --- Google Cloud Storage Configuration ---
+const storage = new Storage();
+const bucketName = 'kalakrut-urgentbookings-submissions'; // A unique bucket for these submissions
+const multerStorage = multer.memoryStorage();
+const upload = multer({
+  storage: multerStorage,
+  limits: {
+    fileSize: 100 * 1024 * 1024, // 100 MB limit
+  },
+});
+
+const fullBookingInclude = {
+    proposer: { select: { id: true, name: true, avatar: true } },
+    recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
+    serviceAgreement: true,
+    chatHistory: {
+        include: {
+            sender: { select: { id: true, name: true, avatar: true } }
+        }
+    },
+    history: {
+        orderBy: { version: 'desc' }
+    }
+};
+
 
 // --- CRUD and Lifecycle Management for Urgent Bookings ---
 
 // GET /api/urgent-bookings/
 router.get('/', requireAuth, async (req, res) => {
+    const prisma = getPrisma();
     try {
         const { id: currentUserId, role: currentUserRole } = req.user;
         let whereClause = {};
 
-        if (currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE) {
-            // Admins can see all bookings
-        } else {
+        if (currentUserRole !== UserRole.ADMIN && currentUserRole !== UserRole.SYSTEM_ADMIN_LIVE) {
             whereClause = {
                 OR: [
                     { proposerId: currentUserId },
@@ -29,12 +57,15 @@ router.get('/', requireAuth, async (req, res) => {
             where: whereClause,
             include: {
                 proposer: { select: { id: true, name: true, avatar: true } },
-                recipient: { select: { id: true, name: true, avatar: true } },
+                recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
                 serviceAgreement: true,
                 chatHistory: {
                     include: {
                         sender: { select: { id: true, name: true, avatar: true } }
                     }
+                },
+                history: {
+                    orderBy: { version: 'desc' }
                 }
             },
             orderBy: {
@@ -50,23 +81,34 @@ router.get('/', requireAuth, async (req, res) => {
 
 // GET /api/urgent-bookings/:id
 router.get('/:id', requireAuth, async (req, res) => {
+    const prisma = getPrisma();
     try {
+        const { id: currentUserId, role: currentUserRole } = req.user;
+        const bookingId = req.params.id;
+
+        let whereClause = { id: bookingId };
+
+        // Non-admins can only access bookings they are a part of.
+        if (currentUserRole !== UserRole.ADMIN && currentUserRole !== UserRole.SYSTEM_ADMIN_LIVE) {
+            whereClause.OR = [
+                { proposerId: currentUserId },
+                { recipientId: currentUserId }
+            ];
+        }
+
         const booking = await prisma.urgentBooking.findFirst({
-            where: {
-                id: req.params.id,
-                OR: [
-                    { proposerId: req.user.id },
-                    { recipientId: req.user.id }
-                ],
-            },
+            where: whereClause,
             include: {
                 proposer: { select: { id: true, name: true, avatar: true } },
-                recipient: { select: { id: true, name: true, avatar: true } },
+                recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
                 serviceAgreement: true,
                 chatHistory: {
                     include: {
                         sender: { select: { id: true, name: true, avatar: true } }
                     }
+                },
+                history: {
+                    orderBy: { version: 'desc' }
                 }
             },
         });
@@ -81,10 +123,13 @@ router.get('/:id', requireAuth, async (req, res) => {
     }
 });
 
+
 // POST /api/urgent-bookings/
-router.post('/', requireAuth, requireRosterSubscription, async (req, res) => {
-    const { artistName, eventName, eventDate, venue, budget, message, serviceAgreementContent } = req.body;
+router.post('/', requireAuth, requireRosterSubscription, express.json(), async (req, res) => {
+    const prisma = getPrisma();
+    const { artistName, eventName, eventDate, venue, budget, message, eventDescription, serviceAgreementContent, eventStartDateTime, eventEndDateTime } = req.body;
     const proposerId = req.user.id;
+    const description = eventDescription ?? message ?? '';
 
     if (!artistName || !eventName || !eventDate || !budget) {
         return res.status(400).json({ error: 'Missing required fields for urgent booking.' });
@@ -132,9 +177,11 @@ router.post('/', requireAuth, requireRosterSubscription, async (req, res) => {
                 artistName: recipientUser.name, // Use the canonical name from the DB
                 eventName,
                 eventDate: new Date(eventDate),
+                eventStartDateTime: eventStartDateTime ? new Date(eventStartDateTime) : null,
+                eventEndDateTime: eventEndDateTime ? new Date(eventEndDateTime) : null,
                 venue,
                 budget: numericBudget,
-                eventDescription: message || null,
+                eventDescription: description,
                 proposerId,
                 recipientId: recipientUser.id,
                 status: UrgentBookingStatus.DRAFT,
@@ -142,7 +189,7 @@ router.post('/', requireAuth, requireRosterSubscription, async (req, res) => {
             },
             include: { 
                 proposer: { select: { id: true, name: true } },
-                recipient: { select: { id: true, name: true } }
+                recipient: { select: { id: true, name: true, paypalEmail: true } }
             },
         });
 
@@ -153,8 +200,56 @@ router.post('/', requireAuth, requireRosterSubscription, async (req, res) => {
     }
 });
 
+// --- File Upload Endpoint ---
+router.post('/:id/upload-work', requireAuth, upload.single('workFile'), async (req, res) => {
+    const prisma = getPrisma();
+    const { id: bookingId } = req.params;
+    
+    if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded.' });
+    }
+
+    try {
+        // Verify the user is the recipient of this booking and it's in the correct status
+        const booking = await prisma.urgentBooking.findFirstOrThrow({
+            where: {
+                id: bookingId,
+                recipientId: req.user.id,
+                status: UrgentBookingStatus.IN_PROGRESS,
+            }
+        });
+
+        const { v4: uuidv4 } = await import('uuid');
+        const bucket = storage.bucket(bucketName);
+        const uniqueFilename = `${uuidv4()}-${req.file.originalname.replace(/\s+/g, '_')}`;
+        const blob = bucket.file(`urgentbookings-work-submissions/${bookingId}/${uniqueFilename}`);
+
+        const blobStream = blob.createWriteStream({ resumable: false });
+
+        blobStream.on('error', (err) => {
+            console.error('[GCS UPLOAD] Stream Error:', err);
+            res.status(500).json({ error: 'Failed to upload file to storage.' });
+        });
+
+        blobStream.on('finish', () => {
+            const publicUrl = `https://storage.googleapis.com/${bucketName}/${blob.name}`;
+            res.status(200).json({ url: publicUrl });
+        });
+
+        blobStream.end(req.file.buffer);
+
+    } catch (error) {
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Booking not found, you are not the recipient, or it is not in the correct status to submit work.' });
+        }
+        console.error('[URGENT BOOKING] Error in file upload endpoint:', error);
+        res.status(500).json({ error: 'A server error occurred during file upload.' });
+    }
+});
+
 // POST /api/urgent-bookings/:id/chat
-router.post('/:id/chat', requireAuth, async (req, res) => {
+router.post('/:id/chat', requireAuth, express.json(), async (req, res) => {
+    const prisma = getPrisma();
     const { id: bookingId } = req.params;
     const { message } = req.body;
     const senderId = req.user.id;
@@ -198,37 +293,132 @@ router.post('/:id/chat', requireAuth, async (req, res) => {
 });
 
 // PUT /api/urgent-bookings/:id
-router.put('/:id', requireAuth, async (req, res) => {
+router.put('/:id', requireAuth, express.json(), async (req, res, next) => {
+    const prisma = getPrisma();
     const { id } = req.params;
-    const { eventName, eventDate, venue, budget, message } = req.body;
+    const {
+        eventName,
+        eventDate,
+        eventStartDateTime,
+        eventEndDateTime,
+        venue,
+        budget,
+        eventDescription,
+        serviceAgreementContent,
+    } = req.body;
 
     try {
-        const booking = await prisma.urgentBooking.findFirstOrThrow({
-            where: { id, proposerId: req.user.id },
+        const updatedBooking = await prisma.$transaction(async (tx) => {
+            const booking = await tx.urgentBooking.findFirstOrThrow({
+                where: { id, proposerId: req.user.id },
+                include: { serviceAgreement: true },
+            });
+
+            if (![UrgentBookingStatus.DRAFT, UrgentBookingStatus.PENDING_ACCEPTANCE, UrgentBookingStatus.NEGOTIATION].includes(booking.status)) {
+                const error = new Error(`Bookings can only be updated while in DRAFT, PENDING_ACCEPTANCE, or NEGOTIATION status. Current status: ${booking.status}`);
+                error.statusCode = 403;
+                throw error;
+            }
+
+            const updates = {};
+            if (eventName !== undefined) updates.eventName = eventName;
+            if (eventDate !== undefined) updates.eventDate = new Date(eventDate);
+            if (eventStartDateTime !== undefined) updates.eventStartDateTime = eventStartDateTime ? new Date(eventStartDateTime) : null;
+            if (eventEndDateTime !== undefined) updates.eventEndDateTime = eventEndDateTime ? new Date(eventEndDateTime) : null;
+            if (venue !== undefined) updates.venue = venue;
+            if (budget !== undefined) {
+                const numericBudget = Number(budget);
+                if (!Number.isFinite(numericBudget)) {
+                    const error = new Error('Invalid budget amount.');
+                    error.statusCode = 400;
+                    throw error;
+                }
+                updates.budget = numericBudget;
+            }
+            if (eventDescription !== undefined) updates.eventDescription = eventDescription;
+
+            const oldAgreement = booking.serviceAgreement?.content || '';
+            const newAgreement = serviceAgreementContent !== undefined ? serviceAgreementContent : oldAgreement;
+
+            const dateChanged = (d1, d2) => {
+                const date1 = d1 ? new Date(d1).toISOString() : null;
+                const date2 = d2 ? new Date(d2).toISOString() : null;
+                return date1 !== date2;
+            }
+
+            const changed = 
+                (updates.eventName !== undefined && updates.eventName !== booking.eventName) ||
+                (updates.venue !== undefined && updates.venue !== booking.venue) ||
+                (updates.budget !== undefined && updates.budget !== booking.budget) ||
+                (updates.eventDescription !== undefined && updates.eventDescription !== booking.eventDescription) ||
+                (updates.eventDate !== undefined && dateChanged(updates.eventDate, booking.eventDate)) ||
+                (updates.eventStartDateTime !== undefined && dateChanged(updates.eventStartDateTime, booking.eventStartDateTime)) ||
+                (updates.eventEndDateTime !== undefined && dateChanged(updates.eventEndDateTime, booking.eventEndDateTime)) ||
+                (newAgreement !== oldAgreement);
+
+            if (!changed) {
+                return tx.urgentBooking.findUnique({
+                    where: { id },
+                    include: {
+                        proposer: { select: { id: true, name: true, avatar: true } },
+                        recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
+                        serviceAgreement: true,
+                        history: { orderBy: { version: 'desc' } },
+                        chatHistory: { include: { sender: { select: { id: true, name: true, avatar: true } } } },
+                    },
+                });
+            }
+
+            const latest = await tx.urgentBookingVersion.findFirst({
+                where: { bookingId: id },
+                orderBy: { version: 'desc' },
+            });
+
+            await tx.urgentBookingVersion.create({
+                data: {
+                    bookingId: id,
+                    version: (latest?.version || 0) + 1,
+                    updatedBy: req.user.id,
+                    eventName: booking.eventName,
+                    eventDate: booking.eventDate,
+                    eventStartDateTime: booking.eventStartDateTime,
+                    eventEndDateTime: booking.eventEndDateTime,
+                    venue: booking.venue,
+                    budget: booking.budget,
+                    eventDescription: booking.eventDescription,
+                    serviceAgreementContent: oldAgreement,
+                },
+            });
+
+            await tx.urgentBooking.update({
+                where: { id },
+                data: updates,
+            });
+
+            if (serviceAgreementContent !== undefined && booking.serviceAgreementId) {
+                await tx.serviceAgreement.update({
+                    where: { id: booking.serviceAgreementId },
+                    data: { content: serviceAgreementContent },
+                });
+            }
+
+            return tx.urgentBooking.findUnique({
+                where: { id },
+                include: {
+                    proposer: { select: { id: true, name: true, avatar: true } },
+                    recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
+                    serviceAgreement: true,
+                    history: { orderBy: { version: 'desc' } },
+                    chatHistory: { include: { sender: { select: { id: true, name: true, avatar: true } } } },
+                },
+            });
         });
 
-        if (booking.status !== UrgentBookingStatus.DRAFT) {
-            return res.status(400).json({ error: `Bookings can only be updated while in DRAFT status. Current status: ${booking.status}` });
-        }
-
-        const updates = {};
-        if (eventName) updates.eventName = eventName;
-        if (eventDate) updates.eventDate = new Date(eventDate);
-        if (venue) updates.venue = venue;
-        if (budget) {
-            const numericBudget = parseFloat(budget);
-            if (isNaN(numericBudget)) return res.status(400).json({ error: 'Invalid budget amount.' });
-            updates.budget = numericBudget;
-        }
-        if (message) updates.eventDescription = message;
-
-        const updatedBooking = await prisma.urgentBooking.update({
-            where: { id },
-            data: updates,
-        });
-
-        res.json(updatedBooking);
+        return res.json(updatedBooking);
     } catch (error) {
+        if (error.statusCode) {
+            return res.status(error.statusCode).json({ message: error.message });
+        }
         if (error.code === 'P2025') {
             return res.status(404).json({ error: 'Booking not found or you are not the creator.' });
         }
@@ -237,8 +427,10 @@ router.put('/:id', requireAuth, async (req, res) => {
     }
 });
 
+
 // DELETE /api/urgent-bookings/:id
 router.delete('/:id', requireAuth, async (req, res) => {
+    const prisma = getPrisma();
     const { id } = req.params;
 
     if (req.user.role !== UserRole.ADMIN && req.user.role !== UserRole.SYSTEM_ADMIN_LIVE) {
@@ -259,6 +451,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
 
 // POST /api/urgent-bookings/:id/submit
 router.post('/:id/submit', requireAuth, async (req, res) => {
+    const prisma = getPrisma();
     const { id } = req.params;
     try {
         const booking = await prisma.urgentBooking.findFirstOrThrow({
@@ -285,7 +478,8 @@ router.post('/:id/submit', requireAuth, async (req, res) => {
 });
 
 // POST /api/urgent-bookings/:id/respond
-router.post('/:id/respond', requireAuth, async (req, res) => {
+router.post('/:id/respond', requireAuth, express.json(), async (req, res) => {
+    const prisma = getPrisma();
     const { id } = req.params;
     const { response } = req.body; // 'ACCEPTED' or 'REJECTED'
 
@@ -320,8 +514,15 @@ router.post('/:id/respond', requireAuth, async (req, res) => {
 });
 
 // POST /api/urgent-bookings/:id/submit-work
-router.post('/:id/submit-work', requireAuth, async (req, res) => {
+router.post('/:id/submit-work', requireAuth, express.json(), async (req, res) => {
+    const prisma = getPrisma();
     const { id } = req.params;
+    const { workSubmissionUrls } = req.body;
+
+    if (!workSubmissionUrls || !Array.isArray(workSubmissionUrls) || workSubmissionUrls.length === 0) {
+        return res.status(400).json({ error: 'An array of workSubmissionUrls is required.' });
+    }
+
     try {
         const booking = await prisma.urgentBooking.findFirstOrThrow({
             where: { id, recipientId: req.user.id },
@@ -334,42 +535,131 @@ router.post('/:id/submit-work', requireAuth, async (req, res) => {
 
         const updatedBooking = await prisma.urgentBooking.update({
             where: { id },
-            data: { status: UrgentBookingStatus.WORK_SUBMITTED },
+            data: { 
+                status: UrgentBookingStatus.WORK_SUBMITTED,
+                workSubmissionUrl: JSON.stringify(workSubmissionUrls) // Store as a JSON string
+            },
+            include: fullBookingInclude,
         });
         
-        await notificationService.sendUrgentBookingWorkSubmitted(booking.proposer, booking.recipient, booking);
+        await notificationService.sendUrgentBookingWorkSubmitted(updatedBooking.proposer, updatedBooking.recipient, updatedBooking);
 
         res.json(updatedBooking);
     } catch (error) {
-        if (error.code === 'P2025') return res.status(404).json({ error: 'Booking not found or you are not the recipient.' });
-        res.status(500).json({ error: 'Failed to submit work.' });
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Booking not found or you are not the recipient.' });
+        }
+        console.error(`[URGENT BOOKING] Failed to submit work for booking ${id}:`, error);
+        res.status(500).json({ error: error.message || 'An unexpected error occurred while trying to submit work.' });
     }
 });
 
+
 // POST /api/urgent-bookings/:id/complete
 router.post('/:id/complete', requireAuth, async (req, res) => {
+    const prisma = getPrisma();
     const { id } = req.params;
+    const PLATFORM_FEE_PERCENTAGE = 0.05; // 5% platform fee
+
     try {
         const booking = await prisma.urgentBooking.findFirstOrThrow({
             where: { id, proposerId: req.user.id },
-            include: { recipient: true, proposer: true }
+            include: { 
+                recipient: { select: { id: true, name: true, paypalEmail: true } },
+                proposer: { select: { id: true, name: true } },
+            }
         });
 
         if (booking.status !== UrgentBookingStatus.WORK_SUBMITTED) {
             return res.status(400).json({ error: 'Can only complete bookings after work has been submitted.' });
         }
 
-        const updatedBooking = await prisma.urgentBooking.update({
-            where: { id },
-            data: { status: UrgentBookingStatus.COMPLETED },
+        if (booking.eventDate && new Date(booking.eventDate) > new Date()) {
+            return res.status(400).json({ message: `Payment for this event cannot be released until after the event date of ${new Date(booking.eventDate).toLocaleDateString()}.` });
+        }
+
+        if (!booking.recipient.paypalEmail) {
+            return res.status(400).json({ error: "Critical: The recipient does not have a PayPal email address set up." });
+        }
+
+        const treasuryUser = await prisma.user.findFirst({
+            where: { role: UserRole.SYSTEM_ADMIN_LIVE },
         });
-        
+
+        if (!treasuryUser) {
+            throw new Error("Critical: Platform treasury account not found.");
+        }
+
+        const totalAmount = parseFloat(booking.budget);
+        const feeAmount = totalAmount * PLATFORM_FEE_PERCENTAGE;
+        const artistPayout = totalAmount - feeAmount;
+
+        // Initiate the PayPal payout *before* starting the database transaction.
+        const paypalResult = await paypalService.createPaypalPayout(
+            booking.recipient.paypalEmail,
+            artistPayout.toFixed(2),
+            'USD' // Assuming currency is USD, adjust if dynamic
+        );
+
+        // If PayPal request is successful, proceed with database changes.
+        const finalResult = await prisma.$transaction(async (tx) => {
+            // 1. Create transaction record for the artist's payout
+            await tx.transaction.create({
+                data: {
+                    userId: booking.recipientId,
+                    type: TransactionType.PAYOUT,
+                    status: 'completed',
+                    amount: artistPayout,
+                    currency: 'USD',
+                    referenceId: paypalResult.batch_header.payout_batch_id, // Store PayPal batch ID
+                    details: { 
+                        bookingId: booking.id,
+                        eventName: booking.eventName,
+                        comment: `Payout for urgent booking: ${booking.eventName}`
+                    },
+                },
+            });
+
+            // 2. Create transaction record for the platform fee
+            await tx.transaction.create({
+                data: {
+                    userId: treasuryUser.id,
+                    type: TransactionType.PLATFORM_FEE,
+                    status: 'completed',
+                    amount: feeAmount,
+                    currency: 'USD',
+                    details: {
+                        bookingId: booking.id,
+                        eventName: booking.eventName,
+                        proposer: booking.proposer.name,
+                        artist: booking.recipient.name,
+                        comment: `5% fee from urgent booking: ${booking.eventName}`
+                    },
+                },
+            });
+
+            // 3. Mark the booking as complete
+            const updatedBooking = await tx.urgentBooking.update({
+                where: { id },
+                data: { status: UrgentBookingStatus.COMPLETED },
+            });
+
+            return updatedBooking;
+        });
+
         await notificationService.sendUrgentBookingCompleted(booking.recipient, booking.proposer, booking);
 
-        res.json(updatedBooking);
+        res.json({ 
+            message: 'Payment released successfully to the artist and platform fees have been processed.',
+            booking: finalResult,
+        });
+
     } catch (error) {
-        if (error.code === 'P2025') return res.status(404).json({ error: 'Booking not found or you are not the creator.' });
-        res.status(500).json({ error: 'Failed to complete booking.' });
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Booking not found or you are not the creator.' });
+        }
+        console.error(`[URGENT BOOKING] Failed to complete booking ${id}:`, error);
+        res.status(500).json({ error: `Failed to complete booking: ${error.message}` });
     }
 });
 

@@ -1,0 +1,896 @@
+diff --git a/server/prisma/schema.prisma b/server/prisma/schema.prisma
+index 67c5183f..75c12c18 100644
+--- a/server/prisma/schema.prisma
++++ b/server/prisma/schema.prisma
+@@ -274,6 +274,25 @@ model UrgentBooking {
+   chatHistory        UrgentBookingChatMessage[]
+   serviceAgreementId String?                    @unique
+   serviceAgreement   ServiceAgreement?          @relation(fields: [serviceAgreementId], references: [id])
++  history            UrgentBookingVersion[]
++}
++
++model UrgentBookingVersion {
++  id                       String   @id @default(cuid())
++  bookingId                String
++  version                  Int
++  timestamp                DateTime @default(now())
++  updatedBy                String
++  eventName                String
++  eventDate                DateTime
++  budget                   Float
++  eventDescription         String?
++  serviceAgreementContent  String?
++
++  booking UrgentBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
++
++  @@unique([bookingId, version])
++  @@index([bookingId])
+ }
+ 
+ model ServiceAgreement {
+diff --git a/server/src/routes/urgent-bookings.js b/server/src/routes/urgent-bookings.js
+index 876315cf..2b0231f1 100644
+--- a/server/src/routes/urgent-bookings.js
++++ b/server/src/routes/urgent-bookings.js
+@@ -1,22 +1,21 @@
+ const express = require('express');
+-const { PrismaClient, UrgentBookingStatus, UserRole } = require('@prisma/client');
++const { getPrisma } = require('../db'); // Correctly import getPrisma
++const { UserRole, UrgentBookingStatus } = require('@prisma/client');
+ const { requireAuth, requireRosterSubscription } = require('../middleware');
+ const notificationService = require('../services/notificationService');
+ 
+ const router = express.Router();
+-const prisma = new PrismaClient();
+ 
+ // --- CRUD and Lifecycle Management for Urgent Bookings ---
+ 
+ // GET /api/urgent-bookings/
+ router.get('/', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     try {
+         const { id: currentUserId, role: currentUserRole } = req.user;
+         let whereClause = {};
+ 
+-        if (currentUserRole === UserRole.ADMIN || currentUserRole === UserRole.SYSTEM_ADMIN_LIVE) {
+-            // Admins can see all bookings
+-        } else {
++        if (currentUserRole !== UserRole.ADMIN && currentUserRole !== UserRole.SYSTEM_ADMIN_LIVE) {
+             whereClause = {
+                 OR: [
+                     { proposerId: currentUserId },
+@@ -35,6 +34,9 @@ router.get('/', requireAuth, async (req, res) => {
+                     include: {
+                         sender: { select: { id: true, name: true, avatar: true } }
+                     }
++                },
++                history: {
++                    orderBy: { version: 'desc' }
+                 }
+             },
+             orderBy: {
+@@ -50,15 +52,23 @@ router.get('/', requireAuth, async (req, res) => {
+ 
+ // GET /api/urgent-bookings/:id
+ router.get('/:id', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     try {
++        const { id: currentUserId, role: currentUserRole } = req.user;
++        const bookingId = req.params.id;
++
++        let whereClause = { id: bookingId };
++
++        // Non-admins can only access bookings they are a part of.
++        if (currentUserRole !== UserRole.ADMIN && currentUserRole !== UserRole.SYSTEM_ADMIN_LIVE) {
++            whereClause.OR = [
++                { proposerId: currentUserId },
++                { recipientId: currentUserId }
++            ];
++        }
++
+         const booking = await prisma.urgentBooking.findFirst({
+-            where: {
+-                id: req.params.id,
+-                OR: [
+-                    { proposerId: req.user.id },
+-                    { recipientId: req.user.id }
+-                ],
+-            },
++            where: whereClause,
+             include: {
+                 proposer: { select: { id: true, name: true, avatar: true } },
+                 recipient: { select: { id: true, name: true, avatar: true } },
+@@ -67,6 +77,9 @@ router.get('/:id', requireAuth, async (req, res) => {
+                     include: {
+                         sender: { select: { id: true, name: true, avatar: true } }
+                     }
++                },
++                history: {
++                    orderBy: { version: 'desc' }
+                 }
+             },
+         });
+@@ -81,8 +94,10 @@ router.get('/:id', requireAuth, async (req, res) => {
+     }
+ });
+ 
++
+ // POST /api/urgent-bookings/
+ router.post('/', requireAuth, requireRosterSubscription, async (req, res) => {
++    const prisma = getPrisma();
+     const { artistName, eventName, eventDate, venue, budget, message, serviceAgreementContent } = req.body;
+     const proposerId = req.user.id;
+ 
+@@ -155,6 +170,7 @@ router.post('/', requireAuth, requireRosterSubscription, async (req, res) => {
+ 
+ // POST /api/urgent-bookings/:id/chat
+ router.post('/:id/chat', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id: bookingId } = req.params;
+     const { message } = req.body;
+     const senderId = req.user.id;
+@@ -199,35 +215,72 @@ router.post('/:id/chat', requireAuth, async (req, res) => {
+ 
+ // PUT /api/urgent-bookings/:id
+ router.put('/:id', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id } = req.params;
+-    const { eventName, eventDate, venue, budget, message } = req.body;
++    const {
++        eventName,
++        eventDate,
++        venue,
++        budget,
++        eventDescription,
++        serviceAgreementContent
++    } = req.body;
+ 
+     try {
+-        const booking = await prisma.urgentBooking.findFirstOrThrow({
+-            where: { id, proposerId: req.user.id },
+-        });
+-
+-        if (booking.status !== UrgentBookingStatus.DRAFT) {
+-            return res.status(400).json({ error: `Bookings can only be updated while in DRAFT status. Current status: ${booking.status}` });
+-        }
++        await prisma.$transaction(async (tx) => {
++            const booking = await tx.urgentBooking.findFirstOrThrow({
++                where: { id, proposerId: req.user.id },
++                include: { serviceAgreement: true },
++            });
++
++            if (booking.status !== UrgentBookingStatus.DRAFT) {
++                return res.status(400).json({ error: `Bookings can only be updated while in DRAFT status. Current status: ${booking.status}` });
++            }
+ 
+-        const updates = {};
+-        if (eventName) updates.eventName = eventName;
+-        if (eventDate) updates.eventDate = new Date(eventDate);
+-        if (venue) updates.venue = venue;
+-        if (budget) {
+-            const numericBudget = parseFloat(budget);
+-            if (isNaN(numericBudget)) return res.status(400).json({ error: 'Invalid budget amount.' });
+-            updates.budget = numericBudget;
+-        }
+-        if (message) updates.eventDescription = message;
++            const latest = await tx.urgentBookingVersion.findFirst({
++                where: { bookingId: id },
++                orderBy: { version: 'desc' }
++            });
++
++            await tx.urgentBookingVersion.create({
++                data: {
++                    bookingId: id,
++                    version: (latest?.version || 0) + 1,
++                    updatedBy: req.user.id,
++                    eventName: booking.eventName,
++                    eventDate: booking.eventDate,
++                    budget: booking.budget,
++                    eventDescription: booking.eventDescription,
++                    serviceAgreementContent:
++                        booking.serviceAgreement?.content || ''
++                }
++            });
++
++            const updates = {};
++            if (eventName) updates.eventName = eventName;
++            if (eventDate) updates.eventDate = new Date(eventDate);
++            if (venue) updates.venue = venue;
++            if (budget) {
++                const numericBudget = parseFloat(budget);
++                if (isNaN(numericBudget)) return res.status(400).json({ error: 'Invalid budget amount.' });
++                updates.budget = numericBudget;
++            }
++            if (eventDescription) updates.eventDescription = eventDescription;
++
++            const updatedBooking = await tx.urgentBooking.update({
++                where: { id },
++                data: updates,
++            });
++
++            if (serviceAgreementContent && booking.serviceAgreementId) {
++                await tx.serviceAgreement.update({
++                    where: { id: booking.serviceAgreementId },
++                    data: { content: serviceAgreementContent },
++                });
++            }
+ 
+-        const updatedBooking = await prisma.urgentBooking.update({
+-            where: { id },
+-            data: updates,
++            res.json(updatedBooking);
+         });
+-
+-        res.json(updatedBooking);
+     } catch (error) {
+         if (error.code === 'P2025') {
+             return res.status(404).json({ error: 'Booking not found or you are not the creator.' });
+@@ -239,6 +292,7 @@ router.put('/:id', requireAuth, async (req, res) => {
+ 
+ // DELETE /api/urgent-bookings/:id
+ router.delete('/:id', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id } = req.params;
+ 
+     if (req.user.role !== UserRole.ADMIN && req.user.role !== UserRole.SYSTEM_ADMIN_LIVE) {
+@@ -259,6 +313,7 @@ router.delete('/:id', requireAuth, async (req, res) => {
+ 
+ // POST /api/urgent-bookings/:id/submit
+ router.post('/:id/submit', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id } = req.params;
+     try {
+         const booking = await prisma.urgentBooking.findFirstOrThrow({
+@@ -286,6 +341,7 @@ router.post('/:id/submit', requireAuth, async (req, res) => {
+ 
+ // POST /api/urgent-bookings/:id/respond
+ router.post('/:id/respond', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id } = req.params;
+     const { response } = req.body; // 'ACCEPTED' or 'REJECTED'
+ 
+@@ -321,6 +377,7 @@ router.post('/:id/respond', requireAuth, async (req, res) => {
+ 
+ // POST /api/urgent-bookings/:id/submit-work
+ router.post('/:id/submit-work', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id } = req.params;
+     try {
+         const booking = await prisma.urgentBooking.findFirstOrThrow({
+@@ -348,6 +405,7 @@ router.post('/:id/submit-work', requireAuth, async (req, res) => {
+ 
+ // POST /api/urgent-bookings/:id/complete
+ router.post('/:id/complete', requireAuth, async (req, res) => {
++    const prisma = getPrisma();
+     const { id } = req.params;
+     try {
+         const booking = await prisma.urgentBooking.findFirstOrThrow({
+diff --git a/src/components/Roster.tsx b/src/components/Roster.tsx
+index 9d3ee9a9..763b897c 100644
+--- a/src/components/Roster.tsx
++++ b/src/components/Roster.tsx
+@@ -32,7 +32,6 @@ interface RosterProps {
+ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserId }) => {
+   const { notify } = useToast();
+   const { isSubscribed, activateSubscription } = useSubscription();
+-  // DEFINITIVE FIX: Use isLoading from AuthContext and keep setToken for the useEffect block
+   const { token, setToken, isLoading: isAuthLoading } = useAuth();
+   const [searchTerm, setSearchTerm] = useState('');
+   const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
+@@ -43,8 +42,6 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
+   const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
+   const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
+ 
+-  // Per user instruction, this useEffect block is preserved.
+-  // The isAuthLoading flag now prevents race conditions this might have contributed to.
+   useEffect(() => {
+     if (!token) {
+       const storedToken = localStorage.getItem('kk_token');
+@@ -80,15 +77,14 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
+     const eventDate = new Date();
+     eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
+ 
+-    const combinedMessage = `User Message: ${details.message || 'None'}\n\n--- Service Agreement ---\n${details.serviceAgreement}`;
+-
+     const payload = {
+       artistName: selectedMember.name,
+       eventName: details.eventName,
+       eventDate: eventDate.toISOString(),
+       venue: selectedMember.location || 'TBD',
+       budget: details.totalRate,
+-      message: combinedMessage,
++      eventDescription: details.message || '',
++      serviceAgreementContent: details.serviceAgreement,
+     };
+ 
+     try {
+@@ -107,13 +103,12 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
+       }
+ 
+       const newBooking = await response.json();
++      setActiveBookingId(newBooking.id);
+ 
+-      // WORKFLOW FIX: Restore the original flow of creating a draft and proceeding to payment.
+       setUrgentBookingDetails({
+           ...details,
+           currency: 'USD', 
+       });
+-      setActiveBookingId(newBooking.id);
+       setShowUrgentBookingPayment(true);
+       setShowUrgentBookingForm(false);
+       notify(`Draft created. Please complete payment to submit your booking.`, 'info');
+@@ -131,13 +126,29 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
+     notify('Roster Access Unlocked! You can now view contacts and ratings.', 'success');
+   };
+ 
+-  const handleUrgentBookingPaymentSuccess = (method: 'crypto' | 'fiat') => {
++  const handleUrgentBookingPaymentSuccess = async (method: 'crypto' | 'fiat') => {
++    if (!activeBookingId) return;
++
++    const res = await fetch(
++      `${API_BASE_URL}/api/urgent-bookings/${activeBookingId}/submit`,
++      {
++        method: 'POST',
++        headers: {
++          Authorization: `Bearer ${token}`,
++        },
++      }
++    );
++
++    if (!res.ok) {
++      notify('Payment succeeded, but booking submission failed.', 'error');
++      return;
++    }
++
+     setShowUrgentBookingPayment(false);
++    notify(`Payment successful via ${method}. Booking submitted.`, 'success');
+     setActiveBookingId(null);
+     setUrgentBookingDetails(null);
+     setSelectedMember(null);
+-    // SUCCESS MODAL FIX: Provide the correct, descriptive success message.
+-    notify(`Payment successful via ${method}! Your urgent booking has been submitted for artist review.`, 'success');
+   };
+ 
+   const handleUrgentBookingPaymentCancel = () => {
+@@ -181,7 +192,6 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
+                     Subscribe to view ratings & contact info
+                   </div>
+                 </div>
+-                {/* RACE CONDITION FIX: Disable button while auth is loading */}
+                 <button
+                   onClick={() => setShowSubscriptionPayment(true)}
+                   disabled={isAuthLoading}
+diff --git a/src/components/modals/UrgentBookingChatModal.tsx b/src/components/modals/UrgentBookingChatModal.tsx
+index 99d3830e..6af7958b 100644
+--- a/src/components/modals/UrgentBookingChatModal.tsx
++++ b/src/components/modals/UrgentBookingChatModal.tsx
+@@ -9,7 +9,7 @@ import { createDiffHtml } from '../../lib/diff';
+ type ViewMode = 'details' | 'chat' | 'changes';
+ 
+ interface UrgentBookingChatModalProps {
+-  booking: UrgentBooking;
++  booking: UrgentBooking; // GUARANTEED to be the detailed booking with history.
+   currentUser: User;
+   isOpen: boolean;
+   onClose: () => void;
+@@ -20,9 +20,7 @@ interface UrgentBookingChatModalProps {
+   onRespond: (id: string, response: 'ACCEPTED' | 'REJECTED') => void;
+   onCancel: (id: string) => void;
+   onDelete: (id: string) => void;
+-  // My previous change in the parent component makes this the primary function for updates.
+   onUpdate: (bookingId: string, updates: Partial<UrgentBooking>) => Promise<boolean>;
+-  // This is now redundant as onUpdate handles the full sequence.
+   onSubmitForReview: (id: string) => void;
+ }
+ 
+@@ -71,7 +69,6 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
+   const messagesEndRef = useRef<HTMLDivElement>(null);
+   const [viewMode, setViewMode] = useState<ViewMode>('details');
+ 
+-  // I am removing the flawed internal version management. The component will now trust the `booking` prop.
+   const [selectedVersion, setSelectedVersion] = useState<UrgentBookingVersion | null>(null);
+ 
+   const [editableDetails, setEditableDetails] = useState({
+@@ -94,7 +91,6 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
+   }, [editableDetails, booking]);
+ 
+   useEffect(() => {
+-    // When the modal opens or the booking data refreshes, reset the state.
+     setViewMode('details');
+     setEditableDetails({
+       eventName: booking.eventName,
+@@ -104,8 +100,6 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
+       serviceAgreementContent: booking.serviceAgreement?.content || '',
+     });
+     
+-    // Auto-select the most recent history item for comparison.
+-    // The `booking` prop is now guaranteed to be fresh.
+     const sortedHistory = [...(booking.history || [])].sort((a, b) => b.version - a.version);
+     if (sortedHistory.length > 0) {
+         setSelectedVersion(sortedHistory[0]);
+@@ -130,7 +124,6 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
+     }
+   }, [isOpen, viewMode, booking.chatHistory]);
+ 
+-  // The diff logic now compares the `selectedVersion` (from history) with the current `booking` object.
+   const diffHtml = useMemo(() => {
+     if (viewMode !== 'changes' || !selectedVersion) return '';
+     
+@@ -158,8 +151,6 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
+     }
+   };
+ 
+-  // This function is now simplified. It only calls the `onUpdate` prop.
+-  // The parent component is responsible for the full update-and-submit sequence.
+   const handleSaveAndSubmit = async () => {
+     const updates: Partial<UrgentBooking> = {
+       eventName: editableDetails.eventName,
+@@ -216,7 +207,6 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
+               <h4 className="text-lg font-semibold mb-4 flex items-center gap-2"><History /> Version History</h4>
+               {booking.history && booking.history.length > 0 ? (
+                 <div className="space-y-2">
+-                  {/* The history is now guaranteed to be correct, so we can map it directly */}
+                   {booking.history.map((version, index) => (
+                     <button 
+                       key={index} 
+diff --git a/src/components/tables/UrgentBookingsRealDataTable.tsx b/src/components/tables/UrgentBookingsRealDataTable.tsx
+index 34a26220..a4688617 100644
+--- a/src/components/tables/UrgentBookingsRealDataTable.tsx
++++ b/src/components/tables/UrgentBookingsRealDataTable.tsx
+@@ -19,9 +19,10 @@ import { Badge } from '@/components/ui/Badge';
+ import UrgentBookingChatModal from '@/components/modals/UrgentBookingChatModal';
+ import { Switch } from "@/components/ui/Switch";
+ import { Label } from "@/components/ui/Label";
++import { useAuth } from '@/contexts/AuthContext';
++import { API_BASE_URL } from '@/config';
++import { useToast } from '@/contexts/ToastContext';
+ 
+-
+-// Action button component for consistent styling
+ const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode; disabled?: boolean; }> = ({ onClick, className, children, disabled }) => (
+     <button
+         onClick={onClick}
+@@ -29,7 +30,6 @@ const ActionButton: React.FC<{ onClick: () => void; className: string; children:
+         className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>{children}</button>
+ );
+ 
+-// Color mapping for different booking statuses
+ const statusColors: Record<UrgentBookingStatus, string> = {
+     DRAFT: 'bg-gray-500/10 text-gray-400 border-gray-600',
+     PENDING_ACCEPTANCE: 'bg-yellow-500/10 text-yellow-300 border-yellow-600',
+@@ -51,10 +51,13 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+   const [filter, setFilter] = useState('');
+   const [pageIndex, setPageIndex] = useState(0);
+   const [pageSize, setPageSize] = useState(5);
+-  const [isUpdating, setIsUpdating] = useState<string | null>(null);
+-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
++  const [busyId, setBusyId] = useState<string | null>(null);
+   const [isChatOpen, setIsChatOpen] = useState(false);
++  const [detailedBooking, setDetailedBooking] = useState<UrgentBooking | null>(null);
++  
+   const { addLog } = useLogger();
++  const { token } = useAuth();
++  const { notify } = useToast();
+ 
+   const isAdmin = currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE;
+   
+@@ -70,24 +73,23 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+       submitForReview,
+       sendChatMessage,
+       updateBooking,
+-      refetch: refetchBookings // Using the refetch function from the hook
+   } = useUrgentBookings(isAdmin, currentUser.id, useMockData);
+ 
+   const handleAction = async (bookingId: string, action: () => Promise<any>, actionName: string) => {
+-    setIsUpdating(bookingId);
++    setBusyId(bookingId);
+     try {
+         await action();
+         addLog(`Action '${actionName}' for booking ${bookingId} succeeded.`, LogLevel.INFO, LogCategory.DATA);
+-
+-        // The hook already refetches, so we just need to handle UI state.
+         if (['respond', 'cancel', 'delete'].includes(actionName)) {
+             setIsChatOpen(false);
+-            setSelectedBookingId(null);
++            setDetailedBooking(null);
+         }
+     } catch (err) {
+-        addLog(`Action '${actionName}' for booking ${bookingId} failed.`, LogLevel.ERROR, LogCategory.DATA);
++        const errorMessage = (err as Error).message;
++        addLog(`Action '${actionName}' for booking ${bookingId} failed: ${errorMessage}`, LogLevel.ERROR, LogCategory.DATA);
++        notify(`Action '${actionName}' failed: ${errorMessage}`, 'error');
+     } finally {
+-        setIsUpdating(null);
++        setBusyId(null);
+     }
+   };
+ 
+@@ -115,26 +117,44 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+       handleAction(id, () => completeBooking(id), 'complete');
+   };
+ 
+-  // This function will now be passed to the modal to handle the submission.
+   const handleUpdateAndSubmitForReview = async (bookingId: string, updates: Partial<UrgentBooking>) => {
+-    setIsUpdating(bookingId);
+-    try {
+-      const success = await updateBooking(bookingId, updates);
+-      if (success) {
+-        // After a successful update, call the submitForReview action.
+-        await submitForReview(bookingId);
+-        setIsChatOpen(false); // Close modal on success
+-        setSelectedBookingId(null);
+-      }
+-      return success;
+-    } finally {
+-      setIsUpdating(null);
+-    }
++    let success = false;
++    await handleAction(bookingId, async () => {
++        const result = await updateBooking(bookingId, updates);
++        if (result) {
++            await submitForReview(bookingId);
++            setIsChatOpen(false);
++            setDetailedBooking(null);
++        }
++        success = result;
++    }, 'update and submit');
++    return success;
+   };
+ 
+-  const openChatModal = (booking: UrgentBooking) => {
+-      setSelectedBookingId(booking.id);
+-      setIsChatOpen(true);
++  const openChatModal = async (booking: UrgentBooking) => {
++      setBusyId(booking.id);
++      try {
++          const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${booking.id}`, {
++              headers: { Authorization: `Bearer ${token}` }
++          });
++          if (!response.ok) {
++              const errorData = await response.json().catch(() => ({ message: 'Failed to fetch booking details' }));
++              throw new Error(errorData.message);
++          }
++          
++          const detailedData: UrgentBooking = await response.json();
++
++          // *** THIS IS THE ONLY CHANGE ***
++          console.log('[DIAGNOSTIC DATA] Detailed booking data from API:', detailedData);
++
++          setDetailedBooking(detailedData);
++          setIsChatOpen(true);
++      } catch (error) {
++          notify('Error loading booking details.', 'error');
++          addLog(`Failed to fetch details for booking ${booking.id}: ${(error as Error).message}`, LogLevel.ERROR, LogCategory.API);
++      } finally {
++          setBusyId(null);
++      }
+   };
+ 
+   const filteredBookings = useMemo(() => bookings.filter((booking: UrgentBooking) =>
+@@ -172,15 +192,8 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+     addLog('Downloaded urgent bookings as CSV', LogLevel.INFO, LogCategory.DATA);
+   };
+ 
+-  // Simplification: Derive the selected booking directly from the master list.
+-  // This ensures the data passed to the modal is always fresh.
+-  const selectedBooking = useMemo(() => 
+-    selectedBookingId ? bookings.find(b => b.id === selectedBookingId) : null,
+-    [bookings, selectedBookingId]
+-  );
+-
+-  const isModalRecipient = selectedBooking ? (String(selectedBooking.recipientId || selectedBooking.recipient?.id) === String(currentUser.id)) : false;
+-  const isModalProposer = selectedBooking ? (String(selectedBooking.proposerId || selectedBooking.proposer?.id) === String(currentUser.id)) : false;
++  const isModalRecipient = detailedBooking ? String(detailedBooking.recipientId) === String(currentUser.id) : false;
++  const isModalProposer = detailedBooking ? String(detailedBooking.proposerId) === String(currentUser.id) : false;
+ 
+   return (
+     <div className="bg-kala-900 text-white rounded-lg p-6">
+@@ -239,7 +252,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+                         const recipientId = booking.recipientId || booking.recipient?.id;
+                         const isRecipient = !!recipientId && String(recipientId) === String(currentUser.id);
+                         
+-                        const isUpdatingThis = isUpdating === booking.id;
++                        const isBusy = busyId === booking.id;
+                         const status = booking.status || UrgentBookingStatus.DRAFT;
+ 
+                         return (
+@@ -255,7 +268,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+                                     </Badge>
+                                 </TableCell>
+                                 <TableCell className="text-right">
+-                                    {isUpdatingThis ? (
++                                    {isBusy ? (
+                                         <div className="flex justify-end items-center h-full">
+                                             <Loader2 className="w-4 h-4 text-kala-secondary animate-spin" />
+                                         </div>
+@@ -315,24 +328,24 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> =
+             />
+         </>
+       )}
+-      {isChatOpen && selectedBooking && (
++      {isChatOpen && detailedBooking && (
+         <UrgentBookingChatModal 
+             isOpen={isChatOpen}
+             onClose={() => {
+               setIsChatOpen(false);
+-              setSelectedBookingId(null);
++              setDetailedBooking(null);
+             }}
+-            booking={selectedBooking}
++            booking={detailedBooking}
+             currentUser={currentUser}
+             onMessageSent={sendChatMessage}
+-            onUpdate={handleUpdateAndSubmitForReview} // Pass the new combined function
++            onUpdate={handleUpdateAndSubmitForReview}
+             isProposer={isModalProposer}
+             isRecipient={isModalRecipient}
+             isAdmin={isAdmin}
+             onRespond={handleRespond}
+             onCancel={handleCancel}
+             onDelete={handleDelete}
+-            onSubmitForReview={() => submitForReview(selectedBooking.id)} // Keep this for explicit submissions if needed elsewhere
++            onSubmitForReview={() => submitForReview(detailedBooking.id)}
+         />
+       )}
+     </div>
+diff --git a/src/hooks/data/useUrgentBookings.ts b/src/hooks/data/useUrgentBookings.ts
+index 8769160c..24f4a5c3 100644
+--- a/src/hooks/data/useUrgentBookings.ts
++++ b/src/hooks/data/useUrgentBookings.ts
+@@ -1,5 +1,5 @@
+ import { useState, useEffect, useCallback } from 'react';
+-import { UrgentBooking, UrgentBookingStatus } from '../../types';
++import { UrgentBooking, UrgentBookingStatus, UrgentBookingChatMessage } from '../../types';
+ import { useToast } from '../../contexts/ToastContext';
+ import { API_BASE_URL } from '../../config';
+ import { useLogger } from '../../contexts/LogContext';
+@@ -35,13 +35,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
+       return;
+     }
+ 
+-    let endpoint = `${API_BASE_URL}/api/urgent-bookings`;
+-    if (!isAdmin && currentUserId) {
+-      endpoint += `?userId=${currentUserId}`;
+-    }
+-
+     try {
+-      const response = await fetch(endpoint, { 
++      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings`, { 
+         headers: getAuthHeaders(),
+         credentials: 'include' 
+       });
+@@ -52,113 +47,147 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
+       const errorMessage = `Failed to load urgent bookings: ${(err as Error).message}`;
+       setError(errorMessage);
+       addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
+-      notify(errorMessage, 'warn');
++    } finally {
++      setIsLoading(false);
+     }
+-    setIsLoading(false);
+-  }, [isAdmin, currentUserId, useMockData, notify, addLog, getAuthHeaders]);
++  }, [isAdmin, currentUserId, useMockData, addLog, getAuthHeaders]);
+ 
+   useEffect(() => {
+     fetchBookings();
+   }, [fetchBookings]);
+ 
+-  // The core problem was that update functions did not properly return the refetch promise.
++  const updateBookingInState = (updatedBooking: UrgentBooking) => {
++    setBookings(currentBookings =>
++      currentBookings.map(b => (b.id === updatedBooking.id ? updatedBooking : b))
++    );
++  };
++
+   const updateBooking = async (bookingId: string, updates: Partial<UrgentBooking>): Promise<boolean> => {
+     addLog(`Updating booking ${bookingId}`, LogLevel.INFO, LogCategory.API);
+     try {
+-      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}`, {
+-        method: 'PUT',
+-        headers: getAuthHeaders(),
+-        body: JSON.stringify(updates),
+-        credentials: 'include',
+-      });
++      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}`,
++        {
++          method: 'PUT',
++          headers: getAuthHeaders(),
++          body: JSON.stringify(updates),
++          credentials: 'include',
++        }
++      );
+ 
+       if (!response.ok) {
+-        const errorData = await response.json();
++        const errorData = await response.json().catch(() => ({}));
+         throw new Error(errorData.message || 'Failed to update booking');
+       }
+-
++      
++      const updatedBooking: UrgentBooking = await response.json();
++      updateBookingInState(updatedBooking);
++      
+       notify('Booking updated successfully!', 'success');
+       addLog(`Booking ${bookingId} updated`, LogLevel.SUCCESS, LogCategory.API);
+-      
+-      await fetchBookings(); // Refetch the data
+       return true;
+     } catch (error: any) {
+       notify(`Error updating booking: ${error.message}`, 'error');
+       addLog(`Error updating booking ${bookingId}: ${error.message}`, LogLevel.ERROR, LogCategory.API);
+-      await fetchBookings(); // Also refetch on error to sync state
+       return false;
+     }
+   };
+   
+   const sendChatMessage = async (bookingId: string, message: string) => {
+     try {
+-        const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}/chat`, {
+-            method: 'POST',
+-            headers: getAuthHeaders(),
+-            body: JSON.stringify({ message }),
+-            credentials: 'include',
+-        });
+-
+-        if (!response.ok) {
+-            const errorData = await response.json().catch(() => ({ message: 'Failed to send message' }));
+-            throw new Error(errorData.message);
+-        }
+-        
+-        addLog(`Message sent for booking ${bookingId}`, LogLevel.SUCCESS, LogCategory.API);
+-        await fetchBookings(); // Refetch to update chat history
++      const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}/chat`, {
++        method: 'POST',
++        headers: getAuthHeaders(),
++        body: JSON.stringify({ message }),
++        credentials: 'include',
++      });
++
++      if (!response.ok) {
++        const errorData = await response.json().catch(() => ({}));
++        throw new Error(errorData.message || 'Failed to send message');
++      }
+ 
++      const newChatMessage: UrgentBookingChatMessage = await response.json();
++
++      setBookings(currentBookings =>
++        currentBookings.map(b => {
++          if (b.id === bookingId) {
++            const updatedChatHistory = [...(b.chatHistory || []), newChatMessage];
++            return { ...b, chatHistory: updatedChatHistory };
++          }
++          return b;
++        })
++      );
++      addLog(`Message sent for booking ${bookingId}`, LogLevel.SUCCESS, LogCategory.API);
+     } catch (err) {
+-        const errorMessage = `Failed to send message for booking ${bookingId}: ${(err as Error).message}`;
+-        addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
+-        notify(errorMessage, 'error');
+-        throw err;
++      const errorMessage = `Failed to send message for booking ${bookingId}: ${(err as Error).message}`;
++      addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
++      notify(errorMessage, 'error');
++      throw err;
+     }
+   };
+   
+-  const updateBookingStatus = async (id: string, status: UrgentBookingStatus, endpointPath: string) => {
++  const respondToBooking = async (id: string, response: 'ACCEPTED' | 'REJECTED') => {
++    try {
++        const res = await fetch(
++            `${API_BASE_URL}/api/urgent-bookings/${id}/respond`,
++            {
++                method: 'POST',
++                headers: getAuthHeaders(),
++                body: JSON.stringify({ response }),
++            }
++        );
++        if (!res.ok) {
++            const errorData = await res.json().catch(() => ({}));
++            throw new Error(errorData.message || 'Failed to respond');
++        }
++        const updatedBooking: UrgentBooking = await res.json();
++        updateBookingInState(updatedBooking);
++        notify(`Booking status updated to ${response}`,'success');
++    } catch (error: any) {
++        notify(`Error responding to booking: ${error.message}`, 'error');
++        addLog(`Error responding to booking ${id}: ${error.message}`, LogLevel.ERROR, LogCategory.API);
++    }
++  };
++
++  const updateBookingStatus = async (id: string, endpointPath: string) => {
+     try {
+       const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${id}/${endpointPath}`.toLowerCase(), {
+         method: 'POST',
+         headers: getAuthHeaders(),
+-        body: JSON.stringify({ status }), 
+         credentials: 'include'
+       });
+ 
+       if (!response.ok) {
+-        const errorData = await response.json().catch(() => ({ message: `API error: ${response.statusText}`}));
+-        throw new Error(errorData.message);
++        const errorData = await response.json().catch(() => ({}));
++        throw new Error(errorData.message || `API error: ${response.statusText}`);
+       }
+       
+-      notify(`Booking status updated successfully`,'success');
+-      await fetchBookings(); // Refetch to get the latest status
++      const updatedBooking: UrgentBooking = await response.json();
++      updateBookingInState(updatedBooking);
++      notify(`Booking status updated successfully`, 'success');
+ 
+     } catch (err: unknown) {
+       const errorMessage = `Failed to update booking ${id}: ${(err as Error).message}`;
+       notify(errorMessage, 'error');
+-      await fetchBookings(); // Refetch on error
+-      throw err; 
++      addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
++      throw err;
+     }
+   };
+ 
+-  const respondToBooking = (id: string, response: 'ACCEPTED' | 'REJECTED') => {
+-    const newStatus = response === 'ACCEPTED' ? UrgentBookingStatus.CONFIRMED : UrgentBookingStatus.REJECTED;
+-    return updateBookingStatus(id, newStatus, 'respond');
+-  };
+-
+   const cancelBooking = (id: string) => {
+-    return updateBookingStatus(id, UrgentBookingStatus.CANCELLED, 'cancel');
++    return updateBookingStatus(id, 'cancel');
+   };
+ 
+   const submitWorkForBooking = (id: string) => {
+-    return updateBookingStatus(id, UrgentBookingStatus.WORK_SUBMITTED, 'submit');
++    return updateBookingStatus(id, 'submit-work');
+   };
+ 
+   const completeBooking = (id: string) => {
+-    return updateBookingStatus(id, UrgentBookingStatus.COMPLETED, 'complete');
++    return updateBookingStatus(id, 'complete');
+   };
+ 
+   const submitForReview = (id: string) => {
+-    return updateBookingStatus(id, UrgentBookingStatus.PENDING_ACCEPTANCE, 'review');
++    return updateBookingStatus(id, 'submit');
+   };
+ 
+   const deleteBooking = async (id: string) => {
+@@ -179,7 +208,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
+       });
+       if (!response.ok) {
+         setBookings(originalBookings);
+-        throw new Error('Failed to delete booking from API');
++        const errorData = await response.json().catch(() => ({}));
++        throw new Error(errorData.message || 'Failed to delete booking from API');
+       }
+       addLog(`Booking ${id} deleted successfully.`, LogLevel.INFO, LogCategory.DATA);
+       notify('Booking deleted successfully', 'success');
+diff --git a/src/types.ts b/src/types.ts
+index 717f557a..da5885d8 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -827,14 +827,14 @@ export interface UrgentBookingRequestDetails {
+ }
+ 
+ export interface UrgentBookingVersion {
+-    version: number;
+-    timestamp: string;
+-    updatedBy: string; // userId
+-    eventName: string;
+-    eventDate: string;
+-    budget: number;
+-    eventDescription: string;
+-    serviceAgreementContent: string;
++  version: number;
++  timestamp: string;
++  updatedBy: string;
++  eventName: string;
++  eventDate: string;
++  budget: number;
++  eventDescription?: string;
++  serviceAgreementContent?: string;
+ }
+ 
+ export interface UrgentBooking {

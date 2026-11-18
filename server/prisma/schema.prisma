@@ -259,12 +259,15 @@ model UrgentBooking {
   artistName         String
   eventName          String
   eventDate          DateTime
+  eventStartDateTime DateTime?
+  eventEndDateTime   DateTime?
   venue              String
   budget             Float
   proposerId         String
   recipientId        String
   eventDescription   String?
   status             UrgentBookingStatus        @default(DRAFT)
+  workSubmissionUrl  String?
   createdAt          DateTime                   @default(now())
   updatedAt          DateTime                   @updatedAt
   proposer           User                       @relation("BookingProposer", fields: [proposerId], references: [id])
@@ -274,6 +277,28 @@ model UrgentBooking {
   chatHistory        UrgentBookingChatMessage[]
   serviceAgreementId String?                    @unique
   serviceAgreement   ServiceAgreement?          @relation(fields: [serviceAgreementId], references: [id])
+  history            UrgentBookingVersion[]
+}
+
+model UrgentBookingVersion {
+  id                       String    @id @default(cuid())
+  bookingId                String
+  version                  Int
+  timestamp                DateTime  @default(now())
+  updatedBy                String
+  eventName                String
+  eventDate                DateTime
+  eventStartDateTime       DateTime?
+  eventEndDateTime         DateTime?
+  venue                    String
+  budget                   Float
+  eventDescription         String?
+  serviceAgreementContent  String?
+
+  booking UrgentBooking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, version])
+  @@index([bookingId])
 }
 
 model ServiceAgreement {

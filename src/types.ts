@@ -815,26 +815,33 @@ export interface CollabProposal {
 }
 
 export interface UrgentBookingRequestDetails {
-  eventName: string;
-  daysUntilEvent: string;
-  totalRate: number;
-  currency: 'USD' | 'ETH' | 'KALA' | 'INR' | 'EUR' | 'MATIC';
-  paymentType: 'Lump Sum' | 'Milestone Based';
-  milestones?: Milestone[];
-  message?: string;
-  artistName: string;
-  serviceAgreement: string;
+    eventName: string;
+    daysUntilEvent: string;
+    eventDate: Date;
+    eventStartDateTime: Date;
+    eventEndDateTime: Date;
+    totalRate: number;
+    currency: 'USD' | 'ETH' | 'KALA' | 'INR' | 'EUR' | 'MATIC';
+    paymentType: 'Lump Sum' | 'Milestone Based';
+    milestones?: Milestone[];
+    message?: string;
+    artistName: string;
+    serviceAgreement: string;
+    venue: string;
 }
 
 export interface UrgentBookingVersion {
     version: number;
     timestamp: string;
-    updatedBy: string; // userId
+    updatedBy: string;
     eventName: string;
     eventDate: string;
+    eventStartDateTime: string;
+    eventEndDateTime: string;
+    venue: string;
     budget: number;
-    eventDescription: string;
-    serviceAgreementContent: string;
+    eventDescription?: string;
+    serviceAgreementContent?: string;
 }
 
 export interface UrgentBooking {
@@ -842,6 +849,9 @@ export interface UrgentBooking {
     artistName: string;
     eventName: string;
     eventDate: string;
+    eventStartDateTime?: Date;
+    eventEndDateTime?: Date;
+    venue: string;
     budget: number;
     proposerId: string;
     proposer?: User;

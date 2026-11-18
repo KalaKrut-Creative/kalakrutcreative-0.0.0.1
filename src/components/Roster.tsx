@@ -32,7 +32,6 @@ interface RosterProps {
 const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserId }) => {
   const { notify } = useToast();
   const { isSubscribed, activateSubscription } = useSubscription();
-  // DEFINITIVE FIX: Use isLoading from AuthContext and keep setToken for the useEffect block
   const { token, setToken, isLoading: isAuthLoading } = useAuth();
   const [searchTerm, setSearchTerm] = useState('');
   const [showSubscriptionPayment, setShowSubscriptionPayment] = useState(false);
@@ -43,8 +42,6 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
   const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
 
-  // Per user instruction, this useEffect block is preserved.
-  // The isAuthLoading flag now prevents race conditions this might have contributed to.
   useEffect(() => {
     if (!token) {
       const storedToken = localStorage.getItem('kk_token');
@@ -80,15 +77,14 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
     const eventDate = new Date();
     eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
 
-    const combinedMessage = `User Message: ${details.message || 'None'}\n\n--- Service Agreement ---\n${details.serviceAgreement}`;
-
     const payload = {
       artistName: selectedMember.name,
       eventName: details.eventName,
       eventDate: eventDate.toISOString(),
       venue: selectedMember.location || 'TBD',
       budget: details.totalRate,
-      message: combinedMessage,
+      eventDescription: details.message || '',
+      serviceAgreementContent: details.serviceAgreement,
     };
 
     try {
@@ -107,13 +103,12 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       }
 
       const newBooking = await response.json();
+      setActiveBookingId(newBooking.id);
 
-      // WORKFLOW FIX: Restore the original flow of creating a draft and proceeding to payment.
       setUrgentBookingDetails({
           ...details,
           currency: 'USD', 
       });
-      setActiveBookingId(newBooking.id);
       setShowUrgentBookingPayment(true);
       setShowUrgentBookingForm(false);
       notify(`Draft created. Please complete payment to submit your booking.`, 'info');
@@ -131,13 +126,29 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
     notify('Roster Access Unlocked! You can now view contacts and ratings.', 'success');
   };
 
-  const handleUrgentBookingPaymentSuccess = (method: 'crypto' | 'fiat') => {
+  const handleUrgentBookingPaymentSuccess = async (method: 'crypto' | 'fiat') => {
+    if (!activeBookingId) return;
+
+    const res = await fetch(
+      `${API_BASE_URL}/api/urgent-bookings/${activeBookingId}/submit`,
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+
+    if (!res.ok) {
+      notify('Payment succeeded, but booking submission failed.', 'error');
+      return;
+    }
+
     setShowUrgentBookingPayment(false);
+    notify(`Payment successful via ${method}. Booking submitted.`, 'success');
     setActiveBookingId(null);
     setUrgentBookingDetails(null);
     setSelectedMember(null);
-    // SUCCESS MODAL FIX: Provide the correct, descriptive success message.
-    notify(`Payment successful via ${method}! Your urgent booking has been submitted for artist review.`, 'success');
   };
 
   const handleUrgentBookingPaymentCancel = () => {
@@ -181,7 +192,6 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                     Subscribe to view ratings & contact info
                   </div>
                 </div>
-                {/* RACE CONDITION FIX: Disable button while auth is loading */}
                 <button
                   onClick={() => setShowSubscriptionPayment(true)}
                   disabled={isAuthLoading}

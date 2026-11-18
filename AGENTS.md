@@ -41,7 +41,7 @@ This file contains persistent guidelines and regulations that every AI agent MUS
 **ALWAYS** be mostly additive, purely precise and surgical for all updates
 
 ## Chats
-**DO NOT** output long codes or full code file in the chat. This consumes the gemini tokens rapidly leading to exhausting the limits. 
+**DO NOT** output long codes or full code file or long answers in the chat. This consumes the gemini tokens rapidly leading to exhausting the limits. 
 **ALWAYS** give an interactive write_file command that allows opening of the diff in the file editor (for better and easy reading) and accept or reject the update approval. 
 
 ## Obsolete Files

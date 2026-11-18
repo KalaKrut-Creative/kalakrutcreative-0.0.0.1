@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
 import {
   Table,
@@ -12,16 +12,19 @@ import {
 import { UrgentBooking, User, UserRole, UrgentBookingStatus } from '@/types';
 import { useLogger } from '@/contexts/LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
-import { Loader2, Search, CheckCircle, XCircle, Ban, Send, ThumbsUp, MessageSquare, Download, Trash2, Eye } from 'lucide-react';
+import { Loader2, Search, CheckCircle, XCircle, Ban, Send, MessageSquare, Download, Trash2, Eye } from 'lucide-react';
 import { useUrgentBookings } from '@/hooks/data/useUrgentBookings';
 import { DataTablePagination } from './DataTablePagination';
 import { Badge } from '@/components/ui/Badge';
 import UrgentBookingChatModal from '@/components/modals/UrgentBookingChatModal';
+import UrgentBookingSubmitWorkModal from '@/components/modals/UrgentBookingSubmitWorkModal';
+import UrgentBookingWorkReviewModal from '@/components/modals/UrgentBookingWorkReviewModal';
 import { Switch } from "@/components/ui/Switch";
 import { Label } from "@/components/ui/Label";
+import { useAuth } from '@/contexts/AuthContext';
+import { API_BASE_URL } from '@/config';
+import { useToast } from '@/contexts/ToastContext';
 
-
-// Action button component for consistent styling
 const ActionButton: React.FC<{ onClick: () => void; className: string; children: React.ReactNode; disabled?: boolean; }> = ({ onClick, className, children, disabled }) => (
     <button
         onClick={onClick}
@@ -29,7 +32,6 @@ const ActionButton: React.FC<{ onClick: () => void; className: string; children:
         className={`text-xs font-semibold px-2.5 py-1 rounded-md transition-colors flex items-center gap-1.5 ${className} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}>{children}</button>
 );
 
-// Color mapping for different booking statuses
 const statusColors: Record<UrgentBookingStatus, string> = {
     DRAFT: 'bg-gray-500/10 text-gray-400 border-gray-600',
     PENDING_ACCEPTANCE: 'bg-yellow-500/10 text-yellow-300 border-yellow-600',
@@ -51,10 +53,20 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   const [filter, setFilter] = useState('');
   const [pageIndex, setPageIndex] = useState(0);
   const [pageSize, setPageSize] = useState(5);
-  const [isUpdating, setIsUpdating] = useState<string | null>(null);
-  const [selectedBookingId, setSelectedBookingId] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
+  const [detailedBooking, setDetailedBooking] = useState<UrgentBooking | null>(null);
+  const [isSubmitWorkModalOpen, setIsSubmitWorkModalOpen] = useState(false);
+  const [selectedBookingForSubmission, setSelectedBookingForSubmission] = useState<UrgentBooking | null>(null);
+  const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
+  const [selectedBookingForReview, setSelectedBookingForReview] = useState<UrgentBooking | null>(null);
+
+  // ADDED: State to manage the list of URLs for the submission modal
+  const [stagedUrls, setStagedUrls] = useState<string[]>([]);
+
   const { addLog } = useLogger();
+  const { token } = useAuth();
+  const { notify } = useToast();
 
   const isAdmin = currentUser.role === UserRole.ADMIN || currentUser.role === UserRole.SYSTEM_ADMIN_LIVE;
   
@@ -62,6 +74,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
       bookings, 
       isLoading, 
       error, 
+      mutateBookings, // SWR mutation function to force re-fetch
       deleteBooking,
       respondToBooking,
       cancelBooking,
@@ -70,26 +83,47 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
       submitForReview,
       sendChatMessage,
       updateBooking,
-      refetch: refetchBookings // Using the refetch function from the hook
   } = useUrgentBookings(isAdmin, currentUser.id, useMockData);
 
-  const handleAction = async (bookingId: string, action: () => Promise<any>, actionName: string) => {
-    setIsUpdating(bookingId);
+  // This function is preserved and was NOT intentionally removed.
+  const refreshDetailedBooking = async (bookingId: string) => {
+    const response = await fetch(
+      `${API_BASE_URL}/api/urgent-bookings/${bookingId}`,
+      { 
+        headers: { Authorization: `Bearer ${token}` },
+        cache: 'no-store'
+      }
+    );
+  
+    if (!response.ok) {
+      throw new Error('Could not refresh booking details');
+    }
+  
+    const freshBooking: UrgentBooking = await response.json();
+    setDetailedBooking(freshBooking);
+  };
+
+  const handleAction = useCallback(async (bookingId: string, action: () => Promise<any>, actionName: string) => {
+    setBusyId(bookingId);
     try {
         await action();
         addLog(`Action '${actionName}' for booking ${bookingId} succeeded.`, LogLevel.INFO, LogCategory.DATA);
-
-        // The hook already refetches, so we just need to handle UI state.
-        if (['respond', 'cancel', 'delete'].includes(actionName)) {
+        await mutateBookings(); // CRITICAL FIX: Re-fetch bookings data to update the UI
+        
+        if (actionName === 'respond' && isChatOpen && detailedBooking?.id === bookingId) {
+            await refreshDetailedBooking(bookingId);
+        } else if (['cancel', 'delete'].includes(actionName)) {
             setIsChatOpen(false);
-            setSelectedBookingId(null);
+            setDetailedBooking(null);
         }
     } catch (err) {
-        addLog(`Action '${actionName}' for booking ${bookingId} failed.`, LogLevel.ERROR, LogCategory.DATA);
+        const errorMessage = (err as Error).message;
+        addLog(`Action '${actionName}' for booking ${bookingId} failed: ${errorMessage}`, LogLevel.ERROR, LogCategory.DATA);
+        notify(`Action '${actionName}' failed: ${errorMessage}`, 'error');
     } finally {
-        setIsUpdating(null);
+        setBusyId(null);
     }
-  };
+  }, [addLog, notify, mutateBookings, isChatOpen, detailedBooking]);
 
   const handleDelete = (id: string) => {
     if (window.confirm('Are you sure you want to permanently delete this booking? This action cannot be undone.')) {
@@ -97,7 +131,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     }
   };
   
-  const handleRespond = (id: string, response: 'ACCEPTED' | 'REJECTED') => {
+  const handleRespond = (id: string, response: 'ACCEPTED' | 'REJECTED' | 'NEGOTIATE') => {
       handleAction(id, () => respondToBooking(id, response), 'respond');
   };
 
@@ -107,34 +141,84 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     }
   };
   
-  const handleSubmitWork = (id: string) => {
-      handleAction(id, () => submitWorkForBooking(id), 'submit work');
-  };
+  const handleComplete = useCallback(async () => {
+    if (!selectedBookingForReview) return;
+    await handleAction(
+      selectedBookingForReview.id,
+      () => completeBooking(selectedBookingForReview.id),
+      'complete'
+    );
+    setIsReviewModalOpen(false);
+    setSelectedBookingForReview(null);
+  }, [selectedBookingForReview, handleAction, completeBooking]);
 
-  const handleComplete = (id: string) => {
-      handleAction(id, () => completeBooking(id), 'complete');
-  };
-
-  // This function will now be passed to the modal to handle the submission.
-  const handleUpdateAndSubmitForReview = async (bookingId: string, updates: Partial<UrgentBooking>) => {
-    setIsUpdating(bookingId);
+  const openSubmitWorkModal = (booking: UrgentBooking) => {
+    setSelectedBookingForSubmission(booking);
+    // ADDED: Logic to initialize the staged URLs from the booking data
     try {
-      const success = await updateBooking(bookingId, updates);
-      if (success) {
-        // After a successful update, call the submitForReview action.
-        await submitForReview(bookingId);
-        setIsChatOpen(false); // Close modal on success
-        setSelectedBookingId(null);
-      }
-      return success;
-    } finally {
-      setIsUpdating(null);
+      const existingUrls = booking.workSubmissionUrl ? JSON.parse(booking.workSubmissionUrl) : [];
+      setStagedUrls(Array.isArray(existingUrls) ? existingUrls : []);
+    } catch (e) {
+      setStagedUrls([]); // Start fresh if parsing fails
     }
+    setIsSubmitWorkModalOpen(true);
+    addLog(`Opened submit work modal for booking ${booking.id}`, LogLevel.INFO, LogCategory.UI);
   };
 
-  const openChatModal = (booking: UrgentBooking) => {
-      setSelectedBookingId(booking.id);
-      setIsChatOpen(true);
+  const handleConfirmSubmitWork = useCallback(async () => {
+    if (!selectedBookingForSubmission) return;
+    await handleAction(
+      selectedBookingForSubmission.id, 
+      () => submitWorkForBooking(selectedBookingForSubmission.id, stagedUrls), // Pass the staged URLs from state
+      'submit work'
+    );
+    setIsSubmitWorkModalOpen(false);
+    setSelectedBookingForSubmission(null);
+    setStagedUrls([]); // Clean up after submission
+  }, [selectedBookingForSubmission, stagedUrls, handleAction, submitWorkForBooking]);
+
+  const openReviewModal = (booking: UrgentBooking) => {
+    setSelectedBookingForReview(booking);
+    setIsReviewModalOpen(true);
+    addLog(`Opened review work modal for booking ${booking.id}`, LogLevel.INFO, LogCategory.UI);
+  };
+
+  const handleUpdateAndSubmitForReview = async (bookingId: string, updates: Partial<UrgentBooking>) => {
+    let success = false;
+    await handleAction(bookingId, async () => {
+        const result = await updateBooking(bookingId, updates);
+        if (result) {
+            await submitForReview(bookingId);
+            setIsChatOpen(false);
+            setDetailedBooking(null);
+        }
+        success = result;
+    }, 'update and submit');
+    return success;
+  };
+
+  const openChatModal = async (booking: UrgentBooking) => {
+      setBusyId(booking.id);
+      try {
+          const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${booking.id}`, {
+              headers: { Authorization: `Bearer ${token}` },
+              cache: 'no-store'
+          });
+          if (!response.ok) {
+              const errorData = await response.json().catch(() => ({ message: 'Failed to fetch booking details' }));
+              throw new Error(errorData.message);
+          }
+          
+          const detailedData: UrgentBooking = await response.json();
+          
+          setDetailedBooking(detailedData);
+          setIsChatOpen(true);
+      } catch (error) {
+          notify('Error loading booking details.', 'error');
+          addLog(`Failed to fetch details for booking ${booking.id}: ${(error as Error).message}`, LogLevel.ERROR, LogCategory.API);
+      } finally {
+          setBusyId(null);
+      }
   };
 
   const filteredBookings = useMemo(() => bookings.filter((booking: UrgentBooking) =>
@@ -172,15 +256,13 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     addLog('Downloaded urgent bookings as CSV', LogLevel.INFO, LogCategory.DATA);
   };
 
-  // Simplification: Derive the selected booking directly from the master list.
-  // This ensures the data passed to the modal is always fresh.
-  const selectedBooking = useMemo(() => 
-    selectedBookingId ? bookings.find(b => b.id === selectedBookingId) : null,
-    [bookings, selectedBookingId]
-  );
+  const isModalRecipient = detailedBooking
+    ? String(detailedBooking.recipientId ?? detailedBooking.recipient?.id ?? '') === String(currentUser.id)
+    : false;
 
-  const isModalRecipient = selectedBooking ? (String(selectedBooking.recipientId || selectedBooking.recipient?.id) === String(currentUser.id)) : false;
-  const isModalProposer = selectedBooking ? (String(selectedBooking.proposerId || selectedBooking.proposer?.id) === String(currentUser.id)) : false;
+  const isModalProposer = detailedBooking
+    ? String(detailedBooking.proposerId ?? detailedBooking.proposer?.id ?? '') === String(currentUser.id)
+    : false;
 
   return (
     <div className="bg-kala-900 text-white rounded-lg p-6">
@@ -239,7 +321,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
                         const recipientId = booking.recipientId || booking.recipient?.id;
                         const isRecipient = !!recipientId && String(recipientId) === String(currentUser.id);
                         
-                        const isUpdatingThis = isUpdating === booking.id;
+                        const isBusy = busyId === booking.id;
                         const status = booking.status || UrgentBookingStatus.DRAFT;
 
                         return (
@@ -255,7 +337,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    {isUpdatingThis ? (
+                                    {isBusy ? (
                                         <div className="flex justify-end items-center h-full">
                                             <Loader2 className="w-4 h-4 text-kala-secondary animate-spin" />
                                         </div>
@@ -288,15 +370,15 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
                                             )}
                                             
                                             {isRecipient && status === UrgentBookingStatus.IN_PROGRESS && (
-                                                <ActionButton onClick={() => handleSubmitWork(booking.id)} className="bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/40"><Send size={14}/> Submit Work</ActionButton>
+                                                <ActionButton onClick={() => openSubmitWorkModal(booking)} className="bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/40"><Send size={14}/> Submit Work</ActionButton>
                                             )}
 
                                             {isProposer && status === UrgentBookingStatus.WORK_SUBMITTED && (
-                                                 <ActionButton onClick={() => handleComplete(booking.id)} className="bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/40"><ThumbsUp size={14}/> Approve & Complete</ActionButton>
+                                                 <ActionButton onClick={() => openReviewModal(booking)} className="bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/40"><Eye size={14}/> Review Work</ActionButton>
                                             )}
                                             
                                             {isAdmin && (
-                                                <ActionButton onClick={() => handleDelete(booking.id)} className="bg-red-900/70 text-red-300 hover:bg-red-900/90"><Trash2 size={14}/> Delete</ActionButton>
+                                                <ActionButton onClick={() => handleDelete(booking.id)} className="bg-red-900/70 text-red-300 hover:bg-red-900/90"><Trash2 size={1e4}/> Delete</ActionButton>
                                             )}
                                         </div>
                                     )}
@@ -315,24 +397,50 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
             />
         </>
       )}
-      {isChatOpen && selectedBooking && (
+      {isChatOpen && detailedBooking && (
         <UrgentBookingChatModal 
             isOpen={isChatOpen}
             onClose={() => {
               setIsChatOpen(false);
-              setSelectedBookingId(null);
+              setDetailedBooking(null);
             }}
-            booking={selectedBooking}
+            booking={detailedBooking}
             currentUser={currentUser}
             onMessageSent={sendChatMessage}
-            onUpdate={handleUpdateAndSubmitForReview} // Pass the new combined function
+            onUpdate={handleUpdateAndSubmitForReview}
             isProposer={isModalProposer}
             isRecipient={isModalRecipient}
             isAdmin={isAdmin}
             onRespond={handleRespond}
             onCancel={handleCancel}
             onDelete={handleDelete}
-            onSubmitForReview={() => submitForReview(selectedBooking.id)} // Keep this for explicit submissions if needed elsewhere
+            onSubmitForReview={() => submitForReview(detailedBooking.id)}
+        />
+      )}
+      {isSubmitWorkModalOpen && selectedBookingForSubmission && (
+        <UrgentBookingSubmitWorkModal
+          isOpen={isSubmitWorkModalOpen}
+          onClose={() => {
+            setIsSubmitWorkModalOpen(false);
+            setSelectedBookingForSubmission(null);
+            setStagedUrls([]); // Clear urls on close
+          }}
+          onSubmit={handleConfirmSubmitWork}
+          bookingId={selectedBookingForSubmission.id}
+          stagedUrls={stagedUrls} // Pass state down to fix TypeError
+          setStagedUrls={setStagedUrls} // Pass setter down
+        />
+      )}
+      {isReviewModalOpen && selectedBookingForReview && (
+        <UrgentBookingWorkReviewModal
+            isOpen={isReviewModalOpen}
+            onClose={() => {
+                setIsReviewModalOpen(false);
+                setSelectedBookingForReview(null);
+            }}
+            booking={selectedBookingForReview}
+            onApprove={handleComplete} // FIX: Correct prop name from onComplete to onApprove
+            isApproving={busyId === selectedBookingForReview.id}
         />
       )}
     </div>
