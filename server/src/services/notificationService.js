@@ -246,6 +246,25 @@ const notificationService = {
         }, requester.id);
     },
 
+    sendUrgentBookingWorkSubmitted(proposer, recipient, booking) {
+        return sendTemplatedEmail(proposer.email, 'URGENT_BOOKING_WORK_SUBMITTED', {
+            proposerName: proposer.name,
+            recipientName: recipient.name,
+            eventName: booking.eventName,
+            bookingLink: `${process.env.FRONTEND_URL}/bookings/${booking.id}`,
+        }, proposer.id);
+    },
+    
+    sendUrgentBookingCompleted(recipient, proposer, booking) {
+        const amountPaid = (booking.budget * 0.95).toFixed(2); // 5% fee
+        return sendTemplatedEmail(recipient.email, 'URGENT_BOOKING_COMPLETED', {
+            recipientName: recipient.name,
+            proposerName: proposer.name,
+            eventName: booking.eventName,
+            amount: amountPaid,
+        }, recipient.id);
+    },
+
     // --- DAO Proposals ---
 
     sendDaoProposalSubmitted(user, proposal) {

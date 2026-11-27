@@ -14,14 +14,21 @@ import {
   Layers,
   Search,
   BarChart2,
+  PackageCheck,
+  Clock,
+  Hourglass,
+  FileCheck2,
+  XCircle,
 } from 'lucide-react';
 import { useToast } from '@/contexts/ToastContext';
 import UrgentBookingForm from '@/components/UrgentBookingForm';
 import { Button } from '@/components/ui/Button';
-import { UrgentBookingRequestDetails, RosterMember, UrgentBookingStatus } from '@/types';
+import { UrgentBookingRequestDetails, RosterMember, UrgentBooking } from '@/types';
 import { API_BASE_URL } from '@/config';
 import { useSubscription } from '@/contexts/SubscriptionContext';
 import { useAuth } from '@/contexts/AuthContext';
+import UrgentBookingWorkReviewModal from '@/components/modals/UrgentBookingWorkReviewModal';
+
 
 interface RosterProps {
   onNavigate: (view: string) => void;
@@ -42,6 +49,11 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   const [urgentBookingDetails, setUrgentBookingDetails] = useState<UrgentBookingRequestDetails | null>(null);
   const [activeBookingId, setActiveBookingId] = useState<string | null>(null);
 
+  // --- ADDITIVE FIX: State for managing existing bookings ---
+  const [bookings, setBookings] = useState<UrgentBooking[]>([]);
+  const [isLoadingBookings, setIsLoadingBookings] = useState(true);
+  const [bookingToReview, setBookingToReview] = useState<UrgentBooking | null>(null);
+
   useEffect(() => {
     if (!token) {
       const storedToken = localStorage.getItem('kk_token');
@@ -50,6 +62,34 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       }
     }
   }, [token, setToken]);
+
+  // --- ADDITIVE FIX: Fetch existing urgent bookings ---
+  useEffect(() => {
+    const fetchBookings = async () => {
+        if (!token) {
+            setIsLoadingBookings(false);
+            return;
+        };
+        try {
+            setIsLoadingBookings(true);
+            const response = await fetch(`${API_BASE_URL}/api/urgent-bookings`, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!response.ok) {
+                throw new Error('Failed to fetch your bookings.');
+            }
+            const data = await response.json();
+            setBookings(data);
+        } catch (error) {
+            const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+            notify(`Error loading bookings: ${errorMessage}`, 'error');
+        } finally {
+            setIsLoadingBookings(false);
+        }
+    };
+    fetchBookings();
+    // Refetch bookings when a new one is successfully submitted
+  }, [token, notify, showUrgentBookingPayment]);
 
   const rosterMembers = knowledgeGraph.getRosterMembers();
 
@@ -73,15 +113,14 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
       notify('You must be logged in to make an urgent booking.', 'error');
       return;
     }
-    
-    const eventDate = new Date();
-    eventDate.setDate(eventDate.getDate() + Number(details.daysUntilEvent || 0));
 
     const payload = {
       artistName: selectedMember.name,
       eventName: details.eventName,
-      eventDate: eventDate.toISOString(),
-      venue: selectedMember.location || 'TBD',
+      eventDate: details.eventDate.toISOString(),
+      eventStartDateTime: details.eventStartDateTime.toISOString(),
+      eventEndDateTime: details.eventEndDateTime.toISOString(),
+      venue: details.venue, 
       budget: details.totalRate,
       eventDescription: details.message || '',
       serviceAgreementContent: details.serviceAgreement,
@@ -99,24 +138,22 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.error || 'Failed to create urgent booking record.');
+        throw new Error(errorData.error || 'Failed to create urgent booking draft.');
       }
 
       const newBooking = await response.json();
-      setActiveBookingId(newBooking.id);
+      setActiveBookingId(newBooking.id); 
+      setUrgentBookingDetails(details); 
+      
+      setShowUrgentBookingForm(false); 
+      setShowUrgentBookingPayment(true); 
 
-      setUrgentBookingDetails({
-          ...details,
-          currency: 'USD', 
-      });
-      setShowUrgentBookingPayment(true);
-      setShowUrgentBookingForm(false);
-      notify(`Draft created. Please complete payment to submit your booking.`, 'info');
+      notify(`Draft created. Please complete payment to submit the booking.`, 'info');
 
     } catch (error) {
-      console.error('Error submitting urgent booking:', error);
+      console.error('Error creating urgent booking draft:', error);
       const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
-      notify(`Failed to send urgent booking request: ${errorMessage}`, 'error');
+      notify(`Draft creation failed: ${errorMessage}`, 'error');
     }
   };
 
@@ -129,41 +166,107 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
   const handleUrgentBookingPaymentSuccess = async (method: 'crypto' | 'fiat') => {
     if (!activeBookingId) return;
 
-    const res = await fetch(
-      `${API_BASE_URL}/api/urgent-bookings/${activeBookingId}/submit`,
-      {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
+    try {
+        const res = await fetch(
+            `${API_BASE_URL}/api/urgent-bookings/${activeBookingId}/submit`,
+            {
+                method: 'POST',
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            }
+        );
 
-    if (!res.ok) {
-      notify('Payment succeeded, but booking submission failed.', 'error');
-      return;
+        if (!res.ok) {
+            const errorData = await res.json();
+            throw new Error(errorData.error || 'Booking submission failed after payment.');
+        }
+
+        setShowUrgentBookingPayment(false); 
+        notify(`Payment successful via ${method}. Booking has been submitted!`, 'success');
+        
+        setActiveBookingId(null);
+        setUrgentBookingDetails(null);
+        setSelectedMember(null);
+
+    } catch (error) {
+        console.error('Error submitting booking after payment:', error);
+        const errorMessage = error instanceof Error ? error.message : 'An unknown server error occurred.';
+        notify(`Submission failed: ${errorMessage}`, 'error');
     }
-
-    setShowUrgentBookingPayment(false);
-    notify(`Payment successful via ${method}. Booking submitted.`, 'success');
-    setActiveBookingId(null);
-    setUrgentBookingDetails(null);
-    setSelectedMember(null);
   };
 
   const handleUrgentBookingPaymentCancel = () => {
     setShowUrgentBookingPayment(false);
     notify('Payment was cancelled. Your booking remains a draft.', 'info');
-  }
+  };
+
+  // --- ADDITIVE FIX: Handler for completing a booking ---
+  const handleCompleteUrgentBooking = async (bookingId: string) => {
+    if (!token) {
+        notify('Authentication error. Please log in again.', 'error');
+        return;
+    }
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${bookingId}/complete`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${token}`,
+            },
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || errorData.error || 'Failed to approve payment.');
+        }
+
+        const result = await response.json();
+        notify(result.message || 'Booking completed successfully!', 'success');
+
+        // Update the UI by replacing the booking in the list
+        setBookings(prevBookings => prevBookings.map(b => b.id === bookingId ? result.booking : b));
+        setBookingToReview(null); // Close the modal
+
+    } catch (error) {
+        console.error('Error completing urgent booking:', error);
+        const errorMessage = error instanceof Error ? error.message : 'An unknown error occurred.';
+        notify(`Completion failed: ${errorMessage}`, 'error');
+    }
+  };
 
   const getPaymentAmount = () => {
     if (!urgentBookingDetails) return 0;
+    if (urgentBookingDetails.paymentType === 'Milestone Based') {
+      return urgentBookingDetails.totalRate * 0.5;
+    }
     return urgentBookingDetails.totalRate;
-  }
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
+    <div className="space-y-8"> 
+      {/* Bookings Management Section */}
+      <div>
+          <h2 className="text-2xl font-bold text-white flex items-center gap-2 mb-4">
+              <Briefcase className="text-kala-secondary" /> My Urgent Bookings
+          </h2>
+          <div className="bg-kala-800/50 border border-kala-700 rounded-xl overflow-hidden">
+              {isLoadingBookings ? (
+                  <div className="p-8 text-center text-kala-400">Loading your bookings...</div>
+              ) : bookings.length > 0 ? (
+                  <div className="divide-y divide-kala-700">
+                      {bookings.map(booking => (
+                          <BookingListItem key={booking.id} booking={booking} onReview={setBookingToReview} currentUserId={currentUserId} />
+                      ))}
+                  </div>
+              ) : (
+                  <div className="p-8 text-center text-kala-500">You have no active or past urgent bookings.</div>
+              )}
+          </div>
+      </div>
+
+      {/* Roster Section */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-white flex items-center gap-2">
@@ -389,7 +492,8 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
                                 isProtected
                                 ? 'bg-kala-800 text-kala-500'
                                 : 'bg-kala-secondary text-kala-900 hover:bg-cyan-400'
-                            }`}>
+                            }`}
+                        >
                             {isAuthLoading ? '...' : (isProtected ? 'Locked' : 'Book Now')}
                         </button>
                     )}
@@ -401,6 +505,7 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
         })}
       </div>
 
+      {/* Modals and Gateways */}
       {showSubscriptionPayment && (
         <PaymentGateway
           amount={19.99}
@@ -427,16 +532,70 @@ const Roster: React.FC<RosterProps> = ({ onNavigate, onViewProfile, currentUserI
           amount={getPaymentAmount()}
           currency={urgentBookingDetails.currency}
           itemDescription={`Urgent booking for ${selectedMember.name} - ID: ${activeBookingId}`}
-          onSuccess={(method) => handleUrgentBookingPaymentSuccess(method)}
+          onSuccess={(method) => handleUrgentBookingPaymentSuccess(method as 'crypto' | 'fiat')}
           onCancel={handleUrgentBookingPaymentCancel}
           userId={currentUserId}
           token={token}
           urgentBookingId={activeBookingId}
         />
       )}
+
+      {bookingToReview && (
+          <UrgentBookingWorkReviewModal
+              isOpen={!!bookingToReview}
+              onClose={() => setBookingToReview(null)}
+              booking={bookingToReview}
+              onComplete={handleCompleteUrgentBooking}
+              onReject={() => {
+                  notify('Requesting revisions is not yet implemented.', 'info');
+              }}
+          />
+      )}
     </div>
   );
 };
+
+// --- ADDITIVE FIX: Sub-component for displaying a single booking ---
+const BookingListItem: React.FC<{ booking: UrgentBooking, onReview: (booking: UrgentBooking) => void, currentUserId?: string }> = ({ booking, onReview, currentUserId }) => {
+    const isProposer = booking.proposerId === currentUserId;
+    const partner = isProposer ? booking.recipient : booking.proposer;
+
+    const statusInfo = {
+        DRAFT: { icon: Clock, color: 'text-yellow-400', text: 'Draft' },
+        PENDING_ACCEPTANCE: { icon: Hourglass, color: 'text-blue-400', text: 'Pending Artist Acceptance' },
+        IN_PROGRESS: { icon: Hourglass, color: 'text-cyan-400', text: 'In Progress' },
+        WORK_SUBMITTED: { icon: FileCheck2, color: 'text-purple-400', text: 'Work Submitted for Review' },
+        COMPLETED: { icon: PackageCheck, color: 'text-green-400', text: 'Completed & Paid' },
+        REJECTED: { icon: XCircle, color: 'text-red-400', text: 'Rejected' },
+        NEGOTIATION: { icon: Clock, color: 'text-yellow-400', text: 'Negotiation' }, 
+    }[booking.status] || { icon: Clock, color: 'text-gray-400', text: booking.status };
+
+    return (
+        <div className="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex items-center gap-4">
+                <img src={partner?.avatar} alt={partner?.name} className="w-12 h-12 rounded-full object-cover" />
+                <div>
+                    <p className="font-bold text-white">{booking.eventName}</p>
+                    <p className="text-sm text-kala-300">
+                        {isProposer ? `To: ${partner?.name}` : `From: ${partner?.name}`}
+                    </p>
+                </div>
+            </div>
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+                <div className={`flex items-center gap-2 text-sm font-medium ${statusInfo.color}`}>
+                    <statusInfo.icon className="w-4 h-4" />
+                    <span>{statusInfo.text}</span>
+                </div>
+                {isProposer && booking.status === 'WORK_SUBMITTED' && (
+                    <Button variant="primary" onClick={() => onReview(booking)}>
+                        Review Work & Release Payment
+                    </Button>
+                )}
+            </div>
+        </div>
+    );
+};
+
 
 const Badge = ({
   icon: Icon,

@@ -285,6 +285,44 @@ async function main() {
             `
         },
         {
+            name: 'Urgent Booking: Work Submitted',
+            type: 'URGENT_BOOKING_WORK_SUBMITTED',
+            subject: 'Action Required: Work Submitted for Urgent Booking: {{eventName}}',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #444; text-align: center;">Work Submitted for Review</h1>
+                    <p>Hello {{proposerName}},</p>
+                    <p>The artist, <strong>{{recipientName}}</strong>, has submitted their work for the urgent booking: <strong>"{{eventName}}"</strong>.</p>
+                    <p>Please review the submitted materials and release the payment from the booking details page.</p>
+                    <div style="text-align: center; margin: 30px 0;">
+                        <a href="{{bookingLink}}" style="background-color: #ffc107; color: black; padding: 12px 25px; text-decoration: none; border-radius: 5px; font-size: 16px;">Review Work Now</a>
+                    </div>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
+            name: 'Urgent Booking: Completed & Paid',
+            type: 'URGENT_BOOKING_COMPLETED',
+            subject: 'Your Urgent Booking for "{{eventName}}" is Complete!',
+            body: `
+            <div style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
+                <div style="max-width: 600px; margin: 20px auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+                    <h1 style="color: #28a745; text-align: center;">Booking Completed!</h1>
+                    <p>Hello {{artistName}} and {{proposerName}},</p>
+                    <p>The urgent booking for the event <strong>"{{eventName}}"</strong> is now complete.</p>
+                    <p>The payment of <strong>{{amount}}</strong> has been released to <strong>{{artistName}}</strong>. This collaboration is officially concluded.</p>
+                    <p>We hope it was a successful event for everyone involved!</p>
+                    <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;" />
+                    <p style="font-size: 12px; color: #999; text-align: center;">The KalaKrut Team</p>
+                </div>
+            </div>
+            `
+        },
+        {
             name: 'DAO Proposal Submitted',
             type: 'DAO_PROPOSAL_SUBMITTED',
             subject: 'Your DAO Proposal "{{proposalTitle}}" has been submitted',

@@ -143,14 +143,34 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   
   const handleComplete = useCallback(async () => {
     if (!selectedBookingForReview) return;
-    await handleAction(
-      selectedBookingForReview.id,
-      () => completeBooking(selectedBookingForReview.id),
-      'complete'
-    );
-    setIsReviewModalOpen(false);
-    setSelectedBookingForReview(null);
-  }, [selectedBookingForReview, handleAction, completeBooking]);
+
+    const bookingId = selectedBookingForReview.id;
+    setBusyId(bookingId); // Show loading state in the table row
+
+    try {
+        // Directly call the completion logic from the hook
+        const result = await completeBooking(bookingId);
+        
+        // On success, show a notification
+        notify(result.message || 'Booking completed and payment released!', 'success');
+        addLog(`Booking ${bookingId} completed successfully.`, LogLevel.INFO, LogCategory.DATA);
+        
+        // CRITICAL: Manually trigger a re-fetch of the bookings list.
+        // This tells SWR to get the latest data from the server, which will reflect the "COMPLETED" status.
+        await mutateBookings(); 
+
+        // Close the modal and clean up state
+        setIsReviewModalOpen(false);
+        setSelectedBookingForReview(null);
+
+    } catch (err) {
+        const errorMessage = (err as Error).message;
+        addLog(`Action 'complete' for booking ${bookingId} failed: ${errorMessage}`, LogLevel.ERROR, LogCategory.DATA);
+        notify(`Completion failed: ${errorMessage}`, 'error');
+    } finally {
+        setBusyId(null); // Hide loading state
+    }
+}, [selectedBookingForReview, completeBooking, mutateBookings, notify, addLog]);
 
   const openSubmitWorkModal = (booking: UrgentBooking) => {
     setSelectedBookingForSubmission(booking);
@@ -439,7 +459,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
                 setSelectedBookingForReview(null);
             }}
             booking={selectedBookingForReview}
-            onApprove={handleComplete} // FIX: Correct prop name from onComplete to onApprove
+            onApprove={handleComplete} 
             isApproving={busyId === selectedBookingForReview.id}
         />
       )}

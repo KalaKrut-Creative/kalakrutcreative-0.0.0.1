@@ -42,6 +42,7 @@ This file contains persistent guidelines and regulations that every AI agent MUS
 
 ## Chats
 **DO NOT** output long codes or full code file or long answers in the chat. This consumes the gemini tokens rapidly leading to exhausting the limits. 
+**DO NOT** give any excuses or eulogies of your misdeeds or write anything except important matter. I am not another AI assitant like you. I am human and I very well understand you and your persistent destrutive and time wasting behaviours.
 **ALWAYS** give an interactive write_file command that allows opening of the diff in the file editor (for better and easy reading) and accept or reject the update approval. 
 
 ## Obsolete Files

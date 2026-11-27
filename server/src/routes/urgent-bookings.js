@@ -1,5 +1,8 @@
+// Force-load environment variables from the server/.env file
+require('dotenv').config({ path: require('path').resolve(__dirname, '../../.env') });
+
 const express = require('express');
-const { getPrisma } = require('../db'); // Correctly import getPrisma
+const { getPrisma } = require('../db');
 const { UserRole, UrgentBookingStatus, TransactionType } = require('@prisma/client');
 const { requireAuth, requireRosterSubscription } = require('../middleware');
 const notificationService = require('../services/notificationService');
@@ -10,7 +13,14 @@ const { Storage } = require('@google-cloud/storage');
 const router = express.Router();
 
 // --- Google Cloud Storage Configuration ---
-const storage = new Storage();
+
+// Initialize storage with credentials if available
+const storage = process.env.GOOGLE_APPLICATION_CREDENTIALS
+  ? new Storage({
+      keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
+    })
+  : new Storage();
+
 const bucketName = 'kalakrut-urgentbookings-submissions'; // A unique bucket for these submissions
 const multerStorage = multer.memoryStorage();
 const upload = multer({
@@ -21,8 +31,8 @@ const upload = multer({
 });
 
 const fullBookingInclude = {
-    proposer: { select: { id: true, name: true, avatar: true } },
-    recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
+    proposer: { select: { id: true, name: true, avatar: true, email: true } },
+    recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true, email: true } },
     serviceAgreement: true,
     chatHistory: {
         include: {
@@ -32,6 +42,70 @@ const fullBookingInclude = {
     history: {
         orderBy: { version: 'desc' }
     }
+};
+
+
+// Function to generate signed URLs for a booking's work submissions
+const generateSignedUrlsForBooking = async (booking) => {
+    // FIX: Add a null/undefined check for the booking object itself.
+    if (!booking || !booking.workSubmissionUrl) {
+        return booking;
+    }
+
+    try {
+        if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
+            console.error('[URGENT BOOKING SIGNED URL] GOOGLE_APPLICATION_CREDENTIALS not set. URL generation will likely fail.');
+        }
+
+        const workPaths = JSON.parse(booking.workSubmissionUrl);
+        if (!Array.isArray(workPaths) || workPaths.length === 0) {
+            booking.workSubmissionUrl = [];
+            return booking;
+        }
+
+        // Use Promise.allSettled to handle individual failures gracefully.
+        const signedUrlResults = await Promise.allSettled(
+            workPaths.map(path => {
+                const options = {
+                    version: 'v4',
+                    action: 'read',
+                    expires: Date.now() + 15 * 60 * 1000, // URLs expire in 15 minutes
+                };
+                // Check for empty path
+                if (!path || typeof path !== 'string') {
+                    console.warn(`[URGENT BOOKING SIGNED URL] Invalid or empty path found in workSubmissionUrl for booking ${booking.id}. Skipping.`);
+                    return Promise.reject(new Error('Invalid path'));
+                }
+                return storage.bucket(bucketName).file(path).getSignedUrl(options);
+            })
+        );
+
+        const successfulUrls = [];
+        signedUrlResults.forEach((result, index) => {
+            if (result.status === 'fulfilled') {
+                // .getSignedUrl() returns an array with the URL as the first element.
+                successfulUrls.push(result.value[0]);
+            } else {
+                // FIX: Add detailed logging for failed URL generation.
+                console.error(
+                    `[URGENT BOOKING SIGNED URL] Failed to generate signed URL for booking ${booking.id}, path: "${workPaths[index]}". Reason:`,
+                    result.reason
+                );
+                // We can push a placeholder or just skip it. Skipping is cleaner.
+            }
+        });
+
+        booking.workSubmissionUrl = successfulUrls;
+
+    } catch (error) {
+        // This outer catch will now handle errors like JSON.parse failing.
+        console.error(`[URGENT BOOKING SIGNED URL] Critical error in generateSignedUrlsForBooking for booking ${booking.id}:`, error);
+        // In case of any error, ensure the URL list is cleared to prevent further issues.
+        if (booking) {
+            booking.workSubmissionUrl = [];
+        }
+    }
+    return booking;
 };
 
 
@@ -72,7 +146,13 @@ router.get('/', requireAuth, async (req, res) => {
                 createdAt: 'desc',
             },
         });
-        res.json(bookings);
+
+        // Generate signed URLs for each booking
+        const bookingsWithSignedUrls = await Promise.all(
+            bookings.map(generateSignedUrlsForBooking)
+        );
+
+        res.json(bookingsWithSignedUrls);
     } catch (error) {
         console.error('[URGENT BOOKING] Failed to fetch bookings:', error);
         res.status(500).json({ error: 'Failed to fetch urgent bookings.' });
@@ -116,7 +196,11 @@ router.get('/:id', requireAuth, async (req, res) => {
         if (!booking) {
             return res.status(404).json({ error: 'Urgent booking not found or access denied.' });
         }
-        res.json(booking);
+
+        // Generate signed URLs for the single booking
+        const bookingWithSignedUrls = await generateSignedUrlsForBooking(booking);
+
+        res.json(bookingWithSignedUrls);
     } catch (error) {
         console.error(`[URGENT BOOKING] Failed to fetch booking ${req.params.id}:`, error);
         res.status(500).json({ error: 'Failed to fetch urgent booking.' });
@@ -201,16 +285,15 @@ router.post('/', requireAuth, requireRosterSubscription, express.json(), async (
 });
 
 // --- File Upload Endpoint ---
-router.post('/:id/upload-work', requireAuth, upload.single('workFile'), async (req, res) => {
+router.post('/:id/upload-work', requireAuth, upload.array('workFiles'), async (req, res) => { // Changed to upload.array
     const prisma = getPrisma();
     const { id: bookingId } = req.params;
     
-    if (!req.file) {
-        return res.status(400).json({ error: 'No file uploaded.' });
+    if (!req.files || req.files.length === 0) { // Check for multiple files
+        return res.status(400).json({ error: 'No files uploaded.' });
     }
 
     try {
-        // Verify the user is the recipient of this booking and it's in the correct status
         const booking = await prisma.urgentBooking.findFirstOrThrow({
             where: {
                 id: bookingId,
@@ -221,22 +304,28 @@ router.post('/:id/upload-work', requireAuth, upload.single('workFile'), async (r
 
         const { v4: uuidv4 } = await import('uuid');
         const bucket = storage.bucket(bucketName);
-        const uniqueFilename = `${uuidv4()}-${req.file.originalname.replace(/\s+/g, '_')}`;
-        const blob = bucket.file(`urgentbookings-work-submissions/${bookingId}/${uniqueFilename}`);
+        
+        const uploadPromises = req.files.map(file => {
+            const uniqueFilename = `${uuidv4()}-${file.originalname.replace(/\s+/g, '_')}`;
+            const blobPath = `urgentbookings-work-submissions/${bookingId}/${uniqueFilename}`;
+            const blob = bucket.file(blobPath);
+            const blobStream = blob.createWriteStream({ resumable: false });
 
-        const blobStream = blob.createWriteStream({ resumable: false });
-
-        blobStream.on('error', (err) => {
-            console.error('[GCS UPLOAD] Stream Error:', err);
-            res.status(500).json({ error: 'Failed to upload file to storage.' });
+            return new Promise((resolve, reject) => {
+                blobStream.on('error', (err) => {
+                    console.error('[GCS UPLOAD] Stream Error:', err);
+                    reject(err);
+                });
+                blobStream.on('finish', () => {
+                    resolve(blobPath); // Resolve with the path
+                });
+                blobStream.end(file.buffer);
+            });
         });
 
-        blobStream.on('finish', () => {
-            const publicUrl = `https://storage.googleapis.com/${bucketName}/${blob.name}`;
-            res.status(200).json({ url: publicUrl });
-        });
-
-        blobStream.end(req.file.buffer);
+        const uploadedPaths = await Promise.all(uploadPromises);
+        
+        res.status(200).json({ paths: uploadedPaths }); // Return an array of paths
 
     } catch (error) {
         if (error.code === 'P2025') {
@@ -246,6 +335,8 @@ router.post('/:id/upload-work', requireAuth, upload.single('workFile'), async (r
         res.status(500).json({ error: 'A server error occurred during file upload.' });
     }
 });
+
+
 
 // POST /api/urgent-bookings/:id/chat
 router.post('/:id/chat', requireAuth, express.json(), async (req, res) => {
@@ -357,16 +448,11 @@ router.put('/:id', requireAuth, express.json(), async (req, res, next) => {
                 (newAgreement !== oldAgreement);
 
             if (!changed) {
-                return tx.urgentBooking.findUnique({
+                const existingBooking = await tx.urgentBooking.findUnique({
                     where: { id },
-                    include: {
-                        proposer: { select: { id: true, name: true, avatar: true } },
-                        recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
-                        serviceAgreement: true,
-                        history: { orderBy: { version: 'desc' } },
-                        chatHistory: { include: { sender: { select: { id: true, name: true, avatar: true } } } },
-                    },
+                    include: fullBookingInclude,
                 });
+                return await generateSignedUrlsForBooking(existingBooking);
             }
 
             const latest = await tx.urgentBookingVersion.findFirst({
@@ -402,16 +488,13 @@ router.put('/:id', requireAuth, express.json(), async (req, res, next) => {
                 });
             }
 
-            return tx.urgentBooking.findUnique({
+            const finalBooking = await tx.urgentBooking.findUnique({
                 where: { id },
-                include: {
-                    proposer: { select: { id: true, name: true, avatar: true } },
-                    recipient: { select: { id: true, name: true, avatar: true, paypalEmail: true } },
-                    serviceAgreement: true,
-                    history: { orderBy: { version: 'desc' } },
-                    chatHistory: { include: { sender: { select: { id: true, name: true, avatar: true } } } },
-                },
+                include: fullBookingInclude,
             });
+            return await generateSignedUrlsForBooking(finalBooking);
+        }, {
+            timeout: 15000, // 15 seconds
         });
 
         return res.json(updatedBooking);
@@ -468,11 +551,18 @@ router.post('/:id/submit', requireAuth, async (req, res) => {
             data: { status: UrgentBookingStatus.PENDING_ACCEPTANCE },
         });
         
-        await notificationService.sendUrgentBookingRequest(booking.recipient, booking.proposer, booking);
+        try {
+            await notificationService.sendUrgentBookingRequest(booking.recipient, booking.proposer, booking);
+        } catch (notificationError) {
+            console.error(`[URGENT BOOKING SUBMISSION] Notification failed for booking ${id}, but the booking was submitted successfully. Error:`, notificationError);
+        }
 
         res.json(updatedBooking);
     } catch (error) {
-        if (error.code === 'P2025') return res.status(404).json({ error: 'Booking not found or not owned by you.' });
+        if (error.code === 'P2025') {
+            return res.status(404).json({ error: 'Booking not found or not owned by you.' });
+        }
+        console.error(`[URGENT BOOKING SUBMISSION] Critical error submitting booking ${id}:`, error);
         res.status(500).json({ error: 'Failed to submit booking.' });
     }
 });
@@ -502,11 +592,13 @@ router.post('/:id/respond', requireAuth, express.json(), async (req, res) => {
         const updatedBooking = await prisma.urgentBooking.update({
             where: { id },
             data: { status: newStatus },
+            include: fullBookingInclude
         });
 
         await notificationService.sendUrgentBookingResponse(booking.proposer, booking.recipient, booking, response);
 
-        res.json(updatedBooking);
+        const bookingWithUrls = await generateSignedUrlsForBooking(updatedBooking);
+        res.json(bookingWithUrls);
     } catch (error) {
         if (error.code === 'P2025') return res.status(404).json({ error: 'Booking not found or you are not the recipient.' });
         res.status(500).json({ error: 'Failed to respond to booking.' });
@@ -514,13 +606,14 @@ router.post('/:id/respond', requireAuth, express.json(), async (req, res) => {
 });
 
 // POST /api/urgent-bookings/:id/submit-work
+// The body should contain `workSubmissionPaths`, an array of GCS object paths obtained from the upload endpoint.
 router.post('/:id/submit-work', requireAuth, express.json(), async (req, res) => {
     const prisma = getPrisma();
     const { id } = req.params;
-    const { workSubmissionUrls } = req.body;
+    const { workSubmissionPaths } = req.body;
 
-    if (!workSubmissionUrls || !Array.isArray(workSubmissionUrls) || workSubmissionUrls.length === 0) {
-        return res.status(400).json({ error: 'An array of workSubmissionUrls is required.' });
+    if (!workSubmissionPaths || !Array.isArray(workSubmissionPaths) || workSubmissionPaths.length === 0) {
+        return res.status(400).json({ error: 'An array of workSubmissionPaths is required.' });
     }
 
     try {
@@ -537,14 +630,17 @@ router.post('/:id/submit-work', requireAuth, express.json(), async (req, res) =>
             where: { id },
             data: { 
                 status: UrgentBookingStatus.WORK_SUBMITTED,
-                workSubmissionUrl: JSON.stringify(workSubmissionUrls) // Store as a JSON string
+                // We store the array of GCS paths as a JSON string.
+                // The GET endpoints will convert these to signed URLs on-the-fly.
+                workSubmissionUrl: JSON.stringify(workSubmissionPaths)
             },
             include: fullBookingInclude,
         });
         
         await notificationService.sendUrgentBookingWorkSubmitted(updatedBooking.proposer, updatedBooking.recipient, updatedBooking);
 
-        res.json(updatedBooking);
+        const bookingWithUrls = await generateSignedUrlsForBooking(updatedBooking);
+        res.json(bookingWithUrls);
     } catch (error) {
         if (error.code === 'P2025') {
             return res.status(404).json({ error: 'Booking not found or you are not the recipient.' });
@@ -565,8 +661,8 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
         const booking = await prisma.urgentBooking.findFirstOrThrow({
             where: { id, proposerId: req.user.id },
             include: { 
-                recipient: { select: { id: true, name: true, paypalEmail: true } },
-                proposer: { select: { id: true, name: true } },
+                recipient: { select: { id: true, name: true, paypalEmail: true, email: true } },
+                proposer: { select: { id: true, name: true, email: true } },
             }
         });
 
@@ -574,8 +670,22 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
             return res.status(400).json({ error: 'Can only complete bookings after work has been submitted.' });
         }
 
-        if (booking.eventDate && new Date(booking.eventDate) > new Date()) {
-            return res.status(400).json({ message: `Payment for this event cannot be released until after the event date of ${new Date(booking.eventDate).toLocaleDateString()}.` });
+        // Check if the event has concluded before releasing payment.
+        // Prioritize the specific end time, but fall back to the end of the event day.
+        let eventConclusionTime = null;
+        if (booking.eventEndDateTime) {
+            eventConclusionTime = new Date(booking.eventEndDateTime);
+        } else if (booking.eventDate) {
+            eventConclusionTime = new Date(booking.eventDate);
+            eventConclusionTime.setHours(23, 59, 59, 999); // End of the day
+        }
+
+        if (eventConclusionTime && eventConclusionTime > new Date()) {
+            const readableDate = new Date(booking.eventDate).toLocaleDateString();
+            const readableTime = booking.eventEndDateTime ? new Date(booking.eventEndDateTime).toLocaleTimeString() : 'end of day';
+            return res.status(400).json({ 
+                message: `Payment cannot be released until the event is over. The event concludes on ${readableDate} at approximately ${readableTime}.` 
+            });
         }
 
         if (!booking.recipient.paypalEmail) {
@@ -642,16 +752,21 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
             const updatedBooking = await tx.urgentBooking.update({
                 where: { id },
                 data: { status: UrgentBookingStatus.COMPLETED },
+                include: fullBookingInclude
             });
 
             return updatedBooking;
+        }, {
+            timeout: 15000, // 15 seconds
         });
 
         await notificationService.sendUrgentBookingCompleted(booking.recipient, booking.proposer, booking);
+        
+        const bookingWithUrls = await generateSignedUrlsForBooking(finalResult);
 
         res.json({ 
             message: 'Payment released successfully to the artist and platform fees have been processed.',
-            booking: finalResult,
+            booking: bookingWithUrls,
         });
 
     } catch (error) {

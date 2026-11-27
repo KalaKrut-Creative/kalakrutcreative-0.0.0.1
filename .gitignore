@@ -80,3 +80,6 @@ server/prisma/dev.db
 # Misc
 my_changes.patch
 db.json
+
+#Google Cloud Credentials
+server/google-credentials.json

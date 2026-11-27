@@ -7,7 +7,7 @@ interface UrgentBookingWorkReviewModalProps {
   onClose: () => void;
   onApprove: () => void;
   booking: {
-    workSubmissionUrl?: string | null;
+    workSubmissionUrl?: string | null | string[];
   };
   isApproving: boolean;
 }
@@ -16,17 +16,26 @@ const UrgentBookingWorkReviewModal: React.FC<UrgentBookingWorkReviewModalProps> 
   const { notify } = useToast();
 
   const workSubmissionUrls = useMemo(() => {
-    if (!booking.workSubmissionUrl) {
-      return [];
+    const data = booking.workSubmissionUrl;
+    if (!data) return [];
+
+    if (Array.isArray(data)) {
+        return data.flat().filter(url => typeof url === 'string');
     }
-    try {
-      // Safely parse the JSON string into an array of URLs.
-      const parsed = JSON.parse(booking.workSubmissionUrl);
-      return Array.isArray(parsed) ? parsed : [booking.workSubmissionUrl];
-    } catch (e) {
-      // If parsing fails, it might be a single, non-JSON URL from an older submission.
-      return [booking.workSubmissionUrl];
+
+    if (typeof data === 'string') {
+        try {
+            const parsed = JSON.parse(data);
+            if (Array.isArray(parsed)) {
+                return parsed.flat().filter(url => typeof url === 'string');
+            }
+            return [String(parsed)];
+        } catch (e) {
+            return [data];
+        }
     }
+
+    return [];
   }, [booking.workSubmissionUrl]);
 
 

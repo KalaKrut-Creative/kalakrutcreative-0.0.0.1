@@ -1,4 +1,3 @@
-// SURGICAL FIX: Move dotenv config to the absolute top to prevent race conditions.
 require('dotenv').config();
 
 // --- PRE-FLIGHT ENVIRONMENT CHECKS ---

@@ -78,14 +78,12 @@ async function sendTemplatedEmail(recipient, emailType, data) {
     const html = interpolate(template.body, data);
     const text = htmlToText(html);
 
-    // This will create the log and return the id
     const result = await sendEmail(recipient, subject, text, html, { emailType });
     logId = result.logId;
     return { ...result, logId };
 
   } catch (error) {
     console.error(`Failed to send templated email of type "${emailType}" to ${recipient}:`, error);
-    // If an error happened before logging, logId will be undefined.
     return { success: false, error: 'Failed to process and send templated email.', logId };
   }
 }

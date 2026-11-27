@@ -863,6 +863,7 @@ export interface UrgentBooking {
     chatHistory?: Message[];
     history?: UrgentBookingVersion[];
     eventDescription?: string;
+    workSubmissionUrl?: string;
 }
 
 export interface Booking {

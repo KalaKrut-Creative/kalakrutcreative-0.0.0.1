@@ -3,17 +3,15 @@ import axios from 'axios';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
-import { Loader2, Upload, Send, Paperclip, X, FileText, Trash2 } from 'lucide-react';
+import { Loader2, Upload, Send, Paperclip, X, FileText, Trash2, FolderUp } from 'lucide-react';
 
-// The props are changed to make this a controlled component.
-// State for the URLs is now managed by the parent.
 interface UrgentBookingSubmitWorkModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: () => void; // onSubmit no longer needs to pass data up; the parent already has it.
+  onSubmit: () => void;
   bookingId: string;
-  stagedUrls: string[]; // The list of URLs is now passed down as a prop.
-  setStagedUrls: (updater: React.SetStateAction<string[]>) => void; // The function to update the list is passed down.
+  stagedUrls: string[];
+  setStagedUrls: (updater: React.SetStateAction<string[]>) => void;
 }
 
 const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> = ({
@@ -24,30 +22,32 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
   stagedUrls,
   setStagedUrls,
 }) => {
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]); // FIX: State to hold multiple files
   const [isUploading, setIsUploading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { notify } = useToast();
   const { token } = useAuth();
 
-  // The useEffect block was removed because this component no longer manages its own state for the URL list.
-  // The parent component is now responsible for initializing the `stagedUrls`.
-
+  // FIX: Handle multiple files from the input
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (event.target.files && event.target.files[0]) {
-      setFile(event.target.files[0]);
+    if (event.target.files) {
+      setFiles(Array.from(event.target.files));
     }
   };
 
+  // FIX: Logic to upload all selected files concurrently
   const handleUpload = async () => {
-    if (!file) {
-      notify('Please select a file to upload.', 'warning');
+    if (files.length === 0) {
+      notify('Please select one or more files to upload.', 'warning');
       return;
     }
 
     setIsUploading(true);
     const formData = new FormData();
-    formData.append('workFile', file);
+    files.forEach(file => {
+        // The backend (`upload.array('workFiles')`) expects all files under the same key
+        formData.append('workFiles', file);
+    });
 
     try {
       const response = await axios.post(`${API_BASE_URL}/api/urgent-bookings/${bookingId}/upload-work`, formData, {
@@ -55,13 +55,21 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
         },
+        onUploadProgress: (progressEvent) => {
+            // Optional: Implement a more detailed progress bar if needed
+            const percentCompleted = Math.round((progressEvent.loaded * 100) / (progressEvent.total || 1));
+            // console.log(`Upload Progress: ${percentCompleted}%`);
+        },
       });
 
-      const { url } = response.data;
-      // Update the parent's state using the passed-in function.
-      setStagedUrls(prevUrls => [...prevUrls, url]);
-      setFile(null); // Reset file input
-      notify('File uploaded successfully!', 'success');
+      const { paths } = response.data; // The backend now returns an array of paths
+      if (!paths || !Array.isArray(paths)) {
+          throw new Error("Server did not return a valid array of file paths.");
+      }
+
+      setStagedUrls(prevUrls => [...(prevUrls || []), ...paths]);
+      setFiles([]); // Clear the file input
+      notify(`${paths.length} file(s) uploaded successfully!`, 'success');
     } catch (error) {
       const errorMessage = axios.isAxiosError(error) && error.response?.data?.error
         ? error.response.data.error
@@ -73,13 +81,12 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
   };
 
   const handleRemoveUrl = (urlToRemove: string) => {
-    // Update the parent's state.
     setStagedUrls(prevUrls => prevUrls.filter(url => url !== urlToRemove));
     notify('File removed from the list.', 'info');
   };
 
   const handleSubmitForReview = async () => {
-    if (stagedUrls.length === 0) {
+    if (!stagedUrls || stagedUrls.length === 0) {
         notify('You must upload at least one file before submitting for review.', 'error');
         return;
     }
@@ -87,7 +94,7 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
     try {
         await onSubmit();
     } catch (error) {
-        // Error notification is now handled in the parent's `handleAction` wrapper.
+        // Error notification is handled by the parent component
     } finally {
         setIsSubmitting(false);
     }
@@ -107,10 +114,10 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
 
         <div className="p-6 space-y-4">
             <div className="bg-kala-900/50 p-4 rounded-lg flex items-center gap-4">
-                <FileText className="w-10 h-10 text-purple-400 flex-shrink-0" />
+                <FolderUp className="w-10 h-10 text-purple-400 flex-shrink-0" />
                 <div>
                   <h3 className="font-semibold text-kala-200">Upload Your Deliverables</h3>
-                  <p className="text-sm text-kala-400">Upload files one by one. The list will be saved if you close this window.</p>
+                  <p className="text-sm text-kala-400">You can select and upload multiple files at once.</p>
                 </div>
             </div>
 
@@ -120,27 +127,35 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
                     <input 
                         id="file-upload"
                         type="file" 
+                        multiple // FIX: Allow multiple file selection
                         onChange={handleFileChange} 
                         className="flex-grow text-sm text-kala-300 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:font-semibold file:bg-kala-700 file:text-kala-200 hover:file:bg-kala-600 cursor-pointer" 
                     />
-                    <button onClick={handleUpload} disabled={!file || isUploading} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50">
+                    <button onClick={handleUpload} disabled={files.length === 0 || isUploading} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50">
                         {isUploading ? <Loader2 className="animate-spin" size={16}/> : <Upload size={16}/>}
-                        Upload
+                        {isUploading ? 'Uploading...' : `Upload ${files.length} File(s)`} 
                     </button>
                 </div>
+                 {files.length > 0 && (
+                    <div className='text-xs text-kala-400 mt-2'>
+                        Selected: {files.map(f => f.name).join(', ')}
+                    </div>
+                )}
             </div>
 
-            {(stagedUrls.length > 0) && (
+            {(stagedUrls && stagedUrls.length > 0) && (
                 <div>
-                    <h3 className="text-sm font-medium text-kala-300 mb-2">Uploaded Files (Visible to you until submission):</h3>
+                    <h3 className="text-sm font-medium text-kala-300 mb-2">Staged Files for Submission:</h3>
                     <ul className="bg-kala-900/50 p-3 rounded-lg space-y-2 max-h-40 overflow-y-auto">
-                        {stagedUrls.map((url, index) => (
+                        {stagedUrls
+                          .filter(path => !!path) 
+                          .map((path, index) => (
                             <li key={index} className="flex items-center justify-between text-sm animate-in fade-in group">
-                                <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-purple-400 hover:underline overflow-hidden">
+                                <div className="flex items-center gap-2 text-purple-400 overflow-hidden">
                                     <Paperclip size={14}/>
-                                    <span className="truncate">{decodeURIComponent(url.split('/').pop()?.split('?')[0] || '')}</span>
-                                </a>
-                                <button onClick={() => handleRemoveUrl(url)} className="p-1 text-kala-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <span className="truncate">{path.split('/').pop() || 'uploaded-file'}</span>
+                                </div>
+                                <button onClick={() => handleRemoveUrl(path)} className="p-1 text-kala-500 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity">
                                   <Trash2 size={14} />
                                 </button>
                             </li>
@@ -151,11 +166,11 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
         </div>
 
         <footer className="p-4 border-t border-kala-700 flex justify-end items-center gap-3">
-            <p className="text-sm text-kala-400 mr-auto">Your files are saved. Submit when you are ready.</p>
+            <p className="text-sm text-kala-400 mr-auto">Your files will be submitted for the client's approval.</p>
             <button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-kala-300 rounded-lg hover:bg-kala-700">Cancel</button>
             <button 
                 onClick={handleSubmitForReview} 
-                disabled={isSubmitting || stagedUrls.length === 0} 
+                disabled={isSubmitting || !stagedUrls || stagedUrls.length === 0} 
                 className="bg-green-600 text-white px-6 py-2 rounded-lg flex items-center gap-2 disabled:opacity-50"
             >
                 {isSubmitting ? <Loader2 className="animate-spin" size={16}/> : <Send size={16}/>}

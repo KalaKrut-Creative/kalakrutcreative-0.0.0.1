@@ -150,6 +150,11 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
     }
   };
 
+    const mutateBookings = async () => {
+        await fetchBookings();
+    };
+
+
   const updateBookingStatus = async (id: string, endpointPath: string, body: any = null) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${id}/${endpointPath}`.toLowerCase(), {
@@ -180,13 +185,41 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
     return updateBookingStatus(id, 'cancel');
   };
 
-  const submitWorkForBooking = (id: string, workSubmissionUrl: string) => {
-    return updateBookingStatus(id, 'submit-work', { workSubmissionUrl });
+  const submitWorkForBooking = (id: string, workSubmissionUrls: string[]) => {
+    return updateBookingStatus(id, 'submit-work', { workSubmissionPaths: workSubmissionUrls });
   };
 
-  const completeBooking = (id: string) => {
-    return updateBookingStatus(id, 'complete');
-  };
+  const completeBooking = async (id: string): Promise<{ message: string }> => {
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${id}/complete`.toLowerCase(), {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            credentials: 'include'
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            // Use the error message from the JSON response, or fall back to a generic one
+            throw new Error(result.message || result.error || `API error: ${response.statusText}`);
+        }
+        
+        // The API returns { message, booking }, so we extract the booking from it
+        const updatedBooking = result.booking as UrgentBooking;
+
+        updateBookingInState(updatedBooking);
+        notify(result.message || 'Booking completed successfully', 'success');
+
+        return result;
+
+    } catch (err: unknown) {
+        const errorMessage = `Failed to complete booking ${id}: ${(err as Error).message}`;
+        notify(errorMessage, 'error');
+        addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
+        // Re-throw the original error to be caught by the calling component if needed
+        throw err;
+    }
+};
 
   const submitForReview = (id: string) => {
     return updateBookingStatus(id, 'submit');
@@ -228,7 +261,7 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
     bookings, 
     isLoading, 
     error, 
-    refetch: fetchBookings, 
+    mutateBookings, 
     deleteBooking, 
     respondToBooking,
     cancelBooking,
