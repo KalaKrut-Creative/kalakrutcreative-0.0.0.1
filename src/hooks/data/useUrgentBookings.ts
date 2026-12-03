@@ -189,7 +189,7 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
     return updateBookingStatus(id, 'submit-work', { workSubmissionPaths: workSubmissionUrls });
   };
 
-  const completeBooking = async (id: string): Promise<{ message: string }> => {
+  const completeBooking = async (id: string): Promise<{ message: string; booking: UrgentBooking }> => {
     try {
         const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${id}/complete`.toLowerCase(), {
             method: 'POST',
@@ -200,14 +200,16 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
         const result = await response.json();
 
         if (!response.ok) {
-            // Use the error message from the JSON response, or fall back to a generic one
             throw new Error(result.message || result.error || `API error: ${response.statusText}`);
         }
-        
-        // The API returns { message, booking }, so we extract the booking from it
-        const updatedBooking = result.booking as UrgentBooking;
 
-        updateBookingInState(updatedBooking);
+        // The API returns { message, booking }, so we extract the booking from it
+        // const updatedBooking = result.booking as UrgentBooking;
+
+        // This immediate state update is disabled to prevent a race condition.
+        // The UI will be updated by the `mutateBookings()` call in the component.
+        // updateBookingInState(updatedBooking);
+        
         notify(result.message || 'Booking completed successfully', 'success');
 
         return result;
@@ -216,7 +218,6 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
         const errorMessage = `Failed to complete booking ${id}: ${(err as Error).message}`;
         notify(errorMessage, 'error');
         addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
-        // Re-throw the original error to be caught by the calling component if needed
         throw err;
     }
 };

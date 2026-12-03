@@ -47,7 +47,6 @@ const fullBookingInclude = {
 
 // Function to generate signed URLs for a booking's work submissions
 const generateSignedUrlsForBooking = async (booking) => {
-    // FIX: Add a null/undefined check for the booking object itself.
     if (!booking || !booking.workSubmissionUrl) {
         return booking;
     }
@@ -63,7 +62,6 @@ const generateSignedUrlsForBooking = async (booking) => {
             return booking;
         }
 
-        // Use Promise.allSettled to handle individual failures gracefully.
         const signedUrlResults = await Promise.allSettled(
             workPaths.map(path => {
                 const options = {
@@ -71,7 +69,6 @@ const generateSignedUrlsForBooking = async (booking) => {
                     action: 'read',
                     expires: Date.now() + 15 * 60 * 1000, // URLs expire in 15 minutes
                 };
-                // Check for empty path
                 if (!path || typeof path !== 'string') {
                     console.warn(`[URGENT BOOKING SIGNED URL] Invalid or empty path found in workSubmissionUrl for booking ${booking.id}. Skipping.`);
                     return Promise.reject(new Error('Invalid path'));
@@ -83,24 +80,19 @@ const generateSignedUrlsForBooking = async (booking) => {
         const successfulUrls = [];
         signedUrlResults.forEach((result, index) => {
             if (result.status === 'fulfilled') {
-                // .getSignedUrl() returns an array with the URL as the first element.
                 successfulUrls.push(result.value[0]);
             } else {
-                // FIX: Add detailed logging for failed URL generation.
                 console.error(
                     `[URGENT BOOKING SIGNED URL] Failed to generate signed URL for booking ${booking.id}, path: "${workPaths[index]}". Reason:`,
                     result.reason
                 );
-                // We can push a placeholder or just skip it. Skipping is cleaner.
             }
         });
 
         booking.workSubmissionUrl = successfulUrls;
 
     } catch (error) {
-        // This outer catch will now handle errors like JSON.parse failing.
         console.error(`[URGENT BOOKING SIGNED URL] Critical error in generateSignedUrlsForBooking for booking ${booking.id}:`, error);
-        // In case of any error, ensure the URL list is cleared to prevent further issues.
         if (booking) {
             booking.workSubmissionUrl = [];
         }
@@ -147,7 +139,6 @@ router.get('/', requireAuth, async (req, res) => {
             },
         });
 
-        // Generate signed URLs for each booking
         const bookingsWithSignedUrls = await Promise.all(
             bookings.map(generateSignedUrlsForBooking)
         );
@@ -168,7 +159,6 @@ router.get('/:id', requireAuth, async (req, res) => {
 
         let whereClause = { id: bookingId };
 
-        // Non-admins can only access bookings they are a part of.
         if (currentUserRole !== UserRole.ADMIN && currentUserRole !== UserRole.SYSTEM_ADMIN_LIVE) {
             whereClause.OR = [
                 { proposerId: currentUserId },
@@ -197,7 +187,6 @@ router.get('/:id', requireAuth, async (req, res) => {
             return res.status(404).json({ error: 'Urgent booking not found or access denied.' });
         }
 
-        // Generate signed URLs for the single booking
         const bookingWithSignedUrls = await generateSignedUrlsForBooking(booking);
 
         res.json(bookingWithSignedUrls);
@@ -490,7 +479,7 @@ router.put('/:id', requireAuth, express.json(), async (req, res, next) => {
 
             const finalBooking = await tx.urgentBooking.findUnique({
                 where: { id },
-                include: fullBookingInclude,
+                include: fullBookingFlow,
             });
             return await generateSignedUrlsForBooking(finalBooking);
         }, {
@@ -630,8 +619,6 @@ router.post('/:id/submit-work', requireAuth, express.json(), async (req, res) =>
             where: { id },
             data: { 
                 status: UrgentBookingStatus.WORK_SUBMITTED,
-                // We store the array of GCS paths as a JSON string.
-                // The GET endpoints will convert these to signed URLs on-the-fly.
                 workSubmissionUrl: JSON.stringify(workSubmissionPaths)
             },
             include: fullBookingInclude,
@@ -661,8 +648,8 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
         const booking = await prisma.urgentBooking.findFirstOrThrow({
             where: { id, proposerId: req.user.id },
             include: { 
-                recipient: { select: { id: true, name: true, paypalEmail: true, email: true } },
-                proposer: { select: { id: true, name: true, email: true } },
+                recipient: true,
+                proposer: true,
             }
         });
 
@@ -670,8 +657,6 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
             return res.status(400).json({ error: 'Can only complete bookings after work has been submitted.' });
         }
 
-        // Check if the event has concluded before releasing payment.
-        // Prioritize the specific end time, but fall back to the end of the event day.
         let eventConclusionTime = null;
         if (booking.eventEndDateTime) {
             eventConclusionTime = new Date(booking.eventEndDateTime);
@@ -688,7 +673,9 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
             });
         }
 
-        if (!booking.recipient.paypalEmail) {
+        const recipient = await prisma.user.findUnique({ where: { id: booking.recipientId } });
+
+        if (!recipient || !recipient.paypalEmail) {
             return res.status(400).json({ error: "Critical: The recipient does not have a PayPal email address set up." });
         }
 
@@ -704,51 +691,46 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
         const feeAmount = totalAmount * PLATFORM_FEE_PERCENTAGE;
         const artistPayout = totalAmount - feeAmount;
 
-        // Initiate the PayPal payout *before* starting the database transaction.
         const paypalResult = await paypalService.createPaypalPayout(
-            booking.recipient.paypalEmail,
+            recipient.paypalEmail,
             artistPayout.toFixed(2),
-            'USD' // Assuming currency is USD, adjust if dynamic
+            'USD',
+            id // Pass booking ID for idempotency
         );
 
-        // If PayPal request is successful, proceed with database changes.
         const finalResult = await prisma.$transaction(async (tx) => {
-            // 1. Create transaction record for the artist's payout
-            await tx.transaction.create({
+            await tx.fiatTransaction.create({
                 data: {
-                    userId: booking.recipientId,
+                    userId: recipient.id,
                     type: TransactionType.PAYOUT,
                     status: 'completed',
                     amount: artistPayout,
                     currency: 'USD',
-                    referenceId: paypalResult.batch_header.payout_batch_id, // Store PayPal batch ID
-                    details: { 
-                        bookingId: booking.id,
-                        eventName: booking.eventName,
-                        comment: `Payout for urgent booking: ${booking.eventName}`
-                    },
+                    referenceId: paypalResult.batch_header.payout_batch_id,
+                    description: `Payout for urgent booking: ${booking.eventName}`,
+                    notes: `Booking ID: ${booking.id}`,
+                    details: {
+                       paypalBatchId: paypalResult.batch_header.payout_batch_id,
+                       bookingId: id,
+                    }
                 },
             });
 
-            // 2. Create transaction record for the platform fee
-            await tx.transaction.create({
+            await tx.fiatTransaction.create({
                 data: {
                     userId: treasuryUser.id,
                     type: TransactionType.PLATFORM_FEE,
                     status: 'completed',
                     amount: feeAmount,
                     currency: 'USD',
+                    description: `5% fee from urgent booking: ${booking.eventName}`,
+                    notes: `Booking ID: ${booking.id}, Proposer: ${booking.proposer.name}, Artist: ${recipient.name}`,
                     details: {
-                        bookingId: booking.id,
-                        eventName: booking.eventName,
-                        proposer: booking.proposer.name,
-                        artist: booking.recipient.name,
-                        comment: `5% fee from urgent booking: ${booking.eventName}`
-                    },
+                      bookingId: id,
+                    }
                 },
             });
 
-            // 3. Mark the booking as complete
             const updatedBooking = await tx.urgentBooking.update({
                 where: { id },
                 data: { status: UrgentBookingStatus.COMPLETED },
@@ -760,7 +742,7 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
             timeout: 15000, // 15 seconds
         });
 
-        await notificationService.sendUrgentBookingCompleted(booking.recipient, booking.proposer, booking);
+        await notificationService.sendUrgentBookingCompleted(recipient, booking.proposer, booking);
         
         const bookingWithUrls = await generateSignedUrlsForBooking(finalResult);
 

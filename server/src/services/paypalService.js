@@ -24,12 +24,13 @@ function client() {
  * @param {string} recipientEmail The recipient's PayPal email address.
  * @param {string} amount The amount to pay (e.g., "100.00").
  * @param {string} currency The currency code (e.g., "USD").
+ * @param {string} bookingId A unique identifier for the transaction, like a booking ID, to ensure idempotency.
  * @returns {Promise<object>} The result of the PayPal payout API call.
  */
-async function createPaypalPayout(recipientEmail, amount, currency) {
+async function createPaypalPayout(recipientEmail, amount, currency, bookingId) {
     const requestBody = {
         sender_batch_header: {
-            sender_batch_id: `KalaKrut_Payout_${Date.now()}`,
+            sender_batch_id: `KalaKrut_Payout_${bookingId}`,
             email_subject: "You have a new payout from KalaKrut!",
             email_message: `You have received a payment of ${amount} ${currency}. Log in to your PayPal account to see the details.`
         },
@@ -42,7 +43,7 @@ async function createPaypalPayout(recipientEmail, amount, currency) {
                 },
                 note: "Thank you for your creative work!",
                 receiver: recipientEmail,
-                sender_item_id: `item_${Date.now()}`
+                sender_item_id: `item_${bookingId}`
             }
         ]
     };
@@ -50,7 +51,7 @@ async function createPaypalPayout(recipientEmail, amount, currency) {
     const request = new paypal.payouts.PayoutsPostRequest();
     request.requestBody(requestBody);
 
-    console.log(`Attempting PayPal payout to ${recipientEmail} for ${amount} ${currency}...`);
+    console.log(`Attempting PayPal payout for booking ${bookingId} to ${recipientEmail} for ${amount} ${currency}...`);
 
     try {
         const response = await client().execute(request);

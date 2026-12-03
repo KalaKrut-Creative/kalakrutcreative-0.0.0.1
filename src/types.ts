@@ -240,6 +240,7 @@ export interface User {
   phone?: string;
   instagram?: string;
   x?: string;
+  paypalEmail?: string | null;
 }
 
 export interface VerificationToken {

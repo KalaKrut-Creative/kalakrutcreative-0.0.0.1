@@ -10,7 +10,8 @@ const parseWalletAddress = (walletAddress) => {
   if (typeof walletAddress === 'string' && walletAddress.trim() !== '') {
     return walletAddress.trim();
   }
-  return null;
+  // Return null to clear the address, or undefined to leave it unchanged if not provided.
+  return walletAddress === '' ? null : undefined;
 };
 
 // Helper to safely split comma-separated strings into an array
@@ -26,30 +27,36 @@ profileRouter.put('/', isAuthenticated, async (req, res) => {
   const formData = req.body;
 
   try {
-    await prisma.$transaction(async (tx) => {
-      // 1. Update the base User model with common fields
+    const updatedUser = await prisma.$transaction(async (tx) => {
+      // 1. Prepare and update the base User model data
+      const userData = {
+        name: formData.name || formData.stageName || formData.venueName || formData.sponsorName || formData.organizerName || formData.serviceProviderName || req.user.name,
+      };
+
+      // Only add fields to the update payload if they were actually provided in the form.
+      // This prevents accidentally overwriting existing data with null/undefined.
+      if (formData.location !== undefined) userData.location = formData.location;
+      if (formData.website !== undefined) userData.website = formData.website;
+      if (formData.paypalEmail !== undefined) userData.paypalEmail = formData.paypalEmail;
+      const parsedWallet = parseWalletAddress(formData.walletAddress);
+      if (parsedWallet !== undefined) userData.walletAddress = parsedWallet;
+
       await tx.user.update({
         where: { id },
-        data: {
-          name: formData.name || formData.stageName || formData.venueName || formData.sponsorName || formData.organizerName || formData.serviceProviderName || req.user.name,
-          location: formData.location || req.user.location,
-          website: formData.website || req.user.website,
-          walletAddress: parseWalletAddress(formData.walletAddress) || req.user.walletAddress,
-        },
+        data: userData,
       });
 
-      // 2. Update the role-specific profile model based on the schema
+      // 2. Update the role-specific profile model based on the schema (PRESERVED)
       switch (role) {
         case 'ARTIST':
           await tx.artistProfile.update({
             where: { userId: id },
             data: {
-              artistName: formData.stageName, // Form: stageName -> DB: artistName
-              genre: formData.genres, // Form: genres (string) -> DB: genre (String?)
+              artistName: formData.stageName,
+              genre: formData.genres,
               bio: formData.bio,
               portfolioUrl: formData.portfolioUrl,
               musicBrainzId: formData.musicBrainzId,
-              // techRiderUrl is in schema but not form, so it cannot be updated here
             },
           });
           break;
@@ -60,10 +67,9 @@ profileRouter.put('/', isAuthenticated, async (req, res) => {
               venueName: formData.venueName,
               companyName: formData.companyName,
               companyRegistrationDetails: formData.companyRegistrationDetails,
-              location: formData.location, // Added as per schema
+              location: formData.location,
               capacity: formData.capacity ? parseInt(formData.capacity, 10) : null,
               amenities: parseStringArray(formData.amenities),
-              // bookingEmail, address are in schema but not form
             },
           });
           break;
@@ -75,9 +81,8 @@ profileRouter.put('/', isAuthenticated, async (req, res) => {
               companyName: formData.companyName,
               companyRegistrationDetails: formData.companyRegistrationDetails,
               sponsorType: formData.sponsorType,
-              website: formData.website, // Added as per schema
-              focusAreas: parseStringArray(formData.sponsorshipInterests), // Form: sponsorshipInterests -> DB: focusAreas
-              // sponsorshipTier is in schema but not form
+              website: formData.website,
+              focusAreas: parseStringArray(formData.sponsorshipInterests),
             },
           });
           break;
@@ -115,12 +120,29 @@ profileRouter.put('/', isAuthenticated, async (req, res) => {
           });
           break;
         default:
-          // Do nothing for other roles like ADMIN, DAO_MEMBER, etc.
           break;
       }
+      
+      // 3. Fetch and return the complete, updated user object
+      return tx.user.findUnique({
+        where: { id },
+        include: {
+            artistProfile: true,
+            venueProfile: true,
+            sponsorProfile: true,
+            organizerProfile: true,
+            serviceProviderProfile: true,
+            daoMemberProfile: true,
+            daoGovernorProfile: true,
+            revellerProfile: true,
+            adminProfile: true, // Included as requested
+        },
+      });
     });
 
-    res.json({ message: 'Profile updated successfully' });
+    // Return the updated user object to the client to keep the UI in sync
+    res.json(updatedUser);
+
   } catch (error) {
     console.error('Profile update failed:', error);
     res.status(500).json({ error: 'Failed to update profile.', details: error.message });
