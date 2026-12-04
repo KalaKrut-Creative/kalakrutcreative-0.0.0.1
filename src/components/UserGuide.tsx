@@ -114,12 +114,12 @@ const UserGuide: React.FC<UserGuideProps> = ({ isSubscribed, onSubscribe }) => {
           onClick={() => setShowPayment(true)}
           className="bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold px-8 py-3 rounded-xl transition-colors shadow-lg shadow-cyan-900/20"
         >
-          Unlock Guide ($19.99/mo)
+          Unlock Guide ($1/month)
         </button>
 
         {showPayment && (
           <PaymentGateway
-            amount={19.99}
+            amount={1.00}
             currency="USD"
             itemDescription="Community Pro Subscription (Includes Guide)"
             onSuccess={() => {

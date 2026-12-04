@@ -25,6 +25,7 @@ export const transformRosterMemberToArtistProfile = (
       name: member.name,
       avatar: member.avatar || fallbackProfile.avatar,
       role: member.role || UserRole.ARTIST,
+      email: member.email || '',
       description: member.bio || fallbackProfile.description,
       location: member.location || fallbackProfile.location,
       // You can add more specific transformations here if needed
@@ -39,6 +40,7 @@ const ProfileModal: React.FC<ProfileModalProps> = ({ member, onClose, onChat, on
   const MOCK_ARTIST_PROFILE: IArtistProfile = {
     id: '',
     name: '',
+    email: '',
     avatar: 'https://placehold.co/400x400',
     role: UserRole.ARTIST,
     description: 'Bio not available.',

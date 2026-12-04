@@ -5,10 +5,12 @@ const express = require('express');
 const { getPrisma } = require('../db');
 const { UserRole, UrgentBookingStatus, TransactionType } = require('@prisma/client');
 const { requireAuth, requireRosterSubscription } = require('../middleware');
-const notificationService = require('../services/notificationService');
-const paypalService = require('../services/paypalService');
+const notificationService = require('../services/notificationService.js');
+const paypalService = require('../services/paypalService.js');
 const multer = require('multer');
 const { Storage } = require('@google-cloud/storage');
+const bcrypt = require('bcrypt');
+const crypto = require('crypto');
 
 const router = express.Router();
 
@@ -678,30 +680,91 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
         if (!recipient || !recipient.paypalEmail) {
             return res.status(400).json({ error: "Critical: The recipient does not have a PayPal email address set up." });
         }
-
-        const treasuryUser = await prisma.user.findFirst({
+        
+        // --- Treasury User Fallback & Creation Logic ---
+        let treasuryUser = await prisma.user.findFirst({
             where: { role: UserRole.SYSTEM_ADMIN_LIVE },
         });
 
         if (!treasuryUser) {
-            throw new Error("Critical: Platform treasury account not found.");
+            const platformPaypalEmail = process.env.PLATFORM_PAYPAL_EMAIL;
+            if (platformPaypalEmail) {
+                treasuryUser = await prisma.user.findFirst({
+                    where: { paypalEmail: platformPaypalEmail },
+                });
+            }
         }
+        
+        if (!treasuryUser) {
+            const platformPaypalEmail = process.env.PLATFORM_PAYPAL_EMAIL;
+            if (!platformPaypalEmail) {
+                 return res.status(500).json({ 
+                    error: "CRITICAL: PLATFORM_PAYPAL_EMAIL environment variable is not set and no treasury user exists. Cannot create treasury account."
+                });
+            }
+            
+            console.log(`[TREASURY_SETUP] Platform treasury user not found. Creating one with email: ${platformPaypalEmail}`);
+            try {
+                const randomPassword = crypto.randomBytes(16).toString('hex');
+                const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+                treasuryUser = await prisma.user.create({
+                    data: {
+                        name: "KalaKrut Platform Treasury",
+                        email: platformPaypalEmail,
+                        paypalEmail: platformPaypalEmail,
+                        password: hashedPassword,
+                        role: UserRole.SYSTEM_ADMIN_LIVE,
+                        status: 'ACTIVE',
+                    }
+                });
+                console.log(`[TREASURY_SETUP] Successfully created treasury user with ID: ${treasuryUser.id}`);
+            } catch (creationError) {
+                console.error(`[TREASURY_SETUP] CRITICAL: Failed to create platform treasury user.`, creationError);
+                return res.status(500).json({
+                    error: "Failed to create a platform treasury user account. Cannot process transaction."
+                });
+            }
+        }
+        // --- End Treasury User Logic ---
 
         const totalAmount = parseFloat(booking.budget);
         const feeAmount = totalAmount * PLATFORM_FEE_PERCENTAGE;
         const artistPayout = totalAmount - feeAmount;
 
-        const paypalResult = await paypalService.createPaypalPayout(
-            recipient.paypalEmail,
-            artistPayout.toFixed(2),
-            'USD',
-            id // Pass booking ID for idempotency
-        );
+        let paypalResult;
+
+        if (process.env.SIMULATE_PAYPAL_PAYOUT === 'true') {
+            console.warn(`[PAYPAL SIMULATION] SIMULATE_PAYPAL_PAYOUT is enabled. Skipping real payout for booking ${id}.`);
+            const simulatedBatchId = `sim_${crypto.randomBytes(12).toString('hex')}`;
+            paypalResult = {
+                batch_header: {
+                    payout_batch_id: simulatedBatchId,
+                    batch_status: 'SIMULATED_SUCCESS'
+                }
+            };
+        } else {
+            try {
+                paypalResult = await paypalService.createPaypalPayout(
+                    recipient.paypalEmail,
+                    artistPayout.toFixed(2),
+                    'USD',
+                    id // Pass booking ID for idempotency
+                );
+            } catch (paypalError) {
+                console.error(`[PAYPAL PAYOUT] PayPal API Error for booking ${id}:`, JSON.stringify(paypalError, null, 2));
+                const isCountryError = paypalError.message && paypalError.message.includes("country that is not allowed");
+                const errorMessage = isCountryError
+                    ? `The payout could not be completed because the recipient's country is not supported for this type of transaction. (PayPal Error: ${paypalError.name})`
+                    : `A PayPal error occurred. Please check the server logs for details. (Error: ${paypalError.message})`;
+                throw new Error(errorMessage);
+            }
+        }
 
         const finalResult = await prisma.$transaction(async (tx) => {
             await tx.fiatTransaction.create({
                 data: {
-                    userId: recipient.id,
+                    user: { connect: { id: recipient.id } },
                     type: TransactionType.PAYOUT,
                     status: 'completed',
                     amount: artistPayout,
@@ -709,24 +772,23 @@ router.post('/:id/complete', requireAuth, async (req, res) => {
                     referenceId: paypalResult.batch_header.payout_batch_id,
                     description: `Payout for urgent booking: ${booking.eventName}`,
                     notes: `Booking ID: ${booking.id}`,
-                    details: {
-                       paypalBatchId: paypalResult.batch_header.payout_batch_id,
-                       bookingId: id,
+                    urgentBooking: { 
+                        connect: { id: id }
                     }
                 },
             });
 
             await tx.fiatTransaction.create({
                 data: {
-                    userId: treasuryUser.id,
+                    user: { connect: { id: treasuryUser.id } },
                     type: TransactionType.PLATFORM_FEE,
                     status: 'completed',
                     amount: feeAmount,
                     currency: 'USD',
                     description: `5% fee from urgent booking: ${booking.eventName}`,
                     notes: `Booking ID: ${booking.id}, Proposer: ${booking.proposer.name}, Artist: ${recipient.name}`,
-                    details: {
-                      bookingId: id,
+                    urgentBooking: { 
+                        connect: { id: id }
                     }
                 },
             });

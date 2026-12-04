@@ -12,7 +12,10 @@ if (typeof parseUnits !== 'function') {
 }
 
 const { Wallet, Contract } = ethers;
-const JsonRpcProvider = ethers.JsonRpcProvider || ethers.providers.JsonRpcProvider;
+// const JsonRpcProvider = ethers.JsonRpcProvider || ethers.providers.JsonRpcProvider;
+
+// FIX: Use getDefaultProvider for a more secure and resilient connection.
+const provider = ethers.getDefaultProvider();
 
 const router = express.Router();
 const prismaClient = getPrisma();
@@ -20,7 +23,7 @@ const prismaClient = getPrisma();
 const AIRDROP_AMOUNT = parseUnits('100', 18);
 const KALA_TOKEN_ADDRESS = process.env.KALA_TOKEN_CONTRACT_ADDRESS;
 const ADMIN_PRIVATE_KEY = process.env.ADMIN_PRIVATE_KEY;
-const provider = new JsonRpcProvider(process.env.RPC_URL);
+// const provider = new JsonRpcProvider(process.env.RPC_URL);
 
 const mapRoleToEnum = (roleString) => {
     const normalizedRole = String(roleString || '').trim().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').toUpperCase();
@@ -178,7 +181,7 @@ router.post('/admin/approve/:id', async (req, res) => {
             let profileData = {};
             switch (joinRequest.role) {
                 case 'ARTIST': 
-                    profileData = { artistProfile: { create: { artistName: formData.stageName || joinRequest.name, bio: formData.bio || '', musicBrainzId: formData.musicBrainzId || null } } }; 
+                    profileData = { artistProfile: { create: { artistName: formData.stageName || joinRequest.name, genre: Array.isArray(formData.genres) ? formData.genres.join(', ') : (formData.genres || ''), bio: formData.bio || '', musicBrainzId: formData.musicBrainzId || null } } }; 
                     break;
                 case 'VENUE': profileData = { venueProfile: { create: { venueName: formData.venueName || joinRequest.name, capacity: formData.capacity ? parseInt(formData.capacity,10):null, amenities: formData.amenities||[] } } }; break;
                 case 'SPONSOR': profileData = { sponsorProfile: { create: { sponsorName: formData.sponsorName || joinRequest.name, sponsorshipTier: formData.sponsorshipTier || 'BRONZE' } } }; break;

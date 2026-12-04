@@ -25,6 +25,7 @@ import {
 } from '../mockData';
 import { useLogger } from './LogContext';
 import { LogLevel, LogCategory } from '@/types/logs';
+import { API_BASE_URL } from '@/config';
 
 export interface DataContextType {
   users: RosterMember[];
@@ -34,7 +35,7 @@ export interface DataContextType {
   notifications: Notification[];
   supportTickets: SupportTicket[];
   addUser: (user: ArtistProfile) => void;
-  updateUser: (user: Partial<RosterMember>) => void;
+  updateUser: (user: Partial<RosterMember>) => Promise<void>;
   addMarketItem: (item: MarketplaceItem) => void;
   addProposal: (proposal: Proposal) => void;
   addLead: (artist: Artist) => boolean;
@@ -86,7 +87,8 @@ export const transformRosterMemberToArtistProfile = (
     location: rosterMember.location,
     verified: rosterMember.verified,
     walletAddress: rosterMember.walletAddress,
-    email: rosterMember.subscriberOnly?.email || '',
+    email: rosterMember.email || rosterMember.subscriberOnly?.email || '',
+    paypalEmail: rosterMember.paypalEmail || '',
     bio: `A member of the KalaKrut community since ${new Date().getFullYear()}`,
     description: `A member of the KalaKrut community since ${new Date().getFullYear()}`,
     coverImage: `https://picsum.photos/seed/${rosterMember.id}/1200/400`,
@@ -314,8 +316,43 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setAllUsers((prev) => [newRosterMember, ...prev.filter((p) => p.id !== newRosterMember.id)]);
   };
 
-  const updateUser = (updates: Partial<RosterMember>) => {
+  const updateUser = async (updates: Partial<RosterMember>) => {
+    if (!updates.id) {
+      addLog('updateUser call failed: update data must include a user ID.', LogLevel.ERROR, LogCategory.DATA);
+      return;
+    }
+    // Optimistically update the UI state first
     setAllUsers((prev) => prev.map((user) => (user.id === updates.id ? { ...user, ...updates } : user)));
+
+    // Then, send the update to the backend API
+    try {
+      addLog(`Sending profile update for user ${updates.id} to backend.`, LogLevel.INFO, LogCategory.API, { updates });
+      const response = await fetch(`${API_BASE_URL}/api/users/${updates.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to save profile to the server.');
+      }
+
+      const updatedUserFromServer = await response.json();
+      
+      // Sync the state with the final, confirmed data from the server
+      setAllUsers((prev) => prev.map((user) => (user.id === updatedUserFromServer.id ? { ...user, ...updatedUserFromServer } : user)));
+      addLog(`Successfully saved and synced profile for user ${updates.id}.`, LogLevel.SUCCESS, LogCategory.API);
+
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'An unknown network error occurred.';
+      addLog(`Failed to update user ${updates.id} on the backend.`, LogLevel.ERROR, LogCategory.API, { error: errorMessage });
+      // NOTE: Here you might want to add logic to revert the optimistic update or notify the user.
+      // For now, we just log the error.
+    }
   };
   
   const addNotification = (notification: Omit<Notification, 'id' | 'timestamp' | 'read'>) => {
@@ -389,7 +426,7 @@ export const DataProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const findUserByEmail = (email: string) => allUsers.find((u) => u.subscriberOnly?.email?.toLowerCase() === email.toLowerCase());
+  const findUserByEmail = (email: string) => allUsers.find((u) => u.email?.toLowerCase() === email.toLowerCase() || u.subscriberOnly?.email?.toLowerCase() === email.toLowerCase());
   const findUserByWallet = (address: string) => allUsers.find((u) => u.walletAddress?.toLowerCase() === address.toLowerCase());
   const getUserById = (id: string) => allUsers.find((u) => u.id === id);
 

@@ -11,6 +11,8 @@ const prismaClient = new PrismaClient();
 // Validation schema for profile updates
 const profileUpdateSchema = z.object({
     name: z.string().optional(),
+    email: z.string().email().optional(),
+    paypalEmail: z.string().email().optional(),
     avatar: z.string().url().optional(),
     location: z.string().optional(),
     website: z.string().url().optional().or(z.literal('')),    
@@ -218,6 +220,8 @@ router.put('/:id', requireAuth, async (req, res) => {
 
         const updatePayload = {
             name: data.name,
+            email: data.email,
+            paypalEmail: data.paypalEmail,
             avatar: data.avatar,
             location: data.location,
             website: data.website,

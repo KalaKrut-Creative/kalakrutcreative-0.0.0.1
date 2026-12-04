@@ -3,6 +3,7 @@ import { ArtistProfile as IArtistProfile, UserRole } from '../types';
 import { Artist, Lead } from '../types';
 import AdminLeads from './AdminLeads';
 import {
+  Mail,
   MapPin,
   CheckCircle,
   Play,
@@ -391,6 +392,8 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                   )}
                 </h1>
                 <div className="flex items-center gap-2 text-kala-300 text-sm mt-1">
+                  <Mail className="w-4 h-4" /> {localArtist.email || 'No email provided'}
+                  <span className="mx-1">&bull;</span>
                   <MapPin className="w-4 h-4" /> {localArtist.location}
                   <span className="mx-1">&bull;</span>
                   {localArtist.genres?.join(', ') || 'No genres specified'}
@@ -587,7 +590,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white mb-2">
-                  Invest in {localArtist.name}&#39;s Future
+                  Invest in {localArtist.name}'s Future
                 </h3>
                 <p className="text-kala-300 text-sm max-w-2xl">
                   Purchase equity tokens to support upcoming projects and share
@@ -881,6 +884,19 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
               </button>
               <div className="mt-6">
                 <label className="block text-xs text-kala-400 font-bold uppercase mb-1">
+                  Contact Email
+                </label>
+                <input
+                  type="email"
+                  value={localArtist.email || ''}
+                  onChange={(e) => handleLocalChange('email', e.target.value)}
+                  onBlur={(e) => handleSave('email', e.target.value)}
+                  className="w-full bg-kala-900 border border-kala-700 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-kala-secondary"
+                  placeholder="Enter your contact email address"
+                />
+              </div>
+              <div className="mt-6">
+                <label className="block text-xs text-kala-400 font-bold uppercase mb-1">
                   PayPal Payout Email
                 </label>
                 <input
@@ -892,6 +908,24 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                   placeholder="Enter your PayPal email for payouts"
                 />
               </div>
+              {localArtist.walletAddress && (
+                <div className="mt-6">
+                    <label className="block text-xs text-kala-400 font-bold uppercase mb-1">Linked Wallet Address</label>
+                    <div className="flex items-center gap-2 p-3 bg-kala-900/50 border border-kala-700 rounded-lg">
+                        <Wallet className="w-5 h-5 text-purple-400" />
+                        <span className="text-sm text-white font-mono flex-1 truncate">{localArtist.walletAddress}</span>
+                        <button 
+                            onClick={() => {
+                                navigator.clipboard.writeText(localArtist.walletAddress || '');
+                                notify('Wallet address copied to clipboard!', 'success');
+                            }}
+                            className="p-2 text-kala-500 hover:text-white hover:bg-kala-800 rounded transition-colors"
+                            title="Copy Address">
+                            <Copy className="w-4 h-4" />
+                        </button>
+                    </div>
+                </div>
+                )}
             </div>
           </div>
 
@@ -1042,19 +1076,9 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                 </p>
               </div>
             </div>
-            {/*<div className="flex gap-3">
-              <button 
-                onClick={() => notify('This feature is a work in progress.', 'info')}
-                className="px-4 py-2 bg-kala-800 hover:bg-kala-700 text-white rounded-lg border border-kala-600 transition-colors text-sm font-bold"
-              >
-                Manage Plan
-              </button>
-              <button className="px-4 py-2 bg-kala-secondary hover:bg-cyan-400 text-kala-900 rounded-lg transition-colors text-sm font-bold shadow-lg shadow-cyan-900/20">
-                Upgrade Tier
-              </button>*/}
-              <div className="flex gap-3">
-                <button onClick={() => notify('This feature is a work in progress.', 'info')} className="px-4 py-2 bg-kala-800 hover:bg-kala-700 text-white rounded-lg border border-kala-600 transition-colors text-sm font-bold">Manage Plan</button>
-                <button onClick={() => notify('This feature is a work in progress.', 'info')} className="px-4 py-2 bg-kala-secondary hover:bg-cyan-400 text-kala-900 rounded-lg transition-colors text-sm font-bold shadow-lg shadow-cyan-900/20">Upgrade Tier</button>  
+           <div className="flex gap-3">
+                <button className="px-4 py-2 bg-kala-800 hover:bg-kala-700 text-white rounded-lg border border-kala-600 transition-colors text-sm font-bold">Manage Plan</button>
+                <button className="px-4 py-2 bg-kala-secondary hover:bg-cyan-400 text-kala-900 rounded-lg transition-colors text-sm font-bold shadow-lg shadow-cyan-900/20">Upgrade Tier</button>  
             </div>
           </div>
 
@@ -1064,13 +1088,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <Wallet className="w-5 h-5 text-purple-400" /> Crypto Wallets
                 </h3>
-                {/*<button 
-                  onClick={() => notify('This feature is a work in progress.', 'info')}
-                  className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"
-                >
-                  <Plus className="w-3 h-3" /> Add Wallet
-                </button>*/}
-              <button onClick={() => notify('This feature is a work in progress.', 'info')} className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"><Plus className="w-3 h-3" /> Add Wallet</button>
+              <button className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"><Plus className="w-3 h-3" /> Add Wallet</button>
               </div>
               <div className="space-y-3">
                 {localArtist.savedPaymentMethods?.crypto.map((wallet) => (
@@ -1125,13 +1143,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
                 <h3 className="text-lg font-bold text-white flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-green-400" /> Fiat Methods
                 </h3>
-                {/*<button 
-                  onClick={() => notify('This feature is a work in progress.', 'info')}
-                  className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"
-                >
-                  <Plus className="w-3 h-4" /> Add Card
-                </button>*/}
-                <button onClick={() => notify('This feature is a work in progress.', 'info')} className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"><Plus className="w-3 h-4" /> Add Card</button>
+                <button className="text-xs bg-kala-700 hover:bg-kala-600 text-white px-2 py-1 rounded flex items-center gap-1 transition-colors"><Plus className="w-3 h-4" /> Add Card</button>
               </div>
               <div className="space-y-3">
                 {localArtist.savedPaymentMethods?.fiat.map((method) => (
