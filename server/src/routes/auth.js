@@ -27,14 +27,15 @@ const createDefaultUser = (email, name, githubId, avatarUrl) => {
   };
 
 // Helper function to sign a JWT and return user data for login
-const signAndReturnUser = (user, res, message) => {
+const signAndReturnUser = (user, res, status, message) => {
     const token = jwt.sign(
         { userId: user.id, email: user.email, role: user.role },
-        process.env.JWT_SECRET, // CORRECTED: Use the standard JWT secret for signing
+        process.env.JWT_SECRET, // Use the standard JWT secret for signing
         { expiresIn: '24h' }
     );
     const { password, ...userWithoutPassword } = user;
     res.json({
+        status, // The frontend now expects an explicit status, e.g., 'SUCCESS'
         message,
         token,
         user: userWithoutPassword,
@@ -44,96 +45,75 @@ const signAndReturnUser = (user, res, message) => {
 
 // --- SECURE WALLET LOGIN (SIWE) ---
 
-// 1. Challenge Route
-router.post('/wallet/challenge', async (req, res) => {
+// 1. Challenge Route: Switched to GET and session-based nonce
+router.get('/wallet/challenge', async (req, res) => {
     try {
-        const { address } = req.body;
-        if (!address) {
-            return res.status(400).json({ message: 'Wallet address is required.' });
-        }
-
-        const nonce = crypto.randomBytes(16).toString('hex');
-        const expiration = new Date();
-        expiration.setMinutes(expiration.getMinutes() + 5); // Nonce valid for 5 minutes
-
-        await prisma.nonce.create({
-            data: {
-                nonce,
-                address,
-                expiresAt: expiration,
-            }
-        });
-
-        res.json({ nonce });
-
+        req.session.nonce = crypto.randomBytes(16).toString('hex');
+        await req.session.save();
+        res.json({ nonce: req.session.nonce });
     } catch (error) {
         console.error('SIWE challenge error:', error);
         res.status(500).json({ message: 'Error generating challenge.' });
     }
 });
 
-// 2. Verify Route
+// 2. Verify Route: Rebuilt for security, explicit results, and correct user/join request lookup
 router.post('/wallet/verify', async (req, res) => {
     try {
         const { message, signature } = req.body;
+        if (!message || !signature) {
+            return res.status(400).json({ message: 'Request must include message and signature.' });
+        }
+
         const siweMessage = new SiweMessage(message);
+        
+        const expectedNonce = req.session.nonce;
+        if (!expectedNonce || siweMessage.nonce !== expectedNonce) {
+            if (req.session) req.session.destroy();
+            return res.status(422).json({ message: 'Invalid challenge. Please try again.' });
+        }
 
-        const storedNonce = await prisma.nonce.findUnique({
-            where: { nonce: siweMessage.nonce }
-        });
+        // Nonce is single-use; destroy the session to prevent reuse.
+        req.session.destroy();
 
-        if (!storedNonce || new Date() > storedNonce.expiresAt) {
-            return res.status(400).json({ message: 'Invalid or expired challenge. Please try again.' });
+        const expectedDomain = process.env.FRONTEND_URL.replace(/https?:\/\//, ''); // Use environment variable
+        if (siweMessage.domain !== expectedDomain) {
+            return res.status(422).json({ message: `Domain mismatch. Expected ${expectedDomain}, got ${siweMessage.domain}.` });
         }
 
         const fields = await siweMessage.verify({ signature });
-
         if (fields.success === false) {
-            return res.status(400).json({ message: 'Signature verification failed.' })
+            return res.status(422).json({ message: 'Signature verification failed.', details: fields.error });
         }
         
         const walletAddress = fields.data.address.toLowerCase();
 
-        await prisma.nonce.delete({ where: { nonce: siweMessage.nonce } });
+        const user = await prisma.user.findUnique({ where: { walletAddress } });
 
-        let account = await prisma.account.findUnique({
-            where: { provider_providerAccountId: { provider: 'ethereum', providerAccountId: walletAddress } },
-            include: { user: true }
-        });
-
-        let user;
-        if (account && account.user) {
-            user = account.user;
-        } else {
-            const defaultName = `KalaKrut Member #${Math.floor(Math.random() * 10000)}`;
-            user = await prisma.user.create({
-                data: {
-                    name: defaultName,
-                    role: 'REVELLER',
-                    accounts: {
-                        create: {
-                            type: 'oauth',
-                            provider: 'ethereum',
-                            providerAccountId: walletAddress,
-                        }
-                    }
-                },
-                include: { accounts: true }
-            });
+        if (user) {
+            if (user.status === 'SUSPENDED') {
+                return res.status(403).json({ status: 'USER_SUSPENDED' });
+            }
+            if (user.status === 'PENDING_PASSWORD_SETUP') {
+                 return res.json({ status: 'USER_PENDING_PASSWORD', user: { id: user.id, email: user.email } });
+            }
+            return signAndReturnUser(user, res, 'SUCCESS', 'Wallet login successful.');
         }
 
-        signAndReturnUser(user, res, 'Wallet login successful.');
+        const joinRequest = await prisma.joinRequest.findUnique({ where: { walletAddress } });
+
+        if (joinRequest) {
+            if (joinRequest.status === 'REJECTED' || joinRequest.status === 'DENIED') {
+                return res.status(403).json({ status: 'JOIN_REQUEST_DENIED' });
+            }
+            return res.json({ status: 'JOIN_REQUEST_PENDING' });
+        }
+
+        return res.status(404).json({ status: 'USER_NOT_FOUND' });
 
     } catch (error) {
         console.error('SIWE login error:', error);
-        if (req.body.message) {
-            try {
-                const siweMessage = new SiweMessage(req.body.message);
-                await prisma.nonce.deleteMany({ where: { nonce: siweMessage.nonce } });
-            } catch (cleanupError) {
-                console.error("Failed to cleanup nonce on error:", cleanupError);
-            }
-        }
+        if (req.session) req.session.destroy();
         res.status(500).json({ message: 'Internal server error during wallet login.' });
     }
 });
@@ -273,7 +253,7 @@ router.post('/verify-token', async (req, res) => {
         }
         
         // Token is valid, user exists. Log them in to proceed to password setup.
-        signAndReturnUser(user, res, 'Token verified successfully.');
+        signAndReturnUser(user, res, 'SUCCESS', 'Token verified successfully.');
 
     } catch (error) {
         console.error('Verify token error:', error);
@@ -306,7 +286,7 @@ router.post('/login', async (req, res) => {
         return res.status(401).json({ error: 'Invalid credentials.' });
       }
   
-      signAndReturnUser(user, res, 'Login successful.');
+      signAndReturnUser(user, res, 'SUCCESS', 'Login successful.');
 
     } catch (error) {
       console.error('Login error:', error);
@@ -356,7 +336,7 @@ router.post('/set-password', async (req, res) => {
         });
 
         // Instead of a simple message, log the user in
-        signAndReturnUser(updatedUser, res, 'Password has been set successfully. You are now logged in.');
+        signAndReturnUser(updatedUser, res, 'SUCCESS', 'Password has been set successfully. You are now logged in.');
 
     } catch (error) {
         console.error('Error setting password:', error);
@@ -450,7 +430,7 @@ router.post('/reset-password', async (req, res) => {
       });
   
       // Instead of a simple message, log the user in
-      signAndReturnUser(updatedUser, res, 'Password has been reset successfully. You are now logged in.');
+      signAndReturnUser(updatedUser, res, 'SUCCESS', 'Password has been reset successfully. You are now logged in.');
 
     } catch (error) {
       console.error('Error resetting password:', error);

@@ -174,6 +174,24 @@ export enum UrgentBookingStatus {
   NEGOTIATION = "NEGOTIATION",
 }
 
+// This enum will represent the explicit outcomes of a wallet login attempt.
+export enum WalletAuthResultStatus {
+  SUCCESS = 'SUCCESS', // User is active and logged in
+  USER_NOT_FOUND = 'USER_NOT_FOUND', // No user or join request for this wallet
+  JOIN_REQUEST_PENDING = 'JOIN_REQUEST_PENDING', // A join request exists and is pending
+  JOIN_REQUEST_DENIED = 'JOIN_REQUEST_DENIED', // A join request was denied
+  USER_SUSPENDED = 'USER_SUSPENDED', // The user's account is suspended
+  USER_PENDING_PASSWORD = 'USER_PENDING_PASSWORD', // User exists but needs to set a password
+}
+
+// The backend will return this object from the /api/auth/wallet/verify endpoint.
+export interface WalletAuthResponse {
+    status: WalletAuthResultStatus;
+    user?: RosterMember; 
+    token?: string;
+}
+
+
 // ========= AUTH & CORE USER MODELS =========
 
 export interface Account {
@@ -1032,12 +1050,18 @@ export interface Artist {
   genres?: string[];
 }
 
+// Corrected JoinRequest to match the backend schema
 export interface JoinRequest {
   id: string;
-  user: ArtistProfile;
-  date: string;
-  status: ApprovalStatus;
-  location?: string;
+  email: string;
+  name: string;
+  walletAddress?: string | null;
+  status: OnboardingStatus;
+  createdAt: string;
+  updatedAt: string;
+  formData?: any;
+  role: UserRole;
+  location?: string | null;
 }
 
 export interface Log {

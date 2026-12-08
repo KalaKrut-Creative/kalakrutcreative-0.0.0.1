@@ -2,14 +2,18 @@ import React, { createContext, useContext, ReactNode, useEffect, useState, useCa
 import { AppKitProvider, useAppKit } from '@reown/appkit/react';
 import { web3Modal } from '../wallet/web3modal';
 import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers, BigNumberish } from 'ethers';
+import { useLogger } from '../contexts/LogContext';
+import { LogLevel, LogCategory } from '../types/logs';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 
-// SURGICAL FIX: Hardcode metadata with the required absolute production domain.
+// Use environment variable for the URL, falling back to production.
+const frontendUrl = import.meta.env.VITE_FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+
 const metadata = {
     name: 'KalaKrut',
     description: 'A creative platform for artists, collectors, and fans.',
-    url: 'https://kalakrutcreativekg1-3047-4bbf8.web.app',
-    icons: ['https://kalakrutcreativekg1-3047-4bbf8.web.app/favicon.ico'],
+    url: frontendUrl,
+    icons: [`${frontendUrl}/favicon.ico`],
 };
 
 // --- Types and Interfaces ---
@@ -83,6 +87,8 @@ interface WalletContextType {
   address?: string;
   provider?: BrowserProvider;
   signer?: JsonRpcSigner;
+  isSignerReady: boolean;
+  signerError: string | null;
   open: () => Promise<void>;
   close: () => Promise<void>;
   connect: () => Promise<void>;
@@ -136,10 +142,14 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { state, disconnect, open, close } = useAppKit();
     const { address, networkId, isConnected } = state || {};
     const walletProvider = state?.provider;
+    const { addLog } = useLogger();
     const [isConnecting, setIsConnecting] = useState(false);
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
     const [signer, setSigner] = useState<JsonRpcSigner | undefined>();
     const [balances, setBalances] = useState<Balances>(initialBalances);
+    const [signerError, setSignerError] = useState<string | null>(null);
+
+    const isSignerReady = isConnected && !!signer;
 
     const openModal = useCallback(async () => {
         if(open) {
@@ -147,24 +157,28 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
             try {
                 await open();
             } catch (err: unknown) {
-                console.error('Modal open error:', err);
+                addLog('Wallet modal open error', LogLevel.ERROR, LogCategory.WALLET, { error: err });
             } finally {
                 setIsConnecting(false);
             }
         }
-    }, [open]);
+    }, [open, addLog]);
 
     const disconnectWallet = useCallback(async () => {
         if(disconnect) {
-            try { await disconnect(); } catch (err) { console.error('Modal disconnect error:', err); }
+            try { await disconnect(); } catch (err) { 
+                addLog('Wallet modal disconnect error', LogLevel.WARN, LogCategory.WALLET, { error: err });
+            }
         }
-    }, [disconnect]);
+    }, [disconnect, addLog]);
 
     const closeModal = useCallback(async () => {
         if (close) {
-            try { await close(); } catch (err) { console.error('Modal close error:', err); }
+            try { await close(); } catch (err) { 
+                addLog('Wallet modal close error', LogLevel.WARN, LogCategory.WALLET, { error: err });
+            }
         }
-    }, [close]);
+    }, [close, addLog]);
 
     useEffect(() => {
         if (isConnected) {
@@ -176,13 +190,22 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
       if (isConnected && walletProvider) {
         const ethersProvider = new BrowserProvider(walletProvider as Eip1193Provider);
         setProvider(ethersProvider);
-        ethersProvider.getSigner().then(setSigner).catch(() => setSigner(undefined));
+        setSignerError(null); // Clear previous errors on a new attempt
+        
+        ethersProvider.getSigner()
+          .then(setSigner)
+          .catch(err => {
+            addLog("Failed to get wallet signer", LogLevel.ERROR, LogCategory.WALLET, { error: err });
+            setSignerError("Could not get signer from wallet. Please ensure it's unlocked and on the correct network, then reconnect.");
+            setSigner(undefined);
+          });
       } else {
         setProvider(undefined);
         setSigner(undefined);
+        setSignerError(null); // Clear any errors on disconnect
         setBalances(initialBalances);
       }
-    }, [isConnected, walletProvider]);
+    }, [isConnected, walletProvider, addLog]);
 
     useEffect(() => {
         const updateBalances = async () => {
@@ -203,7 +226,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                     ethBalance = parseFloat(ethers.formatEther(balance));
                 }
             } catch (error) {
-                console.error("Failed to fetch native on-chain balance:", error);
+                addLog("Failed to fetch native on-chain balance", LogLevel.ERROR, LogCategory.WALLET, { error });
             }
 
             const networkName = networkId === 11155111 ? 'sepolia' : networkId === 80002 ? 'amoy' : null;
@@ -216,7 +239,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                     const balance: BigNumberish = await timeout(5000, contract.balanceOf(address));
                     kalaBalance = parseFloat(ethers.formatUnits(balance, 18));
                 } catch (error) {
-                    console.error(`Failed to fetch KALA balance on chain ${networkId}:`, error);
+                    addLog(`Failed to fetch KALA balance on chain ${networkId}`, LogLevel.ERROR, LogCategory.WALLET, { error });
                 }
             }
             setBalances(prev => ({ ...prev, eth: ethBalance, kala: kalaBalance, matic: maticBalance }));
@@ -226,28 +249,32 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         const interval = setInterval(updateBalances, 60000);
         return () => clearInterval(interval);
 
-    }, [provider, address, networkId]);
+    }, [provider, address, networkId, addLog]);
 
-    // THE ACTUAL, FINAL, SURGICAL FIX
     const signMessage = useCallback(async (message: string): Promise<string | undefined> => {
         if (!signer) {
-            console.error("signMessage called but signer is not available.");
+            const errorMsg = "signMessage called but signer is not available.";
+            addLog(errorMsg, LogLevel.ERROR, LogCategory.WALLET);
+            setSignerError(errorMsg);
             return undefined;
         }
+        setSignerError(null);
         try {
             return await signer.signMessage(message);
         } catch (error) {
-            console.error("Error signing message:", error);
+            const errorMessage = error instanceof Error ? error.message : "Unknown signing error";
+            addLog("Error signing message", LogLevel.ERROR, LogCategory.WALLET, { error: errorMessage });
+            setSignerError(errorMessage);
             return undefined;
         }
-    }, [signer]);
+    }, [signer, addLog]);
 
     const swap = useCallback(async (from: keyof Balances, to: keyof Balances, amount: number) => {
         const RATES: Record<string, number> = {
             eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55,
         };
 
-        console.log(`Processing mock swap of ${amount} ${from} to ${to}`);
+        addLog(`Processing mock swap of ${amount} ${from} to ${to}`, LogLevel.INFO, LogCategory.WALLET);
 
         return new Promise<void>((resolve, reject) => {
             setTimeout(() => {
@@ -257,8 +284,9 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                     const totalDeducted = amount + fee;
 
                     if (newBalances[from] < totalDeducted) {
-                        console.error('Mock swap failed: Insufficient balance.');
-                        reject(new Error('Insufficient balance.'));
+                        const errorMsg = 'Mock swap failed: Insufficient balance.';
+                        addLog(errorMsg, LogLevel.ERROR, LogCategory.WALLET);
+                        reject(new Error(errorMsg));
                         return prev;
                     }
 
@@ -272,21 +300,22 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                     if (from === 'kala' || from === 'matic') {
                         const platformFeeKey = from as keyof typeof platformWallet;
                         platformWallet[platformFeeKey] = (platformWallet[platformFeeKey] || 0) + fee;
-                        console.log(`Platform wallet ${from.toUpperCase()} balance: ${platformWallet[platformFeeKey]}`)
+                        addLog(`Platform wallet ${from.toUpperCase()} balance: ${platformWallet[platformFeeKey]}`, LogLevel.INFO, LogCategory.WALLET);
                     }
-
-                    console.log('Mock swap successful!');
+                    
+                    addLog('Mock swap successful!', LogLevel.SUCCESS, LogCategory.WALLET);
                     return newBalances;
                 });
                 resolve();
             }, 1500);
         });
-    }, []);
+    }, [addLog]);
 
     const switchNetwork = useCallback(async (chainId: string) => {
         if (!walletProvider) {
-          console.error("Wallet provider is not available to switch network.");
-          return;
+            const errorMsg = "Wallet provider is not available to switch network.";
+            addLog(errorMsg, LogLevel.ERROR, LogCategory.WALLET);
+            return;
         }
         const hexChainId = `0x${parseInt(chainId, 10).toString(16)}`;
         try {
@@ -298,7 +327,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
           const switchError = error as SwitchChainError;
           if (switchError.code === 4902) {
             if (!networks[chainId]) {
-              console.error(`Configuration for network ${chainId} not found.`);
+              addLog(`Configuration for network ${chainId} not found.`, LogLevel.ERROR, LogCategory.WALLET);
               return;
             }
             try {
@@ -307,13 +336,13 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                 params: [networks[chainId]],
               });
             } catch (addError) {
-              console.error(`Failed to add network ${chainId}:`, addError);
+              addLog(`Failed to add network ${chainId}`, LogLevel.ERROR, LogCategory.WALLET, { error: addError });
             }
           } else {
-              console.error(`Failed to switch to network ${chainId}:`, switchError);
+              addLog(`Failed to switch to network ${chainId}`, LogLevel.ERROR, LogCategory.WALLET, { error: switchError });
           }
         }
-      }, [walletProvider]);
+      }, [walletProvider, addLog]);
 
     const value: WalletContextType = {
         isConnected: isConnected || false,
@@ -321,6 +350,8 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         address,
         provider,
         signer,
+        isSignerReady,
+        signerError,
         open: openModal,
         close: closeModal,
         connect: openModal,

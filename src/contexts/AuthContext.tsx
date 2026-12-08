@@ -47,6 +47,7 @@ interface AuthContextType {
     credentials?: { email: string; password: string }
   ) => Promise<void>;
   logout: (shouldReload?: boolean) => void;
+  handleLoginFailure: () => void; // New function for cleanup
   signup: (profile: ArtistProfile) => Promise<void>;
   setCurrentUser: (user: RosterMember | null) => void;
 }
@@ -76,6 +77,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       safeStorage.removeItem('kk_token');
     }
   }, []);
+
+  const handleLoginFailure = useCallback(() => {
+    loggingService.log('Handling login failure: clearing user and token.', LogLevel.INFO, LogCategory.AUTH);
+    setCurrentUser(null);
+    handleSetToken(null);
+    safeStorage.removeItem('kk_currentUser');
+  }, [handleSetToken]);
 
   const logout = useCallback(async (shouldReload = true) => {
     loggingService.log('Initiating user logout', LogLevel.INFO, LogCategory.AUTH, { shouldReload });
@@ -273,6 +281,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     walletConnecting,
     login, 
     logout, 
+    handleLoginFailure, 
     signup, 
     setCurrentUser, 
     isNewWeb3User, 

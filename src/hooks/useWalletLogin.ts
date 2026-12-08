@@ -5,7 +5,7 @@ import { useLogger } from '../contexts/LogContext';
 import { useToast } from '../contexts/ToastContext';
 import { LogLevel, LogCategory } from '../types/logs';
 import { API_BASE_URL } from '@/config';
-import { UserStatus } from '@/types';
+import { UserStatus, OnboardingStatus } from '@/types';
 
 export const useWalletLogin = () => {
     const { setToken, setCurrentUser, setIsNewWeb3User, logout } = useAuth();
@@ -32,12 +32,18 @@ export const useWalletLogin = () => {
 
             const chainId = getChainId();
             
-            // 2. Create SIWE message, using the required absolute domain
-            const domain = 'kalakrutcreativekg1-3047-4bbf8.web.app';
-            const uri = 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+            // 2. Create SIWE message, using the required absolute domain from .env
+            const frontendUrl = import.meta.env.VITE_FRONTEND_URL;
+            if (!frontendUrl) {
+                throw new Error("VITE_FRONTEND_URL is not defined in .env file.");
+            }
+            const url = new URL(frontendUrl);
+            const domain = url.hostname;
+            const uri = url.origin;
             const issuedAt = new Date().toISOString();
             const statement = 'Sign in with Ethereum to the KalaKrut platform.';
             const message = `${domain} wants you to sign in with your Ethereum account:\n${address}\n\n${statement}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
+
 
             // 3. Sign the message
             const signature = await signMessage(message);
@@ -64,10 +70,10 @@ export const useWalletLogin = () => {
                     setIsNewWeb3User(true);
                     return '/join_request';
                 }
-                // Denied user flow
-                if (data.status === UserStatus.DENIED) {
-                     addLog('Login attempt by a denied user.', LogLevel.WARN, LogCategory.AUTH, { walletAddress: address });
-                     notify('Your application to join was denied. Contact support for more info.', 'error');
+                // Suspended user flow
+                if (data.status === UserStatus.SUSPENDED) {
+                     addLog('Login attempt by a suspended user.', LogLevel.WARN, LogCategory.AUTH, { walletAddress: address });
+                     notify('Your account has been suspended. Contact support for more info.', 'error');
                      await logout(false);
                      await disconnect();
                      return '/';
@@ -76,23 +82,38 @@ export const useWalletLogin = () => {
             }
             
             // 5. Handle successful verification
-            const { user, token: apiToken } = data;
+            const { user, token: apiToken, joinRequest } = data;
 
-            // Pending user flow
-            if (user.status === UserStatus.PENDING) {
-                addLog('Login for user with pending status.', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
-                setCurrentUser(user);
-                return '/pending';
+            // Handle join request status for pending users
+            if (joinRequest) {
+                if (joinRequest.status === OnboardingStatus.PENDING) {
+                    addLog('Login for user with pending join request.', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
+                    setCurrentUser(user);
+                    return '/pending';
+                }
+                if (joinRequest.status === OnboardingStatus.REJECTED) {
+                    addLog('Login attempt by a user with a rejected join request.', LogLevel.WARN, LogCategory.AUTH, { walletAddress: address });
+                    notify('Your application to join was denied. Contact support for more info.', 'error');
+                    await logout(false);
+                    await disconnect();
+                    return '/';
+                }
             }
 
-            // Approved/Active user flow
-            if (user.status === UserStatus.APPROVED || user.status === UserStatus.ACTIVE) {
+            // Handle user status for existing users
+            if (user.status === UserStatus.ACTIVE) {
                 addLog('SIWE login successful for active user.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: user.id });
                 setCurrentUser(user);
                 setToken(apiToken);
                 localStorage.setItem('kk_currentUser', JSON.stringify(user));
                 setIsNewWeb3User(false);
                 return '/dashboard';
+            }
+
+            if (user.status === UserStatus.PENDING_PASSWORD_SETUP) {
+                addLog('User needs to set a password.', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
+                setCurrentUser(user);
+                return '/auth/set-password';
             }
 
             // Default fallback for any other status

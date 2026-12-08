@@ -22,6 +22,8 @@ import {
   SupportTicketCategory,
   SupportTicketPriority,
   UserStatus,
+  WalletAuthResultStatus,
+  WalletAuthResponse,
 } from '@/types';
 import {
   Bell,
@@ -33,6 +35,7 @@ import {
   AlertTriangle,
   RefreshCw,
   ArrowLeft,
+  WifiOff,
 } from 'lucide-react';
 import {
   MOCK_ARTIST_PROFILE,
@@ -288,13 +291,23 @@ const AppContent: React.FC = () => {
   const location = useLocation();
   const navigate = useReactRouterNavigate();
   const { addLog } = useLogger();
-  const { isConnected: isWalletConnected, address: walletAddress, signer, open, close, disconnect, isConnecting } = useWallet();
+  const { 
+    isConnected: isWalletConnected, 
+    address: walletAddress, 
+    isSignerReady, 
+    signerError, // New state from context
+    open, 
+    close, 
+    disconnect, 
+    isConnecting 
+  } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, logout, setCurrentUser, setToken, isNewWeb3User, setIsNewWeb3User } = useAuth();
+  const { currentUser, loading: authLoading, login, logout, handleLoginFailure, setCurrentUser, setToken, isNewWeb3User, setIsNewWeb3User } = useAuth();
   const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
   const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
+  const [walletAuthResult, setWalletAuthResult] = useState<WalletAuthResponse | null>(null);
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
   const [showTokenExchange, setShowTokenExchange] = useState(false);
@@ -307,27 +320,90 @@ const AppContent: React.FC = () => {
   const [profileTab, setProfileTab] = useState('overview');
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
+  // This effect handles the automatic login process for a connected wallet.
+  // It now correctly waits for the signer to be ready.
   useEffect(() => {
     const runWalletLogin = async () => {
-      if (isWalletConnected && walletAddress && signer && !currentUser && !isWalletLoggingIn) {
+      // Guard: Only run if the wallet is connected, has an address, the signer is ready, 
+      // there is no current user, and we are not already in a login or auth result state.
+      if (isWalletConnected && walletAddress && isSignerReady && !currentUser && !isWalletLoggingIn && !walletAuthResult) {
+        // Guard: Don't trigger login on pages where we expect a new user to sign up.
         if (location.pathname === '/join_request' || location.pathname === '/pending') {
-          return;
+            addLog('Skipping auto-login on join/pending page', LogLevel.INFO, LogCategory.AUTH);
+            return;
         }
-        if (close) await close();
-        addLog('Wallet connected and signer is ready, initiating SIWE login process.', LogLevel.INFO, LogCategory.AUTH);
-        const redirectPath = await processWalletLogin();
-        if (redirectPath) {
-          addLog(`Login process complete. Redirecting to: ${redirectPath}`, LogLevel.INFO, LogCategory.NAVIGATION);
-          startTransition(() => {
-            navigate(redirectPath, { replace: true });
-          });
-        } else {
-          addLog('Login process returned no redirect path (e.g., user cancelled signature). No navigation will occur.', LogLevel.INFO, LogCategory.AUTH);
-        }
+
+        if (close) await close(); // Close any open modal
+        addLog('Wallet ready, processing login...', LogLevel.INFO, LogCategory.AUTH, { address: walletAddress });
+        const result = await processWalletLogin();
+        setWalletAuthResult(result);
       }
     };
     runWalletLogin();
-  }, [isWalletConnected, walletAddress, signer, currentUser, isWalletLoggingIn, processWalletLogin, navigate, addLog, location.pathname, startTransition, close]);
+  }, [isWalletConnected, walletAddress, isSignerReady, currentUser, isWalletLoggingIn, walletAuthResult, processWalletLogin, addLog, close, location.pathname]);
+
+  // This effect handles the result of a wallet authentication attempt.
+  useEffect(() => {
+    if (!walletAuthResult) return;
+
+    const handleNavigation = (path: string) => {
+        if (location.pathname !== path) {
+            addLog(`Auth result navigation: -> ${path}`, LogLevel.INFO, LogCategory.NAVIGATION, { status: walletAuthResult.status });
+            startTransition(() => navigate(path, { replace: true }));
+        }
+    };
+
+    switch (walletAuthResult.status) {
+        case WalletAuthResultStatus.SUCCESS:
+            if (walletAuthResult.user && walletAuthResult.token) {
+                addLog('Wallet login success, user authenticated', LogLevel.SUCCESS, LogCategory.AUTH, { userId: walletAuthResult.user.id });
+                setCurrentUser(walletAuthResult.user);
+                setToken(walletAuthResult.token);
+                handleNavigation('/dashboard');
+            } else {
+                addLog('Auth success but missing user/token', LogLevel.ERROR, LogCategory.AUTH);
+                handleLoginFailure();
+            }
+            break;
+        case WalletAuthResultStatus.USER_NOT_FOUND:
+            addLog('New user detected, redirecting to join form', LogLevel.INFO, LogCategory.AUTH);
+            setIsNewWeb3User(true);
+            handleNavigation('/join_request');
+            break;
+        case WalletAuthResultStatus.JOIN_REQUEST_PENDING:
+            addLog('User has a pending join request', LogLevel.INFO, LogCategory.AUTH);
+            handleNavigation('/pending');
+            break;
+        case WalletAuthResultStatus.JOIN_REQUEST_DENIED:
+            addLog('User join request was denied', LogLevel.WARN, LogCategory.AUTH);
+            notify('Your previous application was denied. Contact support for assistance.', 'error');
+            handleLoginFailure();
+            disconnect();
+            handleNavigation('/');
+            break;
+        case WalletAuthResultStatus.USER_SUSPENDED:
+            addLog('Suspended user attempted login', LogLevel.WARN, LogCategory.AUTH);
+            notify('Your account is suspended. Please contact support.', 'error');
+            handleLoginFailure();
+            disconnect();
+            handleNavigation('/');
+            break;
+        case WalletAuthResultStatus.USER_PENDING_PASSWORD:
+            addLog('User needs to set password', LogLevel.INFO, LogCategory.AUTH);
+            if (walletAuthResult.user) {
+                setCurrentUser(walletAuthResult.user);
+                handleNavigation('/auth/set-password');
+            } else {
+                handleLoginFailure();
+            }
+            break;
+        default:
+            // This handles CANCELLED, ERROR, and other unexpected states by resetting auth
+            addLog('Wallet auth did not complete or failed', LogLevel.WARN, LogCategory.AUTH, { status: walletAuthResult.status });
+            handleLoginFailure();
+    }
+
+  }, [walletAuthResult, setCurrentUser, setToken, setIsNewWeb3User, handleLoginFailure, disconnect, notify, addLog, navigate, location.pathname]);
 
     useEffect(() => {
         if (currentUser) {
@@ -339,8 +415,11 @@ const AppContent: React.FC = () => {
             };
             const realProfile = transformRosterMemberToArtistProfile(currentUser, blankProfile);
 
-            if (location.pathname === '/' || location.pathname === '/dashboard') {
-                setSelectedProfile(realProfile);
+            // Guard against premature navigation before auth is fully resolved
+            if (location.pathname === '/' && walletAuthResult?.status === WalletAuthResultStatus.SUCCESS) {
+                navigate('/dashboard', { replace: true });
+            } else if (location.pathname === '/dashboard') {
+              setSelectedProfile(realProfile);
             }
 
             const isProfileIncomplete = !realProfile.bio || realProfile.genres.length === 0;
@@ -363,7 +442,7 @@ const AppContent: React.FC = () => {
                 );
             }
         }
-    }, [currentUser, location.pathname, navigate, notify]);
+    }, [currentUser, location.pathname, navigate, notify, walletAuthResult]);
 
 
   useEffect(() => {
@@ -431,21 +510,32 @@ const AppContent: React.FC = () => {
     autoLogin();
   }, [currentUser, location, addLog, notify, setCurrentUser, navigate, setToken]);
 
+  // Auth Guard: Protects routes that require a logged-in user.
   useEffect(() => {
-    const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password'];
-    if (!currentUser && !authLoading && !publicViews.includes(location.pathname)) {
-      startTransition(() => {
-        addLog(`Public view guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
-        navigate('/');
-      });
-    } 
-    else if (currentUser && (location.pathname === '/' || location.pathname === '/join_request')) {
-      startTransition(() => {
-        addLog(`Public view guard: Logged in, redirecting from "${location.pathname}" to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
-        navigate('/dashboard');
-      });
+    const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password', '/auth/set-password'];
+
+    // Don't run auth guard while loading, or while the wallet is in the process of authenticating.
+    if (authLoading || (isWalletConnected && !walletAuthResult && !signerError)) {
+        return;
     }
-  }, [currentUser, location.pathname, addLog, navigate, startTransition, authLoading]);
+
+    // If not logged in and not on a public page, redirect to home.
+    if (!currentUser && !publicViews.includes(location.pathname)) {
+        startTransition(() => {
+            addLog(`Auth guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
+            navigate('/');
+        });
+    }
+
+    // If logged in, prevent access to the public-only home page.
+    if (currentUser && location.pathname === '/') {
+        startTransition(() => {
+            addLog(`Auth guard: Logged in, redirecting from home to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
+            navigate('/dashboard');
+        });
+    }
+
+  }, [currentUser, location.pathname, addLog, navigate, startTransition, authLoading, isWalletConnected, walletAuthResult, signerError]);
   
     useEffect(() => {
       const fetchOnboardingRequests = async () => {
@@ -816,8 +906,8 @@ const AppContent: React.FC = () => {
           <Route path="/analytics" element={(currentUser?.role === UserRole.ADMIN || currentUser?.role === UserRole.SYSTEM_ADMIN_LIVE) ? <AnalyticsDashboard /> : <div>Access Denied</div>} />
           <Route path="/announcements_internal" element={<Announcements onBack={() => navigate('/dashboard')} />} />
           <Route path="/pending" element={<PendingPage />} />
-          <Route path="/dashboard" element={<Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} />} />
-          <Route path="/" element={<Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} />} />
+          <Route path="/dashboard" element={currentUser ? <Dashboard user={transformRosterMemberToArtistProfile(currentUser, MOCK_ARTIST_PROFILE)} onNavigate={navigate} /> : <Navigate to="/" />} />
+          <Route path="/" element={currentUser ? <Navigate to="/dashboard" /> : <Home onLogin={handleLogin} onViewNews={() => navigate('/announcements_public')} onJoin={() => { setIsNewWeb3User(true); navigate('/join_request'); }} />} />
         </Routes>
       </div>
     );
@@ -831,6 +921,27 @@ const AppContent: React.FC = () => {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
+  // Display a specific error message if the signer failed to initialize
+  if (signerError) {
+    return (
+      <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
+        <div className="bg-kala-800 p-8 rounded-lg text-center max-w-sm border border-red-500/50">
+          <h2 className="text-xl font-bold text-white mb-4 flex items-center justify-center gap-2"><WifiOff className="w-6 h-6 text-red-500"/>Connection Error</h2>
+          <p className="text-kala-400 mb-6 text-sm">
+            {signerError}
+          </p>
+          <button 
+            onClick={() => { disconnect().then(open); }}
+            className="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded transition-colors w-full flex items-center justify-center gap-2"
+          >
+             <RefreshCw className="w-4 h-4"/> Reconnect
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Display a generic loading screen while connecting or logging in
   if (isConnecting || isWalletLoggingIn || isWeb2LoggingIn) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
