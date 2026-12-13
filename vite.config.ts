@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
   } else {
     clientApiUrl = env.VITE_API_BASE_URL || '';
     if (!clientApiUrl) {
-      console.error('🛑 [Vite] FATAL: VITE_API_BASE_URL is not defined in production mode!');
+      throw new Error('VITE_API_BASE_URL is required for production builds. Refusing to build with API requests routed to the frontend origin.');
     } else {
       console.log(`✅ [Vite] PRODUCTION mode. Using API URL: ${clientApiUrl}`);
     }

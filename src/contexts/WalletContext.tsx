@@ -179,27 +179,31 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     }, [isConnected, closeModal]);
 
     useEffect(() => {
+      let cancelled = false;
+      setSigner(undefined);
+      setProvider(undefined);
       const setupSigner = async () => {
           if (isConnected && walletProvider && address) {
               try {
                   const ethersProvider = new BrowserProvider(walletProvider as Eip1193Provider);
-                  setProvider(ethersProvider);
-                  setSignerError(null); // Clear previous errors
-
                   const newSigner = await ethersProvider.getSigner();
                   const signerAddress = await newSigner.getAddress();
-
+                  if (cancelled) return;
                   if (signerAddress.toLowerCase() !== address.toLowerCase()) {
                       throw new Error("Signer address does not match connected wallet address.");
                   }
 
+                  if (cancelled) return;
+                  setProvider(ethersProvider);
+                  setSignerError(null);
                   setSigner(newSigner);
                   addLog("Ethers signer is set and verified.", LogLevel.INFO, LogCategory.WALLET, { address });
 
               } catch (err) {
+                  if (cancelled) return;
                   addLog("Failed to get or verify wallet signer", LogLevel.ERROR, LogCategory.WALLET, { error: err });
                   setSignerError("Could not get a valid signer from your wallet. Please ensure it is unlocked and on the correct network, then reconnect.");
-                  setSigner(undefined); // Unset the signer on error
+                  setSigner(undefined);
               }
           } else {
               // Cleanup on disconnect or if dependencies are missing
@@ -211,6 +215,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
       };
 
       setupSigner();
+      return () => { cancelled = true; };
   }, [isConnected, walletProvider, address, addLog]);
 
     useEffect(() => {

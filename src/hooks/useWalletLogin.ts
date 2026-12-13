@@ -4,7 +4,7 @@ import { useWallet } from '../contexts/WalletContext';
 import { useLogger } from '../contexts/LogContext';
 import { useToast } from '../contexts/ToastContext';
 import { LogLevel, LogCategory } from '../types/logs';
-import { API_BASE_URL } from '@/config'; // API_BASE_URL is still needed.
+import { API_BASE_URL, FRONTEND_URL } from '@/config';
 import { WalletAuthResponse, WalletAuthResultStatus } from '@/types';
 
 export const useWalletLogin = () => {
@@ -25,11 +25,9 @@ export const useWalletLogin = () => {
 
         try {
             // 1. Get challenge from the backend
-            const nonceRes = await fetch(`${API_BASE_URL}/api/auth/wallet/challenge`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ address }),
-            });
+            const nonceUrl = new URL(`${API_BASE_URL}/api/auth/wallet/challenge`, window.location.origin);
+            nonceUrl.searchParams.set('address', address);
+            const nonceRes = await fetch(nonceUrl.toString(), { method: 'GET' });
 
             if (!nonceRes.ok) {
                 const errorData = await nonceRes.json().catch(() => ({ message: 'Failed to get SIWE nonce.' }));
@@ -45,8 +43,9 @@ export const useWalletLogin = () => {
 
             // --- STATIC SIWE MESSAGE FOR RELIABILITY ---
             const chainId = getChainId();
-            const domain = 'kalakrutcreativekg1-3047-4bbf8.web.app'; // Use the whitelisted domain
-            const uri = `https://${domain}`;
+            const configuredOrigin = new URL(FRONTEND_URL || window.location.origin);
+            const domain = configuredOrigin.host;
+            const uri = configuredOrigin.origin;
             const issuedAt = new Date().toISOString();
             const statement = 'Sign in with Ethereum to the KalaKrut platform.';
             const message = `${domain} wants you to sign in with your Ethereum account:\n${address}\n\n${statement}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;

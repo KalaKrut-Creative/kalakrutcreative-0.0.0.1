@@ -340,14 +340,10 @@ const AppContent: React.FC = () => {
       // This logic runs ONCE when the wallet is connected and ready.
       // It uses `walletLoginAttempted` to prevent loops if the user cancels.
       // Manual retries are handled by the `retryLogin` function.
-      if (isSignerReady && walletAddress && !currentUser && !isAuthenticating && !walletLoginAttempted) {
-        // Prevents login from re-triggering on this session.
-        setWalletLoginAttempted(true); 
-        
-        if (location.pathname === '/join_request' || location.pathname === '/pending') {
-          addLog('Skipping auto-login on join/pending page', LogLevel.INFO, LogCategory.AUTH);
-          return;
-        }
+      if (isSignerReady && walletAddress && !currentUser && !isAuthenticating && !walletLoginAttempted &&
+          location.pathname !== '/join_request' && location.pathname !== '/pending' &&
+          location.pathname !== '/auth/set-password') {
+        setWalletLoginAttempted(true);
 
         // The modal should already be closed by the user action, but we ensure it is.
         if (close) await close();

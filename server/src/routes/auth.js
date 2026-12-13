@@ -46,100 +46,85 @@ const signAndReturnUser = (user, res, status, message) => {
 // --- SECURE WALLET LOGIN (SIWE) ---
 
 // 1. Challenge Route: Now uses the database to generate and store a nonce.
-router.get('/wallet/challenge', async (req, res) => {
+router.post('/wallet/challenge', async (req, res) => {
     try {
-        const address = req.query.address;
-        if (!address) {
-            return res.status(400).json({ message: 'Wallet address is required.' });
-        }
-
+        const { address } = req.body || {};
+        if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return res.status(400).json({ status: 'ERROR', message: 'A valid wallet address is required.' });
         const nonce = crypto.randomBytes(16).toString('hex');
-        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10-minute validity
-
-        await prisma.walletNonce.create({
-            data: {
-                address: address.toLowerCase(),
-                nonce,
-                expiresAt,
-            },
-        });
-
-        res.json({ nonce });
+        const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
+        await prisma.walletNonce.create({ data: { address: address.toLowerCase(), nonce, expiresAt } });
+        return res.json({ nonce, expiresAt });
     } catch (error) {
-        console.error('SIWE challenge error:', error);
-        res.status(500).json({ message: 'Error generating challenge.' });
+        console.error('[SIWE] Challenge generation failed:', error);
+        return res.status(500).json({ status: 'ERROR', message: 'Could not generate a wallet login challenge.' });
     }
 });
 
-// 2. Verify Route: Verifies the signature against the database-stored nonce.
 router.post('/wallet/verify', async (req, res) => {
     try {
-        const { message, signature } = req.body;
-        if (!message || !signature) {
-            return res.status(400).json({ message: 'Request must include message and signature.' });
-        }
-
+        const { message, signature } = req.body || {};
+        if (typeof message !== 'string' || typeof signature !== 'string' || !message || !signature) return res.status(400).json({ status: 'ERROR', message: 'The SIWE message and signature are required.' });
+        if (!process.env.FRONTEND_URL || !process.env.JWT_SECRET) return res.status(500).json({ status: 'ERROR', message: 'Wallet authentication is not configured.' });
         const siweMessage = new SiweMessage(message);
+        const frontend = new URL(process.env.FRONTEND_URL);
+        const expectedDomain = frontend.host;
+        if (siweMessage.domain !== expectedDomain || siweMessage.uri !== frontend.origin) return res.status(422).json({ status: 'ERROR', message: 'Wallet login origin does not match the configured platform origin.' });
+        const allowedChains = (process.env.SIWE_ALLOWED_CHAIN_IDS || '80002,137,11155111,1').split(',').map(v => v.trim()).filter(Boolean);
+        if (!allowedChains.includes(String(siweMessage.chainId))) return res.status(422).json({ status: 'ERROR', message: 'This blockchain network is not supported for login.' });
         const walletAddress = siweMessage.address.toLowerCase();
-
         const dbNonce = await prisma.walletNonce.findFirst({
-            where: {
-                address: walletAddress,
-                nonce: siweMessage.nonce,
-                expiresAt: { gt: new Date() },
-                usedAt: null,
-            },
+            where: { address: walletAddress, nonce: siweMessage.nonce, expiresAt: { gt: new Date() }, usedAt: null },
         });
-
-        if (!dbNonce) {
-            return res.status(422).json({ message: 'Invalid or expired challenge. Please try again.' });
-        }
-
-        // Mark the nonce as used to prevent replay attacks
-        await prisma.walletNonce.update({
-            where: { id: dbNonce.id },
+        if (!dbNonce) return res.status(422).json({ status: 'ERROR', message: 'The wallet challenge is invalid, expired or already used. Please retry.' });
+        const verification = await siweMessage.verify({ signature, domain: expectedDomain, nonce: dbNonce.nonce });
+        if (!verification.success) return res.status(422).json({ status: 'ERROR', message: 'Wallet signature verification failed.' });
+        const consumed = await prisma.walletNonce.updateMany({
+            where: { id: dbNonce.id, usedAt: null, expiresAt: { gt: new Date() } },
             data: { usedAt: new Date() },
         });
-
-        const expectedDomain = process.env.FRONTEND_URL.replace(/https?:\/\//, '');
-        if (siweMessage.domain !== expectedDomain) {
-            return res.status(422).json({ message: `Domain mismatch. Expected ${expectedDomain}, got ${siweMessage.domain}.` });
-        }
-
-        const fields = await siweMessage.verify({ signature });
-        if (fields.success === false) {
-            return res.status(422).json({ message: 'Signature verification failed.', details: fields.error });
-        }
-        
+        if (consumed.count !== 1) return res.status(422).json({ status: 'ERROR', message: 'This wallet challenge has already been used. Please retry.' });
         const user = await prisma.user.findUnique({ where: { walletAddress } });
-
         if (user) {
-            if (user.status === 'SUSPENDED') {
-                return res.status(403).json({ status: 'USER_SUSPENDED' });
-            }
+            if (user.status === 'SUSPENDED') return res.status(403).json({ status: 'USER_SUSPENDED', message: 'Your account has been suspended. Please contact support.' });
+            if (user.status === 'INACTIVE') return res.status(403).json({ status: 'USER_INACTIVE', message: 'Your account is inactive. Please contact support to reactivate it.' });
             if (user.status === 'PENDING_PASSWORD_SETUP') {
-                 return res.json({ status: 'USER_PENDING_PASSWORD', user: { id: user.id, email: user.email } });
+                const setupToken = jwt.sign({ userId: user.id, purpose: 'password_setup' }, process.env.JWT_SECRET, { expiresIn: '15m' });
+                return res.json({ status: 'USER_PENDING_PASSWORD', setupToken, message: 'Please set a password to activate your account.' });
             }
+            if (user.status !== 'ACTIVE') return res.status(403).json({ status: 'USER_INACTIVE', message: 'Your account is not active.' });
             return signAndReturnUser(user, res, 'SUCCESS', 'Wallet login successful.');
         }
-
-        const joinRequest = await prisma.joinRequest.findUnique({ where: { walletAddress } });
-
+        const joinRequest = await prisma.joinRequest.findFirst({
+            where: { walletAddress: { equals: walletAddress, mode: 'insensitive' } },
+            orderBy: { createdAt: 'desc' },
+        });
         if (joinRequest) {
-            if (joinRequest.status === 'REJECTED' || joinRequest.status === 'DENIED') {
-                return res.status(403).json({ status: 'JOIN_REQUEST_DENIED' });
-            }
-            return res.json({ status: 'JOIN_REQUEST_PENDING' });
+            if (joinRequest.status === 'REJECTED' || joinRequest.status === 'DENIED') return res.status(403).json({ status: 'JOIN_REQUEST_DENIED', message: 'Your previous application was not approved.' });
+            return res.status(200).json({ status: 'JOIN_REQUEST_PENDING', message: 'Your application is under review.' });
         }
-
-        return res.status(404).json({ status: 'USER_NOT_FOUND' });
-
+        return res.status(404).json({ status: 'USER_NOT_FOUND', message: 'No account is registered to this wallet.' });
     } catch (error) {
-        console.error('SIWE login error:', error);
-        res.status(500).json({ message: 'Internal server error during wallet login.' });
+        console.error('[SIWE] Wallet verification failed:', error);
+        return res.status(500).json({ status: 'ERROR', message: 'Internal server error during wallet login.' });
     }
 });
 
+router.post('/complete-password-setup', async (req, res) => {
+    try {
+        const { setupToken, password } = req.body || {};
+        if (typeof setupToken !== 'string' || typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'A valid setup token and a password of at least 8 characters are required.' });
+        const decoded = jwt.verify(setupToken, process.env.JWT_SECRET);
+        if (decoded.purpose !== 'password_setup' || !decoded.userId) return res.status(401).json({ error: 'Invalid password setup token.' });
+        const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+        if (!user || user.status !== 'PENDING_PASSWORD_SETUP') return res.status(400).json({ error: 'This account is not awaiting password setup.' });
+        const hashedPassword = await bcrypt.hash(password, 10);
+        const updatedUser = await prisma.user.update({ where: { id: user.id }, data: { password: hashedPassword, status: 'ACTIVE' } });
+        return signAndReturnUser(updatedUser, res, 'SUCCESS', 'Password setup completed.');
+    } catch (error) {
+        console.error('[AUTH] Password setup failed:', error);
+        return res.status(401).json({ error: 'Password setup token is invalid or expired.' });
+    }
+});
 
 // --- GITHUB OAUTH (Handled by Reown Wallet Modal) ---
 router.get('/github', (req, res) => {
@@ -244,50 +229,19 @@ router.get('/me', async (req, res) => {
 
 // THIS ROUTE NOW ONLY HANDLES EMAIL AND PASSWORD
 router.post('/login', async (req, res) => {
-    const { email, password } = req.body;
-
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required for this login method.' });
-    }
-  
+    const { email, password, role } = req.body || {};
+    if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) return res.status(400).json({ error: 'Email and password are required.' });
     try {
-        const user = await prisma.user.findUnique({ where: { email } });
-
-        if (!user) {
-            return res.status(401).json({ error: 'Invalid credentials.' });
-        }
-
-        // Check for non-loginable statuses first
-        if (user.status === 'SUSPENDED' || user.status === 'INACTIVE') {
-            return res.status(403).json({ error: `This account is currently ${user.status.toLowerCase()}.` });
-        }
-
-        if (!user.password) {
-            return res.status(401).json({ error: 'Password not set for this account. Please use an alternative sign-in method.' });
-        }
-
+        const normalizedEmail = email.trim().toLowerCase();
+        const user = await prisma.user.findFirst({ where: { email: { equals: normalizedEmail, mode: 'insensitive' } } });
+        if (!user || !user.password || user.status !== 'ACTIVE') return res.status(401).json({ error: 'Invalid credentials or account is not active.' });
+        if (role && user.role.toUpperCase() !== String(role).toUpperCase()) return res.status(403).json({ status: 'ROLE_MISMATCH', error: 'The selected login role does not match your registered account role.', registeredRole: user.role });
         const isPasswordValid = await bcrypt.compare(password, user.password);
-    
-        if (!isPasswordValid) {
-            return res.status(401).json({ error: 'Invalid credentials.' });
-        }
-        
-        // If password is valid and status is PENDING_PASSWORD_SETUP, update it to ACTIVE.
-        if (user.status === 'PENDING_PASSWORD_SETUP') {
-            const updatedUser = await prisma.user.update({
-                where: { email },
-                data: { status: 'ACTIVE' },
-            });
-            // Use the updatedUser object for the token
-            return signAndReturnUser(updatedUser, res, 'SUCCESS', 'Login successful.');
-        }
-    
-        // For users who are already ACTIVE
-        signAndReturnUser(user, res, 'SUCCESS', 'Login successful.');
-
+        if (!isPasswordValid) return res.status(401).json({ error: 'Invalid credentials.' });
+        return signAndReturnUser(user, res, 'SUCCESS', 'Login successful.');
     } catch (error) {
-      console.error('Login error:', error);
-      res.status(500).json({ error: 'Internal server error.' });
+        console.error('[AUTH] Email/password login failed:', error);
+        return res.status(500).json({ error: 'Internal server error during login.' });
     }
 });
 

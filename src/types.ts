@@ -192,6 +192,7 @@ export enum WalletAuthResultStatus {
     status: WalletAuthResultStatus;
     user?: RosterMember;
     token?: string;
+    setupToken?: string;
     message?: string;
   }
 

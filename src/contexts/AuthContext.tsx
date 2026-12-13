@@ -214,16 +214,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ email: email.trim(), password, role }),
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || 'An unknown login error occurred.');
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            throw new Error(`Authentication API returned a non-JSON response (HTTP ${response.status}). Check VITE_API_BASE_URL and the backend route.`);
         }
-        
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || data.message || `Login failed (HTTP ${response.status}).`);
         const { user, token: apiToken } = data;
+        if (!user || !apiToken) throw new Error('Authentication response is missing the user or token.');
+        if (user.role?.toUpperCase() !== role.toUpperCase()) throw new Error('The selected login role does not match your registered account role.');
 
         setCurrentUser(user);
         handleSetToken(apiToken);
@@ -235,14 +237,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         window.location.href = '/dashboard';
 
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
+        const errorMessage = error instanceof Error ? error.message : 'An unexpected login error occurred.';
+        console.error('[WEB2 LOGIN] Authentication failed:', error);
+        loggingService.log('Email/password login failed', LogLevel.ERROR, LogCategory.AUTH, { error: errorMessage });
         notify(errorMessage, 'error');
-        handleLoginFailure();
+        // Preserve any existing authenticated session after a failed login attempt.
       } finally {
         setLoading(false);
       }
     },
-    [notify, handleSetToken, handleLoginFailure]
+    [notify, handleSetToken]
   );
 
   const signup = useCallback(
