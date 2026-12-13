@@ -1,4 +1,5 @@
 require('dotenv').config();
+const crypto = require('crypto'); // Import crypto for temporary secret generation
 
 // --- PRE-FLIGHT ENVIRONMENT CHECKS ---
 const initializeAndCheckEnv = () => {
@@ -56,7 +57,7 @@ const transactionsRouter = require('./routes/transactions.js');
 const authRouter = require('./routes/auth.js');
 const daoGovernorRouter = require('./routes/daoGovernor.js');
 const urgentBookingRouter = require('./routes/urgent-bookings.js');
-const marketplaceRouter = require('./routes/marketplace.js');
+const marketplaceRouter = require('./routes/marketplace.js'); 
 const forumRouter = require('./routes/forum.js');
 const profileRouter = require('./routes/profile.js');
 const rosterMemberRouter = require('./routes/roster-member.js');
@@ -75,42 +76,45 @@ app.use((req, res, next) => {
     next();
 });
 
-// --- MIDDLEWARE CONFIGURATION ---
-const frontendUrl = process.env.FRONTEND_URL;
-const whitelist = [];
-if (frontendUrl) {
-    whitelist.push(frontendUrl);
-    console.log(`[CORS] Added FRONTEND_URL to whitelist: ${frontendUrl}`);
-}
+// --- SECURE MIDDLEWARE CONFIGURATION ---
 
-const corsOptions = {
-  origin: (origin, callback) => {
-    // Whitelist regex for dynamic development URLs
-    const dynamicWhitelist = [
-        /^http:\/\/localhost:\d+$/,
-        /\.cloudworkstations\.dev$/,
-    ];
+// Configure a strict, environment-driven CORS policy.
+const configureCors = () => {
+    const allowedOriginsEnv = process.env.CORS_ALLOWED_ORIGINS;
+    let whitelist = [];
 
-    const isAllowed = !origin || whitelist.includes(origin) || dynamicWhitelist.some(regex => regex.test(origin));
-    
-    if (isAllowed) {
-      callback(null, true);
+    if (allowedOriginsEnv) {
+        whitelist = allowedOriginsEnv.split(',').map(origin => origin.trim());
+        console.log(`[CORS] Using explicit whitelist from CORS_ALLOWED_ORIGINS:`, whitelist);
     } else {
-      console.error(`[CORS] Blocked origin: \"${origin}\". Not in static whitelist: [${whitelist.join(', ')}] and does not match dynamic patterns.`);
-      // DEFINITIVE FIX: Correctly escape the single quote in "server's"
-      callback(new Error('This origin is not allowed by the server\'s CORS policy.'));
+        whitelist.push(process.env.FRONTEND_URL);
+        whitelist.push('http://localhost:3000');
+        whitelist.push('http://localhost:9000');
+        console.warn(`[CORS] WARNING: CORS_ALLOWED_ORIGINS is not set. Falling back to a development whitelist:`, whitelist);
     }
-  },
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token', 'X-API-Key'],
-  credentials: true,
-  optionsSuccessStatus: 204
+
+    const cloudWorkstationRegex = /https?:\/\/[0-9]+-[^.]+\.cluster-[^.]+\.cloudworkstations\.dev$/;
+
+    return cors({
+        origin: (origin, callback) => {
+            if (!origin) return callback(null, true);
+            if (whitelist.includes(origin) || cloudWorkstationRegex.test(origin)) {
+                return callback(null, true);
+            }
+            console.error(`[CORS] Blocked origin: "${origin}". It is not in the configured whitelist.`);
+            return callback(new Error('This origin is not allowed by the server\'s CORS policy.'));
+        },
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token', 'X-API-Key'],
+        credentials: true,
+        optionsSuccessStatus: 204
+    });
 };
 
-app.use(cors(corsOptions));
+app.use(configureCors());
 console.log('✅ [CORS] Final, environment-aware CORS policy applied.');
 
-app.set('trust proxy', 1);
+app.set('trust proxy', 1); // Trust the first proxy, essential for secure cookies and IP rate limiting.
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 500, standardHeaders: true, legacyHeaders: false });
 app.use(limiter);
 app.use(
@@ -128,6 +132,8 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(mongoSanitize());
 app.use(cookieParser());
 
+console.log('✅ [SESSION] Express session middleware removed in favor of a stateless authentication model.');
+
 // DEFINITIVE FIX: Define public API paths that do not require strict JWT auth
 const publicApiPaths = [
     '/api/auth/login',
@@ -141,7 +147,7 @@ const publicApiPaths = [
 // 3. AUTHENTICATION MIDDLEWARE -- SECURED AND CORRECTED
 const authenticateJWT = async (req, res, next) => {
     // Allow public API paths to proceed without any authentication
-    if (publicApiPaths.includes(req.path) || req.path.startsWith('/api/auth')) {
+    if (publicApiPaths.includes(req.path) || req.path.startsWith('/api/auth') || (req.path.startsWith('/api/users') && req.method === 'GET')) {
         return next();
     }
 

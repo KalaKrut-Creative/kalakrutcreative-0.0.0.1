@@ -753,6 +753,17 @@ model RosterSubscription {
   transaction   FiatTransaction?         @relation(fields: [transactionId], references: [id])
 }
 
+model WalletNonce {
+  id        String   @id @default(cuid())
+  address   String
+  nonce     String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([address])
+}
+
 enum UserRole {
   ARTIST
   VENUE

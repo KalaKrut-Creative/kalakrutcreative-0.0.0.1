@@ -44,7 +44,7 @@ async function main() {
             </div>
             `
         },
-        {
+       /*{
             name: 'Password Reset',
             type: 'PASSWORD_RESET',
             subject: 'Your KalaKrut Password Reset Request',
@@ -64,7 +64,7 @@ async function main() {
                 </div>
             </div>
             `
-        },
+        },*/
         {
             name: 'Proposal Submission Confirmation',
             type: 'PROPOSAL_SUBMISSION',

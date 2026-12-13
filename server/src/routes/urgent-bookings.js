@@ -9,7 +9,7 @@ const notificationService = require('../services/notificationService.js');
 const paypalService = require('../services/paypalService.js');
 const multer = require('multer');
 const { Storage } = require('@google-cloud/storage');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 
 const router = express.Router();

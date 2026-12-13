@@ -1,6 +1,6 @@
 const express = require('express');
 const crypto = require('crypto');
-const bcrypt = require('bcrypt');
+const bcrypt = require('bcryptjs');
 const { getPrisma } = require('../db.js');
 const ethers = require('ethers');
 const notificationService = require('../services/notificationService.js');

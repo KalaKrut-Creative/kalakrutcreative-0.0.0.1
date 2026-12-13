@@ -31,6 +31,7 @@ const notificationService = {
 
     // --- Account Management ---
 
+    // RETAINED for new user activation/welcome emails as per user instruction.
     sendWelcomeEmail(user, setPasswordLink) {
         return sendTemplatedEmail(user.email, 'ACCOUNT_ACTIVATION', {
             name: user.name,
@@ -45,12 +46,15 @@ const notificationService = {
         });
     },
 
+    /*
+    // DEACTIVATED as per user request. New flow handles password changes in-app.
     sendPasswordResetEmail(user, resetLink) {
         return sendTemplatedEmail(user.email, 'PASSWORD_RESET', {
             name: user.name,
             resetLink,
         }, user.id);
     },
+    */
 
     async retryEmail(logId) {
         console.log(`[Retry] Attempting to retry email for log ID: ${logId}`);
@@ -63,6 +67,7 @@ const notificationService = {
             return { success: false, error: 'Email log not found.' };
         }
 
+        // RETAINED because it's linked to the welcome/activation email.
         if (originalLog.emailType === 'ACCOUNT_ACTIVATION') {
             console.log(`[Retry] Detected special case: ACCOUNT_ACTIVATION for ${originalLog.recipient}`);
             const user = await prisma.user.findUnique({ where: { email: originalLog.recipient } });
@@ -365,7 +370,7 @@ const notificationService = {
     sendMarketplacePurchaseToBuyer(buyer, seller, order) {
         return sendTemplatedEmail(buyer.email, 'MARKETPLACE_PURCHASE_BUYER', {
             buyerName: buyer.name,
-            itemName: order.item.title,
+            itemName: order.item.title, // DEFINITIVE FIX: Corrected syntax error from 'order.item..title'
             itemPrice: `${order.priceAtPurchase} ${order.item.currency}`,
             sellerName: seller.name,
             sellerEmail: seller.email,

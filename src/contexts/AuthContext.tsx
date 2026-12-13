@@ -225,12 +225,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         const { user, token: apiToken } = data;
 
-        if (user.role?.toUpperCase() !== role.toUpperCase()) {
-            notify(`Role Mismatch: Your account is a ${user.role}, not a ${role}.`, 'error');
-            logout(false);
-            return;
-        }
-
         setCurrentUser(user);
         handleSetToken(apiToken);
         safeStorage.setItem('kk_currentUser', JSON.stringify(user));
@@ -243,14 +237,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
         notify(errorMessage, 'error');
-        setCurrentUser(null);
-        handleSetToken(null);
-        safeStorage.removeItem('kk_currentUser');
+        handleLoginFailure();
       } finally {
         setLoading(false);
       }
     },
-    [notify, handleSetToken, logout]
+    [notify, handleSetToken, handleLoginFailure]
   );
 
   const signup = useCallback(

@@ -6,17 +6,9 @@ import { useLogger } from '../contexts/LogContext';
 import { LogLevel, LogCategory } from '../types/logs';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 
-// Use environment variable for the URL, falling back to production.
-const frontendUrl = import.meta.env.VITE_FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+// The metadata is now configured centrally in web3modal.ts and passed via the web3Modal object.
+// The local definition has been removed to avoid inconsistency.
 
-const metadata = {
-    name: 'KalaKrut',
-    description: 'A creative platform for artists, collectors, and fans.',
-    url: frontendUrl,
-    icons: [`${frontendUrl}/favicon.ico`],
-};
-
-// --- Types and Interfaces ---
 export interface Balances {
   eth: number;
   kala: number;
@@ -52,12 +44,12 @@ const TOKEN_CONTRACT_ADDRESSES = {
     kala: '0xe9E5D4a9B223679eB86A0a913A8FafD73C61',
   },
   mainnet: {
-    kala: '0xYourKalaTokenAddressOnMainnet', // Placeholder
+    kala: '0xYourKalaTokenAddressOnMainnet',
   }
 };
 
 const networks: { [key: string]: NetworkConfig } = {
-  '80002': { // Amoy Testnet
+  '80002': { 
     chainId: '0x13882',
     chainName: 'Amoy',
     nativeCurrency: {
@@ -68,7 +60,7 @@ const networks: { [key: string]: NetworkConfig } = {
     rpcUrls: ['https://rpc-amoy.polygon.technology/'],
     blockExplorerUrls: ['https://www.oklink.com/amoy'],
   },
-  '137': { // Polygon Mainnet
+  '137': { 
     chainId: '0x89',
     chainName: 'Polygon Mainnet',
     nativeCurrency: {
@@ -121,7 +113,7 @@ function timeout<T>(ms: number, promise: Promise<T>): Promise<T> {
 
 export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <AppKitProvider {...web3Modal} metadata={metadata}>
+    <AppKitProvider {...web3Modal}>
       <WalletLogic>{children}</WalletLogic>
     </AppKitProvider>
   );
@@ -187,25 +179,39 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     }, [isConnected, closeModal]);
 
     useEffect(() => {
-      if (isConnected && walletProvider) {
-        const ethersProvider = new BrowserProvider(walletProvider as Eip1193Provider);
-        setProvider(ethersProvider);
-        setSignerError(null); // Clear previous errors on a new attempt
-        
-        ethersProvider.getSigner()
-          .then(setSigner)
-          .catch(err => {
-            addLog("Failed to get wallet signer", LogLevel.ERROR, LogCategory.WALLET, { error: err });
-            setSignerError("Could not get signer from wallet. Please ensure it's unlocked and on the correct network, then reconnect.");
-            setSigner(undefined);
-          });
-      } else {
-        setProvider(undefined);
-        setSigner(undefined);
-        setSignerError(null); // Clear any errors on disconnect
-        setBalances(initialBalances);
-      }
-    }, [isConnected, walletProvider, addLog]);
+      const setupSigner = async () => {
+          if (isConnected && walletProvider && address) {
+              try {
+                  const ethersProvider = new BrowserProvider(walletProvider as Eip1193Provider);
+                  setProvider(ethersProvider);
+                  setSignerError(null); // Clear previous errors
+
+                  const newSigner = await ethersProvider.getSigner();
+                  const signerAddress = await newSigner.getAddress();
+
+                  if (signerAddress.toLowerCase() !== address.toLowerCase()) {
+                      throw new Error("Signer address does not match connected wallet address.");
+                  }
+
+                  setSigner(newSigner);
+                  addLog("Ethers signer is set and verified.", LogLevel.INFO, LogCategory.WALLET, { address });
+
+              } catch (err) {
+                  addLog("Failed to get or verify wallet signer", LogLevel.ERROR, LogCategory.WALLET, { error: err });
+                  setSignerError("Could not get a valid signer from your wallet. Please ensure it is unlocked and on the correct network, then reconnect.");
+                  setSigner(undefined); // Unset the signer on error
+              }
+          } else {
+              // Cleanup on disconnect or if dependencies are missing
+              setProvider(undefined);
+              setSigner(undefined);
+              setSignerError(null);
+              setBalances(initialBalances);
+          }
+      };
+
+      setupSigner();
+  }, [isConnected, walletProvider, address, addLog]);
 
     useEffect(() => {
         const updateBalances = async () => {
@@ -263,8 +269,10 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
             return await signer.signMessage(message);
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : "Unknown signing error";
-            addLog("Error signing message", LogLevel.ERROR, LogCategory.WALLET, { error: errorMessage });
-            setSignerError(errorMessage);
+            if (!errorMessage.toLowerCase().includes('cancelled')) {
+                addLog("Error signing message", LogLevel.ERROR, LogCategory.WALLET, { error: errorMessage });
+                setSignerError(errorMessage);
+            }
             return undefined;
         }
     }, [signer, addLog]);

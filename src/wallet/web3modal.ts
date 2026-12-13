@@ -3,15 +3,8 @@ import { EthersAdapter } from '@reown/appkit-adapter-ethers';
 import { mainnet, sepolia, polygon, polygonAmoy } from '@reown/appkit/networks';
 import { defineChain } from 'viem';
 
-// --- Environment-driven Configuration ---
-// Hardhat RPC URL is still sourced from the environment for flexibility in local testing.
+// --- Environment-driven Configuration for Local Testing ---
 const hardhatRpcUrl = import.meta.env.VITE_HARDHAT_RPC_URL;
-
-// --- CRITICAL CONFIGURATION from AGENTS.md ---
-// The WalletConnect/Reown AppKit requires a persistent, absolute domain for its metadata,
-// especially when running in sandboxed iframes like Cloud Workstation.
-// Using dynamic URLs (like the workstation URL) causes the connection to hang.
-const persistentWebAppUrl = 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
 
 if (!hardhatRpcUrl) {
   console.warn(
@@ -19,9 +12,7 @@ if (!hardhatRpcUrl) {
   );
 }
 
-// --- Dynamic Network & Static App Configuration ---
-
-// Define the Hardhat network configuration using the environment variable
+// --- Network Definitions ---
 export const hardhat = defineChain({
   id: 31337,
   name: 'Hardhat',
@@ -31,22 +22,28 @@ export const hardhat = defineChain({
   },
 });
 
-// Get project ID from WalletConnect Cloud
+// --- CRITICAL WALLETCONNECT CONFIGURATION ---
+
+// WalletConnect Project ID from cloud.walletconnect.com
 const projectId = 'af6a6ff3baf7e99199d839ea4bce5c45';
 
-// Define app metadata using the REQUIRED persistent URL
+// This metadata URL MUST be a persistent, absolute, and publicly accessible URL.
+// It is required for mobile wallet redirects and for the modal to function correctly in sandboxed iframes.
+// As per project guidelines, this is intentionally hardcoded to the production domain.
+const persistentWebAppUrl = 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+
 const metadata = {
   name: 'KalaKrut',
   description: 'A decentralized platform for artists and creators.',
   url: persistentWebAppUrl,
-  icons: [`${persistentWebAppUrl}/logo.png`],
+  icons: [`${persistentWebAppUrl}/logo.png`], // Use the same persistent URL for icons
 };
 
-// Create the AppKit instance with the static, persistent metadata
+// --- AppKit Initialization ---
 export const web3Modal = createAppKit({
   adapters: [new EthersAdapter()],
   networks: [hardhat, polygonAmoy, polygon, sepolia, mainnet],
-  metadata, // Use the static metadata object
+  metadata, // Use the static, persistent metadata object
   projectId,
   allowUnsupportedChain: true,
   enableEIP6963: true,

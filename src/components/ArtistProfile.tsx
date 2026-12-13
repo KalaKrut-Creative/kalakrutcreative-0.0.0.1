@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import UserGuide from '../components/UserGuide';
 import { useToast } from '../contexts/ToastContext';
+import { useAuth } from '../contexts/AuthContext'; // Import useAuth
 
 interface ArtistProfileProps {
   artist: IArtistProfile;
@@ -58,6 +59,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
   initialTab = 'overview',
 }) => {
   const { notify } = useToast();
+  const { token } = useAuth(); // Get auth token
   const [activeTab, setActiveTab] = useState<
     'overview' | 'invest' | 'financials' | 'leads' | 'guide' | 'settings'
   >('overview');
@@ -188,25 +190,40 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
     }
   };
 
-  const handlePasswordChange = () => {
-    if (localArtist.password && currentPassword !== localArtist.password) {
-      notify('Current password incorrect.', 'error');
-      return;
-    }
+  const handlePasswordChange = async () => {
     if (newPassword.length < 6) {
-      notify('New password must be at least 6 characters.', 'warn');
-      return;
+        notify('New password must be at least 6 characters.', 'warn');
+        return;
     }
     if (newPassword !== confirmPassword) {
-      notify('New passwords do not match.', 'error');
-      return;
+        notify('New passwords do not match.', 'error');
+        return;
     }
-    // Directly call the save handler for password
-    handleSave('password', newPassword);
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
-    notify('Password changed successfully!', 'success');
+
+    try {
+        const response = await fetch('/api/auth/change-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}`,
+            },
+            body: JSON.stringify({ currentPassword, newPassword }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || 'An error occurred.');
+        }
+
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+        notify('Password changed successfully!', 'success');
+
+    } catch (error: any) {
+        notify(error.message, 'error');
+    }
   };
 
   const handleSocialChange = (

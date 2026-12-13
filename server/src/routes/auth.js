@@ -45,19 +45,33 @@ const signAndReturnUser = (user, res, status, message) => {
 
 // --- SECURE WALLET LOGIN (SIWE) ---
 
-// 1. Challenge Route: Switched to GET and session-based nonce
+// 1. Challenge Route: Now uses the database to generate and store a nonce.
 router.get('/wallet/challenge', async (req, res) => {
     try {
-        req.session.nonce = crypto.randomBytes(16).toString('hex');
-        await req.session.save();
-        res.json({ nonce: req.session.nonce });
+        const address = req.query.address;
+        if (!address) {
+            return res.status(400).json({ message: 'Wallet address is required.' });
+        }
+
+        const nonce = crypto.randomBytes(16).toString('hex');
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10-minute validity
+
+        await prisma.walletNonce.create({
+            data: {
+                address: address.toLowerCase(),
+                nonce,
+                expiresAt,
+            },
+        });
+
+        res.json({ nonce });
     } catch (error) {
         console.error('SIWE challenge error:', error);
         res.status(500).json({ message: 'Error generating challenge.' });
     }
 });
 
-// 2. Verify Route: Rebuilt for security, explicit results, and correct user/join request lookup
+// 2. Verify Route: Verifies the signature against the database-stored nonce.
 router.post('/wallet/verify', async (req, res) => {
     try {
         const { message, signature } = req.body;
@@ -66,17 +80,28 @@ router.post('/wallet/verify', async (req, res) => {
         }
 
         const siweMessage = new SiweMessage(message);
-        
-        const expectedNonce = req.session.nonce;
-        if (!expectedNonce || siweMessage.nonce !== expectedNonce) {
-            if (req.session) req.session.destroy();
-            return res.status(422).json({ message: 'Invalid challenge. Please try again.' });
+        const walletAddress = siweMessage.address.toLowerCase();
+
+        const dbNonce = await prisma.walletNonce.findFirst({
+            where: {
+                address: walletAddress,
+                nonce: siweMessage.nonce,
+                expiresAt: { gt: new Date() },
+                usedAt: null,
+            },
+        });
+
+        if (!dbNonce) {
+            return res.status(422).json({ message: 'Invalid or expired challenge. Please try again.' });
         }
 
-        // Nonce is single-use; destroy the session to prevent reuse.
-        req.session.destroy();
+        // Mark the nonce as used to prevent replay attacks
+        await prisma.walletNonce.update({
+            where: { id: dbNonce.id },
+            data: { usedAt: new Date() },
+        });
 
-        const expectedDomain = process.env.FRONTEND_URL.replace(/https?:\/\//, ''); // Use environment variable
+        const expectedDomain = process.env.FRONTEND_URL.replace(/https?:\/\//, '');
         if (siweMessage.domain !== expectedDomain) {
             return res.status(422).json({ message: `Domain mismatch. Expected ${expectedDomain}, got ${siweMessage.domain}.` });
         }
@@ -86,8 +111,6 @@ router.post('/wallet/verify', async (req, res) => {
             return res.status(422).json({ message: 'Signature verification failed.', details: fields.error });
         }
         
-        const walletAddress = fields.data.address.toLowerCase();
-
         const user = await prisma.user.findUnique({ where: { walletAddress } });
 
         if (user) {
@@ -113,7 +136,6 @@ router.post('/wallet/verify', async (req, res) => {
 
     } catch (error) {
         console.error('SIWE login error:', error);
-        if (req.session) req.session.destroy();
         res.status(500).json({ message: 'Internal server error during wallet login.' });
     }
 });
@@ -220,8 +242,104 @@ router.get('/me', async (req, res) => {
     }
 });
 
+// THIS ROUTE NOW ONLY HANDLES EMAIL AND PASSWORD
+router.post('/login', async (req, res) => {
+    const { email, password } = req.body;
 
-// --- PRESERVED EMAIL/PASSWORD LOGIN & ADDED ROUTES ---
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required for this login method.' });
+    }
+  
+    try {
+        const user = await prisma.user.findUnique({ where: { email } });
+
+        if (!user) {
+            return res.status(401).json({ error: 'Invalid credentials.' });
+        }
+
+        // Check for non-loginable statuses first
+        if (user.status === 'SUSPENDED' || user.status === 'INACTIVE') {
+            return res.status(403).json({ error: `This account is currently ${user.status.toLowerCase()}.` });
+        }
+
+        if (!user.password) {
+            return res.status(401).json({ error: 'Password not set for this account. Please use an alternative sign-in method.' });
+        }
+
+        const isPasswordValid = await bcrypt.compare(password, user.password);
+    
+        if (!isPasswordValid) {
+            return res.status(401).json({ error: 'Invalid credentials.' });
+        }
+        
+        // If password is valid and status is PENDING_PASSWORD_SETUP, update it to ACTIVE.
+        if (user.status === 'PENDING_PASSWORD_SETUP') {
+            const updatedUser = await prisma.user.update({
+                where: { email },
+                data: { status: 'ACTIVE' },
+            });
+            // Use the updatedUser object for the token
+            return signAndReturnUser(updatedUser, res, 'SUCCESS', 'Login successful.');
+        }
+    
+        // For users who are already ACTIVE
+        signAndReturnUser(user, res, 'SUCCESS', 'Login successful.');
+
+    } catch (error) {
+      console.error('Login error:', error);
+      res.status(500).json({ error: 'Internal server error.' });
+    }
+});
+
+// --- NEW, SECURE PASSWORD CHANGE FOR LOGGED-IN USERS ---
+router.post('/change-password', async (req, res) => {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        return res.status(401).json({ message: 'Authentication token is required.' });
+    }
+    const token = authHeader.split(' ')[1];
+
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: 'Current password and new password are required.' });
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+        if (!decoded.userId) {
+            return res.status(401).json({ message: 'Invalid token: User ID missing.' });
+        }
+
+        const user = await prisma.user.findUnique({ where: { id: decoded.userId } });
+        if (!user || !user.password) {
+            return res.status(404).json({ message: 'User not found or password not set.' });
+        }
+
+        const isPasswordValid = await bcrypt.compare(currentPassword, user.password);
+        if (!isPasswordValid) {
+            return res.status(401).json({ message: 'The current password you entered is incorrect.' });
+        }
+
+        const hashedNewPassword = await bcrypt.hash(newPassword, 10);
+
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { password: hashedNewPassword },
+        });
+
+        res.json({ message: 'Password changed successfully.' });
+
+    } catch (error) {
+        console.error('Change password error:', error);
+        if (error.name === 'JsonWebTokenError') {
+            return res.status(401).json({ message: 'Invalid token.' });
+        }
+        res.status(500).json({ message: 'Internal server error.' });
+    }
+});
+
+
+// --- RETAINED FOR NEW USER ACTIVATION EMAIL FLOW ---
 
 // Verify Token (for auto-login from email link)
 router.post('/verify-token', async (req, res) => {
@@ -261,40 +379,8 @@ router.post('/verify-token', async (req, res) => {
     }
 });
 
-// THIS ROUTE NOW ONLY HANDLES EMAIL AND PASSWORD
-router.post('/login', async (req, res) => {
-    const { email, password } = req.body;
 
-    if (!email || !password) {
-      return res.status(400).json({ error: 'Email and password are required for this login method.' });
-    }
-  
-    try {
-      const user = await prisma.user.findUnique({ where: { email } });
-  
-      if (!user || user.status !== 'ACTIVE') {
-        return res.status(401).json({ error: 'Invalid credentials or user not activated.' });
-      }
-  
-      if (!user.password) {
-        return res.status(401).json({ error: 'Password not set for this account. Please use the set password link.' });
-      }
-
-      const isPasswordValid = await bcrypt.compare(password, user.password);
-  
-      if (!isPasswordValid) {
-        return res.status(401).json({ error: 'Invalid credentials.' });
-      }
-  
-      signAndReturnUser(user, res, 'SUCCESS', 'Login successful.');
-
-    } catch (error) {
-      console.error('Login error:', error);
-      res.status(500).json({ error: 'Internal server error.' });
-    }
-});
-
-// MODIFIED: Set Password to include auto-login
+// Set Password (from welcome email link)
 router.post('/set-password', async (req, res) => {
     const { email, token, password } = req.body;
 
@@ -347,7 +433,8 @@ router.post('/set-password', async (req, res) => {
     }
 });
   
-// Forgot Password (existing logic is sound, no changes needed to endpoint)
+// This route now correctly handles sending a welcome email to PENDING users
+// or a generic message to ACTIVE users, without sending a reset link.
 router.post('/forgot-password', async (req, res) => {
     const { email } = req.body;
   
@@ -358,40 +445,44 @@ router.post('/forgot-password', async (req, res) => {
     try {
       const user = await prisma.user.findUnique({ where: { email } });
   
-      if (user && user.status === 'ACTIVE') {
+      // For new users, resend the welcome/activation email.
+      if (user && user.status === 'PENDING_PASSWORD_SETUP') {
         const token = crypto.randomBytes(32).toString('hex');
         const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
         const expiration = new Date();
-        expiration.setHours(expiration.getHours() + 1);
+        expiration.setHours(expiration.getHours() + 24); // 24-hour expiry
   
-        await prisma.passwordResetToken.create({
-          data: {
-            identifier: email,
-            token: hashedToken,
-            expires: expiration,
-          },
-        });
+        await prisma.$transaction([
+            prisma.passwordResetToken.deleteMany({ where: { identifier: email } }),
+            prisma.passwordResetToken.create({
+              data: {
+                identifier: email,
+                token: hashedToken,
+                expires: expiration,
+              },
+            })
+        ]);
   
-        const resetLink = `${process.env.FRONTEND_URL}/auth/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
-
-        const emailResult = await notificationService.sendPasswordResetEmail(user, resetLink);
+        const setPasswordLink = `${process.env.FRONTEND_URL}/auth/set-password?token=${token}&email=${encodeURIComponent(email)}`;
+        const emailResult = await notificationService.sendWelcomeEmail(user, setPasswordLink);
 
         if (emailResult?.success) {
-          console.log(`Password reset email sent successfully to ${email}.`);
-        } else {
-          console.error(`Failed to send password reset email to ${email}:`, emailResult?.error);
+          console.log(`Activation email re-sent successfully to ${email}.`);
         }
-      }
-  
-      // Important: Generic message to prevent email enumeration
-      res.json({ message: 'If an account with that email exists and is active, a password reset link has been sent.' });
+      } 
+      
+      // For all cases, return a generic message to prevent email enumeration.
+      res.json({ message: 'If an account with this email exists, a link to set up or reset your password has been sent.' });
+
     } catch (error) {
       console.error('Forgot password error:', error);
       res.status(500).json({ error: 'Internal server error.' });
     }
   });
   
-// MODIFIED: Reset Password to include auto-login
+/*
+// DEACTIVATED as per user request. The user-facing password reset is handled 
+// in-app, and the 'forgot-password' route now only handles resending activation emails.
 router.post('/reset-password', async (req, res) => {
     const { email, token, password } = req.body;
   
@@ -440,5 +531,6 @@ router.post('/reset-password', async (req, res) => {
       res.status(500).json({ error: 'Internal server error.' });
     }
 });
+*/
 
 module.exports = router;

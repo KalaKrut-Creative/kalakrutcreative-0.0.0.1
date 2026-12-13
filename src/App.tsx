@@ -42,7 +42,7 @@ import {
   MOCK_ROSTER,
   MOCK_USERS_BY_ROLE,
 } from '@/mockData';
-import { Routes, Route, useLocation, useNavigate as useReactRouterNavigate, NavigateFunction } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate as useReactRouterNavigate, NavigateFunction, Navigate } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { useWalletLogin } from '@/hooks/useWalletLogin';
@@ -85,6 +85,7 @@ import HRDPage from '@/pages/HRDPage';
 import PendingPage from '@/pages/Pending';
 import UrgentBookingsPage from '@/pages/UrgentBookingsPage';
 import ResetPasswordPage from '@/pages/ResetPasswordPage';
+import SetPasswordPage from '@/pages/SetPasswordPage';
 import EventPage from '@/pages/EventPage';
 
 const PageLoader = () => (
@@ -291,15 +292,15 @@ const AppContent: React.FC = () => {
   const location = useLocation();
   const navigate = useReactRouterNavigate();
   const { addLog } = useLogger();
-  const { 
-    isConnected: isWalletConnected, 
-    address: walletAddress, 
-    isSignerReady, 
-    signerError, // New state from context
-    open, 
-    close, 
-    disconnect, 
-    isConnecting 
+  const {
+    isConnected: isWalletConnected,
+    address: walletAddress,
+    isSignerReady,
+    signerError,
+    open,
+    close,
+    disconnect,
+    isConnecting
   } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
@@ -308,6 +309,7 @@ const AppContent: React.FC = () => {
   const [isPending, startTransition] = useTransition();
   const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
   const [walletAuthResult, setWalletAuthResult] = useState<WalletAuthResponse | null>(null);
+  const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
   const [showTokenExchange, setShowTokenExchange] = useState(false);
@@ -319,37 +321,64 @@ const AppContent: React.FC = () => {
   const [onboardingFilter, setOnboardingFilter] = useState<'all' | 'Lead' | 'Join Request'>('all');
   const [profileTab, setProfileTab] = useState('overview');
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
+  const [walletLoginAttempted, setWalletLoginAttempted] = useState(false);
 
-  // This effect handles the automatic login process for a connected wallet.
-  // It now correctly waits for the signer to be ready.
+  const retryLogin = useCallback(async () => {
+    if (isWalletConnected && walletAddress && isSignerReady) {
+      addLog('Retrying wallet login...', LogLevel.INFO, LogCategory.AUTH);
+      setIsAuthenticating(true);
+      setWalletAuthResult(null); // Clear previous result
+      const result = await processWalletLogin();
+      setWalletAuthResult(result);
+      setIsAuthenticating(false);
+    }
+  }, [isWalletConnected, walletAddress, isSignerReady, processWalletLogin, addLog]);
+
+  // [SURGICAL REPLACEMENT] - Replacing the flawed auto-login effect with robust logic.
   useEffect(() => {
-    const runWalletLogin = async () => {
-      // Guard: Only run if the wallet is connected, has an address, the signer is ready, 
-      // there is no current user, and we are not already in a login or auth result state.
-      if (isWalletConnected && walletAddress && isSignerReady && !currentUser && !isWalletLoggingIn && !walletAuthResult) {
-        // Guard: Don't trigger login on pages where we expect a new user to sign up.
+    const attemptWalletLogin = async () => {
+      // This logic runs ONCE when the wallet is connected and ready.
+      // It uses `walletLoginAttempted` to prevent loops if the user cancels.
+      // Manual retries are handled by the `retryLogin` function.
+      if (isSignerReady && walletAddress && !currentUser && !isAuthenticating && !walletLoginAttempted) {
+        // Prevents login from re-triggering on this session.
+        setWalletLoginAttempted(true); 
+        
         if (location.pathname === '/join_request' || location.pathname === '/pending') {
-            addLog('Skipping auto-login on join/pending page', LogLevel.INFO, LogCategory.AUTH);
-            return;
+          addLog('Skipping auto-login on join/pending page', LogLevel.INFO, LogCategory.AUTH);
+          return;
         }
 
-        if (close) await close(); // Close any open modal
-        addLog('Wallet ready, processing login...', LogLevel.INFO, LogCategory.AUTH, { address: walletAddress });
+        // The modal should already be closed by the user action, but we ensure it is.
+        if (close) await close();
+        
+        addLog('Wallet ready, processing automatic login...', LogLevel.INFO, LogCategory.AUTH, { address: walletAddress });
+        setIsAuthenticating(true);
         const result = await processWalletLogin();
-        setWalletAuthResult(result);
+        setWalletAuthResult(result); // Trigger the next useEffect to handle the result.
+        setIsAuthenticating(false);
       }
     };
-    runWalletLogin();
-  }, [isWalletConnected, walletAddress, isSignerReady, currentUser, isWalletLoggingIn, walletAuthResult, processWalletLogin, addLog, close, location.pathname]);
+    attemptWalletLogin();
+  }, [isSignerReady, walletAddress, currentUser, isAuthenticating, walletLoginAttempted, processWalletLogin, addLog, close, location.pathname]);
 
-  // This effect handles the result of a wallet authentication attempt.
+  useEffect(() => {
+    // This effect resets authentication state when the user disconnects their wallet.
+    // This is crucial to allow the login flow to re-trigger on a new connection.
+    if (!isWalletConnected) {
+      setWalletLoginAttempted(false); // Reset the attempt flag.
+      setWalletAuthResult(null);      // Clear any previous login result.
+      addLog('Wallet disconnected, resetting authentication state.', LogLevel.INFO, LogCategory.AUTH);
+    }
+  }, [isWalletConnected, addLog]);
+
   useEffect(() => {
     if (!walletAuthResult) return;
 
-    const handleNavigation = (path: string) => {
-        if (location.pathname !== path) {
+    const handleNavigation = (path: string, options?: { replace?: boolean; state?: any }) => {
+        if (location.pathname !== path || location.state !== options?.state) {
             addLog(`Auth result navigation: -> ${path}`, LogLevel.INFO, LogCategory.NAVIGATION, { status: walletAuthResult.status });
-            startTransition(() => navigate(path, { replace: true }));
+            startTransition(() => navigate(path, options));
         }
     };
 
@@ -358,52 +387,78 @@ const AppContent: React.FC = () => {
             if (walletAuthResult.user && walletAuthResult.token) {
                 addLog('Wallet login success, user authenticated', LogLevel.SUCCESS, LogCategory.AUTH, { userId: walletAuthResult.user.id });
                 setCurrentUser(walletAuthResult.user);
+                localStorage.setItem('kk_currentUser', JSON.stringify(walletAuthResult.user));
                 setToken(walletAuthResult.token);
-                handleNavigation('/dashboard');
+                handleNavigation('/dashboard', { replace: true });
             } else {
                 addLog('Auth success but missing user/token', LogLevel.ERROR, LogCategory.AUTH);
+                notify('Login succeeded but user data is incomplete. Please contact support.', 'error');
                 handleLoginFailure();
             }
             break;
         case WalletAuthResultStatus.USER_NOT_FOUND:
             addLog('New user detected, redirecting to join form', LogLevel.INFO, LogCategory.AUTH);
             setIsNewWeb3User(true);
-            handleNavigation('/join_request');
+            handleNavigation('/join_request', { replace: true });
             break;
         case WalletAuthResultStatus.JOIN_REQUEST_PENDING:
             addLog('User has a pending join request', LogLevel.INFO, LogCategory.AUTH);
-            handleNavigation('/pending');
+            notify(walletAuthResult.message || 'Your application is under review.', 'info');
+            handleNavigation('/pending', { replace: true });
             break;
         case WalletAuthResultStatus.JOIN_REQUEST_DENIED:
             addLog('User join request was denied', LogLevel.WARN, LogCategory.AUTH);
-            notify('Your previous application was denied. Contact support for assistance.', 'error');
+            notify(walletAuthResult.message || 'Your previous application was not approved.', 'error');
             handleLoginFailure();
             disconnect();
-            handleNavigation('/');
+            handleNavigation('/', { replace: true });
             break;
         case WalletAuthResultStatus.USER_SUSPENDED:
             addLog('Suspended user attempted login', LogLevel.WARN, LogCategory.AUTH);
-            notify('Your account is suspended. Please contact support.', 'error');
+            notify(walletAuthResult.message || 'Your account is suspended. Please contact support.', 'error');
+            setIsUserBlocked(true);
             handleLoginFailure();
             disconnect();
-            handleNavigation('/');
+            handleNavigation('/', { replace: true });
+            break;
+        case WalletAuthResultStatus.USER_INACTIVE:
+            addLog('Inactive user attempted login', LogLevel.WARN, LogCategory.AUTH);
+            notify(walletAuthResult.message || 'Your account is inactive. Please contact support to reactivate it.', 'warn');
+            handleLoginFailure();
+            disconnect();
+            handleNavigation('/', { replace: true });
             break;
         case WalletAuthResultStatus.USER_PENDING_PASSWORD:
             addLog('User needs to set password', LogLevel.INFO, LogCategory.AUTH);
-            if (walletAuthResult.user) {
-                setCurrentUser(walletAuthResult.user);
-                handleNavigation('/auth/set-password');
+            if (walletAuthResult.setupToken) {
+                notify('Welcome! Please set a password to secure your account.', 'info');
+                handleNavigation('/auth/set-password', { 
+                    replace: true, 
+                    state: { setupToken: walletAuthResult.setupToken }
+                });
             } else {
+                addLog('Password setup required but no setupToken provided', LogLevel.ERROR, LogCategory.AUTH);
+                notify('Could not start the password setup process. Please contact support.', 'error');
                 handleLoginFailure();
             }
             break;
+        case WalletAuthResultStatus.CANCELLED:
+            addLog('User cancelled the wallet login process', LogLevel.INFO, LogCategory.AUTH);
+            notify('Login cancelled.', 'info');
+            handleLoginFailure();
+            break;
+        case WalletAuthResultStatus.ERROR:
+            addLog('An error occurred during wallet authentication', LogLevel.ERROR, LogCategory.AUTH, { error: walletAuthResult.message });
+            notify(walletAuthResult.message || 'An unexpected error occurred during login. Please try again.', 'error');
+            handleLoginFailure();
+            break;
         default:
-            // This handles CANCELLED, ERROR, and other unexpected states by resetting auth
-            addLog('Wallet auth did not complete or failed', LogLevel.WARN, LogCategory.AUTH, { status: walletAuthResult.status });
+            addLog('Unhandled wallet auth status', LogLevel.ERROR, LogCategory.AUTH, { status: walletAuthResult.status });
             handleLoginFailure();
     }
 
-  }, [walletAuthResult, setCurrentUser, setToken, setIsNewWeb3User, handleLoginFailure, disconnect, notify, addLog, navigate, location.pathname]);
+  }, [walletAuthResult, setCurrentUser, setToken, setIsNewWeb3User, handleLoginFailure, disconnect, notify, addLog, navigate, location.pathname, location.state]);
+
 
     useEffect(() => {
         if (currentUser) {
@@ -415,7 +470,6 @@ const AppContent: React.FC = () => {
             };
             const realProfile = transformRosterMemberToArtistProfile(currentUser, blankProfile);
 
-            // Guard against premature navigation before auth is fully resolved
             if (location.pathname === '/' && walletAuthResult?.status === WalletAuthResultStatus.SUCCESS) {
                 navigate('/dashboard', { replace: true });
             } else if (location.pathname === '/dashboard') {
@@ -444,14 +498,15 @@ const AppContent: React.FC = () => {
         }
     }, [currentUser, location.pathname, navigate, notify, walletAuthResult]);
 
-
   useEffect(() => {
     const autoLogin = async () => {
       if (currentUser) return;
       const urlParams = new URLSearchParams(location.search);
       const tokenFromUrl = urlParams.get('token');
-      if (tokenFromUrl) {
-        addLog('Found token in URL, attempting to log in.', LogLevel.INFO, LogCategory.AUTH, { token: tokenFromUrl });
+
+      // This logic handles auto-login from OAuth callbacks (e.g., GitHub)
+      if (tokenFromUrl && !urlParams.has('email')) {
+        addLog('Found auth token in URL, attempting to log in.', LogLevel.INFO, LogCategory.AUTH);
         try {
             const response = await fetch(`${API_BASE_URL}/api/auth/me`, {
                 headers: { 'Authorization': `Bearer ${tokenFromUrl}` },
@@ -462,17 +517,24 @@ const AppContent: React.FC = () => {
                 addLog('Successfully authenticated with token from URL.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: data.user.id });
                 setToken(tokenFromUrl);
                 setCurrentUser(data.user);
-                navigate('/dashboard', { replace: true });
+                const newSearchParams = new URLSearchParams(location.search);
+                newSearchParams.delete('token');
+                navigate(`${location.pathname}?${newSearchParams.toString()}`, { replace: true });
+                if (location.pathname === '/') navigate('/dashboard', { replace: true });
             } else {
                 throw new Error(data.message || 'Invalid token from URL');
             }
         } catch (error) {
             addLog('Failed to authenticate with token from URL.', LogLevel.ERROR, LogCategory.AUTH, { error });
             notify('Login failed: The link may be invalid or expired.', 'error');
-            navigate('/', { replace: true });
+            navigate('/', { replace: true, search: '' });
         }
         return;
       }
+
+      /*
+      // This block is preserved for handling legacy email-based password reset links.
+      // It should be reviewed and potentially removed after the new SetPasswordPage is fully tested.
       const email = urlParams.get('email');
       const role = urlParams.get('role') as UserRole;
       const requiresPasswordSetup = urlParams.get('requiresPasswordSetup') === 'true';
@@ -506,36 +568,31 @@ const AppContent: React.FC = () => {
           navigate('/', { replace: true });
         }
       }
+      */
     };
     autoLogin();
   }, [currentUser, location, addLog, notify, setCurrentUser, navigate, setToken]);
 
-  // Auth Guard: Protects routes that require a logged-in user.
   useEffect(() => {
     const publicViews = ['/', '/announcements_public', '/join_request', '/pending', '/auth/reset-password', '/auth/set-password'];
-
-    // Don't run auth guard while loading, or while the wallet is in the process of authenticating.
-    if (authLoading || (isWalletConnected && !walletAuthResult && !signerError)) {
-        return;
+    if (authLoading || isAuthenticating) {
+      return;
     }
 
-    // If not logged in and not on a public page, redirect to home.
-    if (!currentUser && !publicViews.includes(location.pathname)) {
-        startTransition(() => {
-            addLog(`Auth guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
-            navigate('/');
-        });
+    if (!currentUser && !publicViews.some(path => location.pathname.startsWith(path))) {
+      startTransition(() => {
+        addLog(`Auth guard: Not logged in, redirecting from "${location.pathname}" to home.`, LogLevel.INFO, LogCategory.NAVIGATION);
+        navigate('/');
+      });
     }
 
-    // If logged in, prevent access to the public-only home page.
     if (currentUser && location.pathname === '/') {
-        startTransition(() => {
-            addLog(`Auth guard: Logged in, redirecting from home to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
-            navigate('/dashboard');
-        });
+      startTransition(() => {
+        addLog(`Auth guard: Logged in, redirecting from home to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
+        navigate('/dashboard');
+      });
     }
-
-  }, [currentUser, location.pathname, addLog, navigate, startTransition, authLoading, isWalletConnected, walletAuthResult, signerError]);
+  }, [currentUser, location.pathname, addLog, navigate, startTransition, authLoading, isAuthenticating]);
   
     useEffect(() => {
       const fetchOnboardingRequests = async () => {
@@ -619,9 +676,10 @@ const AppContent: React.FC = () => {
       addLog(`Login attempt: role=${role}, method=${method}`, LogLevel.INFO, LogCategory.AUTH);
 
       if (method === 'web3') {
-        addLog('Web3 login button clicked. Opening wallet modal if not connected.', LogLevel.INFO, LogCategory.AUTH);
-        if (!isWalletConnected) {
-            open(); 
+        if (isWalletConnected) {
+          await retryLogin();
+        } else {
+          open();
         }
         return;
       }
@@ -652,7 +710,7 @@ const AppContent: React.FC = () => {
           updatedAt: new Date(),
         };
 
-        addLog('Added new lead', LogLevel.SUCCESS, LogCategory.LEAD_MANAGEMENT, { leadId: newAiLead.id, name: artist.name });
+        addLog('Added new lead', LogLevel.SUCCESS, LogLevel.LEAD_MANAGEMENT, { leadId: newAiLead.id, name: artist.name });
 
         setOnboardingRequests((prevOnboarding) => {
             const newOnboardingRequest: OnboardingRequest = {
@@ -921,7 +979,6 @@ const AppContent: React.FC = () => {
     return <BlockedScreen onAppeal={handleAppeal} />;
   }
   
-  // Display a specific error message if the signer failed to initialize
   if (signerError) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
@@ -941,7 +998,6 @@ const AppContent: React.FC = () => {
     );
   }
 
-  // Display a generic loading screen while connecting or logging in
   if (isConnecting || isWalletLoggingIn || isWeb2LoggingIn) {
     return (
       <div className="fixed inset-0 bg-kala-900 bg-opacity-80 flex items-center justify-center z-50">
@@ -1072,6 +1128,7 @@ const AppContent: React.FC = () => {
 const App: React.FC = () => (
   <Routes>
     <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+    <Route path="/auth/set-password" element={<SetPasswordPage />} /> 
     <Route path="*" element={<AppContent />} />
   </Routes>
 );
