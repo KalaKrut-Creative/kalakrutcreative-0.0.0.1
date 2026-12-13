@@ -25,9 +25,11 @@ export const useWalletLogin = () => {
 
         try {
             // 1. Get challenge from the backend
-            const nonceUrl = new URL(`${API_BASE_URL}/api/auth/wallet/challenge`, window.location.origin);
-            nonceUrl.searchParams.set('address', address);
-            const nonceRes = await fetch(nonceUrl.toString(), { method: 'GET' });
+            const nonceRes = await fetch(`${API_BASE_URL}/api/auth/wallet/challenge`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ address }),
+            });
 
             if (!nonceRes.ok) {
                 const errorData = await nonceRes.json().catch(() => ({ message: 'Failed to get SIWE nonce.' }));
