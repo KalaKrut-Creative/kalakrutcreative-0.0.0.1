@@ -1,20 +1,17 @@
 import React, { createContext, useContext, ReactNode, useEffect, useState, useCallback } from 'react';
-import { AppKitProvider, useAppKit } from '@reown/appkit/react';
-import { web3Modal } from '../wallet/web3modal';
+import {
+  AppKitProvider,
+  useAppKit,
+  useAppKitAccount,
+  useAppKitNetwork,
+  useAppKitProvider,
+  useDisconnect,
+} from '@reown/appkit/react';
+import { web3ModalConfig } from '../wallet/web3modal';
 import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers, BigNumberish } from 'ethers';
 import { useLogger } from '../contexts/LogContext';
 import { LogLevel, LogCategory } from '../types/logs';
 import { PLATFORM_FEE_PERCENT } from '@/config';
-
-// Use environment variable for the URL, falling back to production.
-const frontendUrl = import.meta.env.VITE_FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
-
-const metadata = {
-    name: 'KalaKrut',
-    description: 'A creative platform for artists, collectors, and fans.',
-    url: frontendUrl,
-    icons: [`${frontendUrl}/favicon.ico`],
-};
 
 // --- Types and Interfaces ---
 export interface Balances {
@@ -121,7 +118,7 @@ function timeout<T>(ms: number, promise: Promise<T>): Promise<T> {
 
 export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   return (
-    <AppKitProvider {...web3Modal} metadata={metadata}>
+    <AppKitProvider {...web3ModalConfig}>
       <WalletLogic>{children}</WalletLogic>
     </AppKitProvider>
   );
@@ -139,9 +136,12 @@ const initialBalances: Balances = {
 const platformWallet = { kala: 0, matic: 0 };
 
 const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { state, disconnect, open, close } = useAppKit();
-    const { address, networkId, isConnected } = state || {};
-    const walletProvider = state?.provider;
+    const { open, close } = useAppKit();
+    const { address, isConnected } = useAppKitAccount({ namespace: 'eip155' });
+    const { chainId } = useAppKitNetwork();
+    const { walletProvider } = useAppKitProvider<Eip1193Provider>('eip155');
+    const { disconnect } = useDisconnect();
+    const networkId = typeof chainId === 'number' ? chainId : chainId ? Number(chainId) : undefined;
     const { addLog } = useLogger();
     const [isConnecting, setIsConnecting] = useState(false);
     const [provider, setProvider] = useState<BrowserProvider | undefined>();

@@ -5,16 +5,16 @@ import { useLogger } from '../contexts/LogContext';
 import { useToast } from '../contexts/ToastContext';
 import { LogLevel, LogCategory } from '../types/logs';
 import { API_BASE_URL } from '@/config';
-import { UserStatus, OnboardingStatus } from '@/types';
+import { WalletAuthResponse, WalletAuthResultStatus } from '@/types';
 
 export const useWalletLogin = () => {
-    const { setToken, setCurrentUser, setIsNewWeb3User, logout } = useAuth();
+    const { logout } = useAuth();
     const { address, getChainId, signMessage, disconnect } = useWallet();
     const { addLog } = useLogger();
     const { notify } = useToast();
     const [isLoggingIn, setIsLoggingIn] = useState(false);
 
-    const processWalletLogin = useCallback(async () => {
+    const processWalletLogin = useCallback(async (): Promise<WalletAuthResponse | null> => {
         if (!address || !signMessage || !getChainId) {
             addLog('processWalletLogin called without a connected wallet.', LogLevel.WARN, LogCategory.AUTH);
             return null;
@@ -32,12 +32,8 @@ export const useWalletLogin = () => {
 
             const chainId = getChainId();
             
-            // 2. Create SIWE message, using the required absolute domain from .env
-            const frontendUrl = import.meta.env.VITE_FRONTEND_URL;
-            if (!frontendUrl) {
-                throw new Error("VITE_FRONTEND_URL is not defined in .env file.");
-            }
-            const url = new URL(frontendUrl);
+            // 2. Bind the SIWE message to the origin currently serving the app.
+            const url = new URL(window.location.origin);
             const domain = url.hostname;
             const uri = url.origin;
             const issuedAt = new Date().toISOString();
@@ -63,64 +59,34 @@ export const useWalletLogin = () => {
 
             const data = await verifyRes.json();
 
-            if (!verifyRes.ok) {
-                // New user flow
-                if (verifyRes.status === 404) {
-                    addLog('New wallet user detected.', LogLevel.INFO, LogCategory.AUTH, { walletAddress: address });
-                    setIsNewWeb3User(true);
-                    return '/join_request';
-                }
-                // Suspended user flow
-                if (data.status === UserStatus.SUSPENDED) {
-                     addLog('Login attempt by a suspended user.', LogLevel.WARN, LogCategory.AUTH, { walletAddress: address });
-                     notify('Your account has been suspended. Contact support for more info.', 'error');
-                     await logout(false);
-                     await disconnect();
-                     return '/';
-                }
+            if (
+                !verifyRes.ok &&
+                data.status !== WalletAuthResultStatus.USER_NOT_FOUND &&
+                data.status !== WalletAuthResultStatus.JOIN_REQUEST_DENIED &&
+                data.status !== WalletAuthResultStatus.USER_SUSPENDED
+            ) {
                 throw new Error(data.message || 'SIWE verification failed.');
             }
-            
-            // 5. Handle successful verification
-            const { user, token: apiToken, joinRequest } = data;
 
-            // Handle join request status for pending users
-            if (joinRequest) {
-                if (joinRequest.status === OnboardingStatus.PENDING) {
-                    addLog('Login for user with pending join request.', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
-                    setCurrentUser(user);
-                    return '/pending';
-                }
-                if (joinRequest.status === OnboardingStatus.REJECTED) {
-                    addLog('Login attempt by a user with a rejected join request.', LogLevel.WARN, LogCategory.AUTH, { walletAddress: address });
-                    notify('Your application to join was denied. Contact support for more info.', 'error');
-                    await logout(false);
-                    await disconnect();
-                    return '/';
-                }
+            if (!Object.values(WalletAuthResultStatus).includes(data.status)) {
+                throw new Error(data.message || 'The wallet login response was invalid.');
             }
 
-            // Handle user status for existing users
-            if (user.status === UserStatus.ACTIVE) {
-                addLog('SIWE login successful for active user.', LogLevel.SUCCESS, LogCategory.AUTH, { userId: user.id });
-                setCurrentUser(user);
-                setToken(apiToken);
-                localStorage.setItem('kk_currentUser', JSON.stringify(user));
-                setIsNewWeb3User(false);
-                return '/dashboard';
+            if (
+                data.status === WalletAuthResultStatus.USER_PENDING_PASSWORD &&
+                (!data.user || !data.passwordSetupToken)
+            ) {
+                throw new Error('The password setup response was incomplete.');
             }
 
-            if (user.status === UserStatus.PENDING_PASSWORD_SETUP) {
-                addLog('User needs to set a password.', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
-                setCurrentUser(user);
-                return '/auth/set-password';
+            if (
+                data.status === WalletAuthResultStatus.SUCCESS &&
+                (!data.user || !data.token)
+            ) {
+                throw new Error('The wallet login response was incomplete.');
             }
 
-            // Default fallback for any other status
-            notify('Your account is not in a recognizable state. Please contact support.', 'warn');
-            await logout(false);
-            await disconnect();
-            return '/';
+            return data as WalletAuthResponse;
 
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error during wallet login';
@@ -129,7 +95,6 @@ export const useWalletLogin = () => {
                 notify('An unexpected error occurred during login. Please try again.', 'error');
             }
             
-            // 6. Perform full teardown on ANY failure
             await logout(false);
             await disconnect();
 
@@ -137,7 +102,7 @@ export const useWalletLogin = () => {
         } finally {
             setIsLoggingIn(false);
         }
-    }, [address, getChainId, signMessage, disconnect, addLog, notify, logout, setCurrentUser, setToken, setIsNewWeb3User]);
+    }, [address, getChainId, signMessage, disconnect, addLog, notify, logout]);
 
     return { processWalletLogin, isLoggingIn };
 };

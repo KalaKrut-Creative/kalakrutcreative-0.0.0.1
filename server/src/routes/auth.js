@@ -10,6 +10,16 @@ const notificationService = require('../services/notificationService.js');
 
 const router = Router();
 const prisma = getPrisma();
+const frontendUrl = process.env.FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+const siweChallenges = new Map();
+const SIWE_CHALLENGE_TTL_MS = 5 * 60 * 1000;
+
+const pruneExpiredSiweChallenges = () => {
+    const now = Date.now();
+    for (const [nonce, expiresAt] of siweChallenges) {
+        if (expiresAt <= now) siweChallenges.delete(nonce);
+    }
+};
 
 // A helper function to create a default, well-formed user object
 const createDefaultUser = (email, name, githubId, avatarUrl) => {
@@ -48,9 +58,11 @@ const signAndReturnUser = (user, res, status, message) => {
 // 1. Challenge Route: Switched to GET and session-based nonce
 router.get('/wallet/challenge', async (req, res) => {
     try {
-        req.session.nonce = crypto.randomBytes(16).toString('hex');
-        await req.session.save();
-        res.json({ nonce: req.session.nonce });
+        pruneExpiredSiweChallenges();
+        const nonce = crypto.randomBytes(16).toString('hex');
+        siweChallenges.set(nonce, Date.now() + SIWE_CHALLENGE_TTL_MS);
+        res.set('Cache-Control', 'no-store');
+        res.json({ nonce });
     } catch (error) {
         console.error('SIWE challenge error:', error);
         res.status(500).json({ message: 'Error generating challenge.' });
@@ -66,19 +78,23 @@ router.post('/wallet/verify', async (req, res) => {
         }
 
         const siweMessage = new SiweMessage(message);
-        
-        const expectedNonce = req.session.nonce;
-        if (!expectedNonce || siweMessage.nonce !== expectedNonce) {
-            if (req.session) req.session.destroy();
+        pruneExpiredSiweChallenges();
+        const challengeExpiresAt = siweChallenges.get(siweMessage.nonce);
+        siweChallenges.delete(siweMessage.nonce);
+        if (!challengeExpiresAt || challengeExpiresAt <= Date.now()) {
             return res.status(422).json({ message: 'Invalid challenge. Please try again.' });
         }
 
-        // Nonce is single-use; destroy the session to prevent reuse.
-        req.session.destroy();
-
-        const expectedDomain = process.env.FRONTEND_URL.replace(/https?:\/\//, ''); // Use environment variable
-        if (siweMessage.domain !== expectedDomain) {
-            return res.status(422).json({ message: `Domain mismatch. Expected ${expectedDomain}, got ${siweMessage.domain}.` });
+        const requestOrigin = req.get('origin');
+        const expectedOrigin = requestOrigin ? new URL(requestOrigin) : new URL(frontendUrl);
+        const expectedDomain = expectedOrigin.hostname;
+        if (
+            siweMessage.domain.toLowerCase() !== expectedDomain.toLowerCase() ||
+            siweMessage.uri !== expectedOrigin.origin
+        ) {
+            return res.status(422).json({
+                message: `Origin mismatch. Expected ${expectedOrigin.origin}.`,
+            });
         }
 
         const fields = await siweMessage.verify({ signature });
@@ -88,19 +104,38 @@ router.post('/wallet/verify', async (req, res) => {
         
         const walletAddress = fields.data.address.toLowerCase();
 
-        const user = await prisma.user.findUnique({ where: { walletAddress } });
+        const user = await prisma.user.findFirst({
+            where: { walletAddress: { equals: walletAddress, mode: 'insensitive' } },
+        });
 
         if (user) {
             if (user.status === 'SUSPENDED') {
                 return res.status(403).json({ status: 'USER_SUSPENDED' });
             }
             if (user.status === 'PENDING_PASSWORD_SETUP') {
-                 return res.json({ status: 'USER_PENDING_PASSWORD', user: { id: user.id, email: user.email } });
+                const passwordSetupToken = crypto.randomBytes(32).toString('hex');
+                const hashedToken = crypto.createHash('sha256').update(passwordSetupToken).digest('hex');
+                await prisma.passwordResetToken.create({
+                    data: {
+                        identifier: user.email,
+                        token: hashedToken,
+                        expires: new Date(Date.now() + 60 * 60 * 1000),
+                    },
+                });
+                const { password, ...userWithoutPassword } = user;
+                return res.json({
+                    status: 'USER_PENDING_PASSWORD',
+                    user: userWithoutPassword,
+                    passwordSetupToken,
+                });
             }
             return signAndReturnUser(user, res, 'SUCCESS', 'Wallet login successful.');
         }
 
-        const joinRequest = await prisma.joinRequest.findUnique({ where: { walletAddress } });
+        const joinRequest = await prisma.joinRequest.findFirst({
+            where: { walletAddress: { equals: walletAddress, mode: 'insensitive' } },
+            orderBy: { createdAt: 'desc' },
+        });
 
         if (joinRequest) {
             if (joinRequest.status === 'REJECTED' || joinRequest.status === 'DENIED') {
@@ -113,7 +148,6 @@ router.post('/wallet/verify', async (req, res) => {
 
     } catch (error) {
         console.error('SIWE login error:', error);
-        if (req.session) req.session.destroy();
         res.status(500).json({ message: 'Internal server error during wallet login.' });
     }
 });
@@ -265,12 +299,14 @@ router.post('/verify-token', async (req, res) => {
 router.post('/login', async (req, res) => {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || !email.trim() || !password) {
       return res.status(400).json({ error: 'Email and password are required for this login method.' });
     }
   
     try {
-      const user = await prisma.user.findUnique({ where: { email } });
+      const user = await prisma.user.findFirst({
+        where: { email: { equals: email.trim(), mode: 'insensitive' } },
+      });
   
       if (!user || user.status !== 'ACTIVE') {
         return res.status(401).json({ error: 'Invalid credentials or user not activated.' });
@@ -372,7 +408,7 @@ router.post('/forgot-password', async (req, res) => {
           },
         });
   
-        const resetLink = `${process.env.FRONTEND_URL}/auth/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
+        const resetLink = `${frontendUrl}/auth/reset-password?token=${token}&email=${encodeURIComponent(email)}`;
 
         const emailResult = await notificationService.sendPasswordResetEmail(user, resetLink);
 

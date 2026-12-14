@@ -78,17 +78,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
+  const handleSetCurrentUser = useCallback((user: RosterMember | null) => {
+    setCurrentUser(user);
+    if (user) {
+      safeStorage.setItem('kk_currentUser', JSON.stringify(user));
+    } else {
+      safeStorage.removeItem('kk_currentUser');
+    }
+  }, []);
+
   const handleLoginFailure = useCallback(() => {
     loggingService.log('Handling login failure: clearing user and token.', LogLevel.INFO, LogCategory.AUTH);
-    setCurrentUser(null);
+    handleSetCurrentUser(null);
     handleSetToken(null);
-    safeStorage.removeItem('kk_currentUser');
-  }, [handleSetToken]);
+  }, [handleSetCurrentUser, handleSetToken]);
 
   const logout = useCallback(async (shouldReload = true) => {
     loggingService.log('Initiating user logout', LogLevel.INFO, LogCategory.AUTH, { shouldReload });
 
-    setCurrentUser(null);
+    handleSetCurrentUser(null);
     handleSetToken(null);
     
     safeStorage.clear();
@@ -109,7 +117,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         notify('You have been securely logged out.', 'success');
         window.location.href = '/';
     }
-  }, [notify, handleSetToken]);
+  }, [notify, handleSetCurrentUser, handleSetToken]);
 
   // This hook runs ONCE on app load to start the session restoration process.
   useEffect(() => {
@@ -121,24 +129,24 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       if (storedUser && storedToken) {
         const user: RosterMember = JSON.parse(storedUser);
         // Schedule the state updates
-        setCurrentUser(user);
+        handleSetCurrentUser(user);
         handleSetToken(storedToken);
         loggingService.log('Restored user session from storage', LogLevel.INFO, LogCategory.AUTH, { userId: user.id });
       } else {
         // If no session, explicitly set to null and finish restoring
-        setCurrentUser(null);
+        handleSetCurrentUser(null);
         handleSetToken(null);
       }
     } catch (error) {
       loggingService.log('Could not restore session, clearing storage.', LogLevel.WARN, LogCategory.AUTH, { error });
-      setCurrentUser(null);
+      handleSetCurrentUser(null);
       handleSetToken(null);
     } finally {
       // This signals that the initial attempt to load from storage is done.
       setIsRestoring(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handleSetToken]);
+  }, [handleSetCurrentUser, handleSetToken]);
 
   // DEFINITIVE FIX: This new useEffect hook ensures `loading` is only set to `false`
   // AFTER the user state has been successfully updated from the initial restoration.
@@ -168,9 +176,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       if (response.ok) {
         const { user, token: apiToken } = data;
-        setCurrentUser(user);
+        handleSetCurrentUser(user);
         handleSetToken(apiToken);
-        safeStorage.setItem('kk_currentUser', JSON.stringify(user));
         notify(`Welcome back, ${user.name}!`, 'success');
         setIsNewWeb3User(false);
         return user;
@@ -186,9 +193,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
       notify(errorMessage, 'error');
-      setCurrentUser(null);
+      handleSetCurrentUser(null);
       handleSetToken(null);
-      safeStorage.removeItem('kk_currentUser');
     } finally {
       setWalletConnecting(false);
     }
@@ -231,9 +237,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             return;
         }
 
-        setCurrentUser(user);
+        handleSetCurrentUser(user);
         handleSetToken(apiToken);
-        safeStorage.setItem('kk_currentUser', JSON.stringify(user));
 
         notify(`Welcome back, ${user.name}!`, 'success');
         loggingService.log('User logged in via web2', LogLevel.INFO, LogCategory.AUTH, { email: user.email });
@@ -243,14 +248,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : 'A network error occurred.';
         notify(errorMessage, 'error');
-        setCurrentUser(null);
+        handleSetCurrentUser(null);
         handleSetToken(null);
-        safeStorage.removeItem('kk_currentUser');
       } finally {
         setLoading(false);
       }
     },
-    [notify, handleSetToken, logout]
+    [notify, handleSetCurrentUser, handleSetToken, logout]
   );
 
   const signup = useCallback(
@@ -262,15 +266,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       await addUser(profile);
       const newUser = findUserByEmail(profile.email);
       if (newUser) {
-        setCurrentUser(newUser);
+        handleSetCurrentUser(newUser);
         handleSetToken(null); // A new signup does not grant a token
-        safeStorage.setItem('kk_currentUser', JSON.stringify(newUser));
         notify(`Account created for ${newUser.name}! Please complete your profile.`, 'success');
       } else {
         notify('Error creating account.', 'error');
       }
     },
-    [findUserByEmail, addUser, notify, handleSetToken]
+    [findUserByEmail, addUser, notify, handleSetCurrentUser, handleSetToken]
   );
 
   const value = { 
@@ -283,7 +286,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     logout, 
     handleLoginFailure, 
     signup, 
-    setCurrentUser, 
+    setCurrentUser: handleSetCurrentUser,
     isNewWeb3User, 
     setIsNewWeb3User 
   };

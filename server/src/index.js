@@ -1,24 +1,39 @@
-require('dotenv').config();
+const fs = require('fs');
+const path = require('path');
+const dotenv = require('dotenv');
+
+dotenv.config();
+const configuredEnvPath = process.env.DOTENV_CONFIG_PATH || path.resolve(__dirname, '../../env (1).txt');
+if (fs.existsSync(configuredEnvPath)) {
+    dotenv.config({ path: configuredEnvPath });
+}
 
 // --- PRE-FLIGHT ENVIRONMENT CHECKS ---
 const initializeAndCheckEnv = () => {
     const requiredVars = [
+      'DATABASE_URL',
+      'JWT_SECRET',
+    ];
+    const missingVars = requiredVars.filter(varName => !process.env[varName]);
+    if (missingVars.length > 0) {
+        throw new Error(`[FATAL PRE-FLIGHT CHECK] Missing authentication environment variables: ${missingVars.join(', ')}`);
+    }
+
+    const optionalVars = [
       'SENDGRID_API_KEY',
       'SENDGRID_FROM_EMAIL',
-      'FRONTEND_URL',
       'GEMINI_API_KEY',
-      'JWT_SECRET',
       'CSRF_SECRET',
       'PAYPAL_CLIENT_ID',
       'PAYPAL_SECRET',
       'PAYPAL_MERCHANT_EMAIL',
       'PLATFORM_PAYPAL_EMAIL',
     ];
-    const missingVars = requiredVars.filter(varName => !process.env[varName]);
-    if (missingVars.length > 0) {
-        throw new Error(`[FATAL PRE-FLIGHT CHECK] Missing critical environment variables: ${missingVars.join(', ')}`);
+    const missingOptionalVars = optionalVars.filter(varName => !process.env[varName]);
+    if (missingOptionalVars.length > 0) {
+        console.warn(`[ENV] Optional integrations are not configured: ${missingOptionalVars.join(', ')}`);
     }
-    console.log('✅ [ENV] All critical environment variables are present and accounted for.');
+    console.log('✅ [ENV] Authentication environment is configured.');
 };
 
 try {
@@ -76,12 +91,9 @@ app.use((req, res, next) => {
 });
 
 // --- MIDDLEWARE CONFIGURATION ---
-const frontendUrl = process.env.FRONTEND_URL;
-const whitelist = [];
-if (frontendUrl) {
-    whitelist.push(frontendUrl);
-    console.log(`[CORS] Added FRONTEND_URL to whitelist: ${frontendUrl}`);
-}
+const frontendUrl = process.env.FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+const whitelist = [frontendUrl];
+console.log(`[CORS] Added FRONTEND_URL to whitelist: ${frontendUrl}`);
 
 const corsOptions = {
   origin: (origin, callback) => {
@@ -89,6 +101,7 @@ const corsOptions = {
     const dynamicWhitelist = [
         /^http:\/\/localhost:\d+$/,
         /\.cloudworkstations\.dev$/,
+        /^https:\/\/[a-z0-9-]+\.app\.github\.dev$/,
     ];
 
     const isAllowed = !origin || whitelist.includes(origin) || dynamicWhitelist.some(regex => regex.test(origin));
@@ -264,7 +277,6 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`PAYPAL_CLIENT_ID: ${process.env.PAYPAL_CLIENT_ID}`);
   console.log(`🚀 Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
 });
 

@@ -6,6 +6,8 @@ const env = import.meta.env;
 
 // The value for `VITE_API_BASE_URL` is injected at build time by `vite.config.ts`.
 export const API_BASE_URL = env.VITE_API_BASE_URL || '';
+export const FRONTEND_URL =
+  env.VITE_FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
 
 console.log(`✅ [Config] API_BASE_URL initialized to: "${API_BASE_URL}"`);
 

@@ -187,8 +187,9 @@ export enum WalletAuthResultStatus {
 // The backend will return this object from the /api/auth/wallet/verify endpoint.
 export interface WalletAuthResponse {
     status: WalletAuthResultStatus;
-    user?: RosterMember; 
+    user?: RosterMember & { email?: string };
     token?: string;
+    passwordSetupToken?: string;
 }
 
 

@@ -1,4 +1,4 @@
-import { createAppKit } from '@reown/appkit/react';
+import { type CreateAppKit } from '@reown/appkit/react';
 import { EthersAdapter } from '@reown/appkit-adapter-ethers';
 import { mainnet, sepolia, polygon, polygonAmoy } from '@reown/appkit/networks';
 import { defineChain } from 'viem';
@@ -42,8 +42,8 @@ const metadata = {
   icons: [`${persistentWebAppUrl}/logo.png`],
 };
 
-// Create the AppKit instance with the static, persistent metadata
-export const web3Modal = createAppKit({
+// AppKitProvider creates the instance from this shared configuration.
+export const web3ModalConfig: CreateAppKit = {
   adapters: [new EthersAdapter()],
   networks: [hardhat, polygonAmoy, polygon, sepolia, mainnet],
   metadata, // Use the static metadata object
@@ -70,4 +70,4 @@ export const web3Modal = createAppKit({
     '--w3m-accent': '#06b6d4',
     '--w3m-border-radius-master': '1rem'
   }
-});
+};
