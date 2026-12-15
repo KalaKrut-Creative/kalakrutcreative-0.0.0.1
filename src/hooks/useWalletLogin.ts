@@ -7,6 +7,11 @@ import { LogLevel, LogCategory } from '../types/logs';
 import { API_BASE_URL } from '@/config';
 import { WalletAuthResponse, WalletAuthResultStatus } from '@/types';
 
+// Per AGENTS.md, the SIWE message MUST be bound to the canonical URL of the deployed application.
+// Using a dynamic origin (like window.location.origin) will cause signature verification to fail
+// because the server-side validator does not know about the redirect path (/dashboard).
+const PERSISTENT_WEB_APP_URL = 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+
 export const useWalletLogin = () => {
     const { logout } = useAuth();
     const { address, getChainId, signMessage, disconnect } = useWallet();
@@ -32,14 +37,13 @@ export const useWalletLogin = () => {
 
             const chainId = getChainId();
             
-            // 2. Bind the SIWE message to the origin currently serving the app.
-            const url = new URL(window.location.origin);
+            // 2. Bind the SIWE message to the CANONICAL origin, not the dynamic one.
+            const url = new URL(PERSISTENT_WEB_APP_URL);
             const domain = url.hostname;
             const uri = url.origin;
             const issuedAt = new Date().toISOString();
             const statement = 'Sign in with Ethereum to the KalaKrut platform.';
             const message = `${domain} wants you to sign in with your Ethereum account:\n${address}\n\n${statement}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
-
 
             // 3. Sign the message
             const signature = await signMessage(message);

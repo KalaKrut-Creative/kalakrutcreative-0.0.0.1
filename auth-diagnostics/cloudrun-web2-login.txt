@@ -1,0 +1,35 @@
+HTTP/2 404 
+vary: Origin
+access-control-allow-credentials: true
+ratelimit-policy: 500;w=900
+ratelimit-limit: 500
+ratelimit-remaining: 498
+ratelimit-reset: 854
+content-security-policy: default-src 'none'
+cross-origin-opener-policy: same-origin
+cross-origin-resource-policy: same-origin
+origin-agent-cluster: ?1
+referrer-policy: no-referrer
+strict-transport-security: max-age=15552000; includeSubDomains
+x-content-type-options: nosniff
+x-dns-prefetch-control: off
+x-download-options: noopen
+x-frame-options: SAMEORIGIN
+x-permitted-cross-domain-policies: none
+x-xss-protection: 0
+content-type: text/html; charset=utf-8
+x-cloud-trace-context: eb1eb310c8d0bcca6a97b268ccd30c17;o=1
+date: Sun, 13 Dec 2026 13:16:58 GMT
+server: Google Frontend
+content-length: 159
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error</title>
+</head>
+<body>
+<pre>Cannot POST /api/auth/web2-login</pre>
+</body>
+</html>

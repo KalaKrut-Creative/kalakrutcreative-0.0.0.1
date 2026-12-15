@@ -1,0 +1,10 @@
+HTTP/2 302 
+content-length: 198
+content-type: text/html; charset=utf-8
+date: Sun, 13 Dec 2026 13:15:35 GMT
+location: https://firebase-kalakrutcreativekg1-1769075240619.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev/_workstation/forwardAuthCookie?redirectToken=dzkC-vRzv5EPcoL8igcP6g
+via: 1.1 google
+alt-svc: h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+
+<a href="https://firebase-kalakrutcreativekg1-1769075240619.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev/_workstation/forwardAuthCookie?redirectToken=dzkC-vRzv5EPcoL8igcP6g">Found</a>.
+

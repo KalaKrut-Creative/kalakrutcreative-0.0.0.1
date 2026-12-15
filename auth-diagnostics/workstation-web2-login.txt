@@ -1,0 +1,7 @@
+HTTP/2 302 
+content-length: 0
+date: Sun, 13 Dec 2026 13:15:51 GMT
+location: https://firebase-kalakrutcreativekg1-1769075240619.cluster-ejd22kqny5htuv5dfowoyipt52.cloudworkstations.dev/_workstation/forwardAuthCookie?redirectToken=aUTZOmuorSWTrS90kQjEtA
+via: 1.1 google
+alt-svc: h3=":443"; ma=2592000
+

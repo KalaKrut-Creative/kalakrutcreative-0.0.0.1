@@ -12,6 +12,7 @@ const hardhatRpcUrl = import.meta.env.VITE_HARDHAT_RPC_URL;
 // especially when running in sandboxed iframes like Cloud Workstation.
 // Using dynamic URLs (like the workstation URL) causes the connection to hang.
 const persistentWebAppUrl = 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+const redirectUrl = `${persistentWebAppUrl}/dashboard`;
 
 if (!hardhatRpcUrl) {
   console.warn(
@@ -40,6 +41,10 @@ const metadata = {
   description: 'A decentralized platform for artists and creators.',
   url: persistentWebAppUrl,
   icons: [`${persistentWebAppUrl}/logo.png`],
+  redirect: {
+    native: redirectUrl,
+    universal: redirectUrl,
+  }
 };
 
 // AppKitProvider creates the instance from this shared configuration.
