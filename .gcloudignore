@@ -16,3 +16,8 @@ npm-debug.log
 
 # Ignore Git directory.
 .git/
+
+#other files
+env (1).txt
+docs/account_details.txt
+
