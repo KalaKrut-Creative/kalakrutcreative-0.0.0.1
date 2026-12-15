@@ -12,7 +12,7 @@ const hardhatRpcUrl = import.meta.env.VITE_HARDHAT_RPC_URL;
 // especially when running in sandboxed iframes like Cloud Workstation.
 // Using dynamic URLs (like the workstation URL) causes the connection to hang.
 const persistentWebAppUrl = 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
-const redirectUrl = `${persistentWebAppUrl}/dashboard`;
+const redirectUrl = persistentWebAppUrl;
 
 if (!hardhatRpcUrl) {
   console.warn(
