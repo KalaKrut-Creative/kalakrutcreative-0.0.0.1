@@ -42,7 +42,6 @@ const metadata = {
   url: persistentWebAppUrl,
   icons: [`${persistentWebAppUrl}/logo.png`],
   redirect: {
-    native: redirectUrl,
     universal: redirectUrl,
   }
 };
