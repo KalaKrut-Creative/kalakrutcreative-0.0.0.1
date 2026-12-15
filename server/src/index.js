@@ -189,11 +189,6 @@ const authenticateJWT = async (req, res, next) => {
         return next();
     }
 
-    if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
-        req.user = { id: 'cmtwl7qb300005n83zn4rq9cb', role: 'ADMIN' };
-        req.userId = 'cmtwl7qb300005n83zn4rq9cb';
-    }
-
     // If no user after all checks, and it's not a designated public path, deny access.
     if (!req.user) {
         console.warn(`[AUTH] Access denied. No valid token for protected route: ${req.path}`);

@@ -3,8 +3,8 @@ import { X, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import TokenExchange from './TokenExchange';
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT, API_BASE_URL } from '@/config';
-import blockchainService from '../services/blockchainService';
 import { MarketplaceOrder, Transaction } from '../types';
+import { useData } from '@/contexts/DataContext';
 
 interface DualPaymentModalProps {
   order?: MarketplaceOrder;
@@ -30,6 +30,7 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
   onCancel,
   token,
 }) => {
+  const { isDemoMode } = useData();
   if (!transaction) {
     console.error("DualPaymentModal rendered without a transaction object.");
     return null;
@@ -74,35 +75,17 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
     setTransactionState('success');
   };
 
-  const handleCryptoTransactionStart = async (details: CryptoDetails) => {
+  const handleCryptoTransactionStart = async (_details: CryptoDetails) => {
+    if (!isDemoMode) {
+      handleTransactionError('Live crypto settlement is disabled until order-bound on-chain verification is configured.');
+      return;
+    }
+
     if (!order) {
       handleTransactionError('Crypto payments are not available for this type of transaction yet.');
       return;
     }
-
-    setTransactionState('pending');
-    const RATES: Record<string, number> = { eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55 };
-    try {
-      if (!order.item.seller.ethAddress) {
-          throw new Error("The seller has not provided a valid ETH address for crypto payments.");
-      }
-      const fromRate = RATES[details.fromCurrency.toLowerCase() as keyof typeof RATES] || 0;
-      const amountInUsd = parseFloat(details.amount) * fromRate;
-      const ethRate = RATES['eth'] || 2200;
-      const amountInEth = amountInUsd / ethRate;
-      if (amountInEth <= 0) throw new Error("Calculated crypto amount is zero or negative.");
-
-      const receipt = await blockchainService.sendTransaction(order.item.seller.ethAddress, amountInEth.toString());
-      if (receipt) {
-        // This part might need adjustment if crypto flow also becomes redundant
-        await handlePayPalSuccess({ success: true, transactionHash: receipt.transactionHash });
-      } else {
-        throw new Error('Crypto transaction failed to return a receipt.');
-      }
-    } catch (error) {
-      console.error('Crypto transaction failed:', error);
-      handleTransactionError(error instanceof Error ? error.message : 'An unknown crypto error occurred.');
-    }
+    handleTransactionError('Demo mode does not execute or settle crypto payments. Use Card / PayPal for a verified demo checkout.');
   };
 
   const renderContent = () => {

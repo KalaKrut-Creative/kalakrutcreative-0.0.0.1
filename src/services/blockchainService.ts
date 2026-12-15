@@ -34,22 +34,8 @@ const connectWallet = async () => {
 };
 
 const sendTransaction = async (to: string, value: string): Promise<TransactionReceipt | null> => {
-  const signer = await getSigner();
-  if (signer) {
-    try {
-      const tx = await signer.sendTransaction({
-        to: to,
-        value: ethers.parseEther(value),
-      });
-      const receipt = await tx.wait();
-      return receipt;
-    } catch (error) {
-      console.error('Transaction failed:', error);
-      return null;
-    }
-  } else {
-    return null;
-  }
+  console.warn('Direct wallet transfers are disabled. Use the order-bound server settlement flow.');
+  return null;
 };
 
 const blockchainService = {

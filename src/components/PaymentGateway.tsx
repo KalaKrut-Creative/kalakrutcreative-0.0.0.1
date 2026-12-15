@@ -4,6 +4,7 @@ import { Coins, CreditCard, Loader2, ShieldCheck, AlertTriangle } from 'lucide-r
 import PayPalFiatCheckout from './PayPalFiatCheckout';
 import { PLATFORM_FEE_PERCENT } from '@/config';
 import { useWallet } from '@/contexts/WalletContext';
+import { useData } from '@/contexts/DataContext';
 
 interface PaymentGatewayProps {
   amount: number | string;
@@ -41,7 +42,8 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   const [isProcessing, setIsProcessing] = useState(false);
   const [fiatCurrency, setFiatCurrency] = useState('USD');
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const { isConnected, swap } = useWallet();
+  const { isConnected } = useWallet();
+  const { isDemoMode } = useData();
 
   const baseAmountUSD = useMemo(() => {
     const amountNum = Number(amount) || 0;
@@ -55,22 +57,16 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
   const totalAmount = convertedAmount + platformFee;
 
   const handleCryptoPay = async () => {
+    if (!isDemoMode) {
+      setCheckoutError('Live crypto settlement is not enabled. Use Card / Fiat until an audited on-chain payment flow is configured.');
+      return;
+    }
+
     if (!isConnected) {
       alert('Please connect your wallet first.');
       return;
     }
-
-    setIsProcessing(true);
-    setCheckoutError(null);
-    try {
-      await swap('kala', 'usd', Number(amount));
-      onSuccess('crypto');
-    } catch (error) {
-      console.error('Crypto payment failed:', error);
-      setCheckoutError('Crypto payment failed. Please check your wallet and try again.');
-    } finally {
-      setIsProcessing(false);
-    }
+    setCheckoutError('Demo crypto balances are illustrative only. No blockchain transaction will be created or accepted as purchase payment.');
   };
   
   const handleFiatError = (error: string) => {
@@ -191,10 +187,14 @@ const PaymentGateway: React.FC<PaymentGatewayProps> = ({
 
           {method === 'crypto' && (
              <div className="text-center p-4 bg-purple-900/20 rounded-lg border border-purple-500/30 animate-in fade-in duration-300">
-                <p className="text-purple-200 text-sm mb-3">Crypto payments are handled via your connected wallet.</p>
+                <p className="text-purple-200 text-sm mb-3">
+                  {isDemoMode
+                    ? 'Demo mode: crypto balances are illustrative and cannot settle purchases.'
+                    : 'Live mode: crypto settlement is unavailable until an audited, order-bound verifier is configured.'}
+                </p>
                  <button
                     onClick={handleCryptoPay}
-                    disabled={isProcessing || !isConnected}
+                    disabled={isProcessing || !isConnected || !isDemoMode}
                     className="w-full py-3 bg-purple-600 text-white font-bold rounded-xl hover:bg-purple-500 flex items-center justify-center gap-2 transition-all disabled:opacity-50">
                      {isProcessing ? <Loader2 className="w-5 h-5 animate-spin" /> : (isConnected ? 'Proceed with Crypto' : 'Connect Wallet to Pay')}
                 </button>

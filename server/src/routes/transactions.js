@@ -11,15 +11,6 @@ const router = express.Router();
 const prismaClient = new PrismaClient();
 const PLATFORM_FEE_PERCENT = 5;
 
-const ensureFallbackUser = (req, res, next) => {
-    if (!req.user && process.env.USE_HARDCODED_USER === 'true') {
-        req.user = { id: 'cmtwl7qb300005n83zn4rq9cb', role: 'ADMIN' }; 
-        req.userId = 'cmtwl7qb300005n83zn4rq9cb';
-        console.log('[AUTH_FIX] Applied consistent hardcoded fallback user to transaction route.');
-    }
-    next();
-};
-
 const getPlatformSettlementDetails = () => ({
   walletAddress: process.env.PLATFORM_WALLET_ADDRESS || 'PLATFORM_WALLET_ADDRESS_PLACEHOLDER',
   bankAccountName: process.env.PLATFORM_BANK_ACCOUNT_NAME || 'PLATFORM_BANK_ACCOUNT_NAME_PLACEHOLDER',
@@ -180,7 +171,7 @@ router.post('/', requireAuth, validateTransaction, async (req, res) => {
  *       200:
  *         description: PayPal order created successfully.
  */
-router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req, res) => {
+router.post('/paypal/create-order', requireAuth, async (req, res) => {
   try {
     const { amount, currency = 'USD', description, eventId, quantity, marketplaceItemId, rosterSubscription, urgentBookingId } = req.body;
     const userId = req.user.id;
@@ -291,7 +282,7 @@ router.post('/paypal/create-order', ensureFallbackUser, requireAuth, async (req,
  *                 - $ref: '#/components/schemas/CaptureSuccess'
  *                 - $ref: '#/components/schemas/CaptureError'
  */
-router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req, res) => {
+router.post('/paypal/capture-order', requireAuth, async (req, res) => {
   const { orderId, description = 'KalaKrut Fiat Payment', paypalOrderId, marketplaceOrderId } = req.body;
   const buyer = req.user;
 
@@ -420,21 +411,7 @@ router.post('/paypal/capture-order', ensureFallbackUser, requireAuth, async (req
     let userExists = await prismaClient.user.findUnique({ where: { id: authorizedUserId } });
     if (!userExists) {
         console.warn(`[TRANSACTION_WARN] User with ID (${authorizedUserId}) not found. This can happen if the user's session expired or if they were not logged in.`);
-        if (process.env.USE_HARDCODED_USER === 'true' && authorizedUserId === 'cmtwl7qb300005n83zn4rq9cb') {
-            console.warn(`[TRANSACTION_RECOVERY] The missing user is the hardcoded fallback user. Attempting to attribute transaction to the system treasury account.`);
-            const treasuryUser = await prismaClient.user.findFirst({
-                where: { role: 'SYSTEM_ADMIN_LIVE' },
-            });
-
-            if (treasuryUser) {
-                authorizedUserId = treasuryUser.id;
-                userExists = treasuryUser; 
-                console.log(`[TRANSACTION_RECOVERY] Successfully re-attributed transaction ${orderId} to treasury user ${authorizedUserId}.`);
-            } else {
-                console.error(`[TRANSACTION_ERROR] CRITICAL: Could not find system treasury account to recover from non-existent fallback user. Transaction ${orderId} has failed.`);
-                return res.status(500).json({ success: false, error: 'A critical server configuration error occurred. The system treasury account is missing.' });
-            }
-        }
+        return res.status(401).json({ success: false, error: 'Authenticated user no longer exists.' });
     }
 
     if (!userExists) {

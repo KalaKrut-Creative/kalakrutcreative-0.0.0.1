@@ -10,12 +10,13 @@ const prismaClient = getPrisma();
 // Get all contracts
 router.get('/', requireAuth, async (req, res) => {
   try {
-    // For ADMINs, return all contracts. For others, return contracts they are involved in.
-    const where = req.user.role === UserRole.ADMIN 
+    const isAdmin = req.user.role === UserRole.ADMIN || req.user.role === UserRole.SYSTEM_ADMIN_LIVE;
+    const where = isAdmin
       ? {} 
       : { 
           OR: [
             { initiatorId: req.user.id },
+            { parties: { some: { id: req.user.id } } },
             { gig: { artistId: req.user.id } },
             { gig: { createdById: req.user.id } },
           ],
@@ -23,7 +24,7 @@ router.get('/', requireAuth, async (req, res) => {
 
     const contracts = await prismaClient.contract.findMany({
       where,
-      include: { gig: true, initiator: true },
+      include: { gig: true, initiator: true, parties: true, escrow: true },
     });
     res.json(contracts);
   } catch (error) {
@@ -37,7 +38,7 @@ router.get('/:id', requireAuth, async (req, res) => {
   try {
     const contract = await prismaClient.contract.findUnique({
       where: { id },
-      include: { gig: true, initiator: true },
+      include: { gig: true, initiator: true, parties: true, escrow: true },
     });
     if (!contract) {
       return res.status(404).json({ error: 'Contract not found' });
@@ -46,7 +47,9 @@ router.get('/:id', requireAuth, async (req, res) => {
     // Security check: User must be initiator, part of the gig, or an Admin
     const isInitiator = contract.initiatorId === req.user.id;
     const isGigParty = contract.gig && (contract.gig.artistId === req.user.id || contract.gig.createdById === req.user.id);
-    if (!isInitiator && !isGigParty && req.user.role !== UserRole.ADMIN) {
+    const isParty = contract.parties?.some((party) => party.id === req.user.id);
+    const isAdmin = req.user.role === UserRole.ADMIN || req.user.role === UserRole.SYSTEM_ADMIN_LIVE;
+    if (!isInitiator && !isParty && !isGigParty && !isAdmin) {
         return res.status(403).json({ error: 'Forbidden: You do not have access to this contract.' });
     }
 

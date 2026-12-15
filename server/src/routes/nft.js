@@ -1,14 +1,48 @@
 const express = require('express');
+const multer = require('multer');
+const { ethers } = require('ethers');
 const { getPrisma } = require('../db.js');
 const { requireAuth } = require('../middleware.js'); // Import the requireAuth middleware
 
 const router = express.Router();
 const prismaClient = getPrisma();
+const ipfsUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024 },
+});
+
+router.post('/ipfs/upload', requireAuth, ipfsUpload.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'File is required.' });
+  const pinataJwt = process.env.PINATA_JWT?.trim();
+  if (!pinataJwt) return res.status(503).json({ error: 'IPFS upload is not configured on the server.' });
+
+  try {
+    const formData = new FormData();
+    formData.append('file', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname);
+    const pinataResponse = await fetch('https://api.pinata.cloud/pinning/pinFileToIPFS', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${pinataJwt}` },
+      body: formData,
+    });
+    const pinataData = await pinataResponse.json();
+    if (!pinataResponse.ok) throw new Error(pinataData?.error?.message || 'Pinata upload failed.');
+    const gatewayUrl = process.env.IPFS_GATEWAY_URL || 'https://gateway.pinata.cloud';
+    res.status(201).json({ url: `${gatewayUrl}/ipfs/${pinataData.IpfsHash}`, cid: pinataData.IpfsHash });
+  } catch (error) {
+    console.error('IPFS upload failed:', error);
+    res.status(500).json({ error: 'Failed to upload file to IPFS.' });
+  }
+});
 
 // Get all NFTs
 router.get('/', async (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
     const nfts = await prismaClient.nFT.findMany({
+      where: isAdmin ? {} : { ownerId: req.user.id },
       include: { owner: true },
     });
     res.json(nfts);
@@ -18,7 +52,7 @@ router.get('/', async (req, res) => {
 });
 
 // Get a single NFT by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
     const nft = await prismaClient.nFT.findUnique({
@@ -26,6 +60,10 @@ router.get('/:id', async (req, res) => {
       include: { owner: true },
     });
     if (nft) {
+      const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
+      if (!isAdmin && nft.ownerId !== req.user.id) {
+        return res.status(403).json({ error: 'Forbidden: You do not have access to this NFT.' });
+      }
       res.json(nft);
     } else {
       res.status(404).json({ error: 'NFT not found' });
@@ -38,9 +76,31 @@ router.get('/:id', async (req, res) => {
 // Create a new NFT - PROTECTED
 router.post('/', requireAuth, async (req, res) => {
   // The ownerId is now derived from the authenticated user, not the request body.
-  const { tokenId, contractAddress, metadataUrl } = req.body;
+  const { tokenId, contractAddress, metadataUrl, chainId } = req.body;
+
+  if (!tokenId || !ethers.utils.isAddress(contractAddress) || !metadataUrl) {
+    return res.status(400).json({ error: 'Valid tokenId, contractAddress, and metadataUrl are required.' });
+  }
+
+  const numericChainId = Number(chainId);
+  const rpcUrl = {
+    11155111: process.env.SEPOLIA_RPC_URL,
+    80002: process.env.AMOY_RPC_URL,
+    137: process.env.POLYGON_RPC_URL,
+  }[numericChainId];
+
+  if (!rpcUrl || !req.user.walletAddress) {
+    return res.status(503).json({ error: 'Live NFT ownership verification is not configured for this chain or wallet.' });
+  }
 
   try {
+    const provider = new ethers.providers.JsonRpcProvider(rpcUrl);
+    const nftContract = new ethers.Contract(contractAddress, ['function ownerOf(uint256) view returns (address)'], provider);
+    const onChainOwner = await nftContract.ownerOf(tokenId);
+    if (onChainOwner.toLowerCase() !== req.user.walletAddress.toLowerCase()) {
+      return res.status(403).json({ error: 'The connected wallet does not own this NFT.' });
+    }
+
     const newNFT = await prismaClient.nFT.create({
       data: {
         ownerId: req.user.id, // Securely assign to the logged-in user

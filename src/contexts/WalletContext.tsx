@@ -12,6 +12,7 @@ import { BrowserProvider, Eip1193Provider, JsonRpcSigner, ethers, BigNumberish }
 import { useLogger } from '../contexts/LogContext';
 import { LogLevel, LogCategory } from '../types/logs';
 import { PLATFORM_FEE_PERCENT } from '@/config';
+import { useData } from './DataContext';
 
 // --- Types and Interfaces ---
 export interface Balances {
@@ -124,7 +125,7 @@ export const WalletProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   );
 };
 
-const initialBalances: Balances = {
+const demoInitialBalances: Balances = {
     eth: 0,
     kala: 500,
     usd: 1000,
@@ -133,9 +134,19 @@ const initialBalances: Balances = {
     matic: 10
 };
 
+const liveInitialBalances: Balances = {
+    eth: 0,
+    kala: 0,
+    usd: 0,
+    eur: 0,
+    inr: 0,
+    matic: 0,
+};
+
 const platformWallet = { kala: 0, matic: 0 };
 
 const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
+    const { isDemoMode } = useData();
     const { open, close } = useAppKit();
     const { address, isConnected } = useAppKitAccount({ namespace: 'eip155' });
     const { chainId } = useAppKitNetwork();
@@ -146,6 +157,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     const [isConnecting, setIsConnecting] = useState(false);
     const [provider, setProvider] = useState<BrowserProvider | undefined>();
     const [signer, setSigner] = useState<JsonRpcSigner | undefined>();
+    const initialBalances = isDemoMode ? demoInitialBalances : liveInitialBalances;
     const [balances, setBalances] = useState<Balances>(initialBalances);
     const [signerError, setSignerError] = useState<string | null>(null);
 
@@ -270,6 +282,12 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
     }, [signer, addLog]);
 
     const swap = useCallback(async (from: keyof Balances, to: keyof Balances, amount: number) => {
+        if (!isDemoMode) {
+            const errorMsg = 'Live crypto swaps are disabled until an audited on-chain swap and settlement flow is configured.';
+            addLog(errorMsg, LogLevel.WARN, LogCategory.WALLET);
+            throw new Error(errorMsg);
+        }
+
         const RATES: Record<string, number> = {
             eth: 2200, kala: 0.15, usd: 1, eur: 1.09, inr: 0.012, matic: 0.55,
         };
@@ -309,7 +327,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
                 resolve();
             }, 1500);
         });
-    }, [addLog]);
+    }, [addLog, isDemoMode]);
 
     const switchNetwork = useCallback(async (chainId: string) => {
         if (!walletProvider) {

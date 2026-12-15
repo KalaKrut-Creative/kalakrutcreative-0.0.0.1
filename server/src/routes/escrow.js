@@ -8,7 +8,12 @@ const prismaClient = getPrisma();
 // Get all escrow contracts
 router.get('/', async (req, res) => {
   try {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required.' });
+    }
+    const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
     const escrowContracts = await prismaClient.escrowContract.findMany({
+      where: isAdmin ? {} : { parties: { some: { id: req.user.id } } },
       include: { contract: true },
     });
     res.json(escrowContracts);
@@ -18,14 +23,19 @@ router.get('/', async (req, res) => {
 });
 
 // Get a single escrow contract by ID
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
     const escrowContract = await prismaClient.escrowContract.findUnique({
       where: { id },
-      include: { contract: true },
+      include: { contract: true, parties: true },
     });
     if (escrowContract) {
+      const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
+      const isParty = escrowContract.parties?.some((party) => party.id === req.user.id);
+      if (!isAdmin && !isParty) {
+        return res.status(403).json({ error: 'Forbidden: You do not have access to this escrow.' });
+      }
       res.json(escrowContract);
     } else {
       res.status(404).json({ error: 'Escrow contract not found' });
@@ -45,7 +55,7 @@ router.post('/', requireAuth, async (req, res) => {
         escrowAddress,
         status,
         amount,
-        creatorId: req.user.id, // Associate with the logged-in user
+        parties: { connect: { id: req.user.id } },
       },
       include: { contract: true },
     });
@@ -60,7 +70,18 @@ router.put('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   const { status, amount } = req.body;
   try {
-    // Note: Add logic here to verify if req.user.id is authorized to update this contract
+    const escrowContract = await prismaClient.escrowContract.findUnique({
+      where: { id },
+      include: { parties: true },
+    });
+    if (!escrowContract) {
+      return res.status(404).json({ error: 'Escrow contract not found' });
+    }
+    const isParty = escrowContract.parties.some((party) => party.id === req.user.id);
+    const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
+    if (!isParty && !isAdmin) {
+      return res.status(403).json({ error: 'Forbidden: You are not authorized to update this escrow contract.' });
+    }
     const updatedEscrowContract = await prismaClient.escrowContract.update({
       where: { id },
       data: {
@@ -82,7 +103,18 @@ router.put('/:id', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
   const { id } = req.params;
   try {
-    // Note: Add logic here to verify if req.user.id is authorized to delete this contract
+    const escrowContract = await prismaClient.escrowContract.findUnique({
+      where: { id },
+      include: { parties: true },
+    });
+    if (!escrowContract) {
+      return res.status(404).json({ error: 'Escrow contract not found' });
+    }
+    const isParty = escrowContract.parties.some((party) => party.id === req.user.id);
+    const isAdmin = ['ADMIN', 'SYSTEM_ADMIN_LIVE'].includes(req.user.role);
+    if (!isParty && !isAdmin) {
+      return res.status(403).json({ error: 'Forbidden: You are not authorized to delete this escrow contract.' });
+    }
     await prismaClient.escrowContract.delete({
       where: { id },
     });

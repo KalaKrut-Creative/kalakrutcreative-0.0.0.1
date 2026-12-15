@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const { getPrisma } = require('../db.js');
+const { requireAuth, requireRole } = require('../middleware.js');
 
 const router = Router();
 const prismaClient = getPrisma();
@@ -39,7 +40,7 @@ router.get('/contract-factories/:id', async (req, res) => {
 });
 
 // Create a new contract factory
-router.post('/contract-factories', async (req, res) => {
+router.post('/contract-factories', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { name, description, abi, bytecode } = req.body;
 
   if (!name || !abi || !bytecode) {
@@ -63,7 +64,7 @@ router.post('/contract-factories', async (req, res) => {
 });
 
 // Update a contract factory
-router.put('/contract-factories/:id', async (req, res) => {
+router.put('/contract-factories/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   const { name, description } = req.body; // Only name and description can be updated
   try {
@@ -82,7 +83,7 @@ router.put('/contract-factories/:id', async (req, res) => {
 });
 
 // Delete a contract factory
-router.delete('/contract-factories/:id', async (req, res) => {
+router.delete('/contract-factories/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   try {
     await prismaClient.contractFactory.delete({ where: { id } });
@@ -132,7 +133,7 @@ router.get('/smart-contracts/:id', async (req, res) => {
 });
 
 // Create a new smart contract instance
-router.post('/smart-contracts', async (req, res) => {
+router.post('/smart-contracts', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { name, address, version, factoryId } = req.body;
 
   if (!name || !address || !version || !factoryId) {
@@ -152,7 +153,7 @@ router.post('/smart-contracts', async (req, res) => {
 });
 
 // Update a smart contract
-router.put('/smart-contracts/:id', async (req, res) => {
+router.put('/smart-contracts/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   const { name, version } = req.body; // Only name and version can be updated
   try {
@@ -172,7 +173,7 @@ router.put('/smart-contracts/:id', async (req, res) => {
 });
 
 // Delete a smart contract
-router.delete('/smart-contracts/:id', async (req, res) => {
+router.delete('/smart-contracts/:id', requireAuth, requireRole(['ADMIN', 'SYSTEM_ADMIN_LIVE']), async (req, res) => {
   const { id } = req.params;
   try {
     await prismaClient.smartContract.delete({ where: { id } });

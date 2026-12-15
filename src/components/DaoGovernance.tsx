@@ -18,6 +18,7 @@ import {
 } from '../services/moderationService';
 import { knowledgeGraph } from '@/services/knowledgeGraphService';
 import { API_BASE_URL } from '@/config'; // Import API_BASE_URL
+import { useData } from '@/contexts/DataContext';
 
 interface DaoGovernanceProps {
   currentUserRole?: UserRole;
@@ -31,6 +32,7 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
     onBlockUser 
 }) => {
   const { isConnected, connect } = useWallet();
+  const { isDemoMode } = useData();
   const { notify } = useToast();
   const [proposals, setProposals] = useState<DAOProposal[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -190,6 +192,10 @@ const DaoGovernance: React.FC<DaoGovernanceProps> = ({
 };
 
   const handleVote = (id: string, vote: 'for' | 'against') => {
+    if (!isDemoMode) {
+      notify('Live on-chain governance is not enabled. This view is currently database/demo governance only.', 'warn');
+      return;
+    }
     if (!canVote) {
       notify('You do not have permission to vote.', 'error');
       return;

@@ -7,6 +7,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { UserRole, ArtistProfile } from '../types'; // Updated import path
+import { useData } from '../contexts/DataContext';
 
 // Expanded Transaction type to include user info
 export interface Transaction {
@@ -124,6 +125,7 @@ const TransactionIcon: React.FC<{ type: Transaction['type'] }> = ({ type }) => {
 }
 
 const WalletHistory: React.FC<{ currentUser: ArtistProfile }> = ({ currentUser }) => {
+  const { isDemoMode } = useData();
 
   // Admins see all transactions, others see only their own.
   const transactionsToShow =
@@ -134,7 +136,14 @@ const WalletHistory: React.FC<{ currentUser: ArtistProfile }> = ({ currentUser }
   return (
     <div className="bg-kala-900 border border-kala-700 rounded-xl overflow-hidden">
       <div className="p-4 border-b border-kala-700 bg-kala-800/50 flex justify-between items-center">
-        <h3 className="font-bold text-white">Transaction History</h3>
+        <div>
+          <h3 className="font-bold text-white">Transaction History</h3>
+          {isDemoMode && (
+            <p className="mt-1 text-[10px] font-bold uppercase tracking-wide text-amber-300">
+              Demo data - not a blockchain statement
+            </p>
+          )}
+        </div>
         <button className="text-xs text-kala-400 hover:text-white flex items-center gap-1">
           View on Etherscan <ExternalLink className="w-3 h-3" />
         </button>
