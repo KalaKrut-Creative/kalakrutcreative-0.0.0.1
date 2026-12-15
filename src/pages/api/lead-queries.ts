@@ -18,7 +18,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         orderBy: { createdAt: 'desc' },
       });
       return res.status(200).json(leadQueries);
-    } catch (error) {
+    } catch {
       return res.status(500).json({ message: 'Failed to fetch lead queries' });
     }
   } else {

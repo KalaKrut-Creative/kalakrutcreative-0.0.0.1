@@ -50,11 +50,18 @@ interface ProposalRealDataTableProps {
     onNegotiate: (proposal: CollabProposal) => void;
 }
 
+type ProposalTableRow = CollabProposal & {
+  type?: string;
+  title?: string;
+  proposer?: { name?: string };
+  createdAt?: string;
+};
+
 const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotiate }) => {
   const { currentUser, token } = useAuth();
   const { notify } = useToast();
   const { addLog } = useLogger();
-  const [data, setData] = useState<CollabProposal[]>([]);
+  const [data, setData] = useState<ProposalTableRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [pageIndex, setPageIndex] = useState(0);
@@ -71,7 +78,7 @@ const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotia
         credentials: 'include' 
     });
       if (!response.ok) throw new Error('Live API failed');
-      const apiData: CollabProposal[] = await response.json();
+      const apiData: ProposalTableRow[] = await response.json();
       setData(apiData.sort((a, b) => new Date(b.sentDate).getTime() - new Date(a.sentDate).getTime()));
     } catch (e) {
         notify('Live data failed. Displaying static fallback data.', 'warn');
@@ -250,7 +257,7 @@ const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotia
           </TableRow>
         </TableHeader>
         <TableBody>
-          {paginatedData.map((proposal: any) => (
+          {paginatedData.map((proposal) => (
             <TableRow key={proposal.id}>
               <TableCell className="font-medium">{proposal.eventName || proposal.title || 'N/A'}</TableCell>
               <TableCell><Badge variant={proposal.type === 'DAO' ? 'default' : 'secondary'}>{proposal.type}</Badge></TableCell>
@@ -258,7 +265,7 @@ const ProposalRealDataTable: React.FC<ProposalRealDataTableProps> = ({ onNegotia
               <TableCell>{getStatusBadge(proposal.status as ProposalStatus)}</TableCell>
               <TableCell>{new Date(proposal.createdAt || proposal.sentDate).toLocaleDateString()}</TableCell>
               <TableCell className="text-right">
-                {proposal.type === 'COLLAB' && renderActions(proposal as CollabProposal)}
+                {proposal.type === 'COLLAB' && renderActions(proposal)}
                 {/* Placeholder for DAO actions if needed */}
               </TableCell>
             </TableRow>

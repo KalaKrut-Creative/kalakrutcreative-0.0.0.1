@@ -4,6 +4,11 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import * as Neo4jTransformer from './transformers/neo4j.transformer';
 import * as AnzoGraphTransformer from './transformers/anzograph.transformer';
+import type { GraphETLData } from './graph-etl.types';
+
+type GraphETLResult =
+  | ReturnType<typeof Neo4jTransformer.transform>
+  | ReturnType<typeof AnzoGraphTransformer.transform>;
 
 /**
  * @class GraphETLService
@@ -21,14 +26,14 @@ export class GraphETLService {
    * Orchestrates the full ETL process for a specific graph target.
    * @param target - The target graph database ('neo4j' or 'anzograph').
    */
-  async runETL(target: 'neo4j' | 'anzograph'): Promise<any> {
+  async runETL(target: 'neo4j' | 'anzograph'): Promise<GraphETLResult> {
     this.logger.log(`Starting ETL process for target: ${target}`);
 
     // Step 1: Extract data from PostgreSQL via Prisma
     const extractedData = await this.extractData();
 
     // Step 2: Transform the data based on the target
-    let transformedData;
+    let transformedData: GraphETLResult;
     if (target === 'neo4j') {
       transformedData = Neo4jTransformer.transform(extractedData);
     } else if (target === 'anzograph') {
@@ -48,7 +53,7 @@ export class GraphETLService {
    * Extracts the relevant entities and relationships from the PostgreSQL database.
    * This method defines the subgraph of our application data that we want to analyze.
    */
-  private async extractData() {
+  private async extractData(): Promise<GraphETLData> {
     this.logger.log('Extracting data from PostgreSQL...');
 
     // Example: Extract Users, their Roles, and the Gigs they are associated with.

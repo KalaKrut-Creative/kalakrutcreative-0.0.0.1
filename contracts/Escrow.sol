@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -31,6 +31,10 @@ contract Escrow is Ownable, ReentrancyGuard {
         address _payee,
         address _initialOwner
     ) Ownable(_initialOwner) {
+        require(_payer != address(0), "Payer is zero");
+        require(_payee != address(0), "Payee is zero");
+        require(_payer != _payee, "Payer and payee must differ");
+        require(_initialOwner != address(0), "Owner is zero");
         payer = _payer;
         payee = _payee;
         currentState = State.AwaitingPayment;
@@ -42,6 +46,7 @@ contract Escrow is Ownable, ReentrancyGuard {
      */
     function deposit() public payable onlyPayer {
         require(currentState == State.AwaitingPayment, "Deposit already made");
+        require(msg.value > 0, "Deposit must be greater than zero");
         amount = msg.value;
         currentState = State.AwaitingRelease;
         emit Deposited(amount);

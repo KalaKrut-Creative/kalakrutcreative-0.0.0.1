@@ -2,11 +2,9 @@ import React, { useState, useEffect } from "react";
 import { Contract, parseEther } from 'ethers';
 import { useWallet } from "../contexts/WalletContext"; // <-- Import the new hook
 import contractABI from "../abis/ContractFactory.json";
+import { contractAddresses } from "../data/contractAddresses";
 import { MOCK_CONTRACTS } from "../mockData";
 import { SmartContractDraft } from "@/types";
-
-// The address of the deployed ContractFactory
-const contractAddress = "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9";
 
 const ContractFactory: React.FC = () => {
     // Get wallet state and functions from context
@@ -17,8 +15,9 @@ const ContractFactory: React.FC = () => {
 
     // Effect to create contract instance when the signer is available
     useEffect(() => {
-        if (signer) {
-            const contract = new Contract(contractAddress, contractABI, signer);
+        if (signer && contractAddresses.ContractFactory) {
+            const abi = Array.isArray(contractABI) ? contractABI : contractABI.abi;
+            const contract = new Contract(contractAddresses.ContractFactory, abi, signer);
             setFactoryContract(contract);
         } else {
             setFactoryContract(null);
@@ -42,53 +41,66 @@ const ContractFactory: React.FC = () => {
         }
 
         const contractValues = formValues[contractInfo.id] || {};
-        const args = contractInfo.parameters.map(p => contractValues[p] || '');
+        const parameters = contractInfo.parameters || [];
+        const args = parameters.map(p => contractValues[p] || '');
 
-        if (args.some(arg => arg === '')) {
+        if (args.some((arg, index) =>
+            arg === '' && !(contractInfo.contractType === 'ServiceAgreement' && parameters[index] === 'paymentAmount')
+        )) {
             alert('Please fill in all parameters.');
             return;
         }
 
         try {
-            const contractType = contractInfo.contractType;
-            const createFunctionName = `create${contractType}`;
+            const createFunctionName = `create${contractInfo.contractType}`;
 
-            if (typeof factoryContract[createFunctionName] !== 'function') {
+            if (!factoryContract.interface.getFunction(createFunctionName)) {
                 alert(`Factory function ${createFunctionName} does not exist.`);
                 return;
             }
 
-            let txOptions = {};
-            const processedArgs = [ ...args ];
-
-            if (contractType === 'ServiceAgreement') {
-                const paymentAmount = processedArgs.pop(); // Last param is paymentAmount
-                if (paymentAmount) {
-                    txOptions = { value: parseEther(paymentAmount) };
-                }
-            }
-
-            const finalArgs = processedArgs.map((arg, index) => {
-                const paramName = contractInfo.parameters[index];
+            const txOptions: { value?: bigint } = {};
+            const finalArgs = args.map((arg, index) => {
+                const paramName = parameters[index];
                 if (paramName.includes('proposers') || paramName.includes('executors')) {
                     return arg.split(',').map(a => a.trim());
                 }
+                if (contractInfo.contractType === 'ServiceAgreement' && paramName === 'paymentAmount') {
+                    txOptions.value = parseEther(arg || '0');
+                    return undefined;
+                }
                 return arg;
-            });
+            }).filter(arg => arg !== undefined);
 
-            const tx = await factoryContract[createFunctionName](...finalArgs, txOptions);
-            
-            await tx.wait();
-            alert(`${contractType} deployed successfully!`);
+            const tx = await factoryContract.getFunction(createFunctionName)(...finalArgs, txOptions);
+            const receipt = await tx.wait();
+            const createdEvent = receipt?.logs
+                .map(log => {
+                    try {
+                        return factoryContract.interface.parseLog(log);
+                    } catch {
+                        return null;
+                    }
+                })
+                .find(event => event?.name === 'ContractCreated');
+            if (!createdEvent) {
+                throw new Error('Factory deployment completed without a ContractCreated event.');
+            }
+            alert(`${contractInfo.contractType} deployed successfully at ${createdEvent.args.contractAddress}.`);
         } catch (error) {
             console.error(error);
-            alert(`Error deploying ${contractInfo.contractType}. Check console for details.`);
+            alert(`Error deploying ${contractInfo.contractType}: ${error instanceof Error ? error.message : 'Unknown error'}`);
         }
     };
     
     return (
         <div className="container mx-auto p-4 bg-gray-900 text-white">
             <h1 className="text-3xl font-bold mb-6 text-purple-400">Contract Factory</h1>
+            {!contractAddresses.ContractFactory && (
+                <p className="mb-6 rounded-lg border border-yellow-700 bg-yellow-950/40 p-3 text-sm text-yellow-200">
+                    The reviewed factory has not been configured for this network.
+                </p>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {MOCK_CONTRACTS.map(c => (
@@ -101,7 +113,11 @@ const ContractFactory: React.FC = () => {
                                 <div key={param} className="mb-4">
                                     <label className="block text-sm font-medium text-gray-300 capitalize">{param.replace(/([A-Z])/g, ' $1')}:</label>
                                     <input 
-                                        type={param.toLowerCase().includes('address') ? "text" : (param.toLowerCase().includes("amount") ? "number" : "text")}
+                                        type={/address|admin|treasury|owner|provider|arbiter|beneficiary/i.test(param)
+                                            ? "text"
+                                            : /delay|supply|token.?id|amount/i.test(param)
+                                                ? "number"
+                                                : "text"}
                                         value={(formValues[c.id] && formValues[c.id][param]) || ''}
                                         onChange={(e) => handleInputChange(c.id, param, e.target.value)} 
                                         placeholder={`Enter ${param}`}
@@ -114,7 +130,7 @@ const ContractFactory: React.FC = () => {
                             onClick={() => handleDeploy(c)} 
                             disabled={!factoryContract} // Disabled if the contract instance isn't ready
                             className="w-full mt-4 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded transition duration-300 disabled:bg-gray-500">
-                            Deploy
+                        Deploy
                         </button>
                     </div>
                 ))}

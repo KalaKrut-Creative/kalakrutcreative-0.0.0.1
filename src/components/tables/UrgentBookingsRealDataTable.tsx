@@ -86,7 +86,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   } = useUrgentBookings(isAdmin, currentUser.id, useMockData);
 
   // This function is preserved and was NOT intentionally removed.
-  const refreshDetailedBooking = async (bookingId: string) => {
+  const refreshDetailedBooking = useCallback(async (bookingId: string) => {
     const response = await fetch(
       `${API_BASE_URL}/api/urgent-bookings/${bookingId}`,
       { 
@@ -101,9 +101,9 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
   
     const freshBooking: UrgentBooking = await response.json();
     setDetailedBooking(freshBooking);
-  };
+  }, [token]);
 
-  const handleAction = useCallback(async (bookingId: string, action: () => Promise<any>, actionName: string) => {
+  const handleAction = useCallback(async (bookingId: string, action: () => Promise<unknown>, actionName: string) => {
     setBusyId(bookingId);
     try {
         await action();
@@ -123,7 +123,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     } finally {
         setBusyId(null);
     }
-  }, [addLog, notify, mutateBookings, isChatOpen, detailedBooking]);
+  }, [addLog, notify, mutateBookings, isChatOpen, detailedBooking, refreshDetailedBooking]);
 
   const handleDelete = (id: string) => {
     if (window.confirm('Are you sure you want to permanently delete this booking? This action cannot be undone.')) {
@@ -178,7 +178,7 @@ const UrgentBookingsRealDataTable: React.FC<UrgentBookingsRealDataTableProps> = 
     try {
       const existingUrls = booking.workSubmissionUrl ? JSON.parse(booking.workSubmissionUrl) : [];
       setStagedUrls(Array.isArray(existingUrls) ? existingUrls : []);
-    } catch (e) {
+    } catch {
       setStagedUrls([]); // Start fresh if parsing fails
     }
     setIsSubmitWorkModalOpen(true);

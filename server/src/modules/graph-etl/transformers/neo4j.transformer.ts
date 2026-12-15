@@ -1,4 +1,5 @@
 // server/src/modules/graph-etl/transformers/neo4j.transformer.ts
+import type { GraphETLData } from '../graph-etl.types';
 
 /**
  * @function transform
@@ -8,9 +9,13 @@
  * @param extractedData - The data extracted from Prisma.
  * @returns An object containing arrays of nodes and relationships.
  */
-export function transform(extractedData: any) {
-  const nodes = [];
-  const relationships = [];
+export function transform(extractedData: GraphETLData) {
+  const nodes: Array<{
+    id: string;
+    labels: string[];
+    properties: Record<string, unknown>;
+  }> = [];
+  const relationships: Array<{ sourceId: string; targetId: string; type: string }> = [];
 
   // Transform Users into Nodes
   for (const user of extractedData.users) {

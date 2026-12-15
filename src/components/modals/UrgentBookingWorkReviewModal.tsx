@@ -1,5 +1,4 @@
 import React, { useMemo } from 'react';
-import { useToast } from '@/contexts/ToastContext';
 import { Loader2, Download, CheckCircle, X } from 'lucide-react';
 
 interface UrgentBookingWorkReviewModalProps {
@@ -13,8 +12,6 @@ interface UrgentBookingWorkReviewModalProps {
 }
 
 const UrgentBookingWorkReviewModal: React.FC<UrgentBookingWorkReviewModalProps> = ({ isOpen, onClose, onApprove, booking, isApproving }) => {
-  const { notify } = useToast();
-
   const workSubmissionUrls = useMemo(() => {
     const data = booking.workSubmissionUrl;
     if (!data) return [];
@@ -30,7 +27,7 @@ const UrgentBookingWorkReviewModal: React.FC<UrgentBookingWorkReviewModalProps> 
                 return parsed.flat().filter(url => typeof url === 'string');
             }
             return [String(parsed)];
-        } catch (e) {
+        } catch {
             return [data];
         }
     }

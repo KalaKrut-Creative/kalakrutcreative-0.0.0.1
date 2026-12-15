@@ -1,11 +1,10 @@
 
 import React, { useState, useEffect } from 'react';
-import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock, User } from 'lucide-react';
+import { Building, Globe, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
-import { VenueProfile, UserRole } from '@/types';
+import { UserRole } from '@/types';
 import { API_BASE_URL } from '@/config';
-import { useAuth } from '@/contexts/AuthContext';
 
 interface VenueFormProps {
   onComplete: () => void;
@@ -23,7 +22,6 @@ const VenueForm: React.FC<VenueFormProps> = ({
   role
 }) => {
   const { notify } = useToast();
-  const { isNewWeb3User } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [isDetectingLocation, setIsDetectingLocation] = useState(false);
@@ -157,6 +155,7 @@ const VenueForm: React.FC<VenueFormProps> = ({
     }
     try {
       const { password, ...restOfFormData } = formData;
+      void password;
       const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

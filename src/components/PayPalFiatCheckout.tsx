@@ -71,7 +71,7 @@ const CheckoutForm: React.FC<PayPalFiatCheckoutProps> = ({
                         try {
                             const errorData = await response.json();
                             errorMessage = errorData.error || errorMessage;
-                        } catch (e) {
+                        } catch {
                         }
                         throw new Error(errorMessage);
                       }

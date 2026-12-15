@@ -9,6 +9,7 @@ interface ImportMetaEnv {
   readonly VITE_PLATFORM_WALLET_ADDRESS?: string;
   readonly VITE_PLATFORM_BANK_ACCOUNT?: string;
   readonly VITE_API_KEY?: string;
+  readonly VITE_CONTRACT_FACTORY_ADDRESS?: string;
 }
 
 declare module '../../artifacts/contracts/*/*.json' {

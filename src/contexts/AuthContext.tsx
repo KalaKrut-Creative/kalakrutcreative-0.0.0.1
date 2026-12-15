@@ -62,7 +62,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [currentUser, setCurrentUser] = useState<RosterMember | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [walletConnecting, setWalletConnecting] = useState(false);
+  const walletConnecting = false;
   const [isNewWeb3User, setIsNewWeb3User] = useState(false);
   const { notify } = useToast();
   const { findUserByEmail, addUser } = useData();
@@ -145,7 +145,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       // This signals that the initial attempt to load from storage is done.
       setIsRestoring(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handleSetCurrentUser, handleSetToken]);
 
   // DEFINITIVE FIX: This new useEffect hook ensures `loading` is only set to `false`

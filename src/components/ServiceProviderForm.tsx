@@ -120,6 +120,7 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     }
     
     const { password, ...restOfFormData } = formData;
+    void password;
     const finalPayload = {
       name: formData.serviceName,
       role,
@@ -159,6 +160,7 @@ const ServiceProviderForm: React.FC<ServiceProviderFormProps> = ({
     }
     try {
       const { password, ...restOfFormData } = formData;
+      void password;
       const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

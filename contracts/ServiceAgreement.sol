@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
@@ -49,6 +49,10 @@ contract ServiceAgreement is ReentrancyGuard {
      * @param _terms A string describing the terms of the agreement.
      */
     constructor(address _provider, address _client, address _arbiter, string memory _terms) payable {
+        require(_provider != address(0), "Provider is zero");
+        require(_client != address(0), "Client is zero");
+        require(_arbiter != address(0), "Arbiter is zero");
+        require(_provider != _client && _provider != _arbiter && _client != _arbiter, "Parties must differ");
         provider = _provider;
         client = _client;
         arbiter = _arbiter;
@@ -81,11 +85,10 @@ contract ServiceAgreement is ReentrancyGuard {
     function confirmCompletion() external onlyClient nonReentrant {
         require(currentState == State.Funded, "Agreement not in a fundable state");
         currentState = State.Completed;
-        
-        (bool success, ) = provider.call{value: paymentAmount}("");
+        uint256 settlementAmount = address(this).balance;
+        (bool success, ) = provider.call{value: settlementAmount}("");
         require(success, "Failed to send payment to provider");
-        
-        emit AgreementCompleted(provider, paymentAmount);
+        emit AgreementCompleted(provider, settlementAmount);
     }
 
     /**
@@ -124,15 +127,16 @@ contract ServiceAgreement is ReentrancyGuard {
      */
     function resolveDispute(bool releasePayment) external onlyArbiter nonReentrant {
         require(currentState == State.InDispute, "No dispute to resolve");
+        uint256 settlementAmount = address(this).balance;
         
         if (releasePayment) {
             currentState = State.Completed;
-            (bool success, ) = provider.call{value: address(this).balance}("");
+            (bool success, ) = provider.call{value: settlementAmount}("");
             require(success, "Failed to send payment to provider");
-            emit AgreementCompleted(provider, address(this).balance);
+            emit AgreementCompleted(provider, settlementAmount);
         } else {
             currentState = State.Cancelled;
-            (bool success, ) = client.call{value: address(this).balance}("");
+            (bool success, ) = client.call{value: settlementAmount}("");
             require(success, "Failed to return funds to client");
             emit AgreementCancelled();
         }
@@ -143,5 +147,7 @@ contract ServiceAgreement is ReentrancyGuard {
     /**
      * @dev A fallback function to receive ETH.
      */
-    receive() external payable {}
+    receive() external payable {
+        revert("Use fundAgreement");
+    }
 }

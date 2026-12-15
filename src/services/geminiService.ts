@@ -37,7 +37,7 @@ export const runAIGeneration = async (prompt: string, token: string | null): Pro
         const errorMsg = errorData.error || errorData.message || `HTTP ${response.status}`;
         const details = errorData.details ? ` - ${errorData.details}` : '';
         throw new Error(`${errorMsg}${details}`);
-      } catch (jsonParseErr) {
+      } catch {
         console.error('🔴 [AI Service] Backend error response (raw text):', errorText);
         throw new Error(`HTTP ${response.status}: ${errorText || response.statusText}`);
       }

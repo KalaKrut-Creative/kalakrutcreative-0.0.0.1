@@ -154,6 +154,7 @@ const RevellerForm: React.FC<RevellerFormProps> = ({
     }
     try {
       const { password, ...restOfFormData } = formData; // Exclude password on edit
+      void password;
       const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

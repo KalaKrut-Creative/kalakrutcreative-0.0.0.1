@@ -27,7 +27,7 @@ try {
     } else {
         console.log('Compiling smart contracts...');
         try {
-            execSync('npx hardhat compile --config hardhat.config.cjs', { stdio: 'inherit', cwd: process.cwd() });
+            execSync('npx hardhat compile', { stdio: 'inherit', cwd: process.cwd() });
             console.log('Compilation successful.');
         } catch (compileError) {
             console.error('Hardhat compilation failed. Exiting ABI sync.', compileError);
@@ -35,19 +35,13 @@ try {
         }
     }
 
-    // 2. Ensure destination directory exists and is clean
+    // 2. Ensure destination directory exists
     if (!fs.existsSync(destDir)) {
         fs.mkdirSync(destDir, { recursive: true });
-    } else {
-        const filesToRemove = fs.readdirSync(destDir);
-        for (const file of filesToRemove) {
-            fs.unlinkSync(path.join(destDir, file));
-        }
-        console.log(`Cleaned destination directory: ${destDir}`);
     }
 
     // 3. Sync ABIs
-    console.log(`Syncing ABIs from ${sourceDir} to ${destDir}...`);
+    console.log(`Syncing generated ABIs from ${sourceDir} to ${destDir}...`);
 
     const contractFolders = getContractSubfolders(sourceDir);
 
@@ -57,8 +51,8 @@ try {
         contractFolders.forEach(folder => {
             const folderPath = path.join(sourceDir, folder);
             const files = fs.readdirSync(folderPath);
-
-            const abiFile = files.find(file => file.endsWith('.json') && !file.endsWith('.dbg.json'));
+            const contractName = folder.replace(/\.sol$/, '');
+            const abiFile = files.find(file => file === `${contractName}.json`);
 
             if (abiFile) {
                 const sourceFile = path.join(folderPath, abiFile);
@@ -70,7 +64,7 @@ try {
         });
     }
 
-    console.log('ABI sync complete.');
+    console.log('ABI sync complete. Existing unrelated ABI files were left untouched.');
 
 } catch (error) {
     console.error('An error occurred during the ABI sync process:', error);

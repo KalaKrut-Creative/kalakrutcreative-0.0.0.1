@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/access/AccessControl.sol";
@@ -31,6 +31,9 @@ contract KalaKrutToken is ERC20, ERC20Pausable, AccessControl, ERC20Permit, ERC2
         ERC20("Kala Token", "KALA")
         ERC20Permit("Kala Token")
     {
+        require(initialAdmin != address(0), "KALA: admin is zero");
+        require(initialTreasury != address(0), "KALA: treasury is zero");
+
         // --- Grant Roles ---
         // The deployer of the contract becomes the default admin.
         // It is critical to transfer this role to a multisig wallet post-deployment.
@@ -73,16 +76,9 @@ contract KalaKrutToken is ERC20, ERC20Pausable, AccessControl, ERC20Permit, ERC2
 
     // --- OpenZeppelin Overrides ---
 
-    function _beforeTokenTransfer(address from, address to, uint256 amount)
-        internal
-        override(ERC20, ERC20Pausable)
-    {
-        super._beforeTokenTransfer(from, to, amount);
-    }
-
     function _update(address from, address to, uint256 value)
         internal
-        override(ERC20, ERC20Votes)
+        override(ERC20, ERC20Pausable, ERC20Votes)
     {
         super._update(from, to, value);
     }

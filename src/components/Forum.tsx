@@ -164,7 +164,7 @@ const ForumThreadDetail: React.FC<{
   onBlockUser: () => void;
   currentUserId: string;
   currentUserRole: UserRole;
-}> = ({ thread, onBack, onBlockUser, currentUserId, currentUserRole }) => {
+}> = ({ thread, onBack, onBlockUser, currentUserId }) => {
   const [replies, setReplies] = useState<ForumReply[]>([]);
   const { getUserById } = useData();
 

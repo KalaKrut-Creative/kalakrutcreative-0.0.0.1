@@ -1,5 +1,5 @@
 import { useWallet } from '@/contexts/WalletContext';
-import React, { useState, useEffect, useTransition, useCallback } from 'react';
+import React, { useState, useEffect, useTransition } from 'react';
 import Layout from '@/components/Layout';
 import Home from '@/components/Home';
 import Dashboard from '@/components/Dashboard';
@@ -14,13 +14,10 @@ import { API_BASE_URL } from '@/config';
 import {
   UserRole,
   ArtistProfile as IArtistProfile,
-  Artist,
   OnboardingRequest,
   OnboardingStatus,
   Lead,
   RosterMember,
-  SupportTicketCategory,
-  SupportTicketPriority,
   UserStatus,
   WalletAuthResultStatus,
   WalletAuthResponse,
@@ -39,8 +36,6 @@ import {
 } from 'lucide-react';
 import {
   MOCK_ARTIST_PROFILE,
-  MOCK_ROSTER,
-  MOCK_USERS_BY_ROLE,
 } from '@/mockData';
 import { Routes, Route, Navigate, useLocation, useNavigate as useReactRouterNavigate, NavigateFunction } from 'react-router-dom';
 import { DndProvider } from 'react-dnd';
@@ -66,7 +61,6 @@ import Roster from '@/components/Roster';
 import JoinForm from '@/components/JoinForm';
 import AdminLeads from '@/components/AdminLeads';
 import AdminEmailTemplates from '@/components/AdminEmailTemplates';
-import TreasuryPage from '@/pages/TreasuryPage';
 import HRDashboard from '@/components/HRDashboard';
 import Forum from '@/components/Forum';
 import CreativeStudio from '@/components/CreativeStudio';
@@ -78,10 +72,7 @@ import AdminPage from '@/pages/AdminPage';
 import AdminModeration from '@/components/AdminModeration';
 import TablesPage from '@/pages/TablesPage';
 import SupportRequestsPage from '@/pages/SupportRequestsPage';
-import OnboardingPage from '@/pages/OnboardingPage';
-import RosterAnalyticsPage from '@/pages/RosterAnalyticsPage';
 import MySupportTickets from '@/components/MySupportTickets';
-import HRDPage from '@/pages/HRDPage';
 import PendingPage from '@/pages/Pending';
 import UrgentBookingsPage from '@/pages/UrgentBookingsPage';
 import ResetPasswordPage from '@/pages/ResetPasswordPage';
@@ -107,9 +98,6 @@ const BlockedScreen: React.FC<{ onAppeal: (reason: string) => void }> = ({
 }) => {
   const [appealReason, setAppealReason] = useState('');
   const [hasAppealed, setHasAppealed] = useState(false);
-  const { notify } = useToast();
-  const { addLog } = useLogger();
-
   const handleSubmit = async () => {
     if (!appealReason.trim()) return;
     await onAppeal(appealReason);
@@ -304,10 +292,10 @@ const AppContent: React.FC = () => {
   } = useWallet();
   const { notify } = useToast();
   const { updateUser } = useData();
-  const { currentUser, loading: authLoading, login, logout, handleLoginFailure, setCurrentUser, setToken, isNewWeb3User, setIsNewWeb3User } = useAuth();
+  const { currentUser, loading: authLoading, login, logout, handleLoginFailure, setCurrentUser, setToken, setIsNewWeb3User } = useAuth();
   const { processWalletLogin, isLoggingIn: isWalletLoggingIn } = useWalletLogin();
   const [isPending, startTransition] = useTransition();
-  const [isWeb2LoggingIn, setIsWeb2LoggingIn] = useState(false);
+  const [isWeb2LoggingIn] = useState(false);
   const [walletAuthResult, setWalletAuthResult] = useState<WalletAuthResponse | null>(null);
   const [showChat, setShowChat] = useState(false);
   const [chatRecipient, setChatRecipient] = useState(MOCK_ARTIST_PROFILE);
@@ -316,8 +304,7 @@ const AppContent: React.FC = () => {
   const [selectedProfile, setSelectedProfile] = useState<RosterMember | IArtistProfile>(MOCK_ARTIST_PROFILE);
   const [isUserBlocked, setIsUserBlocked] = useState(false);
   const [onboardingRequests, setOnboardingRequests] = useState<OnboardingRequest[]>([]);
-  const [aiLeads, setAiLeads] = useState<Lead[]>([]);
-  const [onboardingFilter, setOnboardingFilter] = useState<'all' | 'Lead' | 'Join Request'>('all');
+  const [, setAiLeads] = useState<Lead[]>([]);
   const [profileTab, setProfileTab] = useState('overview');
   const [joinRequestSubmitted, setJoinRequestSubmitted] = useState(false);
 
@@ -650,53 +637,6 @@ const AppContent: React.FC = () => {
           notify('Role and credentials are required for login.', 'error');
       }
     };
-
-  const addLead = (artist: Artist): Promise<boolean> => {
-    return new Promise((resolve) => {
-      setAiLeads((prevLeads) => {
-        if (prevLeads.some((lead) => lead.id === artist.id)) {
-          addLog('Add lead skipped: already exists', LogLevel.INFO, LogCategory.LEAD_MANAGEMENT, { artistId: artist.id, artistName: artist.name });
-          notify(`${artist.name} is already in your leads list.`, 'info');
-          resolve(false);
-          return prevLeads;
-        }
-
-        const newAiLead: Lead = {
-          id: artist.id,
-          user: null,
-          userId: artist.id,
-          status: 'New',
-          createdAt: new Date(),
-          updatedAt: new Date(),
-        };
-
-        addLog('Added new lead', LogLevel.SUCCESS, LogCategory.LEAD_MANAGEMENT, { leadId: newAiLead.id, name: artist.name });
-
-        setOnboardingRequests((prevOnboarding) => {
-            const newOnboardingRequest: OnboardingRequest = {
-                id: artist.id,
-                name: artist.name,
-                email: '',
-                user: {id: artist.id, name: artist.name, role: UserRole.ARTIST},
-                userId: artist.id,
-                type: 'Lead',
-                date: new Date(),
-                status: OnboardingStatus.PENDING,
-                requestedRole: UserRole.ARTIST,
-                submittedAt: new Date(),
-            };
-            if (prevOnboarding.some(r => r.id === newOnboardingRequest.id)) {
-                return prevOnboarding;
-            }
-            return [newOnboardingRequest, ...prevOnboarding];
-        });
-
-        notify(`Successfully added ${artist.name} as a new lead.`, 'success');
-        resolve(true);
-        return [newAiLead, ...prevLeads];
-      });
-    });
-  };
 
   const handleOnboardingStatusChange = async (id: string, newStatus: 'Approved' | 'Denied') => {
     const request = onboardingRequests.find(r => r.id === id);

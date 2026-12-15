@@ -65,8 +65,9 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
       const userTickets = responseBody ? JSON.parse(responseBody) : [];
       setMyTickets(userTickets);
 
-    } catch (err: any) {
-      setError(err.message + " Falling back to mock data.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to load support tickets.';
+      setError(message + " Falling back to mock data.");
       if (currentUser) {
         const userMockTickets = mockSupportData.filter(
           (ticket) => ticket.user.email === currentUser.email
@@ -161,7 +162,7 @@ const MySupportTickets: React.FC<MySupportTicketsProps> = ({ onNavigate }) => {
             </div>
         ) : (
             <div className="text-center py-12 border-2 border-dashed border-kala-700 rounded-lg">
-                <p className="text-kala-400">You haven't submitted any support tickets yet.</p>
+                <p className="text-kala-400">You haven&apos;t submitted any support tickets yet.</p>
                 <Button onClick={handleCreateTicket} className="mt-4">Create Your First Ticket</Button>
             </div>
         )}

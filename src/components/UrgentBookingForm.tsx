@@ -20,7 +20,6 @@ const UrgentBookingForm: React.FC<UrgentBookingFormProps> = ({ artistName, onClo
   const [currency, setCurrency] = useState<'USD' | 'EUR' | 'INR' | 'ETH' | 'KALA' | 'MATIC'>('USD');
   const [paymentType, setPaymentType] = useState<'Lump Sum' | 'Milestone Based'>('Milestone Based');
   const [message, setMessage] = useState('');
-  const [serviceAgreement, setServiceAgreement] = useState('');
   const [editedAgreement, setEditedAgreement] = useState('');
   const [venue, setVenue] = useState('');
 
@@ -52,7 +51,6 @@ Terms:
 6.  **Cancellation:** Terms of cancellation are as per the standard platform policy.
 
 By proceeding, you acknowledge and agree to these terms.`;
-      setServiceAgreement(agreement);
       setEditedAgreement(agreement);
     };
     generateAgreement();

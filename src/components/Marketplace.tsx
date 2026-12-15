@@ -46,6 +46,15 @@ interface PurchaseData {
   item: MarketplaceItem;
 }
 
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error) return error.message || fallback;
+  if (typeof error === 'object' && error !== null) {
+    if ('error' in error && typeof error.error === 'string') return error.error || fallback;
+    if ('message' in error && typeof error.message === 'string') return error.message || fallback;
+  }
+  return fallback;
+};
+
 // =======================================================================================
 // HELPER & SUB-COMPONENTS
 // =======================================================================================
@@ -183,13 +192,13 @@ const OrdersView = ({ purchases, sales }: { purchases: MarketplaceOrder[], sales
         <div>
           <h4 className="font-bold text-kala-secondary mb-3">My Purchases ({purchases.length})</h4>
           <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-            {purchases.length > 0 ? purchases.map(order => <OrderCard key={order.id} order={order} perspective="buyer" />) : <p className="text-sm text-kala-400">You haven't purchased any items yet.</p>}
+            {purchases.length > 0 ? purchases.map(order => <OrderCard key={order.id} order={order} perspective="buyer" />) : <p className="text-sm text-kala-400">You haven&apos;t purchased any items yet.</p>}
           </div>
         </div>
         <div>
           <h4 className="font-bold text-kala-secondary mb-3">My Sales ({sales.length})</h4>
           <div className="space-y-3 max-h-96 overflow-y-auto pr-2">
-              {sales.length > 0 ? sales.map(order => <OrderCard key={order.id} order={order} perspective="seller" />) : <p className="text-sm text-kala-400">You haven't sold any items yet.</p>}
+              {sales.length > 0 ? sales.map(order => <OrderCard key={order.id} order={order} perspective="seller" />) : <p className="text-sm text-kala-400">You haven&apos;t sold any items yet.</p>}
           </div>
         </div>
       </div>
@@ -201,7 +210,7 @@ const OrdersView = ({ purchases, sales }: { purchases: MarketplaceOrder[], sales
 // =======================================================================================
 
 const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentUserRole, currentUserId }) => {
-  const { currentUser, token } = useAuth();
+  const { token } = useAuth();
   const { notify } = useToast();
 
   const [marketItems, setMarketItems] = useState<MarketplaceItem[]>([]);
@@ -217,7 +226,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
 
   const [formData, setFormData] = useState<ItemFormData>({ title: '', description: '', price: '', type: 'Physical Art', quantity: '1' });
 
-  const getAuthHeaders = () => {
+  const getAuthHeaders = useCallback(() => {
     const headers: HeadersInit = {
       'Content-Type': 'application/json',
     };
@@ -225,7 +234,7 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
       headers['Authorization'] = `Bearer ${token}`;
     }
     return headers;
-  };
+  }, [token]);
 
   const fetchMarketplaceData = useCallback(async () => {
     try {
@@ -233,9 +242,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
       if (!response.ok) throw new Error('Failed to fetch marketplace items.');
       const items: MarketplaceItem[] = await response.json();
       setMarketItems(items);
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error(error);
-      notify(error.message || 'Could not load marketplace items.', 'error');
+      notify(getErrorMessage(error, 'Could not load marketplace items.'), 'error');
     }
   }, [notify]);
 
@@ -247,11 +256,11 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
         if (!response.ok) throw new Error('Failed to fetch your orders.');
         const orders: MarketplaceOrder[] = await response.json();
         setMyOrders(orders);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error('Failed to fetch orders:', error);
-        notify(error.message || 'Could not load your orders.', 'error');
+        notify(getErrorMessage(error, 'Could not load your orders.'), 'error');
     }
-  }, [token, notify]);
+  }, [getAuthHeaders, notify]);
 
   useEffect(() => { 
     fetchMarketplaceData();
@@ -296,9 +305,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
             const { objectName } = await uploadResponse.json();
             imageObjectName = objectName;
             notify('Image uploaded!', 'success');
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Image processing failed:', err);
-            return notify(err.error || 'Failed to process image.', 'error');
+            return notify(getErrorMessage(err, 'Failed to process image.'), 'error');
         }
     }
 
@@ -319,9 +328,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
       notify(`Item ${isEditing ? 'updated' : 'listed'} successfully! Pending review.`, 'success');
       closeModal();
       fetchMarketplaceData();
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(`Failed to ${method} item:`, err);
-      notify(err.error || 'Failed to save item.', 'error');
+      notify(getErrorMessage(err, 'Failed to save item.'), 'error');
     }
   };
 
@@ -337,9 +346,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
       fetchMarketplaceData();
       setActiveDropdown(null);
       if (viewingItem?.id === itemId) setViewingItem(null);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      notify(err.error || 'Failed to delete item.', 'error');
+      notify(getErrorMessage(err, 'Failed to delete item.'), 'error');
     }
   };
 
@@ -363,9 +372,9 @@ const Marketplace: React.FC<MarketplaceProps> = ({ onBlockUser, onChat, currentU
         item: item 
       });
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error('Failed to start purchase:', error);
-      notify(error.message, 'error');
+      notify(getErrorMessage(error, 'Could not create order.'), 'error');
       fetchMarketplaceData();
     }
   };

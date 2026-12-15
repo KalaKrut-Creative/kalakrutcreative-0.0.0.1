@@ -664,7 +664,12 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
   };
 
   const handleConfirmFractionalize = async (details: { type: FractionalizeType; fractions: number; totalDays?: number; dayToSell?: number; }) => {
-    if (!selectedAsset || !selectedAsset.tokenId || !provider) return notify('Selected asset is not a valid NFT.', 'error');
+    if (!selectedAsset || selectedAsset.tokenId == null || !selectedAsset.contractAddress || !provider) {
+      return notify('Selected asset is not a valid NFT.', 'error');
+    }
+    if (!contractAddresses.ContractFactory) {
+      return notify('Contract factory is not configured for this network.', 'error');
+    }
 
     setIsFractionalizeModalOpen(false);
     setIsProcessing(true);
@@ -672,13 +677,22 @@ const CreativeStudio: React.FC<CreativeStudioProps> = ({ onBack, onBlockUser }) 
 
     try {
       const signer = await provider.getSigner();
-      // FIX for TS2339: Casting to 'any' to bypass a paradoxical TypeScript error where 'abi' is said not to exist on a type that clearly has it.
-      const factory = new ethers.Contract(contractAddresses.ContractFactory, (ContractFactory as any).abi, signer);
+      const factoryAbi = Array.isArray(ContractFactory) ? ContractFactory : ContractFactory.abi;
+      const factory = new ethers.Contract(contractAddresses.ContractFactory, factoryAbi, signer);
 
       if (details.type === 'ownership') {
         const tx = await factory.createFractionalizer( `${selectedAsset.name} Fractions`, `FRAC-${selectedAsset.name.substring(0, 4).toUpperCase()}`, selectedAsset.contractAddress, selectedAsset.tokenId, details.fractions );
         const receipt = await tx.wait();
-        const createEvent = receipt.events.find((e: { event: string; }) => e.event === 'ContractCreated');
+        const createEvent = receipt?.logs
+          .map(log => {
+            try {
+              return factory.interface.parseLog(log);
+            } catch {
+              return null;
+            }
+          })
+          .find(event => event?.name === 'ContractCreated');
+        if (!createEvent) throw new Error('Factory did not emit ContractCreated.');
         const fractionalizerAddress = createEvent.args.contractAddress;
         
         const nftContract = new ethers.Contract(selectedAsset.contractAddress!, KalaKrutNFT.abi, signer);

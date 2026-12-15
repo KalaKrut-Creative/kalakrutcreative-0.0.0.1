@@ -1,4 +1,5 @@
 // server/src/modules/graph-etl/transformers/anzograph.transformer.ts
+import type { GraphETLData } from '../graph-etl.types';
 
 /**
  * @function transform
@@ -8,8 +9,8 @@
  * @param extractedData - The data extracted from Prisma.
  * @returns An array of RDF triples.
  */
-export function transform(extractedData: any) {
-  const triples = [];
+export function transform(extractedData: GraphETLData) {
+  const triples: Array<{ subject: string; predicate: string; object: string }> = [];
 
   // Define some base URIs for our ontology
   const baseUri = 'http://kalakrut.com/ontology#';
@@ -46,7 +47,7 @@ export function transform(extractedData: any) {
 
   // Transform Gigs and their properties
   for (const gig of extractedData.gigs) {
-    const gigUri = `${base.uri}gig/${gig.id}`;
+    const gigUri = `${baseUri}gig/${gig.id}`;
     triples.push({ subject: gigUri, predicate: `${baseUri}type`, object: 'Gig' });
     if (gig.title) {
       triples.push({ subject: gigUri, predicate: `${baseUri}hasTitle`, object: `"${gig.title}"` });

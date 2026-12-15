@@ -1,11 +1,20 @@
 import { useState, useEffect, useCallback } from 'react';
-import { UrgentBooking, UrgentBookingStatus, UrgentBookingChatMessage } from '../../types';
+import { UrgentBooking, UrgentBookingChatMessage } from '../../types';
 import { useToast } from '../../contexts/ToastContext';
 import { API_BASE_URL } from '../../config';
 import { useLogger } from '../../contexts/LogContext';
 import { LogLevel, LogCategory } from '../../types/logs';
 import { useAuth } from '../../contexts/AuthContext';
 import mockUrgentBookings from './urgent-bookings.json';
+
+const getErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof Error) return error.message || fallback;
+  if (typeof error === 'object' && error !== null) {
+    if ('message' in error && typeof error.message === 'string') return error.message || fallback;
+    if ('error' in error && typeof error.error === 'string') return error.error || fallback;
+  }
+  return fallback;
+};
 
 export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMockData: boolean) => {
   const [bookings, setBookings] = useState<UrgentBooking[]>([]);
@@ -44,7 +53,7 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       const data = await response.json();
       setBookings(data as UrgentBooking[]);
     } catch (err: unknown) {
-      const errorMessage = `Failed to load urgent bookings: ${(err as Error).message}`;
+      const errorMessage = `Failed to load urgent bookings: ${getErrorMessage(err, 'Unknown error')}`;
       setError(errorMessage);
       addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
     } finally {
@@ -75,8 +84,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       );
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to update booking');
+        const errorData: unknown = await response.json().catch(() => undefined);
+        throw new Error(getErrorMessage(errorData, 'Failed to update booking'));
       }
       
       const updatedBooking: UrgentBooking = await response.json();
@@ -85,9 +94,10 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       notify('Booking updated successfully!', 'success');
       addLog(`Booking ${bookingId} updated`, LogLevel.SUCCESS, LogCategory.API);
       return true;
-    } catch (error: any) {
-      notify(`Error updating booking: ${error.message}`, 'error');
-      addLog(`Error updating booking ${bookingId}: ${error.message}`, LogLevel.ERROR, LogCategory.API);
+    } catch (error: unknown) {
+      const message = getErrorMessage(error, 'Failed to update booking');
+      notify(`Error updating booking: ${message}`, 'error');
+      addLog(`Error updating booking ${bookingId}: ${message}`, LogLevel.ERROR, LogCategory.API);
       return false;
     }
   };
@@ -102,8 +112,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || 'Failed to send message');
+        const errorData: unknown = await response.json().catch(() => undefined);
+        throw new Error(getErrorMessage(errorData, 'Failed to send message'));
       }
 
       const newChatMessage: UrgentBookingChatMessage = await response.json();
@@ -119,7 +129,7 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       );
       addLog(`Message sent for booking ${bookingId}`, LogLevel.SUCCESS, LogCategory.API);
     } catch (err) {
-      const errorMessage = `Failed to send message for booking ${bookingId}: ${(err as Error).message}`;
+      const errorMessage = `Failed to send message for booking ${bookingId}: ${getErrorMessage(err, 'Unknown error')}`;
       addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
       notify(errorMessage, 'error');
       throw err;
@@ -137,15 +147,16 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
             }
         );
         if (!res.ok) {
-            const errorData = await res.json().catch(() => ({}));
-            throw new Error(errorData.message || 'Failed to respond');
+            const errorData: unknown = await res.json().catch(() => undefined);
+            throw new Error(getErrorMessage(errorData, 'Failed to respond'));
         }
         const updatedBooking: UrgentBooking = await res.json();
         updateBookingInState(updatedBooking);
         notify(`Booking status updated to ${response}`,'success');
-    } catch (error: any) {
-        notify(`Error responding to booking: ${error.message}`, 'error');
-        addLog(`Error responding to booking ${id}: ${error.message}`, LogLevel.ERROR, LogCategory.API);
+    } catch (error: unknown) {
+        const message = getErrorMessage(error, 'Failed to respond');
+        notify(`Error responding to booking: ${message}`, 'error');
+        addLog(`Error responding to booking ${id}: ${message}`, LogLevel.ERROR, LogCategory.API);
         throw error;
     }
   };
@@ -155,7 +166,11 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
     };
 
 
-  const updateBookingStatus = async (id: string, endpointPath: string, body: any = null) => {
+  const updateBookingStatus = async (
+    id: string,
+    endpointPath: string,
+    body: Record<string, unknown> | null = null,
+  ) => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/urgent-bookings/${id}/${endpointPath}`.toLowerCase(), {
         method: 'POST',
@@ -165,8 +180,8 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       });
 
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `API error: ${response.statusText}`);
+        const errorData: unknown = await response.json().catch(() => undefined);
+        throw new Error(getErrorMessage(errorData, `API error: ${response.statusText}`));
       }
       
       const updatedBooking: UrgentBooking = await response.json();
@@ -174,7 +189,7 @@ export const useUrgentBookings = (isAdmin: boolean, currentUserId: string, useMo
       notify(`Booking status updated successfully`, 'success');
 
     } catch (err: unknown) {
-      const errorMessage = `Failed to update booking ${id}: ${(err as Error).message}`;
+      const errorMessage = `Failed to update booking ${id}: ${getErrorMessage(err, 'Unknown error')}`;
       notify(errorMessage, 'error');
       addLog(errorMessage, LogLevel.ERROR, LogCategory.API);
       throw err;

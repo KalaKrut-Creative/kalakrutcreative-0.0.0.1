@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   DollarSign,
   Sparkles,
-  CheckCircle,
   Loader2,
   Briefcase,
   Send,
@@ -13,10 +12,7 @@ import {
   ShieldAlert,
   Coins,
   RefreshCw,
-  FileCode,
-  Zap,
   MessageSquare,
-  Users,
   Calendar, 
   MapPin
 } from 'lucide-react';
@@ -49,6 +45,23 @@ import { SubmitWorkModal } from './SubmitWorkModal';
 import { WorkReviewModal } from './WorkReviewModal';
 
 type ViewMode = 'edit' | 'diff' | 'chat';
+
+interface ProposalCreatePayload {
+  eventName: string;
+  artistId: string;
+  artistName: string;
+  budget: string;
+  currency: CollabProposal['currency'];
+  paymentType: CollabProposal['paymentType'];
+  milestones: Array<Omit<Milestone, 'id'>>;
+  description: string;
+  contractContent: string;
+  proposerId: string;
+  isUrgent: boolean;
+  receiverNote: string;
+  eventDate?: string;
+  venue?: string;
+}
 
 interface BookingHubProps {
   onBlockUser: () => void;
@@ -92,8 +105,8 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   const [proposalToFund, setProposalToFund] = useState<CollabProposal | null>(null);
 
   const [isEditorOpen, setIsEditorOpen] = useState(false);
-  const [viewingContract, setViewingContract] = useState<SmartContractDraft | null>(null);
-  const [currentProposalId, setCurrentProposalId] = useState<string>('');
+  const [viewingContract] = useState<SmartContractDraft | null>(null);
+  const [currentProposalId] = useState<string>('');
 
   const [isDualPaymentModalOpen, setIsDualPaymentModalOpen] = useState(false);
   const [isSubmitWorkModalOpen, setIsSubmitWorkModalOpen] = useState(false);
@@ -268,14 +281,19 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
 
     const normalizedPaymentType = paymentType === 'Lump Sum' ? 'Lump Sum' : 'Milestone Based';
     
-    const proposalPayload: any = {
+    const proposalPayload: ProposalCreatePayload = {
       eventName: eventName,
       artistId: selectedUser.id,
       artistName: selectedUser.name,
       budget: rate,
       currency: currency,
       paymentType: normalizedPaymentType,
-      milestones: paymentType === 'Milestone Based' ? milestones.map(({ id, ...m }) => m) : [],
+      milestones: paymentType === 'Milestone Based'
+        ? milestones.map(({ id, ...milestone }) => {
+            void id;
+            return milestone;
+          })
+        : [],
       description: description,
       contractContent: contractContent,
       proposerId: user.id,
@@ -341,7 +359,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
   };
 
   // SURGICAL FIX: This function now immediately updates the UI with the response from the server.
-  const handleProposalAction = async (proposalId: string, action: string, body: any = {}) => {
+  const handleProposalAction = async (proposalId: string, action: string, body: Record<string, unknown> = {}) => {
     if (action === 'negotiate') {
       const proposalToNegotiate = myProposals.find(p => p.id === proposalId);
       if (proposalToNegotiate) {
@@ -600,7 +618,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
         setSelectedProposalForNegotiation(updatedProposal);
       }
     }
-  }, [myProposals]);
+  }, [myProposals, selectedProposalForNegotiation]);
 
 
   useEffect(() => {
@@ -615,7 +633,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
             }
         }
     }
-  }, [myProposals, isSubmitWorkModalOpen]);
+  }, [myProposals, isSubmitWorkModalOpen, selectedProposalForWork]);
 
   return (
     <div className="space-y-6">
@@ -1042,7 +1060,7 @@ const BookingHub: React.FC<BookingHubProps> = ({ onBlockUser, onOpenExchange }) 
             setShowDualPayment(false);
           }}
           onCancel={() => setShowDualPayment(false)}
-          serviceName={transactionForModal.details.eventName}
+          serviceName={String(transactionForModal.details.eventName)}
           token={token}
         />
       )}

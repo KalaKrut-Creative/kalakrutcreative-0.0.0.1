@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { User, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock } from 'lucide-react';
+import { User, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
@@ -160,6 +160,7 @@ const OrganizerForm: React.FC<OrganizerFormProps> = ({
     }
     try {
         const { password, ...restOfFormData } = formData;
+        void password;
       const response = await fetch('/api/profile', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

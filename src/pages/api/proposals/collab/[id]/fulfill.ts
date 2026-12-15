@@ -13,7 +13,7 @@ const readProposals = (): CollabProposal[] => {
         return [];
     }
     return JSON.parse(dbData);
-  } catch (error) {
+  } catch {
     return [];
   }
 };

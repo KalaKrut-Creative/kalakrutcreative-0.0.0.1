@@ -47,7 +47,7 @@ export const useContracts = () => {
       let onChainContracts: Contract[] = [];
       let offChainContracts: Contract[] = [];
 
-      if (provider && isConnected) {
+      if (provider && isConnected && contractAddresses.ContractFactory) {
         try {
           const contractFactory = new ethers.Contract(contractAddresses.ContractFactory, ContractFactoryABI.abi, provider);
           const contractCreatedEvents = await contractFactory.queryFilter(contractFactory.filters.ContractCreated());

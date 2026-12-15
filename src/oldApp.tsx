@@ -191,7 +191,7 @@ const AppContent: React.FC = () => {
   const { updateUser } = useData();
   const { currentUser, loading: authLoading, login, connectWallet, setCurrentUser, setIsNewWeb3User } = useAuth();
 
-  const navigate = (view: string) => {
+  const navigate = useCallback((view: string) => {
     addLog(`Navigating to view: ${view}`, LogLevel.INFO, LogCategory.NAVIGATION, { newView: view });
     startTransition(() => {
       const tableViews = [
@@ -225,7 +225,7 @@ const AppContent: React.FC = () => {
         setCurrentView(view);
       }
     });
-  };
+  }, [addLog, currentUser, startTransition]);
   
   useEffect(() => {
     const publicViews = ['home', 'announcements_public', 'join_request', 'pending', 'auth/reset-password'];
@@ -239,7 +239,7 @@ const AppContent: React.FC = () => {
       addLog(`Public view guard: Logged in, redirecting from home to dashboard.`, LogLevel.INFO, LogCategory.NAVIGATION);
       navigate('dashboard');
     }
-  }, [currentUser, currentView, addLog]);
+  }, [currentUser, currentView, addLog, navigate]);
 
   const processWalletLogin = useCallback(async (address: string) => {
     if (processedWalletAddressRef.current === address) {

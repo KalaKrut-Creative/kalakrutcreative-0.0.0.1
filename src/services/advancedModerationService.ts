@@ -93,7 +93,7 @@ export const analyzeFileContent = async (
  * @returns An object indicating if a violation was found and a reason.
  */
 export const analyzeNFTMetadata = (
-    nftData: { name: string, description: string, [key: string]: any }
+    nftData: { name: string, description: string, [key: string]: unknown }
 ): { violation: boolean; reason: string } => {
     const combinedText = `${nftData.name} ${nftData.description}`;
     if (checkTextForViolation(combinedText)) {

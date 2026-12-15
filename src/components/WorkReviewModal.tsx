@@ -33,7 +33,7 @@ export const WorkReviewModal: React.FC<WorkReviewModalProps> = ({ isOpen, onClos
             <header className="flex items-center justify-between p-4 border-b border-kala-700 bg-kala-900/50 rounded-t-2xl">
                 <h2 className="text-xl font-bold flex items-center gap-2">
                     <PackageCheck className="w-6 h-6 text-blue-400"/> 
-                    Review Work for "{proposal.eventName}"
+                    Review Work for &quot;{proposal.eventName}&quot;
                 </h2>
                 <button onClick={onClose} className="p-2 rounded-full text-kala-300 hover:bg-kala-700 transition-colors"><X size={22} /></button>
             </header>

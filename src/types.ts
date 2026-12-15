@@ -691,7 +691,7 @@ export interface Notification {
 
 export interface SmartContractDraft {
   id: string;
-  contractType: 'IERC-20' | 'IERC-721' | 'Service Agreement' | 'KalaKrutToken' | 'TimelockController' | 'KalaKrutGovernor' | 'Treasury' | 'KalaKrutNFT' | 'EventTicket' | 'Fractionalizer' | 'Escrow' | 'ServiceAgreement';
+  contractType: 'KalaKrutToken' | 'TimelockController' | 'KalaKrutGovernor' | 'Treasury' | 'KalaKrutNFT' | 'EventTicket' | 'Fractionalizer' | 'Escrow' | 'ServiceAgreement';
   content: string;
   lastEditedBy: 'User' | 'Admin';
   version: number;
@@ -815,7 +815,7 @@ export interface Milestone {
 
 export interface CollabProposal {
   description: string;
-  chatHistory: any[];
+  chatHistory: Array<Omit<Message, 'sender'> & { sender?: User }>;
   id: string;
   eventName: string;
   artistId: string;
@@ -927,7 +927,7 @@ export interface Article {
 export interface Transaction {
   id: string;
   userId: string;
-  details: any;
+  details: Record<string, unknown>;
   type: 'Incoming' | 'Outgoing' | 'Mint' | 'Gas' | 'Swap';
   description: string;
   amount: string;
@@ -1060,7 +1060,7 @@ export interface JoinRequest {
   status: OnboardingStatus;
   createdAt: string;
   updatedAt: string;
-  formData?: any;
+  formData?: Record<string, unknown>;
   role: UserRole;
   location?: string | null;
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import "@openzeppelin/contracts/token/ERC1155/ERC1155.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
@@ -9,6 +9,8 @@ import "@openzeppelin/contracts/token/ERC1155/extensions/ERC1155Burnable.sol";
 contract EventTicket is ERC1155, Ownable, ERC1155Pausable, ERC1155Burnable {
     mapping(uint256 => uint256) public tierSupply;
     mapping(uint256 => mapping(address => bool)) public checkedIn;
+
+    event TicketCheckedIn(address indexed holder, uint256 indexed id);
 
     constructor(
         address initialOwner,
@@ -27,8 +29,9 @@ contract EventTicket is ERC1155, Ownable, ERC1155Pausable, ERC1155Burnable {
 
     function checkInTicket(address holder, uint256 id) public onlyOwner {
         require(balanceOf(holder, id) > 0, "Holder does not own this ticket");
-        require(!checkedIn[id][holder], "Ticket already checked in");
+        _burn(holder, id, 1);
         checkedIn[id][holder] = true;
+        emit TicketCheckedIn(holder, id);
     }
 
     function mintBatch(address to, uint256[] memory ids, uint256[] memory amounts) public onlyOwner {

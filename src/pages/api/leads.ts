@@ -19,7 +19,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           orderBy: { createdAt: 'desc' },
         });
         return res.status(200).json(leads);
-      } catch (error) {
+      } catch {
         return res.status(500).json({ message: 'Failed to fetch leads' });
       }
 
@@ -42,7 +42,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
             },
           });
           return res.status(201).json(newLead);
-        } catch (error) {
+        } catch {
           return res.status(500).json({ message: 'Failed to create lead' });
         }
       }
@@ -63,7 +63,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           },
         });
         return res.status(200).json(updatedLead);
-      } catch (error) {
+      } catch {
         return res.status(500).json({ message: 'Failed to update lead' });
       }
 

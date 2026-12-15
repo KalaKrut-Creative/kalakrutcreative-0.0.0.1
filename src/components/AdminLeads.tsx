@@ -1,7 +1,7 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
-  Bot,
+  type LucideIcon,
   RefreshCw,
   Search,
   UserPlus,
@@ -144,7 +144,7 @@ const LeadEnrichmentModal: React.FC<{
 
 const AdminLeads: React.FC = () => {
   const { notify } = useToast();
-  const { user, token } = useAuth(); // CORRECTED: Use the useAuth hook
+  const { token } = useAuth();
   const [activeTab, setActiveTab] = useState<'discover' | 'leads' | 'queries'>('discover');
 
   // State for original props and local UI
@@ -170,13 +170,13 @@ const AdminLeads: React.FC = () => {
   const [currentLead, setCurrentLead] = useState<DetailedLead | null>(null);
   
   // Reusable authenticated headers function
-  const getAuthHeaders = () => ({
+  const getAuthHeaders = useCallback(() => ({
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${token}`,
-  });
+  }), [token]);
 
   // Function to fetch all DB data
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     if (!token) return;
     setIsLoadingData(true);
     try {
@@ -198,11 +198,11 @@ const AdminLeads: React.FC = () => {
       notify('Error fetching data from server.', 'error');
     }
     setIsLoadingData(false);
-  };
+  }, [getAuthHeaders, notify, token]);
   
   useEffect(() => {
     fetchData();
-  }, [token]);
+  }, [fetchData]);
 
   const handleSaveOrUpdateLead = async (leadData: DetailedLead): Promise<boolean> => {
     if (!token) {
@@ -468,12 +468,20 @@ const AdminLeads: React.FC = () => {
     setIsModalOpen(true); 
   };
 
-  const TabButton = ({ tab, icon, label }: any) => (
+  const TabButton = ({
+    tab,
+    icon: Icon,
+    label,
+  }: {
+    tab: 'discover' | 'leads' | 'queries';
+    icon: LucideIcon;
+    label: string;
+  }) => (
     <button 
       onClick={() => setActiveTab(tab)} 
       className={`flex items-center gap-2 px-4 py-2 font-bold transition-colors rounded-t-lg ${activeTab === tab ? 'bg-kala-800 text-white' : 'bg-kala-900 text-kala-300 hover:text-white'}`}
     >
-      {React.createElement(icon, { size: 18 })} {label}
+      <Icon size={18} /> {label}
     </button>
   );
 
@@ -674,7 +682,7 @@ const AdminLeads: React.FC = () => {
                   <tbody>
                       {savedQueries.map((query) => (
                           <tr key={query.id} className="border-b border-kala-800 hover:bg-kala-800/50">
-                              <td className="px-6 py-4 font-medium text-white">"{query.prompt}"</td>
+                              <td className="px-6 py-4 font-medium text-white">&quot;{query.prompt}&quot;</td>
                               <td className="px-6 py-4 text-kala-300">{new Date(query.createdAt).toLocaleDateString()}</td>
                               <td className="px-6 py-4 text-center">
                                 <div className="flex items-center justify-center gap-4">

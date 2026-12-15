@@ -11,7 +11,7 @@ const readProposals = (): CollabProposal[] => {
     const dbData = fs.readFileSync(dbPath, 'utf-8');
     if (!dbData.trim()) return [];
     return JSON.parse(dbData);
-  } catch (error) {
+  } catch {
     return [];
   }
 };

@@ -1,6 +1,6 @@
 
 import React, { useState, useEffect } from 'react';
-import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Mail, Lock } from 'lucide-react';
+import { ShoppingCart, Briefcase, Save, Loader2, CheckCircle, MapPin, Navigation, Lock } from 'lucide-react';
 import { useToast } from '../contexts/ToastContext';
 import { checkContentForViolation } from '../services/moderationService';
 import { API_BASE_URL } from '@/config';
@@ -163,6 +163,7 @@ const SponsorForm: React.FC<SponsorFormProps> = ({
     }
     try {
       const { password, ...restOfFormData } = formData;
+      void password;
       const response = await fetch('/sponsors.json', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

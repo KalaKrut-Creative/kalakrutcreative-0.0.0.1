@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { ArtistProfile as IArtistProfile, UserRole } from '../types';
-import { Artist, Lead } from '../types';
 import AdminLeads from './AdminLeads';
 import {
   Mail,
@@ -65,7 +64,6 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
   >('overview');
   const [showPayoutModal, setShowPayoutModal] = useState(false);
   const [localArtist, setLocalArtist] = useState(artist);
-  const [leads, setLeads] = useState<Lead[]>([]);
 
   // State for controlled inputs
   const [currentPassword, setCurrentPassword] = useState('');
@@ -89,18 +87,18 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
     localArtist.subscription?.planName !== 'Guest / Starter';
 
   // Generic handler for real-time input changes
-  const handleLocalChange = (field: keyof IArtistProfile, value: any) => {
+  function handleLocalChange<K extends keyof IArtistProfile>(field: K, value: IArtistProfile[K]) {
     setLocalArtist(prev => ({ ...prev, [field]: value }));
-  };
+  }
 
   // Save handler that pushes data to the backend on blur
-  const handleSave = (field: keyof IArtistProfile, value: any) => {
+  function handleSave<K extends keyof IArtistProfile>(field: K, value: IArtistProfile[K]) {
     if (onUpdateProfile) {
       onUpdateProfile({ [field]: value });
       // Optional: notify user on save
       // notify(`${String(field)} updated`, 'info');
     }
-  };
+  }
 
   const setDefaultMethod = (type: 'crypto' | 'fiat', id: string) => {
     const updated = { ...localArtist };
@@ -126,31 +124,6 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
         }));
     }
     setLocalArtist(updated);
-  };
-
-  const addLead = (artist: Artist): Promise<boolean> => {
-    return new Promise((resolve) => {
-      if (leads.some((lead) => lead.id === artist.id)) {
-        notify(`${artist.name} is already in your leads list.`, 'info');
-        resolve(false);
-        return;
-      }
-  
-      const newAiLead: Lead = {
-        id: artist.id,
-        name: artist.name,
-        bio: artist.bio,
-        status: 'New',
-        user: undefined,
-        userId: '',
-        createdAt: undefined,
-        updatedAt: undefined
-      };
-  
-      setLeads((prevLeads) => [newAiLead, ...prevLeads]);
-      notify(`Successfully added ${artist.name} as a new lead.`, 'success');
-      resolve(true);
-    });
   };
 
   const handleSubscribe = () => {
@@ -221,8 +194,8 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
         setConfirmPassword('');
         notify('Password changed successfully!', 'success');
 
-    } catch (error: any) {
-        notify(error.message, 'error');
+    } catch (error: unknown) {
+        notify(error instanceof Error ? error.message : 'Failed to change password.', 'error');
     }
   };
 
@@ -607,7 +580,7 @@ const ArtistProfile: React.FC<ArtistProfileProps> = ({
               </div>
               <div>
                 <h3 className="text-xl font-bold text-white mb-2">
-                  Invest in {localArtist.name}'s Future
+                  Invest in {localArtist.name}&apos;s Future
                 </h3>
                 <p className="text-kala-300 text-sm max-w-2xl">
                   Purchase equity tokens to support upcoming projects and share

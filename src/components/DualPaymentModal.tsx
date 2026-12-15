@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Loader2, CheckCircle, AlertTriangle } from 'lucide-react';
 import TokenExchange from './TokenExchange';
 import PayPalFiatCheckout from './PayPalFiatCheckout';
-import { PLATFORM_FEE_PERCENT, API_BASE_URL } from '@/config';
+import { PLATFORM_FEE_PERCENT } from '@/config';
 import { MarketplaceOrder, Transaction } from '../types';
 import { useData } from '@/contexts/DataContext';
 
@@ -16,39 +16,34 @@ interface DualPaymentModalProps {
   token: string | null;
 }
 
-interface CryptoDetails {
-  fromCurrency: string;
-  amount: string;
-}
-
 const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
   order,
   transaction,
   serviceName,
   onSuccess,
   onClose,
-  onCancel,
   token,
 }) => {
   const { isDemoMode } = useData();
+  const [paymentMethod, setPaymentMethod] = useState<'fiat' | 'crypto'>('fiat');
+  const [transactionState, setTransactionState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    setErrorMessage('');
+    setTransactionState('idle');
+  }, [order?.id, transaction?.id]);
+
   if (!transaction) {
     console.error("DualPaymentModal rendered without a transaction object.");
     return null;
   }
-
-  const [paymentMethod, setPaymentMethod] = useState<'fiat' | 'crypto'>('fiat');
-  const [transactionState, setTransactionState] = useState<'idle' | 'pending' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
 
   const amountToPay = order
     ? order.priceAtPurchase * order.quantity
     : transaction.amount;
 
   const platformFee = ((amountToPay * PLATFORM_FEE_PERCENT) / 100).toFixed(2);
-
-  useEffect(() => {
-    resetTransaction();
-  }, [order?.id, transaction.id]);
 
   const handleTransactionError = (message: string) => {
     setErrorMessage(message);
@@ -60,22 +55,14 @@ const DualPaymentModal: React.FC<DualPaymentModalProps> = ({
     setTransactionState('idle');
   };
 
-  const getAuthHeaders = () => {
-    const headers: HeadersInit = { 'Content-Type': 'application/json' };
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    return headers;
-  };
-
-  const handlePayPalSuccess = (captureResult: any) => {
+  const handlePayPalSuccess = () => {
     // As you correctly diagnosed, PayPalFiatCheckout already handles the capture.
     // This function's only job is to update the UI state to success.
     // The redundant and destructive API call has been removed.
     setTransactionState('success');
   };
 
-  const handleCryptoTransactionStart = async (_details: CryptoDetails) => {
+  const handleCryptoTransactionStart = async () => {
     if (!isDemoMode) {
       handleTransactionError('Live crypto settlement is disabled until order-bound on-chain verification is configured.');
       return;

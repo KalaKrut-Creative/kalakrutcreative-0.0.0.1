@@ -47,8 +47,8 @@ export const SupportTicketForm: React.FC<{ onSubmitSuccess: () => void }> = ({ o
                 setIsSubmitted(false);
                 setFormData({ category: '', priority: '', subject: '', description: '' });
             }, 2000);
-        } catch (err: any) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(err instanceof Error ? err.message : 'Failed to submit ticket.');
         } finally {
             setIsSubmitting(false);
         }

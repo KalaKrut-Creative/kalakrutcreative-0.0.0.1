@@ -1,5 +1,7 @@
 import "dotenv/config";
 import { defineConfig } from "hardhat/config";
+import hardhatEthers from "@nomicfoundation/hardhat-ethers";
+import hardhatMocha from "@nomicfoundation/hardhat-mocha";
 
 const networks = {
   default: {
@@ -37,6 +39,7 @@ for (const [networkName, rpcVariable, keyVariable] of externalNetworks) {
 }
 
 export default defineConfig({
+  plugins: [hardhatEthers, hardhatMocha],
   solidity: {
     profiles: {
       default: {
@@ -53,6 +56,11 @@ export default defineConfig({
     tests: "./test",
     cache: "./cache",
     artifacts: "./artifacts",
+  },
+  test: {
+    mocha: {
+      timeout: 100_000,
+    },
   },
   networks,
 });

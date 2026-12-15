@@ -34,6 +34,8 @@ const connectWallet = async () => {
 };
 
 const sendTransaction = async (to: string, value: string): Promise<TransactionReceipt | null> => {
+  void to;
+  void value;
   console.warn('Direct wallet transfers are disabled. Use the order-bound server settlement flow.');
   return null;
 };

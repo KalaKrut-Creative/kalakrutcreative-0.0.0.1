@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, MessageSquare, Send, Eye, Edit, FileText } from 'lucide-react';
-import { CollabProposal, User, Message, ProposalStatus } from '../types';
+import { CollabProposal, User, ProposalStatus } from '../types';
 import { createDiffHtml } from '../lib/diff';
 import { cn } from '@/lib/utils';
 
@@ -95,7 +95,7 @@ const CollabNegotiationModal: React.FC<CollabNegotiationModalProps> = ({
     }
     
     return createDiffHtml(originalContent, editedContent);
-  }, [viewMode, proposal, previousProposal, draftProposal, isProposer]);
+  }, [proposal, previousProposal, draftProposal, isProposer]);
 
   if (!isOpen || !proposal || !draftProposal) {
     return null;

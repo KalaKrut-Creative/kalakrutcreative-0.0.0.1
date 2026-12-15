@@ -178,7 +178,7 @@ const ArtistForm: React.FC<ArtistFormProps> = ({ onComplete, onBlockUser, role, 
         let errorData = { error: 'Failed to submit application.' };
         try {
           errorData = JSON.parse(responseText);
-        } catch (e) {
+        } catch {
           console.error("Could not parse error response as JSON:", responseText);
           errorData.error = responseText.substring(0, 100); // Show first 100 chars as a fallback
         }

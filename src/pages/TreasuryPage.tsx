@@ -9,7 +9,7 @@ interface TreasuryPageProps {
     onNavigate: (view: string) => void;
 }
 
-const TreasuryPage: React.FC<TreasuryPageProps> = ({ onNavigate }) => {
+const TreasuryPage: React.FC<TreasuryPageProps> = () => {
   const [activeView, setActiveView] = useState('management');
 
   return (

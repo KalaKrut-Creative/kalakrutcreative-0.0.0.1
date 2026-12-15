@@ -1,9 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState } from 'react';
 import axios from 'axios';
 import { useToast } from '@/contexts/ToastContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
-import { Loader2, Upload, Send, Paperclip, X, FileText, Trash2, FolderUp } from 'lucide-react';
+import { Loader2, Upload, Send, Paperclip, X, Trash2, FolderUp } from 'lucide-react';
 
 interface UrgentBookingSubmitWorkModalProps {
   isOpen: boolean;
@@ -55,11 +55,6 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
           Authorization: `Bearer ${token}`,
           'Content-Type': 'multipart/form-data',
         },
-        onUploadProgress: (progressEvent) => {
-            // Optional: Implement a more detailed progress bar if needed
-            const percentCompleted = Math.round((progressEvent.loaded * 100) / (progressEvent.total || 1));
-            // console.log(`Upload Progress: ${percentCompleted}%`);
-        },
       });
 
       const { paths } = response.data; // The backend now returns an array of paths
@@ -70,7 +65,7 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
       setStagedUrls(prevUrls => [...(prevUrls || []), ...paths]);
       setFiles([]); // Clear the file input
       notify(`${paths.length} file(s) uploaded successfully!`, 'success');
-    } catch (error) {
+    } catch {
       const errorMessage = axios.isAxiosError(error) && error.response?.data?.error
         ? error.response.data.error
         : 'An unexpected error occurred';
@@ -93,7 +88,7 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
     setIsSubmitting(true);
     try {
         await onSubmit();
-    } catch (error) {
+    } catch {
         // Error notification is handled by the parent component
     } finally {
         setIsSubmitting(false);
@@ -166,7 +161,7 @@ const UrgentBookingSubmitWorkModal: React.FC<UrgentBookingSubmitWorkModalProps> 
         </div>
 
         <footer className="p-4 border-t border-kala-700 flex justify-end items-center gap-3">
-            <p className="text-sm text-kala-400 mr-auto">Your files will be submitted for the client's approval.</p>
+            <p className="text-sm text-kala-400 mr-auto">Your files will be submitted for the client&apos;s approval.</p>
             <button onClick={onClose} className="px-4 py-2 text-sm font-semibold text-kala-300 rounded-lg hover:bg-kala-700">Cancel</button>
             <button 
                 onClick={handleSubmitForReview} 

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle, ExternalLink, FileSignature, Search } from 'lucide-react';
 import { API_BASE_URL } from '@/config';
 import { useAuth } from '@/contexts/AuthContext';
@@ -92,13 +92,16 @@ const ContractsDashboard: React.FC = () => {
       .finally(() => setLoading(false));
   }, [token, isAdmin]);
 
-  const matchesSearch = (value: unknown) =>
-    !searchTerm || JSON.stringify(value).toLowerCase().includes(searchTerm.toLowerCase());
+  const matchesSearch = useCallback(
+    (value: unknown) =>
+      !searchTerm || JSON.stringify(value).toLowerCase().includes(searchTerm.toLowerCase()),
+    [searchTerm],
+  );
 
-  const visibleAgreements = useMemo(() => agreements.filter(matchesSearch), [agreements, searchTerm]);
-  const visibleNfts = useMemo(() => nfts.filter(matchesSearch), [nfts, searchTerm]);
-  const visibleEscrows = useMemo(() => escrows.filter(matchesSearch), [escrows, searchTerm]);
-  const visibleRegistry = useMemo(() => registry.filter(matchesSearch), [registry, searchTerm]);
+  const visibleAgreements = useMemo(() => agreements.filter(matchesSearch), [agreements, matchesSearch]);
+  const visibleNfts = useMemo(() => nfts.filter(matchesSearch), [nfts, matchesSearch]);
+  const visibleEscrows = useMemo(() => escrows.filter(matchesSearch), [escrows, matchesSearch]);
+  const visibleRegistry = useMemo(() => registry.filter(matchesSearch), [registry, matchesSearch]);
 
   const contractSections = [
     { title: 'Agreement Contracts', icon: <CheckCircle className="w-6 h-6 text-green-400" />, records: visibleAgreements },

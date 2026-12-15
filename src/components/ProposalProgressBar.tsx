@@ -11,7 +11,6 @@ import {
   ChevronDown,
   ChevronUp,
   AlertCircle,
-  FileText,
   Send,
   Edit,
   Download,
@@ -24,7 +23,7 @@ import { Badge } from '@/components/ui/Badge';
 
 interface ProposalProgressBarProps {
   proposal: CollabProposal;
-  onAction: (proposalId: string, action: string, payload?: any) => void;
+  onAction: (proposalId: string, action: string, payload?: Record<string, unknown>) => void;
   onFund: (proposal: CollabProposal) => void; 
   onViewContract: (proposal: CollabProposal) => void;
   onNegotiate: (proposal: CollabProposal) => void;
@@ -75,7 +74,7 @@ const getEffectiveStage = (proposal: CollabProposal): ProposalStatus => {
     return status;
 };
 
-const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onAction, onFund, onViewContract, onNegotiate, onSubmitWork, onReviewWork }) => {
+const ProposalProgressBar: React.FC<ProposalProgressBarProps> = ({ proposal, onAction, onNegotiate, onSubmitWork, onReviewWork }) => {
   const { currentUser: user } = useAuth();
   const [isExpanded, setIsExpanded] = useState(true);
 

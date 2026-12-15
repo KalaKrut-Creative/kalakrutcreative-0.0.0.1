@@ -8,7 +8,7 @@ interface ContractFactoryPageProps {
     currentUserId: string;
 }
 
-const ContractFactoryPage: React.FC<ContractFactoryPageProps> = ({ onNavigate, currentUserRole, currentUserId }) => {
+const ContractFactoryPage: React.FC<ContractFactoryPageProps> = ({ currentUserRole, currentUserId }) => {
     return (
         <div className="space-y-8 animate-in fade-in">
           <div className="flex justify-between items-center">

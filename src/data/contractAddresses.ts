@@ -8,5 +8,5 @@ export const contractAddresses = {
   Fractionalizer: "0xC1E1b6603c1614A64df3Bc04Ab711Bc7C02e4b44",
   Escrow: "0xC58C10A11B4bAdd8C365325d3C74C60F98658d55",
   ServiceAgreement: "0x0D227D47Dd19d4BeF1f88Cd7BaE3792b477c67a3",
-  ContractFactory: "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9"
+  ContractFactory: import.meta.env.VITE_CONTRACT_FACTORY_ADDRESS?.trim() || ""
 };

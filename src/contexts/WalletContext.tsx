@@ -217,7 +217,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         setSignerError(null); // Clear any errors on disconnect
         setBalances(initialBalances);
       }
-    }, [isConnected, walletProvider, addLog]);
+    }, [isConnected, walletProvider, addLog, initialBalances]);
 
     useEffect(() => {
         const updateBalances = async () => {
@@ -261,7 +261,7 @@ const WalletLogic: React.FC<{ children: ReactNode }> = ({ children }) => {
         const interval = setInterval(updateBalances, 60000);
         return () => clearInterval(interval);
 
-    }, [provider, address, networkId, addLog]);
+    }, [provider, address, networkId, addLog, initialBalances]);
 
     const signMessage = useCallback(async (message: string): Promise<string | undefined> => {
         if (!signer) {

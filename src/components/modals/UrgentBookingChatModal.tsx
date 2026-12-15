@@ -1,8 +1,8 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { UrgentBooking, User, UrgentBookingStatus, UrgentBookingVersion } from '@/types';
 import { useToast } from '@/contexts/ToastContext';
 import { diff_match_patch, DIFF_DELETE, DIFF_INSERT, DIFF_EQUAL } from 'diff-match-patch';
-import { Loader2, Send, CheckCircle, XCircle, Ban, Trash2, Calendar, Users, DollarSign, Info, FileText, Eye, Edit, History, MapPin, Sparkles, RefreshCcw } from 'lucide-react';
+import { Send, CheckCircle, XCircle, Ban, Trash2, Eye, Edit, History, Sparkles, RefreshCcw } from 'lucide-react';
 import { format, formatDistanceToNow, parseISO } from 'date-fns';
 import { cn } from '../../lib/utils';
 
@@ -141,7 +141,9 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
         const sortedHistory = [...(booking.history || [])].sort((a, b) => b.version - a.version);
         setSelectedVersion(sortedHistory.length > 0 ? sortedHistory[0] : null);
     }
-  }, [isOpen, booking.id, booking.updatedAt]); 
+    // Keep unsaved edits across parent refreshes; reset only on open or a new persisted revision.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, booking.id, booking.updatedAt]);
 
   const handleDetailChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       const { name, value } = e.target;
@@ -159,15 +161,19 @@ const UrgentBookingChatModal: React.FC<UrgentBookingChatModalProps> = ({
       }
   }, [isOpen, viewMode, booking.chatHistory]);
 
-  const generateAgreementText = (details: typeof editableDetails) => {
+  const artistName = booking.artistName;
+  const proposerName = booking.proposer?.name;
+  const generateAgreementText = useCallback((details: Pick<
+      typeof editableDetails,
+      'eventName' | 'eventDate' | 'eventStartDateTime' | 'eventEndDateTime' | 'venue' | 'budget'
+  >) => {
       const { eventName, eventDate, eventStartDateTime, eventEndDateTime, venue, budget } = details;
-      const { artistName, proposer } = booking;
       const safeBudget = parseFloat(budget) || 0;
 
       return `**SERVICE AGREEMENT**
 
 **1. Parties**
-- **The Client:** ${proposer?.name || 'The Booker'}
+- **The Client:** ${proposerName || 'The Booker'}
 - **The Artist:** ${artistName}
 
 **2. Event Details**
@@ -189,7 +195,7 @@ The Client agrees to pay the Artist a total fee of **$${safeBudget.toFixed(2)}**
 - Cancellation by either party is subject to the platform's standard cancellation policy.
 - The Artist is responsible for their own equipment, unless otherwise specified.
 `.trim();
-  };
+  }, [artistName, proposerName]);
 
   // DYNAMICALLY UPDATE AGREEMENT
   useEffect(() => {
@@ -197,7 +203,14 @@ The Client agrees to pay the Artist a total fee of **$${safeBudget.toFixed(2)}**
         return;
     }
 
-    const newAgreementText = generateAgreementText(editableDetails);
+    const newAgreementText = generateAgreementText({
+        eventName: editableDetails.eventName,
+        eventDate: editableDetails.eventDate,
+        eventStartDateTime: editableDetails.eventStartDateTime,
+        eventEndDateTime: editableDetails.eventEndDateTime,
+        venue: editableDetails.venue,
+        budget: editableDetails.budget,
+    });
     
     setEditableDetails(prev => ({ 
         ...prev, 
@@ -207,7 +220,7 @@ The Client agrees to pay the Artist a total fee of **$${safeBudget.toFixed(2)}**
   }, [
       editableDetails.eventName, editableDetails.venue, editableDetails.eventDate, 
       editableDetails.eventStartDateTime, editableDetails.eventEndDateTime,
-      editableDetails.budget, agreementManuallyEdited, canEditDetails
+      editableDetails.budget, agreementManuallyEdited, canEditDetails, generateAgreementText
   ]);
 
   const handleRegenerateAgreement = () => {
@@ -266,7 +279,7 @@ The Client agrees to pay the Artist a total fee of **$${safeBudget.toFixed(2)}**
         await onMessageSent(booking.id, newMessage);
         setNewMessage('');
         setTimeout(scrollToBottom, 100);
-    } catch (err) {
+    } catch {
         notify('Failed to send message', 'error');
     } finally {
         setIsSending(false);

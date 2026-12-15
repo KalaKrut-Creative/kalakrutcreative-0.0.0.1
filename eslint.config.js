@@ -1,12 +1,14 @@
 import globals from "globals";
 import tseslint from "typescript-eslint";
 import pluginReactConfig from "eslint-plugin-react/configs/recommended.js";
+import reactHooks from "eslint-plugin-react-hooks";
 
 export default tseslint.config(
   ...tseslint.configs.recommended,
   {
     ignores: [
       "dist/**",
+      "**/errors.tsx",
       "server/src/generated/**",
       "artifacts/**",
       "cache/**",
@@ -30,6 +32,10 @@ export default tseslint.config(
   {
     files: ["**/*.{jsx,tsx}"],
     ...pluginReactConfig,
+    plugins: {
+      ...pluginReactConfig.plugins,
+      "react-hooks": reactHooks,
+    },
     settings: {
       react: {
         version: "detect",
@@ -39,6 +45,8 @@ export default tseslint.config(
       ...pluginReactConfig.rules,
       "react/react-in-jsx-scope": "off",
       "react/prop-types": "off",
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
     },
   },
   {

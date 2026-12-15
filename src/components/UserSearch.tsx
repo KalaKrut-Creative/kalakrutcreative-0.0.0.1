@@ -121,7 +121,7 @@ const UserSearch: React.FC<UserSearchProps> = ({ onSelectUser, selectedUserName,
                   );
                 })
               ) : (
-                searchTerm.length > 0 && <li className="px-4 py-3 text-kala-400">No users found for '{searchTerm}'.</li>
+                searchTerm.length > 0 && <li className="px-4 py-3 text-kala-400">No users found for &apos;{searchTerm}&apos;.</li>
               )}
             </ul>
           )}

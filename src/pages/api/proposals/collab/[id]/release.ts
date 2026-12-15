@@ -10,7 +10,7 @@ const readProposals = (): CollabProposal[] => {
   try {
     const dbData = fs.readFileSync(dbPath, 'utf-8');
     return JSON.parse(dbData);
-  } catch (error) {
+  } catch {
     return [];
   }
 };

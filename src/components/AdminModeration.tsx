@@ -36,9 +36,10 @@ const AdminModeration: React.FC = () => {
             }
             const data = await response.json();
             setAppeals(data);
-        } catch (err: any) {
-            setError(err.message);
-            notify(err.message, 'error');
+        } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : 'Failed to fetch appeals.';
+            setError(message);
+            notify(message, 'error');
         } finally {
             setIsLoading(false);
         }
@@ -66,8 +67,8 @@ const AdminModeration: React.FC = () => {
 
             notify('Appeal Approved! User account has been reactivated.', 'success');
             fetchAppeals(); // Refresh the list
-        } catch (err: any) {
-            notify(err.message, 'error');
+        } catch (err: unknown) {
+            notify(err instanceof Error ? err.message : 'Failed to approve appeal.', 'error');
         }
     };
 
@@ -89,8 +90,8 @@ const AdminModeration: React.FC = () => {
 
             notify('Appeal Rejected. The ticket has been closed.', 'success');
             fetchAppeals(); // Refresh the list
-        } catch (err: any) {
-            notify(err.message, 'error');
+        } catch (err: unknown) {
+            notify(err instanceof Error ? err.message : 'Failed to reject appeal.', 'error');
         }
     };
 

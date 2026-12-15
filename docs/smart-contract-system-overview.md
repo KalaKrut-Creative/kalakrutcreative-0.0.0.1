@@ -3,40 +3,31 @@
 
 ## 1. Introduction
 
-This document provides a comprehensive overview of the KalaKrut platform's smart contract architecture. The system is divided into two primary categories:
+This document describes the on-chain contracts and the current user-driven factory flow. The system has two categories:
 
 1.  **Core Platform Contracts**: Singleton contracts that form the foundational infrastructure of the DAO, the treasury, and the main NFT marketplace. These are deployed once by administrators.
-2.  **User-Driven Contracts**: Contracts that can be dynamically created by authorized users through the `ContractFactory` to serve specific purposes like creating an escrow or a new event ticket series.
+2.  **User-Driven Contracts**: Per-asset or per-deal contracts, created from the existing project Solidity templates for a particular NFT, escrow, or ticket series.
 
 ---
 
 ## 2. Managing Contract Addresses (Critical Step)
 
-When the `scripts/deploy.cjs` script is run, it deploys the smart contracts to a blockchain network. Each contract is assigned a unique and permanent address **on that specific network**. The frontend application **must** be configured with these addresses to function.
+The `scripts/deploy.cjs` script deploys `ContractFactory`, its factory-bound template deployers, and the core contracts through the factory. The factory can also create user-specific NFT, ticket, fractionalizer, escrow, and service-agreement instances from the existing source templates. This deployment flow has only been verified locally; public testnet deployment and address verification are still required.
 
 ### **IMPORTANT: Local vs. Public Network Addresses**
 
-The addresses you see when running a script locally (e.g., with `npx hardhat run`) are from a **temporary, local test blockchain**. These addresses are for testing and debugging only. They are erased when the test run finishes and **are not publicly accessible**.
+The default Hardhat network is temporary. Its deployment addresses are printed for tests and are deliberately not saved. Use the configured `localhost` network when deploying to a running local node; that HTTP deployment is persisted in `src/data/contractAddresses.json`. Neither local network's addresses are publicly accessible.
 
 To get the real, persistent addresses that your web application will use, you must deploy the contracts to a public network like the **Sepolia testnet**.
 
 ### The Correct Workflow
 
-1.  **Deploy to Sepolia**: Run the deployment script targeting the Sepolia network (e.g., `npx hardhat run scripts/deploy.cjs --network sepolia`).
-2.  **Capture the Output**: The script will print the name and address of each deployed contract to the console. **This output from the Sepolia deployment is what you must save.**
+1.  **Compile and test first**: Run `npm run compile` and `npm test`. Do not deploy contracts that have not passed review and testing.
+2.  **Configure production addresses**: Set `GOVERNANCE_ADMIN_ADDRESS` to a secured multisig address and `KALA_INITIAL_TREASURY_ADDRESS` to the initial KALA holder. The deployment signer must be distinct from the governance admin.
+3.  **Deploy to a test network**: After review, run `npx hardhat run scripts/deploy.cjs --network sepolia`. The script prints addresses and writes them to the network entry in `src/data/contractAddresses.json`.
+4.  **Verify addresses and configuration**: Confirm each address, helper binding, and contract role on the target chain. The frontend factory address in `src/data/contractAddresses.ts` is intentionally unset unless `VITE_CONTRACT_FACTORY_ADDRESS` is configured; set it only to the independently verified deployment address before enabling real-chain actions.
 
-    ```
-    // Example output from a Sepolia deployment
-    KalaKrutToken deployed to: 0xabc...123
-    TimelockController deployed to: 0xdef...456
-    KalaKrutGovernor deployed to: 0xghi...789
-    ContractFactory deployed to: 0xjkl...012
-    // ...and so on for all contracts.
-    ```
-
-3.  **Configure the Frontend**: These permanent addresses must be stored in a configuration file within the frontend application (e.g., in `src/config.ts` or as environment variables). The frontend code will then import these addresses to communicate with the live contracts on Sepolia.
-
-**You must update this configuration after every new deployment to a public network.**
+Do not deploy to mainnet or use real funds until the remaining items in `MVP_READINESS_GAPS.txt` are closed.
 
 ---
 
@@ -66,16 +57,14 @@ These are the central pillars of the platform, deployed once per network.
 
 ---
 
-## 4. User-Driven Contracts via `ContractFactory.sol`
+## 4. User-Driven Contracts and Factory
 
-The `ContractFactory` allows authorized users to create new contracts on demand.
+`ContractFactory.sol` routes creation to small, factory-bound deployer contracts in `ContractDeployers.sol`. Each deployer instantiates one of the project's existing Solidity templates; the factory does not accept arbitrary bytecode or user-provided implementation addresses. The deployer set can be configured once, and configuration verifies that each helper has code and is bound to that factory. Platform token, timelock, governor, and treasury creation is restricted to the factory admin. User asset/deal creation uses the fixed templates and emits `ContractCreated`.
 
-### a. `ContractFactory.sol`
--   **Purpose**: A secure on-chain API for deploying new `Escrow` and `EventTicket` contracts.
--   **Portal Integration**: A new admin page (e.g., **`AdminContracts.tsx`**) will provide a UI to select a contract type, enter parameters, and click "Create". The frontend listens for the `ContractCreated` event to confirm success and display the new contract's address.
+The fractionalization flow in `CreativeStudio.tsx` calls `createFractionalizer`, then approves and deposits the NFT. Its local contract creation and custody path are covered by tests. Keep live factory use disabled until the deployed factory and all helper addresses, roles, and emitted events are verified on a supported testnet.
 
 ### b. `Escrow.sol`
--   **Purpose**: A two-party escrow contract with an arbiter.
+-   **Purpose**: Payer-funded escrow. The payer may release the funds to the payee or cancel before release and receive a refund. There is no arbiter and no deadline; do not describe it as dispute-protected escrow.
 
 ### c. `EventTicket.sol`
--   **Purpose**: A simple NFT contract to represent event tickets.
+-   **Purpose**: An ERC-1155 ticket contract. Check-in burns one unit to prevent that same unit from being reused.

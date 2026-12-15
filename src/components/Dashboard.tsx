@@ -65,7 +65,7 @@ const Dashboard: React.FC<DashboardProps> = ({ user, onNavigate }) => {
   };
 
   const handleDataManagementNavigation = (item: { view: string, isTable?: boolean }) => {
-    let path = item.view;
+    const path = item.view;
     if (path === 'urgent-bookings') {
       onNavigate('/urgent_bookings');
       return;
