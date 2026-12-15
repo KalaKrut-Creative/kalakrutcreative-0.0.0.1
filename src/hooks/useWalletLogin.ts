@@ -4,12 +4,12 @@ import { useWallet } from '../contexts/WalletContext';
 import { useLogger } from '../contexts/LogContext';
 import { useToast } from '../contexts/ToastContext';
 import { LogLevel, LogCategory } from '../types/logs';
-import { API_BASE_URL, FRONTEND_URL } from '@/config';
+import { API_BASE_URL } from '@/config';
 import { WalletAuthResponse, WalletAuthResultStatus } from '@/types';
 
 export const useWalletLogin = () => {
-    const { setToken, setCurrentUser, setIsNewWeb3User } = useAuth();
-    const { address, getChainId, signMessage } = useWallet();
+    const { logout } = useAuth();
+    const { address, getChainId, signMessage, disconnect } = useWallet();
     const { addLog } = useLogger();
     const { notify } = useToast();
     const [isLoggingIn, setIsLoggingIn] = useState(false);
@@ -17,7 +17,7 @@ export const useWalletLogin = () => {
     const processWalletLogin = useCallback(async (): Promise<WalletAuthResponse | null> => {
         if (!address || !signMessage || !getChainId) {
             addLog('processWalletLogin called without a connected wallet.', LogLevel.WARN, LogCategory.AUTH);
-            return { status: WalletAuthResultStatus.ERROR, message: 'Wallet not connected.' };
+            return null;
         }
 
         setIsLoggingIn(true);
@@ -25,29 +25,16 @@ export const useWalletLogin = () => {
 
         try {
             // 1. Get challenge from the backend
-            const nonceRes = await fetch(`${API_BASE_URL}/api/auth/wallet/challenge`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ address }),
-            });
-
-            if (!nonceRes.ok) {
-                const errorData = await nonceRes.json().catch(() => ({ message: 'Failed to get SIWE nonce.' }));
-                addLog('Nonce request failed', LogLevel.WARN, LogCategory.AUTH, { error: errorData.message });
-                return { status: WalletAuthResultStatus.ERROR, message: errorData.message || 'Could not start the login process.' };
-            }
-            
+            const nonceRes = await fetch(`${API_BASE_URL}/api/auth/wallet/challenge`);
+            if (!nonceRes.ok) throw new Error('Failed to get SIWE nonce.');
             const { nonce } = await nonceRes.json();
-            if (!nonce) {
-                addLog('Nonce response was OK but nonce was empty', LogLevel.ERROR, LogCategory.AUTH);
-                return { status: WalletAuthResultStatus.ERROR, message: 'Received an invalid challenge from the server.' };
-            }
+            if (!nonce) throw new Error('Nonce was empty.');
 
-            // --- STATIC SIWE MESSAGE FOR RELIABILITY ---
             const chainId = getChainId();
-            const configuredOrigin = new URL(FRONTEND_URL || window.location.origin);
-            const domain = configuredOrigin.host;
-            const uri = configuredOrigin.origin;
+            
+            // The server validates the SIWE domain and URI against this request's Origin.
+            const domain = window.location.hostname;
+            const uri = window.location.origin;
             const issuedAt = new Date().toISOString();
             const statement = 'Sign in with Ethereum to the KalaKrut platform.';
             const message = `${domain} wants you to sign in with your Ethereum account:\n${address}\n\n${statement}\n\nURI: ${uri}\nVersion: 1\nChain ID: ${chainId}\nNonce: ${nonce}\nIssued At: ${issuedAt}`;
@@ -56,7 +43,9 @@ export const useWalletLogin = () => {
             const signature = await signMessage(message);
             if (!signature) {
                 addLog('Message signing was cancelled by the user.', LogLevel.INFO, LogCategory.AUTH);
-                return { status: WalletAuthResultStatus.CANCELLED, message: 'Signature request was cancelled by the user.' };
+                await logout(false);
+                await disconnect();
+                return null;
             }
 
             // 4. Verify the signature with the backend
@@ -66,36 +55,52 @@ export const useWalletLogin = () => {
                 body: JSON.stringify({ message, signature }),
             });
 
-            const data: WalletAuthResponse = await verifyRes.json();
+            const data = await verifyRes.json();
 
-            if (!verifyRes.ok) {
-                addLog(`Wallet verification failed`, LogLevel.WARN, LogCategory.AUTH, { walletAddress: address, status: data.status, message: data.message });
-                return data; // Return the structured error from the backend
+            if (
+                !verifyRes.ok &&
+                data.status !== WalletAuthResultStatus.USER_NOT_FOUND &&
+                data.status !== WalletAuthResultStatus.JOIN_REQUEST_DENIED &&
+                data.status !== WalletAuthResultStatus.USER_SUSPENDED
+            ) {
+                throw new Error(data.message || 'SIWE verification failed.');
             }
 
-            // 5. Handle successful verification
-            addLog(`Wallet login status: ${data.status}`, LogLevel.INFO, LogCategory.AUTH, { userId: data.user?.id });
-
-            if (data.status === WalletAuthResultStatus.SUCCESS && data.user && data.token) {
-                setCurrentUser(data.user);
-                setToken(data.token);
-                localStorage.setItem('kk_currentUser', JSON.stringify(data.user));
-                setIsNewWeb3User(false);
+            if (!Object.values(WalletAuthResultStatus).includes(data.status)) {
+                throw new Error(data.message || 'The wallet login response was invalid.');
             }
 
-            return data;
+            if (
+                data.status === WalletAuthResultStatus.USER_PENDING_PASSWORD &&
+                (!data.user || !data.passwordSetupToken)
+            ) {
+                throw new Error('The password setup response was incomplete.');
+            }
+
+            if (
+                data.status === WalletAuthResultStatus.SUCCESS &&
+                (!data.user || !data.token)
+            ) {
+                throw new Error('The wallet login response was incomplete.');
+            }
+
+            return data as WalletAuthResponse;
 
         } catch (error) {
             const errorMessage = error instanceof Error ? error.message : 'Unknown error during wallet login';
             if (!errorMessage.includes('cancelled')) {
-                addLog(`Critical error during wallet login: ${errorMessage}`, LogLevel.ERROR, LogCategory.AUTH, { walletAddress: address });
-                notify('An unexpected error occurred. Please check your connection and try again.', 'error');
+                addLog(`Error during wallet login: ${errorMessage}`, LogLevel.ERROR, LogCategory.AUTH, { walletAddress: address });
+                notify('An unexpected error occurred during login. Please try again.', 'error');
             }
-            return { status: WalletAuthResultStatus.ERROR, message: errorMessage };
+            
+            await logout(false);
+            await disconnect();
+
+            return null; 
         } finally {
             setIsLoggingIn(false);
         }
-    }, [address, getChainId, signMessage, addLog, notify, setCurrentUser, setToken, setIsNewWeb3User]);
+    }, [address, getChainId, signMessage, disconnect, addLog, notify, logout]);
 
     return { processWalletLogin, isLoggingIn };
 };

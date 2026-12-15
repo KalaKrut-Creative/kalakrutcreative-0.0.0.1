@@ -3,6 +3,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL?: string;
+  readonly VITE_FRONTEND_URL?: string;
   readonly VITE_PAYPAL_CLIENT_ID?: string;
   readonly VITE_PLATFORM_FEE_PERCENT?: string;
   readonly VITE_PLATFORM_WALLET_ADDRESS?: string;

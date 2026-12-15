@@ -19,6 +19,7 @@
     "generate-data": "node scripts/generate-data.mjs"
   },
   "dependencies": {
+    "@base-org/account": "^2.6.0",
     "@coinbase/wallet-sdk": "^4.3.7",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
@@ -30,10 +31,11 @@
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-select": "^2.2.6",
     "@radix-ui/react-switch": "^1.4.1",
-    "@reown/appkit": "^1.1.0",
-    "@reown/appkit-adapter-ethers": "1.0.4",
+    "@reown/appkit": "^1.8.24",
+    "@reown/appkit-adapter-ethers": "^1.8.24",
     "@types/diff-match-patch": "^1.0.36",
     "@types/react-easy-crop": "^1.16.0",
+    "axios": "^1.22.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cookie-parser": "^1.4.7",
@@ -65,7 +67,7 @@
     "zod": "^4.3.6"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "@nomicfoundation/hardhat-toolbox": "^7.0.0",
     "@tailwindcss/vite": "^4.0.0-alpha.13",
     "@types/node": "^20.14.10",
     "@types/react": "^18.3.5",
@@ -76,19 +78,19 @@
     "@vitejs/plugin-react-swc": "^3.11.0",
     "autoprefixer": "^10.4.20",
     "concurrently": "^9.2.1",
-    "eslint": "^8.57.0",
+    "eslint": "^10.17.0",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^4.6.2",
     "eslint-plugin-react-refresh": "^0.4.11",
     "globals": "^17.6.0",
-    "hardhat": "^2.22.6",
-    "nodemon": "^3.1.14",
+    "hardhat": "^3.25.0",
+    "nodemon": "^3.1.11",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.10",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.59.3",
     "vite": "^6.4.2",
-    "vite-plugin-node-polyfills": "^0.28.0"
+    "vite-plugin-node-polyfills": "^0.2.0"
   },
   "resolutions": {
     "ethers": "^6.13.5"

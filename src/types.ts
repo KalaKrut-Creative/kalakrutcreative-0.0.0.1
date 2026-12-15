@@ -176,25 +176,21 @@ export enum UrgentBookingStatus {
 
 // This enum will represent the explicit outcomes of a wallet login attempt.
 export enum WalletAuthResultStatus {
-    SUCCESS = 'SUCCESS',
-    USER_NOT_FOUND = 'USER_NOT_FOUND',
-    JOIN_REQUEST_PENDING = 'JOIN_REQUEST_PENDING',
-    JOIN_REQUEST_DENIED = 'JOIN_REQUEST_DENIED',
-    USER_SUSPENDED = 'USER_SUSPENDED',
-    USER_INACTIVE = 'USER_INACTIVE',
-    USER_PENDING_PASSWORD = 'USER_PENDING_PASSWORD',
-    CANCELLED = 'CANCELLED',
-    ERROR = 'ERROR',
-  }
-  
-  // The backend will return this object from the /api/auth/wallet/verify endpoint.
-  export interface WalletAuthResponse {
+  SUCCESS = 'SUCCESS', // User is active and logged in
+  USER_NOT_FOUND = 'USER_NOT_FOUND', // No user or join request for this wallet
+  JOIN_REQUEST_PENDING = 'JOIN_REQUEST_PENDING', // A join request exists and is pending
+  JOIN_REQUEST_DENIED = 'JOIN_REQUEST_DENIED', // A join request was denied
+  USER_SUSPENDED = 'USER_SUSPENDED', // The user's account is suspended
+  USER_PENDING_PASSWORD = 'USER_PENDING_PASSWORD', // User exists but needs to set a password
+}
+
+// The backend will return this object from the /api/auth/wallet/verify endpoint.
+export interface WalletAuthResponse {
     status: WalletAuthResultStatus;
-    user?: RosterMember;
+    user?: RosterMember & { email?: string };
     token?: string;
-    setupToken?: string;
-    message?: string;
-  }
+    passwordSetupToken?: string;
+}
 
 
 // ========= AUTH & CORE USER MODELS =========

@@ -39,13 +39,13 @@ steps:
       - '--set-env-vars'
       - 'NODE_ENV=production,PAYPAL_API_BASE_URL=https://api-m.sandbox.paypal.com,FRONTEND_URL=https://kalakrutcreativekg1-3047-4bbf8.web.app'
 
-  # Get the URL of the deployed Cloud Run service
+  # Get the URL of the deployed Cloud Run service, explicitly targeting the correct project
   - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
     id: 'Get Cloud Run URL'
     entrypoint: 'bash'
     args:
       - '-c'
-      - "gcloud run services describe kalakrut-server --platform managed --region us-east4 --format 'value(status.url)' > /workspace/backend_url.txt"
+      - "gcloud run services describe kalakrut-server --platform managed --region us-east4 --project $PROJECT_ID --format 'value(status.url)' > /workspace/backend_url.txt"
 
   # Install client-side dependencies
   - name: 'node:22'

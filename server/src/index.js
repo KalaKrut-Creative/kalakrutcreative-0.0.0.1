@@ -1,25 +1,39 @@
-require('dotenv').config();
-const crypto = require('crypto'); // Import crypto for temporary secret generation
+const fs = require('fs');
+const path = require('path');
+const dotenv = require('dotenv');
+
+dotenv.config();
+const configuredEnvPath = process.env.DOTENV_CONFIG_PATH || path.resolve(__dirname, '../../env (1).txt');
+if (fs.existsSync(configuredEnvPath)) {
+    dotenv.config({ path: configuredEnvPath });
+}
 
 // --- PRE-FLIGHT ENVIRONMENT CHECKS ---
 const initializeAndCheckEnv = () => {
     const requiredVars = [
+      'DATABASE_URL',
+      'JWT_SECRET',
+    ];
+    const missingVars = requiredVars.filter(varName => !process.env[varName]);
+    if (missingVars.length > 0) {
+        throw new Error(`[FATAL PRE-FLIGHT CHECK] Missing authentication environment variables: ${missingVars.join(', ')}`);
+    }
+
+    const optionalVars = [
       'SENDGRID_API_KEY',
       'SENDGRID_FROM_EMAIL',
-      'FRONTEND_URL',
       'GEMINI_API_KEY',
-      'JWT_SECRET',
       'CSRF_SECRET',
       'PAYPAL_CLIENT_ID',
       'PAYPAL_SECRET',
       'PAYPAL_MERCHANT_EMAIL',
       'PLATFORM_PAYPAL_EMAIL',
     ];
-    const missingVars = requiredVars.filter(varName => !process.env[varName]);
-    if (missingVars.length > 0) {
-        throw new Error(`[FATAL PRE-FLIGHT CHECK] Missing critical environment variables: ${missingVars.join(', ')}`);
+    const missingOptionalVars = optionalVars.filter(varName => !process.env[varName]);
+    if (missingOptionalVars.length > 0) {
+        console.warn(`[ENV] Optional integrations are not configured: ${missingOptionalVars.join(', ')}`);
     }
-    console.log('✅ [ENV] All critical environment variables are present and accounted for.');
+    console.log('✅ [ENV] Authentication environment is configured.');
 };
 
 try {
@@ -57,7 +71,7 @@ const transactionsRouter = require('./routes/transactions.js');
 const authRouter = require('./routes/auth.js');
 const daoGovernorRouter = require('./routes/daoGovernor.js');
 const urgentBookingRouter = require('./routes/urgent-bookings.js');
-const marketplaceRouter = require('./routes/marketplace.js'); 
+const marketplaceRouter = require('./routes/marketplace.js');
 const forumRouter = require('./routes/forum.js');
 const profileRouter = require('./routes/profile.js');
 const rosterMemberRouter = require('./routes/roster-member.js');
@@ -76,45 +90,40 @@ app.use((req, res, next) => {
     next();
 });
 
-// --- SECURE MIDDLEWARE CONFIGURATION ---
+// --- MIDDLEWARE CONFIGURATION ---
+const frontendUrl = process.env.FRONTEND_URL || 'https://kalakrutcreativekg1-3047-4bbf8.web.app';
+const whitelist = [frontendUrl];
+console.log(`[CORS] Added FRONTEND_URL to whitelist: ${frontendUrl}`);
 
-// Configure a strict, environment-driven CORS policy.
-const configureCors = () => {
-    const allowedOriginsEnv = process.env.CORS_ALLOWED_ORIGINS;
-    let whitelist = [];
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Whitelist regex for dynamic development URLs
+    const dynamicWhitelist = [
+        /^http:\/\/localhost:\d+$/,
+        /\.cloudworkstations\.dev$/,
+        /^https:\/\/[a-z0-9-]+\.app\.github\.dev$/,
+    ];
 
-    if (allowedOriginsEnv) {
-        whitelist = allowedOriginsEnv.split(',').map(origin => origin.trim());
-        console.log(`[CORS] Using explicit whitelist from CORS_ALLOWED_ORIGINS:`, whitelist);
+    const isAllowed = !origin || whitelist.includes(origin) || dynamicWhitelist.some(regex => regex.test(origin));
+    
+    if (isAllowed) {
+      callback(null, true);
     } else {
-        whitelist.push(process.env.FRONTEND_URL);
-        whitelist.push('http://localhost:3000');
-        whitelist.push('http://localhost:9000');
-        console.warn(`[CORS] WARNING: CORS_ALLOWED_ORIGINS is not set. Falling back to a development whitelist:`, whitelist);
+      console.error(`[CORS] Blocked origin: \"${origin}\". Not in static whitelist: [${whitelist.join(', ')}] and does not match dynamic patterns.`);
+      // DEFINITIVE FIX: Correctly escape the single quote in "server's"
+      callback(new Error('This origin is not allowed by the server\'s CORS policy.'));
     }
-
-    const cloudWorkstationRegex = /https?:\/\/[0-9]+-[^.]+\.cluster-[^.]+\.cloudworkstations\.dev$/;
-
-    return cors({
-        origin: (origin, callback) => {
-            if (!origin) return callback(null, true);
-            if (whitelist.includes(origin) || cloudWorkstationRegex.test(origin)) {
-                return callback(null, true);
-            }
-            console.error(`[CORS] Blocked origin: "${origin}". It is not in the configured whitelist.`);
-            return callback(new Error('This origin is not allowed by the server\'s CORS policy.'));
-        },
-        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-        allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token', 'X-API-Key'],
-        credentials: true,
-        optionsSuccessStatus: 204
-    });
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-csrf-token', 'X-API-Key'],
+  credentials: true,
+  optionsSuccessStatus: 204
 };
 
-app.use(configureCors());
+app.use(cors(corsOptions));
 console.log('✅ [CORS] Final, environment-aware CORS policy applied.');
 
-app.set('trust proxy', 1); // Trust the first proxy, essential for secure cookies and IP rate limiting.
+app.set('trust proxy', 1);
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 500, standardHeaders: true, legacyHeaders: false });
 app.use(limiter);
 app.use(
@@ -132,8 +141,6 @@ app.use(express.urlencoded({ limit: '50mb', extended: true }));
 app.use(mongoSanitize());
 app.use(cookieParser());
 
-console.log('✅ [SESSION] Express session middleware removed in favor of a stateless authentication model.');
-
 // DEFINITIVE FIX: Define public API paths that do not require strict JWT auth
 const publicApiPaths = [
     '/api/auth/login',
@@ -147,7 +154,7 @@ const publicApiPaths = [
 // 3. AUTHENTICATION MIDDLEWARE -- SECURED AND CORRECTED
 const authenticateJWT = async (req, res, next) => {
     // Allow public API paths to proceed without any authentication
-    if (publicApiPaths.includes(req.path) || req.path.startsWith('/api/auth') || (req.path.startsWith('/api/users') && req.method === 'GET')) {
+    if (publicApiPaths.includes(req.path) || req.path.startsWith('/api/auth')) {
         return next();
     }
 
@@ -270,7 +277,6 @@ app.use((err, req, res, next) => {
 
 const PORT = process.env.PORT || 8080;
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`PAYPAL_CLIENT_ID: ${process.env.PAYPAL_CLIENT_ID}`);
   console.log(`🚀 Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
 });
 

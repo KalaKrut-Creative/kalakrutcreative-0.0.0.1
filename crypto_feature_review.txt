@@ -1,0 +1,216 @@
+KalaKrut Crypto/Web3 Feature Review
+Review date: 2026-12-15
+
+Scope and limitations
+---------------------
+Static review of the wallet/SIWE authentication flow, wallet balances and
+payments, DAO/governance paths, crypto-related API routes, and the Solidity
+contracts in contracts/. This is a source review, not a penetration test,
+deployment verification, or independent smart-contract audit. Addresses and
+deployment state were not verified on-chain. No credential values are
+reproduced here.
+
+The SIWE redirect/origin issue described below has been corrected in this
+working tree. The remaining items are findings and recommended fixes, not
+implemented changes.
+
+Findings
+--------
+
+P1 - Wallet return path and SIWE origin were inconsistent
+Evidence: src/wallet/web3modal.ts; src/hooks/useWalletLogin.ts;
+          server/src/routes/auth.js (/wallet/verify);
+          src/App.tsx (/dashboard route).
+The wallet metadata returned users to /dashboard before the app had completed
+SIWE authentication. That route sends unauthenticated users to /. Separately,
+the client signed a production-origin SIWE message, while the verifier checked
+the request's actual Origin. On development/workstation origins that mismatch
+caused verification to fail; the login hook then disconnected the wallet.
+Fix: Return to the public app root, let the SIWE flow complete, and navigate to
+the dashboard only after the backend returns SUCCESS. Build the SIWE domain and
+URI from the browser's actual origin so they match the verifier. AppKit's
+metadata URL remains the required persistent absolute production URL.
+Status: Applied in src/wallet/web3modal.ts and src/hooks/useWalletLogin.ts.
+
+P1 - Crypto payment UI can report payment without a blockchain payment
+Evidence: src/contexts/WalletContext.tsx (initialBalances, swap);
+          src/components/PaymentGateway.tsx (handleCryptoPay);
+          src/components/TokenExchange.tsx.
+Balances include seeded demo amounts and swap() only changes React state after
+a timeout using fixed rates. PaymentGateway calls this mock swap and invokes
+onSuccess, without sending or verifying an on-chain transfer. This can mark
+an unpaid purchase as paid.
+Fix: Disable/mock-label crypto checkout until a real settlement flow exists.
+For production, calculate amounts from trusted quotes, collect a real wallet
+transaction, verify chain, token, amount, recipient, order ID, confirmations,
+and replay status server-side, then fulfill only after verified settlement.
+
+P1 - Direct wallet transfers are not bound to a verified marketplace order
+Evidence: src/components/DualPaymentModal.tsx (handleCryptoTransactionStart);
+          src/services/blockchainService.ts (sendTransaction).
+The marketplace crypto path sends native currency directly to the seller using
+fixed exchange rates. The receipt is treated as success locally; no backend
+verifies that the transaction paid the expected order, amount, network, or
+seller, and no escrow/refund path exists. Transaction status and order
+fulfillment can therefore diverge.
+Fix: Use an order-bound escrow/settlement contract or a backend verifier that
+checks the canonical transaction receipt and prevents reuse before marking an
+order paid. Pin the chain and currency, show exact recipient/amount, and add
+timeout/refund/dispute handling.
+
+P1 - Pinata bearer token is a frontend build-time secret
+Evidence: src/utils/ipfs.ts (VITE_IPFS_JWT and Authorization header).
+VITE_* values are embedded in browser-delivered code. Anyone who can load the
+app can extract this JWT and use the project's Pinata account.
+Fix: Move Pinata uploads behind an authenticated server endpoint. Keep the JWT
+server-side, validate file size/type and user permissions, and rotate any
+previously exposed token.
+
+P1 - Escrow record mutations do not check record ownership
+Evidence: server/src/routes/escrow.js (PUT /:id and DELETE /:id).
+These routes require authentication but do not verify that the authenticated
+user is the escrow creator, payer, or otherwise authorized before updating or
+deleting a record.
+Fix: Enforce role/party authorization in the database query and in the
+transaction operation. Do not treat metadata CRUD as authority to move
+on-chain escrow funds.
+
+P1 - Authenticated users can administer smart-contract registry records
+Evidence: server/src/routes/smartContracts.js; server/src/index.js
+(global JWT middleware and /api/smart-contracts mounting).
+The routes permit any authenticated user to create, edit, and delete contract
+factory and deployed-contract records; no admin/DAO role check is present.
+Fix: Restrict registry writes to explicitly authorized admin roles, validate
+addresses/ABIs/bytecode, and record auditable changes. Keep public reads
+separate from privileged writes.
+
+P1 - Optional hardcoded-user mode can bypass API authentication
+Evidence: server/src/index.js (authenticateJWT).
+When USE_HARDCODED_USER=true, requests without a valid user are assigned a
+hardcoded ADMIN identity. If enabled outside isolated development, this bypasses
+authorization on protected contract, escrow, and other API routes.
+Fix: Remove this fallback from production code or make it impossible to enable
+in production; verify deployment configuration and fail closed for unauthenticated
+requests.
+
+P1 - DAO voting and proposal actions are not on-chain governance
+Evidence: src/components/DaoGovernance.tsx (handleVote and proposal actions);
+          server/src/routes/vote.js (votingPower placeholder);
+          contracts/KalaKrutGovernor.sol.
+The UI reports votes via a toast rather than calling the Governor. The API
+stores a database vote with constant voting power 1; it does not verify token
+holdings or represent an on-chain ballot. The Governor also sets proposal
+threshold and timelock delay to zero, allowing unrestricted proposal creation
+and no execution delay.
+Fix: Clearly mark the current path as demo-only. For production, derive vote
+weight from the deployed voting token at the correct snapshot, submit and
+verify Governor transactions, enforce proposal state on-chain, and configure a
+nonzero proposal threshold and security timelock. Use multisig governance for
+critical roles.
+
+P2 - Ticket check-in can be replayed after ticket transfer
+Evidence: contracts/EventTicket.sol (checkedIn mapping and checkInTicket).
+Check-in is recorded per (ticket tier ID, wallet), while each ID can represent
+many fungible tickets. A checked-in ticket can be transferred to a new wallet,
+which can then pass check-in again. The mapping does not identify a unique
+ticket.
+Fix: Give each ticket a unique serial/token ID, or consume/burn a ticket on
+check-in; validate that the presenter currently owns the ticket and emit an
+auditable redemption event.
+
+P2 - Fractional shares can be created before the NFT is collateralized
+Evidence: contracts/Fractionalizer.sol (constructor and depositNFT).
+The constructor mints all fractions before the NFT is deposited. Fractions may
+be transferred while isDeposited is false, so holders can receive uncollateralized
+shares and the deployer can fail to deposit the NFT.
+Fix: Make NFT custody and share issuance atomic (for example via a factory that
+receives the NFT and deploys/mints in one transaction), and block transfers or
+redemption until collateral is confirmed. Validate the NFT contract/token and
+protect external-call state transitions.
+
+P2 - ServiceAgreement accepts invalid parties and emits an incorrect dispute
+       settlement amount
+Evidence: contracts/ServiceAgreement.sol (constructor, receive,
+          resolveDispute).
+The constructor does not reject zero/equal provider, client, or arbiter
+addresses. resolveDispute emits AgreementCompleted using the contract balance
+after sending funds, which will normally be zero. The public receive function
+also permits untracked extra ETH; confirmCompletion pays only paymentAmount,
+potentially leaving excess ETH stuck after completion.
+Fix: Validate nonzero, distinct parties; define how unsolicited ETH is handled;
+capture the payout amount before transferring and emit that value. Add
+deadline/expiry and dispute policy appropriate to the agreement.
+
+P2 - On-chain identity, history, and treasury values are not authoritative
+Evidence: src/components/WalletHistory.tsx (static mock history);
+          src/components/TreasuryDashboard.tsx (static JSON import);
+          server/src/routes/wallet.js (fetchTransactions placeholder);
+          src/contexts/WalletContext.tsx (seeded fiat/KALA balances).
+The history is static; the wallet transaction endpoint returns an empty list;
+the treasury dashboard uses local JSON; and displayed non-native balances
+include seeded values. These displays must not be used for financial decisions
+or payment eligibility.
+Fix: Label demo data conspicuously and keep it out of settlement logic. Add
+chain-aware indexed reads from trusted RPC/indexing services, expose data
+freshness/source, and reconcile indexed transactions against canonical receipts.
+
+P2 - NFT database records do not prove on-chain ownership
+Evidence: server/src/routes/nft.js (POST /).
+An authenticated user can create a database NFT record by supplying tokenId,
+contractAddress, and metadataUrl. The route assigns that record to the caller
+without verifying a mint/transfer or contract ownership.
+Fix: Verify the contract, chain, token existence, and owner from a trusted RPC
+or indexing service before creating/updating records. Treat ownership as
+derived from chain state.
+
+P2 - Token/contract addresses are spread across unversioned configuration
+Evidence: src/contexts/WalletContext.tsx (TOKEN_CONTRACT_ADDRESSES);
+          src/data/contractAddresses.ts; src/components/ContractFactory.tsx;
+          src/wallet/web3modal.ts.
+Wallet balance reads use hardcoded token addresses, while the general
+contract-address map has no chain identifier; the factory UI also hardcodes a
+factory address without checking the connected chain, and the mainnet token
+entry is a placeholder. This creates a risk of reading the wrong
+deployment/network.
+Fix: Centralize verified addresses keyed by chain ID and contract name, validate
+addresses at startup, reject unsupported chains for writes, and use deployment
+artifacts/manifests as the source of truth.
+
+P2 - Wallet JWT is stored in script-readable localStorage
+Evidence: src/contexts/AuthContext.tsx (kk_token storage and restoration).
+An XSS in the app can read and exfiltrate the bearer token, which authorizes
+API actions for the wallet-linked user.
+Fix: Prefer Secure, HttpOnly, SameSite cookies with CSRF protection. If bearer
+tokens remain in browser storage, shorten their lifetime, use strict CSP and
+output encoding, and avoid storing long-lived credentials.
+
+P3 - Escrow contract has no timeout or independent dispute process
+Evidence: contracts/Escrow.sol (release and cancel).
+Only the payer can release or cancel after funding; there is no expiry,
+arbitration, or payee remedy if the payer becomes unavailable or refuses to
+release.
+Fix: Add explicit deadlines and a documented dispute/arbitration state machine,
+with both parties' roles and terminal transitions covered by tests. Validate
+nonzero payer/payee addresses and reject zero-value deposits; the current
+deposit path permits a zero-value deposit.
+
+P3 - Treasury and token privileged roles need production governance controls
+Evidence: contracts/Treasury.sol (owner and withdraw);
+          contracts/KalaKrutToken.sol (role assignments and mint).
+The treasury's safety depends entirely on its configured owner; the token
+admin can grant roles and the minter can mint up to the cap. A compromised
+single privileged key can redirect treasury funds or expand supply.
+Fix: Verify deployed ownership/role assignments, use a multisig and delayed
+governance for privileged operations, monitor role changes, and add emergency
+runbooks. Ensure deployment rejects zero owners/admins/treasury addresses.
+
+Recommended order
+-----------------
+1. Keep the SIWE root-return and actual-origin changes; test production,
+   workstation, and mobile-wallet return flows.
+2. Disable mock crypto checkout, fake balances, and any UI that implies real
+   settlement until order-bound verification is implemented.
+3. Lock down escrow/contract-registry write authorization and move Pinata
+   credentials server-side.
+4. Have Solidity changes reviewed with focused tests and an independent audit
+   before deployment or custody of real assets.

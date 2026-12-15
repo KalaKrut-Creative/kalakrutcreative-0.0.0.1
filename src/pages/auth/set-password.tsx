@@ -1,17 +1,19 @@
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/router';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast } from '@/contexts/ToastContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { API_BASE_URL } from '@/config';
 import { Lock, Eye, EyeOff, Loader2, CheckCircle } from 'lucide-react';
-import Link from 'next/link';
 
 const SetPasswordPage = () => {
-  const router = useRouter();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { notify } = useToast();
+  const { setCurrentUser, setToken } = useAuth();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [token, setToken] = useState('');
+  const [setupToken, setSetupToken] = useState('');
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -20,20 +22,16 @@ const SetPasswordPage = () => {
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
-    if (router.isReady) {
-      const { token: tokenFromQuery, email: emailFromQuery } = router.query;
-      if (typeof tokenFromQuery === 'string') {
-        setToken(tokenFromQuery);
-      }
-      if (typeof emailFromQuery === 'string') {
-        setEmail(emailFromQuery);
-      }
-      if (!tokenFromQuery || !emailFromQuery) {
-        notify('Invalid password reset link. Please request a new one.', 'error');
-        router.push('/');
-      }
+    const tokenFromQuery = searchParams.get('token');
+    const emailFromQuery = searchParams.get('email');
+    if (tokenFromQuery && emailFromQuery) {
+      setSetupToken(tokenFromQuery);
+      setEmail(emailFromQuery);
+    } else {
+      notify('Invalid password setup link. Please sign in with your wallet again.', 'error');
+      navigate('/', { replace: true });
     }
-  }, [router.isReady, router.query, notify, router]);
+  }, [searchParams, notify, navigate]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +45,7 @@ const SetPasswordPage = () => {
       setError('Passwords do not match.');
       return;
     }
-    if (!token || !email) {
+    if (!setupToken || !email) {
       setError('Missing token or email from link. Please use the link from your email again.');
       return;
     }
@@ -59,7 +57,7 @@ const SetPasswordPage = () => {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ token, email, password }),
+        body: JSON.stringify({ token: setupToken, email, password }),
       });
 
       const data = await response.json();
@@ -68,11 +66,16 @@ const SetPasswordPage = () => {
         throw new Error(data.error || 'Failed to set password.');
       }
       
+      if (!data.user || !data.token) {
+        throw new Error('Password was updated, but the login response was incomplete. Please sign in again.');
+      }
+
+      setCurrentUser(data.user);
+      setToken(data.token);
       notify('Password has been successfully updated!', 'success');
       setSuccess(true);
-      // Redirect to login page after a delay
       setTimeout(() => {
-        router.push('/login');
+        navigate('/dashboard', { replace: true });
       }, 3000);
 
     } catch (err) {
@@ -91,11 +94,11 @@ const SetPasswordPage = () => {
           <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-4" />
           <h1 className="text-2xl font-bold mb-2">Password Updated!</h1>
           <p className="text-kala-300">
-            You can now log in with your new password. You will be redirected shortly.
+            Your password is set and you are now signed in. You will be redirected shortly.
           </p>
-          <Link href="/login" className="mt-6 inline-block bg-kala-secondary text-kala-900 font-bold py-2 px-4 rounded-lg">
-              Go to Login
-          </Link>
+          <button onClick={() => navigate('/dashboard', { replace: true })} className="mt-6 inline-block bg-kala-secondary text-kala-900 font-bold py-2 px-4 rounded-lg">
+              Continue
+          </button>
         </div>
       </div>
     );

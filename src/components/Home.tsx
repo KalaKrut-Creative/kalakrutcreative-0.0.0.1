@@ -176,7 +176,6 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
   const [showMembersPreview, setShowMembersPreview] = useState(false);
 
   // Separate loading states for each login method
-  const [isWeb3LoginLoading, setIsWeb3LoginLoading] = useState(false);
   const [isEmailLoginLoading, setIsEmailLoginLoading] = useState(false);
 
   // Login Form State
@@ -184,7 +183,6 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
   const [password, setPassword] = useState('');
 
   const handleWeb3Login = () => {
-    setIsWeb3LoginLoading(true);
     onLogin(selectedRoleForLogin || UserRole.GUEST, 'web3');
   };
 
@@ -205,7 +203,6 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
 
   const handleCloseModal = () => {
     setSelectedRoleForLogin(null);
-    setIsWeb3LoginLoading(false);
     setIsEmailLoginLoading(false);
   }
 
@@ -582,7 +579,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
             <button
               onClick={handleCloseModal}
               className="absolute top-4 right-4 text-kala-500 hover:text-white disabled:opacity-50"
-              disabled={isWeb3LoginLoading || isEmailLoginLoading}
+              disabled={isEmailLoginLoading}
             >
               <X className="w-6 h-6" />
             </button>
@@ -611,14 +608,10 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
                 </p>
                 <button
                   onClick={handleWeb3Login}
-                  disabled={isWeb3LoginLoading || isEmailLoginLoading}
+                  disabled={isEmailLoginLoading}
                   className="w-full py-2 bg-purple-600 hover:bg-purple-500 text-white font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
                 >
-                  {isWeb3LoginLoading ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Buffering...</>
-                  ) : (
-                    'Connect Wallet'
-                  )}
+                  Connect Wallet
                 </button>
               </div>
 
@@ -655,7 +648,7 @@ const Home: React.FC<HomeProps> = ({ onLogin, onViewNews, onJoin }) => {
                   </div>
                   <button
                     onClick={handleWeb2Login}
-                    disabled={isWeb3LoginLoading || isEmailLoginLoading}
+                    disabled={isEmailLoginLoading}
                     className="w-full py-2 bg-kala-secondary hover:bg-cyan-400 text-kala-900 font-bold rounded-lg transition-colors flex items-center justify-center gap-2"
                   >
                     {isEmailLoginLoading ? (

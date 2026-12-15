@@ -57,6 +57,7 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 9000,
       strictPort: false,
+      allowedHosts: ['.app.github.dev'],
       hmr: {
         protocol: 'wss',
         clientPort: 443,
